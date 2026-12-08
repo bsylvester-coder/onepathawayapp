@@ -2372,7 +2372,21 @@ document.getElementById('nameOpen').addEventListener('click', () => {
 });
 // MIDI notes feed the same readout; a note-on also counts toward a scale played one note at a time
 const midiBase = onMidiMessage;
-onMidiMessage = function(e){ const [st, note, vel] = e.data; if ((st & 0xf0) === 0x90 && vel > 0) noteRun(note); midiBase(e); };
+// Sustain pedal (MIDI controller 64): while it is down, released keys stay lit and keep counting toward the interval, chord or scale.
+// When it lifts, any key no longer pressed drops off.
+const fingersDown = new Set();
+let pedalDown = false;
+onMidiMessage = function(e){
+  const [st, note, vel] = e.data, cmd = st & 0xf0;
+  if (cmd === 0xb0 && note === 64) {
+    pedalDown = vel >= 64;
+    if (!pedalDown) { [...midiState.held].forEach(n => { if (!fingersDown.has(n)) midiState.held.delete(n); }); renderMidi(); }
+    return;
+  }
+  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); noteRun(note); }
+  else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) { fingersDown.delete(note); if (pedalDown) return; }
+  midiBase(e);
+};
 // MIDI updates are gathered for a moment, so two keys pressed together land as one result, not "one note" first.
 // Letting go of keys keeps the last result on screen until the next key goes down, so the readout never flickers back to the prompt.
 let midiTimer = null, lastCount = 0;
