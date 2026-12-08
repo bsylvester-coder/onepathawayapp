@@ -266,6 +266,12 @@ tr.on td{color:var(--tint)}
 .id-actions button{flex:1 1 160px;min-height:50px;border:0;border-radius:999px;font:700 16px Montserrat,system-ui,sans-serif}
 .id-plain{background:#fff;color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 18px -12px rgba(0,0,0,.22)}
 .id-main{background:linear-gradient(120deg,#1b1f4b,#5260b8);color:#fff;box-shadow:0 14px 26px -16px #1b1f4b}
+/* The floating Bluetooth sheet, shown when no keyboard is plugged in */
+.ble-sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(14,16,40,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ble-card{width:100%;max-width:420px;background:#fff;color:#1b1f4b;border-radius:26px;padding:22px 20px 18px;box-shadow:0 30px 60px -24px rgba(0,0,0,.45);font-family:Montserrat,system-ui,sans-serif}
+.ble-card h3{margin:0 0 6px;font-size:20px;font-weight:800}
+.ble-card p{margin:0 0 16px;font-size:15px;line-height:1.45;color:#4a4f7a}
+@media (min-width:640px){.ble-sheet{align-items:center}}
 /* Discovery Mode has its own teal color, on the tab and behind its page */
 .lpill.disc{background:linear-gradient(135deg,#157b82,#3ea6d8)}
 .lpill.disc:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #157b82}
@@ -295,8 +301,9 @@ tr.on td{color:var(--tint)}
     <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc" href="#discovery" aria-current="page">Discovery Mode</a></div>
     <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
-    <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect MIDI keyboard</button></div>
-    <p class="lib-count" id="midiStatus">Tap keys to add or remove notes, or connect a MIDI keyboard (works in Chrome or Edge).</p>
+    <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
+    <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in. Turn on Bluetooth on your keyboard, then pick it from the list that opens.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
+    <p class="lib-count" id="midiStatus">Tap keys to add or remove notes, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
     <div id="midiPlayed" hidden></div>
   </div>
 </main>
@@ -438,6 +445,8 @@ tr.on td{color:var(--tint)}
 <script>
 const NAMES_FLAT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const NAMES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+// The key of C uses flats, but the black key between F and G reads F#
+const NAMES_C = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 // Keys spelled with sharps: B, A, G, E, D (by tonic, semitones above C)
 const SHARP_KEYS = [2, 4, 6, 7, 9, 11];
 let NAMES = NAMES_FLAT;
@@ -595,6 +604,33 @@ function scaleMidiOct(root, scale, oct){
   return out;
 }
 const pcName = m => NAMES[((m % 12) + 12) % 12];
+// Each chord tone takes the letter a 3rd, 5th or 7th up from the root, so D major reads D F# A, E major E G# B, C augmented C E G#
+const LETTERS = 'CDEFGAB', LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+function chordStepOf(iv, name){
+  if (iv === 0) return 0;
+  if (iv <= 2) return 1;
+  if (iv <= 4) return 2;
+  if (iv === 5) return 3;
+  if (iv === 6 || iv === 7) return 4;
+  if (iv === 8) return /augmented/.test(name) ? 4 : 5;
+  if (iv === 9) return /^diminished 7/.test(name) ? 6 : 5;
+  return 6;
+}
+function spellChordTones(rootName, r, ivs, name){
+  const li = LETTERS.indexOf(rootName[0]), out = {};
+  if (li < 0) return null;
+  for (const iv of ivs) {
+    const L = (li + chordStepOf(iv, name)) % 7;
+    let d = ((r + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
+    if (Math.abs(d) > 2) return null;
+    out[(r + iv) % 12] = LETTERS[L] + (d > 0 ? '#'.repeat(d) : 'b'.repeat(-d));
+  }
+  return out;
+}
+function chordToneNamer(root, name, midis){
+  const map = spellChordTones(NAMES[root], root, [...new Set(midis.map(m => ((m - root) % 12 + 12) % 12))], name) || {};
+  return m => map[((m % 12) + 12) % 12] || NAMES[((m % 12) + 12) % 12];
+}
 // Movable-do syllables, counted in semitones above the key's tonic
 const SOL = ['Do','Di','Re','Me','Mi','Fa','Fi','Sol','Le','La','Te','Ti'];
 
@@ -850,7 +886,7 @@ function renderSequence(){
     '<span class="chip" style="background:' + SEQ_COLORS[st.role] + (st.role === 'ii' ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '</span>').join('');
   const tonic = 60 + k;
   document.getElementById('seqGrid').innerHTML = seq.map((st, i) => {
-    const tags = {}; st.notes.forEach(n => { tags[n] = [NAMES[n % 12], SOL[((n - tonic) % 12 + 12) % 12]]; });
+    const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
     return '<div class="seq-step"><div class="label">' + (i + 1) + '. ' + SOL[((st.m - tonic) % 12 + 12) % 12] + ' (' + NAMES[st.m % 12] + ' on top)</div>' +
       '<div class="step-name">' + NAMES[st.root] + ' ' + st.name + ' <span class="label">(' + (st.label || st.role) + ')</span></div>' +
       '<div class="label">' + INV_SHORT[st.inv] + '</div>' +
@@ -895,7 +931,7 @@ function renderFifth(){
     (i ? '<span class="arrow">&rarr;</span>' : '') +
     '<span class="chip" style="background:' + SEQ_COLORS[st.role] + '">' + NAMES[st.root] + ' ' + st.name + '</span>').join('');
   document.getElementById('fifthGrid').innerHTML = seq.map((st, i) => {
-    const tags = {}; st.notes.forEach(n => { tags[n] = [NAMES[n % 12], SOL[((n - tonic) % 12 + 12) % 12]]; });
+    const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
     return '<div class="seq-step"><div class="label">' + (i + 1) + '. ' + SOL[((st.m - tonic) % 12 + 12) % 12] + ' (' + NAMES[st.m % 12] + ' on top)</div>' +
       '<div class="step-name">' + NAMES[st.root] + ' ' + st.name + ' <span class="label">(' + (st.label || st.role) + ')</span></div>' +
       '<div class="label">' + INV_SHORT[st.inv] + '</div>' +
@@ -931,7 +967,7 @@ function renderFour(){
     (i ? '<span class="arrow">&rarr;</span>' : '') +
     '<span class="chip" style="background:' + SEQ_COLORS[st.role] + '">' + NAMES[st.root] + ' ' + st.name + '</span>').join('');
   document.getElementById('fourGrid').innerHTML = seq.map((st, i) => {
-    const tags = {}; st.notes.forEach(n => { tags[n] = [NAMES[n % 12], SOL[((n - tonic) % 12 + 12) % 12]]; });
+    const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
     return '<div class="seq-step"><div class="label">' + (i + 1) + '. ' + SOL[((st.m - tonic) % 12 + 12) % 12] + ' (' + NAMES[st.m % 12] + ' on top)</div>' +
       '<div class="step-name">' + NAMES[st.root] + ' ' + st.name + ' <span class="label">(' + (st.label || st.role) + ')</span></div>' +
       '<div class="label">' + INV_SHORT[st.inv] + '</div>' +
@@ -1365,6 +1401,12 @@ function render(){
   // C-sharp Phrygian (the same key as D-flat) is spelled with sharps
   const csPhrygian = HOUSES[Number(scaleSel.value)].name === 'Phrygian' && Number(keySel.value) === 1;
   NAMES = ((SHARP_KEYS.includes(Number(keySel.value)) || lydianC || csPhrygian) && !gDorian) ? NAMES_SHARP : NAMES_FLAT;
+  // In the key of C that black key reads F#, unless the scale needs it as Gb (C Locrian already has an F)
+  if (Number(keySel.value) === 0 && NAMES === NAMES_FLAT) {
+    const pcsC = new Set(HOUSES[Number(scaleSel.value)].scale.map(x => ((x % 12) + 12) % 12));
+    const lettersC = arr => new Set([...pcsC].map(p => arr[p][0])).size;
+    if (lettersC(NAMES_C) >= lettersC(NAMES_FLAT)) NAMES = NAMES_C;
+  }
   const s = current();
   const n1 = famName(s.H.f1), n2 = famName(s.H.f2);
   document.getElementById('pairTitle').textContent =
@@ -1546,17 +1588,8 @@ function renderMidi(){
   el.textContent = 'Played: ' + played.map(midiNoteName).join(' ') + '.   ' + check('Family 1', s.c1) + '   ·   ' + check('Family 2', s.c2) + '   ·   ' + check('V chord', s.c3) + '   ·   ' + check('IV chord', s.c4);
   kb.innerHTML = keyboardSVG(played, -1, null, null);
 }
-document.getElementById('midiBtn').addEventListener('click', async () => {
-  const status = document.getElementById('midiStatus');
-  if (!navigator.requestMIDIAccess) { status.textContent = 'MIDI is not supported in this browser. Try Chrome or Edge.'; return; }
-  try {
-    midiState.access = await navigator.requestMIDIAccess();
-    attachMidiInputs();
-    midiState.access.onstatechange = attachMidiInputs;
-  } catch (err) {
-    status.textContent = 'This viewer is not letting the page reach MIDI devices (' + err.message + '). Tap the keys above instead.';
-  }
-});
+// One Connect keyboard button: a keyboard on a cable connects straight away, otherwise the Bluetooth list opens (set up in Discovery Mode below)
+document.getElementById('midiBtn').addEventListener('click', () => { if (window.connectKeyboard) window.connectKeyboard(); });
 // One Play, Pause and Stop for the selection above, and one volume for the tones
 const whatSel = document.getElementById('whatSel');
 const vol = document.getElementById('vol');
@@ -2231,12 +2264,13 @@ const pc = m => ((m % 12) + 12) % 12;
 // Note spelling follows the key being played: D, E, G, A, B (and F#) use sharps; F, Bb, Eb, Ab, Db and C use flats
 const SH = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], FL = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const SHARP_TONICS = [2, 4, 6, 7, 9, 11];
-let spell = FL;
-const nm = p => spell[pc(p)];
-const keySpell = t => SHARP_TONICS.includes(pc(t)) ? SH : FL;
+const CS = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B']; // the key of C: F# rather than Gb
+let spell = FL, toneSpell = null;
+const nm = p => (toneSpell && toneSpell[pc(p)]) || spell[pc(p)];
+const keySpell = t => SHARP_TONICS.includes(pc(t)) ? SH : pc(t) === 0 ? CS : FL;
 // A chord is spelled from its own key: a minor or diminished chord from the major key it belongs to (G minor from B flat)
 function chordSpell(c){
-  if (/^(minor|half-diminished)/.test(c.name)) return keySpell(c.r + 3);
+  if (/^(minor|half-diminished)/.test(c.name)) return pc(c.r) === 3 ? FL : keySpell(c.r + 3); // E flat minor, not D sharp minor
   if (/^diminished/.test(c.name)) return keySpell(c.r + 1);
   return keySpell(c.r);
 }
@@ -2274,6 +2308,7 @@ function nameChord(midis, noSlash){
   found.sort((a, b) => ((a.r === bass ? 0 : 1) - (b.r === bass ? 0 : 1)) || a.idx - b.idx);
   const c = found[0], bassIv = (bass - c.r + 12) % 12;
   spell = chordSpell(c);
+  toneSpell = spellChordTones(spell[c.r], c.r, c.iv, c.name);
   const o = found.find(x => x.r !== c.r && x.name !== c.name);
   const alt = o ? nm(o.r) + o.sym + ((bass - o.r + 12) % 12 ? '/' + nm(bass) : '') : null;
   return { c, inv: invText(c, bassIv), symbol: nm(c.r) + c.sym + (bassIv ? '/' + nm(bass) : ''), alt };
@@ -2355,12 +2390,12 @@ function renderIdent(){
   const ordered = [...new Set([...tapped, ...midiState.held].map(pc))];
   // Spell from the first note played until a chord or scale says otherwise
   const first = ordered.length ? ordered[0] : (runPcs.length ? runPcs[0] : null);
-  spell = first == null ? FL : keySpell(first);
+  spell = first == null ? FL : keySpell(first); toneSpell = null;
   openTarget = null;
   let r, ch;
   if (pcs.length >= 3 && pcs.length <= 5 && (ch = nameChord(notes))) r = ['Chord', chordTitle(ch), ch.symbol + ' · ' + ch.inv + (ch.alt ? ' · also read as ' + ch.alt : '')];
   else if (pcs.length >= 5) r = scaleOut(nameScale(ordered), ordered);
-  else if (notes.length <= 1 && runPcs.length >= 5) r = scaleOut(nameScale(runPcs), runPcs);
+  else if (notes.length === 1 && runPcs.length >= 5) r = scaleOut(nameScale(runPcs), runPcs); // a scale shows only while a key is still down
   else if (!notes.length) r = ['Ready', 'Play or tap some notes', 'Two notes name the interval, three or more name the chord, and five or more in a row name the scale.'];
   else if (notes.length === 1) r = ['Note', nm(notes[0]), 'Add a second note to hear the interval.'];
   else if (pcs.length <= 2) {
@@ -2371,7 +2406,7 @@ function renderIdent(){
   drawKb(held, notes.length > 1 ? notes[0] : -1);
   // The notes being played, live, across the top of the readout
   const fromRun = (kind === 'Scale' || kind === 'Keep going') && notes.length <= 1;
-  const shownNotes = fromRun ? runPcs.map(nm) : notes.length ? notes.map(nm) : (runPcs.length >= 2 ? runPcs.map(nm) : []);
+  const shownNotes = fromRun ? runPcs.map(nm) : notes.map(nm);
   document.getElementById('nameNotes').innerHTML = shownNotes.map(t => '<span>' + t + '</span>').join('');
   const box = document.getElementById('nameOut');
   box.style.setProperty('--g1', g[0]); box.style.setProperty('--g2', g[1]);
@@ -2419,14 +2454,112 @@ onMidiMessage = function(e){
   else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) { fingersDown.delete(note); if (pedalDown) return; }
   midiBase(e);
 };
+// Connect keyboard: a keyboard on a cable (or one the computer already paired by Bluetooth) connects straight away.
+// With none, a sheet offers the browser's Bluetooth list, where a nearby Bluetooth MIDI keyboard can be picked.
+const BLE_MIDI_SERVICE = '03b80e5a-ede8-4b33-a751-6ce34ec4c700', BLE_MIDI_CHAR = '7772e5db-3868-4112-a1a9-f2669d106bf3';
+// A Bluetooth MIDI packet is a header byte, then messages that each start with a timestamp byte; a message may reuse the last status byte
+function parseBleMidi(dv, emit){
+  const len = dv.byteLength;
+  let i = 1, status = 0;
+  while (i < len) {
+    let b = dv.getUint8(i);
+    if (b & 0x80) { i++; if (i >= len) break; b = dv.getUint8(i); if (b & 0x80) { status = b; i++; } }
+    if (status >= 0xf0) { while (i < len && !(dv.getUint8(i) & 0x80)) i++; status = 0; continue; } // skip system and sysex data
+    if (!status) { i++; continue; }
+    const hi = status & 0xf0, n = (hi === 0xc0 || hi === 0xd0) ? 1 : 2;
+    if (i + n > len) break;
+    emit([status, dv.getUint8(i), n === 2 ? dv.getUint8(i + 1) : 0]);
+    i += n;
+  }
+}
+const kbConn = { kind: null, dev: null };
+const kbStatus = t => { document.getElementById('midiStatus').textContent = t; };
+function setConnected(kind, dev){
+  kbConn.kind = kind; kbConn.dev = dev || null;
+  const btn = document.getElementById('midiBtn');
+  btn.textContent = kind ? 'Disconnect' : 'Connect keyboard';
+  btn.className = kind ? 'id-plain' : 'id-main';
+}
+function releaseAll(){
+  midiState.held.clear(); fingersDown.clear(); pedalDown = false;
+  document.getElementById('susDot').classList.remove('on');
+  renderMidi();
+}
+function hookMidi(){
+  const ins = [...midiState.access.inputs.values()];
+  ins.forEach(inp => { inp.onmidimessage = onMidiMessage; });
+  return ins.map(i => i.name || 'MIDI keyboard');
+}
+window.connectKeyboard = async () => {
+  if (kbConn.kind) {
+    if (kbConn.kind === 'midi' && midiState.access) { [...midiState.access.inputs.values()].forEach(inp => { inp.onmidimessage = null; }); midiState.access.onstatechange = null; }
+    const dev = kbConn.dev;
+    setConnected(null);
+    if (dev && dev.gatt.connected) dev.gatt.disconnect();
+    releaseAll();
+    kbStatus('Keyboard disconnected. Tap Connect keyboard to connect again.');
+    return;
+  }
+  if (navigator.requestMIDIAccess) {
+    try {
+      midiState.access = await navigator.requestMIDIAccess();
+      const names = hookMidi();
+      if (names.length) {
+        setConnected('midi');
+        kbStatus('Connected: ' + names.join(', ') + '. Play some notes.');
+        midiState.access.onstatechange = () => {
+          if (kbConn.kind !== 'midi') return;
+          const n = hookMidi();
+          if (n.length) kbStatus('Connected: ' + n.join(', ') + '.');
+          else { kbStatus('Your keyboard was unplugged. Plug it back in to keep playing.'); releaseAll(); }
+        };
+        return;
+      }
+    } catch (err) { /* no cable access here; Bluetooth is tried next */ }
+  }
+  if (!navigator.bluetooth) {
+    kbStatus(navigator.requestMIDIAccess
+      ? 'No keyboard found. Plug your keyboard in by USB, then tap Connect keyboard again.'
+      : "Keyboards connect in Chrome or Edge on a computer or an Android phone. iPhone, iPad and Firefox can't reach a keyboard from a web page, so tap the keys above instead.");
+    return;
+  }
+  document.getElementById('bleSheet').hidden = false;
+};
+document.getElementById('bleCancel').addEventListener('click', () => { document.getElementById('bleSheet').hidden = true; });
+document.getElementById('bleSheet').addEventListener('click', e => { if (e.target.id === 'bleSheet') e.target.hidden = true; });
+document.getElementById('bleGo').addEventListener('click', async () => {
+  document.getElementById('bleSheet').hidden = true;
+  try {
+    kbStatus('Pick your keyboard from the list.');
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE_MIDI_SERVICE] }] });
+    kbStatus('Connecting to ' + (dev.name || 'your keyboard') + '...');
+    const server = await dev.gatt.connect();
+    const ch = await (await server.getPrimaryService(BLE_MIDI_SERVICE)).getCharacteristic(BLE_MIDI_CHAR);
+    ch.addEventListener('characteristicvaluechanged', ev => parseBleMidi(ev.target.value, data => onMidiMessage({ data })));
+    await ch.startNotifications();
+    dev.addEventListener('gattserverdisconnected', () => {
+      if (kbConn.dev !== dev) return;
+      setConnected(null); releaseAll();
+      kbStatus('Your Bluetooth keyboard disconnected. Tap Connect keyboard to connect again.');
+    });
+    setConnected('ble', dev);
+    kbStatus('Connected by Bluetooth: ' + (dev.name || 'your keyboard') + '. Play some notes.');
+  } catch (err) {
+    kbStatus(err.name === 'NotFoundError' ? 'No keyboard was picked. Turn on Bluetooth on your keyboard and try again.'
+      : "Couldn't connect by Bluetooth (" + err.message + "). If you're in the Claude app, open the One Path Away website in Chrome or Edge instead.");
+  }
+});
 // MIDI updates are gathered for a moment, so two keys pressed together land as one result, not "one note" first.
-// Letting go of keys keeps the last result on screen until the next key goes down, so the readout never flickers back to the prompt.
-let midiTimer = null, lastCount = 0;
+// Once every key is up (and the pedal is up), the keys and readout clear after a short grace.
+let midiTimer = null, lastCount = 0, clearTimer = null;
 renderMidi = function(){
   clearTimeout(midiTimer);
   midiTimer = setTimeout(() => {
     const count = midiState.held.size + tapped.size;
-    if (count < lastCount) { const h = new Set([...midiState.held, ...tapped]); drawKb(h, -1); }
+    clearTimeout(clearTimer);
+    // Everything let go (and no sustain): clear the keys and readout after a short grace, so quick re-presses don't flicker
+    if (count === 0) clearTimer = setTimeout(() => { if (midiState.held.size + tapped.size === 0) renderIdent(); }, 300);
+    else if (count < lastCount) { const h = new Set([...midiState.held, ...tapped]); drawKb(h, -1); }
     else renderIdent();
     lastCount = count;
   }, 40);
