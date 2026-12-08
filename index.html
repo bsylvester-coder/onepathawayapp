@@ -148,6 +148,7 @@ tr.on td{color:var(--accent);font-weight:600}
 .kb-hero{display:grid;gap:10px;justify-items:center;text-align:center;grid-template-columns:minmax(0,1fr);min-width:0}
 #bothKb{width:100%;overflow-x:auto;padding:6px 0}
 #bothKb svg{display:block;margin:0 auto;height:auto}
+.kb-hand{font-size:13px;font-weight:600;color:var(--muted,#6b7280);margin:6px 0 2px;text-align:center}
 .tiles-params{grid-template-columns:repeat(3,1fr)}
 @media (max-width:700px){.tiles-params{grid-template-columns:1fr 1fr}}
 .readout{font-size:16px;font-weight:600;color:var(--accent);padding:8px 16px;border-radius:999px;background:#f5f5f7;text-align:center}
@@ -1354,13 +1355,19 @@ function drawWheel(){
 // Main keyboard: large keys, drawn at one fixed scale so a short rhythm pattern is not blown up
 const BIG_KB = { W: 28, H: 180, BW: 17, BH: 112, FS: 18, BFS: 16 };
 const BIG_KB_PX = 1.2;
+// On a phone the two hands are drawn as two keyboards, one above the other, each filling the width, so the keys stay big enough to read
+const BIG_KB_NARROW = 640;
+let bigWasNarrow = null;
+function bigKbNarrow(){ const b = document.getElementById('bothKb').clientWidth || window.innerWidth; return b < BIG_KB_NARROW; }
 function sizeBigKb(){
-  const svg = document.querySelector('#bothKb svg');
-  if (!svg) return;
   const box = document.getElementById('bothKb').clientWidth;
-  const w = svg.viewBox.baseVal.width;
-  const px = box ? Math.min(BIG_KB_PX, box / w) : BIG_KB_PX;
-  svg.style.width = (w * px) + 'px';
+  const narrow = bigKbNarrow();
+  if (box && bigWasNarrow !== null && narrow !== bigWasNarrow) { renderRhythmKb(); return; }
+  document.querySelectorAll('#bothKb svg').forEach(svg => {
+    const w = svg.viewBox.baseVal.width;
+    const px = box ? Math.min(narrow ? 2 : BIG_KB_PX, box / w) : BIG_KB_PX;
+    svg.style.width = (w * px) + 'px';
+  });
 }
 // Both hands on one keyboard: right hand from C4, left hand from C2 (two octaves lower), n octaves each.
 // Returns the notes, fingers and colors per hand, plus one merged set for drawing and lighting keys.
@@ -1766,12 +1773,20 @@ function renderRhythmKb(){
   const pattern = whatSel.value.startsWith('pat-') ? whatSel.value : null;
   // every rhythm uses one octave per hand: right hand from C4, left hand from C2
   const m = handMap(s, 1);
-  document.getElementById('bothKb').innerHTML = keyboardSVG(m.all, -1, m.tags, m.colors, false, BIG_KB);
+  bigWasNarrow = bigKbNarrow();
+  document.getElementById('bothKb').innerHTML = bigWasNarrow
+    ? '<div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, BIG_KB) +
+      '<div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, BIG_KB)
+    : keyboardSVG(m.all, -1, m.tags, m.colors, false, BIG_KB);
   sizeBigKb();
-  const what = pattern ? document.querySelector('#whatSel option[value="' + pattern + '"]').textContent + ' · ' : '';
-  const label = s.H.name + ' from ' + NAMES[s.r1] + ': ' + what + 'right hand from ' + NAMES[s.r1] + '4, left hand from ' + NAMES[s.r1] + '2';
-  document.getElementById('scLabel').textContent = label;
+  // The heading already names the key and scale, so no caption under it
+  const lab = document.getElementById('scLabel');
+  lab.textContent = ''; lab.hidden = true;
 }
+window.addEventListener('resize', () => {
+  if (pracView.hidden) return;
+  if (bigKbNarrow() !== bigWasNarrow) renderRhythmKb(); else sizeBigKb();
+});
 function setKeyLit(gen, m, lit){
   if (gen !== litGen) return;
   document.querySelectorAll('#bothKb rect[data-m="' + m + '"]').forEach(r => r.setAttribute('fill', lit ? '#ff8c42' : r.dataset.base));
@@ -2401,7 +2416,8 @@ function renderIdent(){
   else if (notes.length === 1) r = ['Note', nm(notes[0]), 'Add a second note to hear the interval.'];
   else if (pcs.length <= 2) {
     const lo = notes[0], hi = pcs.length === 1 ? notes[notes.length - 1] : notes.find(n => pc(n) !== pc(lo)), d = hi - lo;
-    r = ['Interval', cap(intervalName(d)), nm(lo) + ' up to ' + nm(hi) + ' · ' + d + (d === 1 ? ' half step' : ' half steps')];
+    // Movable-do pair from the lower note: Do Di, Do Re, Do Me, Do Mi, Do Fa, Do Fi, Do Sol, Do Le, Do La, Do Te, Do Ti, Do Do
+    r = ['Interval', cap(intervalName(d)) + ' · Do ' + SOL[d % 12], nm(lo) + ' up to ' + nm(hi) + ' · ' + d + (d === 1 ? ' half step' : ' half steps')];
   } else r = ['Notes', 'Not a chord in the list yet', list(notes)];
   const [kind, main, sub] = r, g = KIND_COLORS[kind];
   drawKb(held, notes.length > 1 ? notes[0] : -1);
