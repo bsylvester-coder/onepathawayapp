@@ -2416,7 +2416,8 @@ function renderIdent(){
   else if (notes.length === 1) r = ['Note', nm(notes[0]), 'Add a second note to hear the interval.'];
   else if (pcs.length <= 2) {
     const lo = notes[0], hi = pcs.length === 1 ? notes[notes.length - 1] : notes.find(n => pc(n) !== pc(lo)), d = hi - lo;
-    r = ['Interval', cap(intervalName(d)), nm(lo) + ' up to ' + nm(hi) + ' · ' + d + (d === 1 ? ' half step' : ' half steps')];
+    // Movable-do pair from the lower note: Do Di, Do Re, Do Me, Do Mi, Do Fa, Do Fi, Do Sol, Do Le, Do La, Do Te, Do Ti, Do Do
+    r = ['Interval', cap(intervalName(d)) + ' · Do ' + SOL[d % 12], nm(lo) + ' up to ' + nm(hi) + ' · ' + d + (d === 1 ? ' half step' : ' half steps')];
   } else r = ['Notes', 'Not a chord in the list yet', list(notes)];
   const [kind, main, sub] = r, g = KIND_COLORS[kind];
   drawKb(held, notes.length > 1 ? notes[0] : -1);
