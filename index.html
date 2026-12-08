@@ -2258,6 +2258,8 @@ route();
 {
 const tapped = new Set();
 let runPcs = [], runAt = 0; // notes played one after another, for naming a scale
+// One note at a time shows only its letter. Set to true to name a scale from single notes played in a row again.
+const SCALE_FROM_RUN = false;
 const IV_NAMES = ['unison','minor 2nd','major 2nd','minor 3rd','major 3rd','perfect 4th','tritone','perfect 5th','minor 6th','major 6th','minor 7th','major 7th'];
 const COMPOUND = { 13: 'minor 9th', 14: 'major 9th', 15: 'minor 10th', 16: 'major 10th', 17: 'perfect 11th', 18: 'augmented 11th', 19: 'perfect 12th' };
 function intervalName(d){
@@ -2357,7 +2359,7 @@ function nameScale(order){
   }
   return { exact, partial: partial.filter(x => x.r === first) };
 }
-// A new scale starts fresh: after a short pause, once the last scale came back to the note it started on,
+// A new scale starts fresh: after a one-second pause, on a jump of a 4th or more, once the last scale came back to the note it started on,
 // or as soon as a note no longer fits any scale with the notes so far (then the note before it starts the new run).
 let runFirst = null, runLast = null, runDone = false;
 function startRun(){ runPcs = []; runFirst = null; runLast = null; runDone = false; }
@@ -2369,7 +2371,8 @@ function fitsScale(pcs){
 }
 function noteRun(m){
   const now = performance.now(), p = pc(m);
-  if (now - runAt > 1500 || (runDone && m !== runFirst)) startRun();
+  // A jump of a 4th or more is not a scale step, so it starts the new scale on that very note
+  if (now - runAt > 1000 || (runDone && m !== runFirst) || (runLast != null && Math.abs(m - runLast) >= 5)) startRun();
   else if (runPcs.length >= 5 && !runPcs.includes(p) && fitsScale(runPcs) && !fitsScale([...runPcs, p])) {
     const prev = runLast;
     startRun();
@@ -2436,9 +2439,9 @@ function renderIdent(){
   let r, ch;
   if (pcs.length >= 3 && pcs.length <= 5 && (ch = nameChord(notes))) r = ['Chord', chordTitle(ch), ch.symbol + ' · ' + ch.inv + (ch.alt ? ' · also read as ' + ch.alt : '')];
   else if (pcs.length >= 5) r = scaleOut(nameScale(ordered), ordered);
-  else if (notes.length === 1 && runPcs.length >= 5) r = scaleOut(nameScale(runPcs), runPcs); // a scale shows only while a key is still down
-  else if (!notes.length) r = ['Ready', 'Play or tap some notes', 'Two notes name the interval, three or more name the chord, and five or more in a row name the scale.'];
-  else if (notes.length === 1) r = ['Note', nm(notes[0]), 'Add a second note to hear the interval.'];
+  else if (SCALE_FROM_RUN && notes.length === 1 && runPcs.length >= 5) r = scaleOut(nameScale(runPcs), runPcs); // a scale shows only while a key is still down
+  else if (!notes.length) r = ['Ready', 'Play or tap some notes', 'One note shows its letter, two held together name the interval, and three or more name the chord.'];
+  else if (notes.length === 1) r = ['Note', nm(notes[0]), ''];
   else if (pcs.length <= 2) {
     const lo = notes[0], hi = pcs.length === 1 ? notes[notes.length - 1] : notes.find(n => pc(n) !== pc(lo)), d = hi - lo;
     // Movable-do pair from the lower note: Do Di, Do Re, Do Me, Do Mi, Do Fa, Do Fi, Do Sol, Do Le, Do La, Do Te, Do Ti, Do Do
