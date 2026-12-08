@@ -2357,7 +2357,7 @@ function nameScale(order){
   }
   return { exact, partial: partial.filter(x => x.r === first) };
 }
-// A new scale starts fresh: after a short pause, once the last scale came back to the note it started on,
+// A new scale starts fresh: after a one-second pause, on a jump of a 4th or more, once the last scale came back to the note it started on,
 // or as soon as a note no longer fits any scale with the notes so far (then the note before it starts the new run).
 let runFirst = null, runLast = null, runDone = false;
 function startRun(){ runPcs = []; runFirst = null; runLast = null; runDone = false; }
@@ -2369,7 +2369,8 @@ function fitsScale(pcs){
 }
 function noteRun(m){
   const now = performance.now(), p = pc(m);
-  if (now - runAt > 1500 || (runDone && m !== runFirst)) startRun();
+  // A jump of a 4th or more is not a scale step, so it starts the new scale on that very note
+  if (now - runAt > 1000 || (runDone && m !== runFirst) || (runLast != null && Math.abs(m - runLast) >= 5)) startRun();
   else if (runPcs.length >= 5 && !runPcs.includes(p) && fitsScale(runPcs) && !fitsScale([...runPcs, p])) {
     const prev = runLast;
     startRun();
