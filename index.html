@@ -2228,7 +2228,24 @@ const CHORDS = [
   [[0,2,4,7],'add 9','add9'], [[0,2,3,7],'minor add 9','m(add9)'], [[0,2,4,7,10],'dominant 9','9'], [[0,2,4,7,11],'major 9','maj9'], [[0,2,3,7,10],'minor 9','m9']
 ];
 const pc = m => ((m % 12) + 12) % 12;
-const nm = p => NAMES[pc(p)];
+// Note spelling follows the key being played: D, E, G, A, B (and F#) use sharps; F, Bb, Eb, Ab, Db and C use flats
+const SH = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], FL = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const SHARP_TONICS = [2, 4, 6, 7, 9, 11];
+let spell = FL;
+const nm = p => spell[pc(p)];
+const keySpell = t => SHARP_TONICS.includes(pc(t)) ? SH : FL;
+// A chord is spelled from its own key: a minor or diminished chord from the major key it belongs to (G minor from B flat)
+function chordSpell(c){
+  if (/^(minor|half-diminished)/.test(c.name)) return keySpell(c.r + 3);
+  if (/^diminished/.test(c.name)) return keySpell(c.r + 1);
+  return keySpell(c.r);
+}
+// A scale uses whichever spelling gives each letter once (D major gets F# and C#, D minor gets Bb); a tie goes to its tonic
+function scaleSpell(pcs, tonic){
+  const letters = names => new Set([...pcs].map(x => names[x][0])).size;
+  const a = letters(SH), b = letters(FL);
+  return a > b ? SH : b > a ? FL : keySpell(tonic);
+}
 function invText(c, bassIv){
   if (bassIv === 0) return 'root position';
   if (bassIv === 3 || bassIv === 4) return 'first inversion';
@@ -2256,6 +2273,7 @@ function nameChord(midis, noSlash){
   // The bass note as root wins, then the simpler chord; the next reading of the same notes is shown as its other name
   found.sort((a, b) => ((a.r === bass ? 0 : 1) - (b.r === bass ? 0 : 1)) || a.idx - b.idx);
   const c = found[0], bassIv = (bass - c.r + 12) % 12;
+  spell = chordSpell(c);
   const o = found.find(x => x.r !== c.r && x.name !== c.name);
   const alt = o ? nm(o.r) + o.sym + ((bass - o.r + 12) % 12 ? '/' + nm(bass) : '') : null;
   return { c, inv: invText(c, bassIv), symbol: nm(c.r) + c.sym + (bassIv ? '/' + nm(bass) : ''), alt };
@@ -2295,13 +2313,16 @@ let openTarget = null;
 function scaleOut(res, notesPcs){
   if (res && res.exact.length) {
     const b = res.exact[0];
-    const others = res.exact.slice(1).filter(x => HOUSES[x.i].name !== HOUSES[b.i].name).slice(0, 3).map(x => NAMES[x.r] + ' ' + scaleTitle(x.i));
+    spell = scaleSpell(new Set(HOUSES[b.i].scale.map(x => (x + b.r) % 12)), b.r);
+    const others = res.exact.slice(1).filter(x => HOUSES[x.i].name !== HOUSES[b.i].name).slice(0, 3).map(x => nm(x.r) + ' ' + scaleTitle(x.i));
     openTarget = b;
-    return ['Scale', NAMES[b.r] + ' ' + scaleTitle(b.i), list(notesPcs) + (others.length ? ' · Same notes as ' + others.join(', ') : '')];
+    return ['Scale', nm(b.r) + ' ' + scaleTitle(b.i), list(notesPcs) + (others.length ? ' · Same notes as ' + others.join(', ') : '')];
   }
   if (res && res.partial.length) {
-    const more = res.partial.slice(1, 4).map(x => NAMES[x.r] + ' ' + scaleTitle(x.i));
-    return ['Keep going', 'So far: ' + NAMES[res.partial[0].r] + ' ' + scaleTitle(res.partial[0].i), more.length ? 'Could also be ' + more.join(', ') : 'Play the rest of the scale to be sure.'];
+    const f = res.partial[0];
+    spell = scaleSpell(new Set(HOUSES[f.i].scale.map(x => (x + f.r) % 12)), f.r);
+    const more = res.partial.slice(1, 4).map(x => nm(x.r) + ' ' + scaleTitle(x.i));
+    return ['Keep going', 'So far: ' + nm(f.r) + ' ' + scaleTitle(f.i), more.length ? 'Could also be ' + more.join(', ') : 'Play the rest of the scale to be sure.'];
   }
   return ['Notes', 'Not a scale in the library', list(notesPcs)];
 }
@@ -2332,10 +2353,9 @@ function renderIdent(){
   const notes = [...held].sort((a, b) => a - b);
   const pcs = [...new Set(notes.map(pc))];
   const ordered = [...new Set([...tapped, ...midiState.held].map(pc))];
-  drawKb(held, notes.length > 1 ? notes[0] : -1);
-  // The notes being played, live, across the top of the readout
-  const shownNotes = notes.length ? notes.map(nm) : (runPcs.length >= 2 ? runPcs.map(p => NAMES[p]) : []);
-  document.getElementById('nameNotes').innerHTML = shownNotes.map(t => '<span>' + t + '</span>').join('');
+  // Spell from the first note played until a chord or scale says otherwise
+  const first = ordered.length ? ordered[0] : (runPcs.length ? runPcs[0] : null);
+  spell = first == null ? FL : keySpell(first);
   openTarget = null;
   let r, ch;
   if (pcs.length >= 3 && pcs.length <= 5 && (ch = nameChord(notes))) r = ['Chord', chordTitle(ch), ch.symbol + ' · ' + ch.inv + (ch.alt ? ' · also read as ' + ch.alt : '')];
@@ -2348,6 +2368,11 @@ function renderIdent(){
     r = ['Interval', cap(intervalName(d)), nm(lo) + ' up to ' + nm(hi) + ' · ' + d + (d === 1 ? ' half step' : ' half steps')];
   } else r = ['Notes', 'Not a chord in the list yet', list(notes)];
   const [kind, main, sub] = r, g = KIND_COLORS[kind];
+  drawKb(held, notes.length > 1 ? notes[0] : -1);
+  // The notes being played, live, across the top of the readout
+  const fromRun = (kind === 'Scale' || kind === 'Keep going') && notes.length <= 1;
+  const shownNotes = fromRun ? runPcs.map(nm) : notes.length ? notes.map(nm) : (runPcs.length >= 2 ? runPcs.map(nm) : []);
+  document.getElementById('nameNotes').innerHTML = shownNotes.map(t => '<span>' + t + '</span>').join('');
   const box = document.getElementById('nameOut');
   box.style.setProperty('--g1', g[0]); box.style.setProperty('--g2', g[1]);
   const changed = document.getElementById('nameMain').textContent !== main;
@@ -2356,7 +2381,7 @@ function renderIdent(){
   document.getElementById('nameSub').textContent = sub;
   const ob = document.getElementById('nameOpen');
   ob.hidden = !openTarget;
-  if (openTarget) ob.textContent = 'Open ' + NAMES[openTarget.r] + ' ' + scaleTitle(openTarget.i);
+  if (openTarget) ob.textContent = 'Open ' + nm(openTarget.r) + ' ' + scaleTitle(openTarget.i);
   if (changed) { box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); }
 }
 document.getElementById('midiKb').addEventListener('pointerdown', e => {
