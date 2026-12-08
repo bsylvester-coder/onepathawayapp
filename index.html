@@ -2348,13 +2348,38 @@ function nameScale(order){
   const first = pc(order[0]);
   const rank = (a, b) => ((a.r === first ? 0 : 1) - (b.r === first ? 0 : 1)) || a.i - b.i;
   exact.sort(rank); partial.sort(rank);
+  // Half steps in a row from the first note, up or down, read as the chromatic scale so far
+  const ci = HOUSES.findIndex(h => h.name === 'Chromatic');
+  if (!exact.length && !partial.some(x => x.r === first) && ci >= 0) {
+    const rel = [...set].map(p => (p - first + 12) % 12), n = rel.length;
+    const up = rel.every(x => x < n), down = rel.every(x => x === 0 || x > 12 - n);
+    if (up || down) partial.unshift({ i: ci, r: first });
+  }
   return { exact, partial: partial.filter(x => x.r === first) };
 }
+// A new scale starts fresh: after a short pause, once the last scale came back to the note it started on,
+// or as soon as a note no longer fits any scale with the notes so far (then the note before it starts the new run).
+let runFirst = null, runLast = null, runDone = false;
+function startRun(){ runPcs = []; runFirst = null; runLast = null; runDone = false; }
+function fitsScale(pcs){
+  return HOUSES.some(h => h.name !== 'Chromatic' && Array.from({ length: 12 }, (_, r) => r).some(r => {
+    const sp = new Set(h.scale.map(x => (x + r) % 12));
+    return pcs.every(p => sp.has(p));
+  }));
+}
 function noteRun(m){
-  const now = performance.now();
-  if (now - runAt > 3000) runPcs = [];
+  const now = performance.now(), p = pc(m);
+  if (now - runAt > 1500 || (runDone && m !== runFirst)) startRun();
+  else if (runPcs.length >= 5 && !runPcs.includes(p) && fitsScale(runPcs) && !fitsScale([...runPcs, p])) {
+    const prev = runLast;
+    startRun();
+    if (prev != null && pc(prev) !== p) { runFirst = prev; runPcs.push(pc(prev)); }
+  }
   runAt = now;
-  if (!runPcs.includes(pc(m))) runPcs.push(pc(m));
+  if (runFirst == null) runFirst = m;
+  if (!runPcs.includes(p)) runPcs.push(p);
+  if (runLast !== m) runDone = runPcs.length >= 5 && m === runFirst;
+  runLast = m;
 }
 const KIND_COLORS = { Ready: ['#1b1f4b','#5260b8'], Note: ['#373c57','#7d82ad'], Interval: ['#157b82','#3ea6d8'], Chord: ['#b98bf0','#7556dc'], Scale: ['#e2412f','#f2a960'], 'Keep going': ['#c96f17','#efb233'], Notes: ['#373c57','#7d82ad'] };
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -2445,7 +2470,7 @@ document.getElementById('midiKb').addEventListener('pointerdown', e => {
   else { tapped.add(n); noteRun(n); } // silent: the keys only show names
   renderIdent();
 });
-document.getElementById('nameClear').addEventListener('click', () => { tapped.clear(); runPcs = []; renderIdent(); });
+document.getElementById('nameClear').addEventListener('click', () => { tapped.clear(); startRun(); renderIdent(); });
 document.getElementById('nameOpen').addEventListener('click', () => {
   if (!openTarget) return;
   const t = openTarget;
