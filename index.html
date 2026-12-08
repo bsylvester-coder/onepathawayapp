@@ -2373,7 +2373,18 @@ document.getElementById('nameOpen').addEventListener('click', () => {
 // MIDI notes feed the same readout; a note-on also counts toward a scale played one note at a time
 const midiBase = onMidiMessage;
 onMidiMessage = function(e){ const [st, note, vel] = e.data; if ((st & 0xf0) === 0x90 && vel > 0) noteRun(note); midiBase(e); };
-renderMidi = renderIdent;
+// MIDI updates are gathered for a moment, so two keys pressed together land as one result, not "one note" first.
+// Letting go of keys keeps the last result on screen until the next key goes down, so the readout never flickers back to the prompt.
+let midiTimer = null, lastCount = 0;
+renderMidi = function(){
+  clearTimeout(midiTimer);
+  midiTimer = setTimeout(() => {
+    const count = midiState.held.size + tapped.size;
+    if (count < lastCount) { const h = new Set([...midiState.held, ...tapped]); drawKb(h, -1); }
+    else renderIdent();
+    lastCount = count;
+  }, 40);
+};
 renderIdent();
 }
 </script>
