@@ -248,6 +248,12 @@ tr.on td{color:var(--tint)}
 .name-out{position:relative;overflow:hidden;display:grid;gap:6px;justify-items:center;align-content:center;text-align:center;min-height:180px;padding:24px 20px;border-radius:28px;color:#fff;background:linear-gradient(120deg,var(--g1),var(--g2));box-shadow:0 20px 36px -24px var(--g1),0 2px 6px rgba(0,0,0,.06)}
 .name-out::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 48%);pointer-events:none}
 .name-out>*{position:relative}
+/* Sustain pedal light: grey when up, red when down */
+.name-out{padding-top:44px}
+.name-out .sus{position:absolute;top:14px;right:16px;display:flex;align-items:center;gap:6px;font:700 12px Montserrat,system-ui,sans-serif;opacity:.55;transition:opacity .15s ease}
+.name-out .sus i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8);transition:background .15s ease,box-shadow .15s ease}
+.name-out .sus.on{opacity:1}
+.name-out .sus.on i{background:#ff3b30;box-shadow:0 0 0 2px #fff,0 0 10px 2px rgba(255,59,48,.75)}
 .name-kind{font:600 14px Montserrat,system-ui,sans-serif;opacity:.92}
 .name-notes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:32px;margin-bottom:4px}
 .name-notes span{min-width:34px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.24);font:800 15px Montserrat,system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:pop .22s ease}
@@ -287,7 +293,7 @@ tr.on td{color:var(--tint)}
   </div>
   <div id="libIdent" style="display:grid;gap:18px" hidden>
     <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc" href="#discovery" aria-current="page">Discovery Mode</a></div>
-    <div class="name-out" id="nameOut" aria-live="polite"><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
+    <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
     <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect MIDI keyboard</button></div>
     <p class="lib-count" id="midiStatus">Tap keys to add or remove notes, or connect a MIDI keyboard (works in Chrome or Edge).</p>
@@ -2380,6 +2386,7 @@ onMidiMessage = function(e){
   const [st, note, vel] = e.data, cmd = st & 0xf0;
   if (cmd === 0xb0 && note === 64) {
     pedalDown = vel >= 64;
+    document.getElementById('susDot').classList.toggle('on', pedalDown);
     if (!pedalDown) { [...midiState.held].forEach(n => { if (!fingersDown.has(n)) midiState.held.delete(n); }); renderMidi(); }
     return;
   }
