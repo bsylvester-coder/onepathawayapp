@@ -32,6 +32,7 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .wrap{overflow-x:auto}
 .kb{margin-top:4px}
 .kb svg{display:block;width:100%;height:auto}
+#seqKb svg,#fifthKb svg,#fourKb svg{max-width:480px;margin:0 auto}
 .inv-row{display:grid;gap:14px;grid-template-columns:1fr}
 .seq-strip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}
 .seq-strip .chip{font-weight:600;color:#1b1f4b;border-color:transparent}
@@ -49,6 +50,7 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .seq-strip .chip{text-align:center;line-height:1.25}
 .seq-strip .chip-col{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
 .seq-strip .roman{font:600 13px Montserrat,system-ui,sans-serif;color:#1b1f4b}
+.seq-strip .chip-col.now .roman{color:#ff8c42}
 .seq-strip{gap:6px 4px;align-items:flex-start}
 .seq-strip .arrow{align-self:center;margin-top:-16px}
 .seq-strip .chip small{display:block;font-size:11px;font-weight:500;opacity:.85}
@@ -857,7 +859,11 @@ function seqSymbol(st){ return NAMES[st.root] + ({ minor: 'm', diminished: '°',
 // The scale keyboard with each note's chord written underneath its key
 function seqKeyboardSVG(seq){
   const W = 24, H = 120, BW = 15, BH = 74;
-  const lo = Math.floor(seq[0].m / 12) * 12, hi = lo + 24;
+  // One octave: from the first melody note up to its octave, widened to a white key at each end
+  const ms = seq.map(st => st.m);
+  let lo = Math.min.apply(null, ms), hi = Math.max.apply(null, ms) + 1;
+  if (!WHITE_PCS.includes(lo % 12)) lo--;
+  if (!WHITE_PCS.includes((hi - 1) % 12)) hi++;
   const whites = [];
   for (let m = lo; m < hi; m++) if (WHITE_PCS.includes(m % 12)) whites.push(m);
   const total = whites.length * W;
@@ -866,18 +872,24 @@ function seqKeyboardSVG(seq){
   whites.forEach((m, i) => {
     const b = byMidi[m];
     const fill = b ? SEQ_COLORS[b.st.role] : '#ffffff';
-    out += '<rect data-m="' + m + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="#111"/>';
+    out += '<rect data-m="' + m + '" data-base="' + fill + '" data-cx="' + (i * W + W / 2) + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="#111"/>';
     if (b) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="600" fill="' + (b.st.role === 'ii' ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   });
   for (let m = lo; m < hi; m++) {
     if (!BLACK_PCS.includes(m % 12)) continue;
     const x = whites.filter(w => w < m).length * W - BW / 2;
     const b = byMidi[m];
-    out += '<rect data-m="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + (b ? SEQ_COLORS[b.st.role] : '#2a2a2e') + '" stroke="#111"/>';
+    const bfill = b ? SEQ_COLORS[b.st.role] : '#2a2a2e';
+    out += '<rect data-m="' + m + '" data-base="' + bfill + '" data-cx="' + (x + BW / 2) + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + bfill + '" stroke="#111"/>';
     if (b) out += '<text x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="600" fill="' + (b.st.role === 'ii' ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   }
-  // The chord names sit in the line of chord chips under this keyboard, so no labels are drawn under the keys
-  return '<svg viewBox="0 0 ' + total + ' ' + H + '" role="img" aria-label="Scale keyboard with the melody notes colored by their chord">' + out + '</svg>';
+  // While a chord plays, its name and inversion show here, under its top (melody) note
+  const LBL = 30;
+  out += '<g class="kb-tag" visibility="hidden"><text class="t1" x="0" y="' + (H + 13) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f4b"></text>' +
+    '<text class="t2" x="0" y="' + (H + 26) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#ff8c42"></text></g>';
+  // A margin on each side lets a label sit centered under the first and last keys too
+  const PAD = 30;
+  return '<svg viewBox="' + (-PAD) + ' 0 ' + (total + 2 * PAD) + ' ' + (H + LBL) + '" role="img" aria-label="Scale keyboard with the melody notes colored by their chord">' + out + '</svg>';
 }
 const INV_SHORT = ['root position', '1st inversion', '2nd inversion', '3rd inversion'];
 const INV_CHIP = ['Root', '1st inv', '2nd inv', '3rd inv']; // under each chord name in the chord line
@@ -1879,17 +1891,30 @@ function stopChordPlayer(){
   chordUnlight(p.card);
   p.btn.innerHTML = '&#9654; Play';
 }
-// While a chord plays, only its name in the chord line lights up; the piano keys stay as they are
+// While a chord plays, its top (melody) note lights on the keyboard with the chord's name and inversion under it,
+// and its chip and Roman numeral light in the chord line, all together
 function chordUnlight(card){
-  card.querySelectorAll('.seq-strip .chip.now').forEach(e => e.classList.remove('now'));
+  card.querySelectorAll('.seq-strip .now').forEach(e => e.classList.remove('now'));
+  card.querySelectorAll('.kbox .kb rect[data-base]').forEach(r => r.setAttribute('fill', r.dataset.base));
+  card.querySelectorAll('.kb-tag').forEach(g => g.setAttribute('visibility', 'hidden'));
 }
 function chordLight(p, gen, i, st, when, dur){
   const delay = Math.max(0, (when - audio().currentTime) * 1000);
   setTimeout(() => {
     if (p.gen !== gen) return;
     chordUnlight(p.card);
-    const chip = p.card.querySelectorAll('.seq-strip .chip')[i];
-    if (chip) chip.classList.add('now');
+    const col = p.card.querySelectorAll('.seq-strip .chip-col')[i];
+    if (col) { col.classList.add('now'); col.querySelector('.chip').classList.add('now'); }
+    const key = p.card.querySelector('.kbox .kb rect[data-m="' + st.m + '"]');
+    const svg = p.card.querySelector('.kbox .kb svg'), tag = svg && svg.querySelector('.kb-tag');
+    if (key) key.setAttribute('fill', '#ff8c42');
+    if (key && tag) {
+      const x = Number(key.dataset.cx); // centered right under the lit key
+      tag.querySelector('.t1').textContent = NAMES[st.root] + ' ' + st.name;
+      tag.querySelector('.t2').textContent = INV_CHIP[st.inv];
+      tag.querySelectorAll('text').forEach(t => t.setAttribute('x', x));
+      tag.setAttribute('visibility', 'visible');
+    }
   }, delay);
   setTimeout(() => { if (p.gen === gen) chordUnlight(p.card); }, delay + dur * 1000);
 }
