@@ -2610,22 +2610,29 @@ document.getElementById('bleGo').addEventListener('click', async () => {
       : "Couldn't connect by Bluetooth (" + err.message + "). If you're in the Claude app, open the One Path Away website in Chrome or Edge instead.");
   }
 });
-// MIDI updates show on the very next screen frame: a key's letter appears as it goes down, and keys pressed
-// together in the same moment land as one result. Once every key is up (and the pedal is up), the keys and
-// readout clear after a short grace.
-let midiFrame = 0, lastCount = 0, clearTimer = null;
+// Keys pressed together show together: a key going down starts a short window (35 ms, too short to notice) and
+// every key that lands in it is drawn and named at once, so a chord appears whole instead of its first note alone.
+// Letting go updates on the next screen frame. Once every key is up (and the pedal is up), the keys and readout
+// clear after a short grace.
+const CHORD_WINDOW = 35;
+let midiFrame = 0, groupTimer = null, lastCount = 0, clearTimer = null;
+function flushMidi(){
+  clearTimeout(groupTimer); groupTimer = null;
+  if (midiFrame) cancelAnimationFrame(midiFrame);
+  midiFrame = 0;
+  const count = midiState.held.size + tapped.size;
+  clearTimeout(clearTimer);
+  // Everything let go (and no sustain): clear the keys and readout after a short grace, so quick re-presses don't flicker
+  if (count === 0) clearTimer = setTimeout(() => { if (midiState.held.size + tapped.size === 0) renderIdent(); }, 150);
+  else if (count < lastCount) { const h = new Set([...midiState.held, ...tapped]); drawKb(h, -1); }
+  else renderIdent();
+  lastCount = count;
+}
 renderMidi = function(){
-  if (midiFrame) return;
-  midiFrame = requestAnimationFrame(() => {
-    midiFrame = 0;
-    const count = midiState.held.size + tapped.size;
-    clearTimeout(clearTimer);
-    // Everything let go (and no sustain): clear the keys and readout after a short grace, so quick re-presses don't flicker
-    if (count === 0) clearTimer = setTimeout(() => { if (midiState.held.size + tapped.size === 0) renderIdent(); }, 150);
-    else if (count < lastCount) { const h = new Set([...midiState.held, ...tapped]); drawKb(h, -1); }
-    else renderIdent();
-    lastCount = count;
-  });
+  const count = midiState.held.size + tapped.size;
+  if (count > lastCount) { if (!groupTimer) groupTimer = setTimeout(flushMidi, CHORD_WINDOW); return; }
+  if (groupTimer || midiFrame) return;
+  midiFrame = requestAnimationFrame(flushMidi);
 };
 renderIdent();
 }
