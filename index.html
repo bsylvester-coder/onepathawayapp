@@ -316,6 +316,7 @@ table.houses tbody tr.on td{background:#fff4e6}
 .pop{animation:pop .12s ease-out}
 @keyframes pop{from{transform:scale(.985)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.vin{animation:none}button:active{transform:none}.pop{animation:none}}
+.credit{max-width:1080px;margin:28px auto 8px;text-align:center;font-size:12px;opacity:.6}
 </style>
 
 <main id="libView" hidden>
@@ -500,6 +501,7 @@ table.houses tbody tr.on td{background:#fff4e6}
 
 
 </main>
+<footer class="credit">Piano sound: Salamander Grand Piano by Alexander Holm, used under the Creative Commons Attribution 3.0 license.</footer>
 
 <script>
 const NAMES_FLAT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -1710,7 +1712,50 @@ function synthTone(m, when, dur){
   src.connect(bp).connect(ng).connect(master);
   src.start(when);
 }
-function tone(m, when, dur){ synthTone(m, when, dur); }
+// Recorded concert grand: the Salamander Grand Piano by Alexander Holm (CC BY 3.0), one recording every
+// minor third from A1 to C7. The files ship with the app in piano/, so it also works offline in the iPhone app.
+// Each note plays the nearest recording, tuned up or down by up to a semitone and a half. Until the recordings
+// have loaded (a moment after the page opens), the built-in synth fills in.
+const PIANO = { notes: [], bufs: {}, started: false };
+for (let m = 33; m <= 96; m += 3) PIANO.notes.push(m);
+function pianoLoad(){
+  if (PIANO.started || typeof fetch !== 'function') return;
+  PIANO.started = true;
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  let dec = null;
+  try { dec = Off ? new Off(1, 1, 44100) : null; } catch (e) { dec = null; }
+  PIANO.notes.forEach(m => {
+    fetch('piano/' + m + '.mp3')
+      .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
+      .then(data => {
+        const c = dec || audio();
+        const p = c.decodeAudioData(data, buf => { PIANO.bufs[m] = buf; }, () => {});
+        if (p && p.catch) p.catch(() => {});
+      })
+      .catch(() => {});
+  });
+}
+pianoLoad();
+// Plays one note on the recorded piano; returns false when its recording isn't ready yet
+function pianoTone(m, when, dur){
+  let near = PIANO.notes[0];
+  PIANO.notes.forEach(n => { if (Math.abs(n - m) < Math.abs(near - m)) near = n; });
+  const buf = PIANO.bufs[near];
+  if (!buf) return false;
+  const a = audio(), src = a.createBufferSource(), g = a.createGain();
+  src.buffer = buf;
+  src.playbackRate.value = Math.pow(2, (m - near) / 12);
+  // full sound while the key is held, then the damper comes down and the note dies away naturally
+  const off = when + Math.max(0.05, dur);
+  g.gain.setValueAtTime(0.6, when);
+  g.gain.setValueAtTime(0.6, off);
+  g.gain.setTargetAtTime(0.0001, off, 0.22);
+  src.connect(g).connect(out);
+  src.start(Math.max(when, a.currentTime), 0.008); // skip the few milliseconds of silence at the start of each file
+  src.stop(off + 1.6);
+  return true;
+}
+function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, dur); }
 
 // MIDI keyboard input (Web MIDI): registers the keys you play and checks them against the families
 const midiState = { held: new Set(), access: null };
