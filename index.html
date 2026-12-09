@@ -818,6 +818,22 @@ function mixHex(a, b, t){
   const A = p(a), B = p(b);
   return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * t).toString(16).padStart(2, '0')).join('');
 }
+// Turns a color around the color wheel by deg degrees, keeping it rich enough to tell apart and light enough to read on
+function hueTurn(hex, deg){
+  let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l0 = (mx + mn) / 2, d = mx - mn;
+  let h = 0, sat = 0;
+  if (d) {
+    sat = d / (1 - Math.abs(2 * l0 - 1));
+    h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+  }
+  h = ((h + deg) % 360 + 360) % 360;
+  sat = Math.min(0.62, Math.max(sat, 0.45)); const l = Math.min(0.62, Math.max(0.45, l0));
+  const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + [r1, g1, b1].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+}
 // True when white text reads better than navy on this fill
 function darkFill(c){
   if (!c || c[0] !== '#') return false;
@@ -846,7 +862,11 @@ function applyScalePalette(){
   // Each color is the card's own two-color blend at some lightness: t = 0 is the card itself
   PAL_GRAD = {};
   const blend = t => { const pr = [mixHex(g[0], W, t), mixHex(g[1], W, t)], key = mixHex(pr[0], pr[1], 0.5); PAL_GRAD[key] = pr; return key; };
-  SEQ_COLORS = { ii: blend(0), V: blend(0.18), I: blend(0.36), IV: blend(0.55) };
+  // The chords in the patterns each get their own hue, turned around the color wheel from the card's,
+  // so I, ii, V and IV never blend together: I is the card itself, ii and V sit a third of the wheel away
+  // on either side, and IV halfway between I and ii. Each keeps the card's two-color blend.
+  const turn = deg => { const pr = [hueTurn(g[0], deg), hueTurn(g[1], deg)], key = mixHex(pr[0], pr[1], 0.5); PAL_GRAD[key] = pr; return key; };
+  SEQ_COLORS = { I: turn(0), ii: turn(120), V: turn(240), IV: turn(60) };
   // Two clearly different finger groups: a light blend and the card's own blend
   GROUP_COLORS = [blend(0.38), blend(0)];
   // Highlighted keys get an outline in a deep shade of the card, so they stand out from the plain keys
