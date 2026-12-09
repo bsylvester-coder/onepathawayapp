@@ -880,8 +880,18 @@ function seqVoice(c, top, role, label, short){
   const v = fifthVoice(c.root, c.iv, top);
   return { m: top, role, label, short: short || label, root: c.root, name: c.name, notes: v.notes, inv: v.inv };
 }
+// The chromatic scale cycles the three diminished 7 chords: on C, C dim7; on C#, C# dim7; on D, D dim7;
+// then the same three again on each next half step (each note belongs to exactly one of the three).
+const DIM_LABEL = ['Dim 1', 'Dim 2', 'Dim 3'], DIM_ROLE = ['I', 'V', 'ii'];
+function chromaticSequence(k){
+  return Array.from({ length: 13 }, (_, i) => {
+    const m = 60 + k + i, t = i % 3;
+    return seqVoice({ root: (k + t) % 12, iv: [0, 3, 6, 9], name: 'diminished 7' }, m, DIM_ROLE[t], DIM_LABEL[t]);
+  });
+}
 function scaleSequence(k){
   const H = HOUSES[Number(scaleSel.value)];
+  if (H.name === 'Chromatic') return chromaticSequence(k);
   const s = H.scale.slice(0, -1);
   const fam = (f, off, withSeven) => {
     const iv = f.base.slice();
@@ -984,7 +994,9 @@ function renderSequence(){
   const firsts = []; seq.forEach(st => { if (!firsts.some(f => f.root === st.root && f.name === st.name)) firsts.push(st); });
   document.getElementById('seqTitle').textContent = firsts.map(st => NAMES[st.root] + ' ' + st.name).join(' to ') +
     ' (' + firsts.map(st => st.label || st.role).concat([firsts[0].label || firsts[0].role]).join(' to ') + ')';
-  document.getElementById('seqNote').textContent = 'Each note of the scale gets a chord with that note on top. The two family chords take turns up the scale, and a note that fits neither borrows the chord on the 5th degree: ' + chordList(seq) + '.';
+  document.getElementById('seqNote').textContent = hName === 'Chromatic'
+    ? 'Each note of the chromatic scale gets a diminished 7 chord with that note on top. The three diminished chords take turns, one per half step, all the way up: ' + chordList(seq) + '.'
+    : 'Each note of the scale gets a chord with that note on top. The two family chords take turns up the scale, and a note that fits neither borrows the chord on the 5th degree: ' + chordList(seq) + '.';
   document.getElementById('seqKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('seqStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
@@ -1499,7 +1511,9 @@ function render(){
   const gDorian = HOUSES[Number(scaleSel.value)].name === 'Dorian' && Number(keySel.value) === 7;
   // C-sharp Phrygian (the same key as D-flat) is spelled with sharps
   const csPhrygian = HOUSES[Number(scaleSel.value)].name === 'Phrygian' && Number(keySel.value) === 1;
-  NAMES = ((SHARP_KEYS.includes(Number(keySel.value)) || lydianC || csPhrygian) && !gDorian) ? NAMES_SHARP : NAMES_FLAT;
+  // The chromatic scale is spelled with sharps going up (C, C#, D ...), as its chord line names them
+  const chromatic = HOUSES[Number(scaleSel.value)].name === 'Chromatic';
+  NAMES = ((SHARP_KEYS.includes(Number(keySel.value)) || lydianC || csPhrygian || chromatic) && !gDorian) ? NAMES_SHARP : NAMES_FLAT;
   // In the key of C that black key reads F#, unless the scale needs it as Gb (C Locrian already has an F)
   if (Number(keySel.value) === 0 && NAMES === NAMES_FLAT) {
     const pcsC = new Set(HOUSES[Number(scaleSel.value)].scale.map(x => ((x % 12) + 12) % 12));
