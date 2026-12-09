@@ -8,10 +8,7 @@ Source: https://github.com/sfzinstruments/WilkinsonAudio.NakedDrums
 Kit: Yamaha Recording Custom (22" kick, 12" and 16" toms), Ayotte 14" x 5" snare,
 Sabian/Zildjian cymbals and hi-hats.
 
-Changes made for the app: kick and snare use all five of the library's velocity
-layers (10 to 50, soft to hard) with four and five round robins, and the closed
-hi-hat uses its three layers with six round robins. For each hit the close mics are
-mixed with the overheads and a little of the close and far room mics, so the drums
-keep their natural ring. Light EQ only, no compression, a short fade at the very end,
-saved as 112 kbps MP3. The toms are from the earlier mix. File names are
-piece_layer_roundrobin.
+Changes made for the app: for each hit, the close mic, the overheads and the close
+room mics were mixed together, shortened with a fade at the end, level-matched and
+saved as 112 kbps MP3. File names are piece_layer_roundrobin (layers 10 to 50 are
+the library's velocity layers, soft to hard).
