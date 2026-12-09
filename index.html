@@ -300,6 +300,27 @@ tr.on td{color:var(--tint)}
 .lpill.path:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #a2482f}
 .lib-pills{flex-wrap:wrap}
 .path-pick{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+.st-stops{display:flex;flex-wrap:wrap;gap:6px}
+.st-dot{min-width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:999px;font:600 14px Montserrat,system-ui,sans-serif;color:var(--accent);cursor:pointer;padding:0 8px}
+.st-dot.on{background:linear-gradient(135deg,#a2482f,#e0a040);color:#fff;border-color:transparent}
+.st-map svg{display:block;width:100%;max-width:620px;height:auto;margin:0 auto}
+.st-h{cursor:pointer;transition:opacity .25s}
+.st-fade{opacity:.18}
+.st-body{display:grid;gap:14px}
+.st-title{margin:0;font-size:22px;color:var(--accent)}
+.st-story{margin:0;font-size:17px;line-height:1.5;color:var(--fg)}
+.st-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.st-box{border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px;align-content:start;background:#fff}
+.st-box-t{font-weight:700;color:var(--accent);font-size:16px}
+.st-box-s{font-size:14px;color:var(--muted)}
+.st-play{justify-self:start;border:none;border-radius:999px;padding:9px 18px;font:600 15px Montserrat,system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#a2482f,#e0a040);cursor:pointer}
+.st-play.on{background:#1b1f4b}
+.st-link{justify-self:start;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:600 14px Montserrat,system-ui,sans-serif;color:var(--accent);cursor:pointer;margin-right:8px}
+.st-nav{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.st-nav button{border:none;border-radius:999px;padding:10px 18px;font:600 15px Montserrat,system-ui,sans-serif;color:#fff;background:var(--accent);cursor:pointer}
+.st-nav button:disabled{opacity:.3;cursor:default}
+.st-nav span{font-size:14px;color:var(--muted)}
+.st-table td,.st-table th{font-size:14px}
 .path-field{display:flex;flex-direction:column;gap:6px;min-width:160px}
 .path-field select{font:600 16px Montserrat,system-ui,sans-serif;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:#fff}
 .path-field .stepper span{min-width:48px;text-align:center;font-weight:700}
@@ -345,11 +366,18 @@ table.houses tbody tr.on td{background:#fff4e6}
   </div>
   <div id="libPath" style="display:grid;gap:18px" hidden>
     <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path" href="#path" aria-current="page">Understanding the Path</a></div>
-    <p class="lib-count">The theory behind each scale: its chord families, every inversion, and how each chord in the practice patterns is built.</p>
+    <p class="lib-count">Walk the street first: every scale and chord in the app lives in one town of 12 notes. Below the walk, every house with its chord families, inversions and practice patterns.</p>
     <div class="path-pick">
       <label class="path-field"><span class="field-label">Scale</span><select id="pathScale" aria-label="Scale"></select></label>
       <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="pathKeyDown" aria-label="Previous key">&larr;</button><span id="pathKey">C</span><button type="button" id="pathKeyUp" aria-label="Next key">&rarr;</button></div></div>
     </div>
+    <section class="card path-sec" id="streetCard">
+      <h2>Walk the street</h2>
+      <div class="st-stops" id="stStops"></div>
+      <div class="st-map" id="stMap"></div>
+      <div id="stBody" class="st-body"></div>
+      <div class="st-nav"><button type="button" id="stPrev">&larr; Back</button><span id="stCount"></span><button type="button" id="stNext">Next &rarr;</button></div>
+    </section>
     <section class="card path-sec">
       <h2 id="housesTitle">All the houses</h2>
       <p class="label" style="margin:0">Every house is a scale with two chord families. Tap a house to see its families, inversions and patterns below.</p>
@@ -735,8 +763,9 @@ const BLACK_PCS = [1,3,6,8,10];
 function keyboardSVG(midis, bass, tags, colors, plain, o){
   const opt = o || {};
   const on = new Set(plain ? [] : midis);
-  const lo = Math.floor(Math.min(...midis) / 12) * 12;
-  let hi = Math.ceil((Math.max(...midis) + 1) / 12) * 12;
+  // o.lo / o.hi widen the keyboard past the lit keys (a chord line whose lower notes sit under the melody)
+  const lo = Math.floor(Math.min(...midis, opt.lo != null ? opt.lo : Infinity) / 12) * 12;
+  let hi = Math.ceil((Math.max(...midis, opt.hi != null ? opt.hi : -Infinity) + 1) / 12) * 12;
   if (hi - lo < 24) hi = lo + 24;
   const W = opt.W || 24, H = opt.H || 120, BW = opt.BW || 15, BH = opt.BH || 74;
   const FS = opt.FS || 13, BFS = opt.BFS || 12;
@@ -2550,6 +2579,7 @@ function renderPath(){
     return '<div class="inv-cell"><div class="label">' + NAMES[c.root] + ' ' + c.name + ', ' + INV[i].toLowerCase() + ' (' + NAMES[notes[0] % 12] + ' lowest)</div>' +
       keyboardSVG(notes, -1, tags, fingerColors(notes, ['#7fd1c7', '#f4c95d', '#7556dc'][i])) + '</div>';
   }).join('');
+  renderStreet();
 }
 tbody.addEventListener('click', e => {
   const tr = e.target.closest('tr[data-i]'); if (!tr) return;
@@ -2559,6 +2589,293 @@ pathScale.addEventListener('change', () => { scaleSel.value = pathScale.value; s
 [['pathKeyDown', -1], ['pathKeyUp', 1]].forEach(([id, d]) => document.getElementById(id).addEventListener('click', () => {
   keySel.value = String((Number(keySel.value) + d + 12) % 12); keySel.dispatchEvent(new Event('change')); renderPath();
 }));
+// Walk the street: the story of the whole town of 12 notes, told one stop at a time.
+// Two whole-tone sides of the street, augmented families on each side, three diminished houses in the middle of the road,
+// the chords each diminished house reaches by moving its notes, and the scales the families make together.
+const ST = { step: 0, dim: null, gen: 0, out: null, playing: null };
+const STN = NAMES_C;
+const ST_WTN = NAMES_C.map((n, i) => i === 8 ? 'G#' : n); // the C whole tone side reads C D E F# G# Bb
+const ST_IV = { dom7: [0,4,7,10], m6: [0,3,7,9], maj6: [0,4,7,9], dim7: [0,3,6,9], aug: [0,4,8], maj: [0,4,7], min: [0,3,7] };
+const ST_SUF = { dom7: '7', m6: 'm6', maj6: '6', dim7: '°7', aug: '+', maj: '', min: 'm' };
+const ST_SIDE = [[0,2,4,6,8,10], [1,3,5,7,9,11]]; // C side, Db side
+const ST_AUG = [{ r: 0, side: 0, col: '#2a74cf' }, { r: 2, side: 0, col: '#164e94' }, { r: 1, side: 1, col: '#8f2aa8' }, { r: 3, side: 1, col: '#5e1a70' }];
+const ST_DIMCOL = ['#285f46', '#4f7a1f', '#3f8a5e'];
+const ST_SIDECOL = ['#2a74cf', '#8f2aa8'];
+const ST_MOVE = '#c96f17';
+const stPc = m => ((m % 12) + 12) % 12;
+const stSet = (r, iv) => iv.map(x => (r + x) % 12);
+function stRoot(midis, kind){
+  const want = [...new Set(midis.map(stPc))].sort((a, b) => a - b).join();
+  for (let r = 0; r < 12; r++) if ([...stSet(r, ST_IV[kind])].sort((a, b) => a - b).join() === want) return r;
+  return -1;
+}
+const stName = (r, kind) => STN[r] + ST_SUF[kind];
+// Spells a set of notes with the fewest repeated letters (C Db D Eb E F F# G Ab A Bb B when it is a tie)
+function stSpell(pcs){
+  const letters = arr => new Set(pcs.map(pc => arr[pc][0])).size;
+  return [NAMES_C, NAMES_FLAT, NAMES_SHARP].reduce((best, arr) => letters(arr) > letters(best) ? arr : best);
+}
+const stDimVoice = d => [0,3,6,9].map(x => 60 + d + x);
+// Every chord a diminished house reaches by moving one or two of its notes a half step
+function stMoves(d){
+  const base = stDimVoice(d), res = { dom7: [], m6: [], maj6: [] };
+  base.forEach((m, j) => {
+    const lo = base.slice(); lo[j] -= 1;
+    res.dom7.push({ notes: lo, moved: [j], dir: -1, r: stRoot(lo, 'dom7'), kind: 'dom7' });
+    const hi = base.slice(); hi[j] += 1;
+    res.m6.push({ notes: hi, moved: [j], dir: 1, r: stRoot(hi, 'm6'), kind: 'm6' });
+  });
+  [1, -1].forEach(dir => base.forEach((m, j) => {
+    const k = (j + 1) % 4, v = base.slice(); v[j] += dir; v[k] += dir;
+    res.maj6.push({ notes: v, moved: [j, k], dir, r: stRoot(v, 'maj6'), kind: 'maj6' });
+  }));
+  return res;
+}
+// Puts a chord's other notes just under its melody note
+function stBelow(m, pcs){
+  return pcs.filter(pc => pc !== stPc(m)).map(pc => { let n = m - 1; while (stPc(n) !== pc) n--; return n; }).concat([m]).sort((a, b) => a - b);
+}
+// A practice line: each scale note on top, with the chord that owns it under it
+function stLine(melody, chordFor){
+  return melody.map(m => { const c = chordFor(m); return { m, notes: stBelow(m, stSet(c.r, ST_IV[c.kind])), r: c.r, kind: c.kind, label: c.label }; });
+}
+const ST_PLAYS = {};
+let stPlayId = 0;
+function stKb(midis, opts){
+  const o = opts || {}, names = o.names || stSpell(midis.map(stPc));
+  const tags = {}, colors = {};
+  midis.forEach((m, i) => {
+    tags[m] = o.tags ? o.tags(m, i) : [names[stPc(m)]];
+    colors[m] = o.color ? (typeof o.color === 'function' ? o.color(m, i) : o.color) : '#1b1f4b';
+  });
+  return '<div class="kb">' + keyboardSVG(midis, -1, tags, colors, false, o.range ? { lo: o.range[0], hi: o.range[1] } : undefined) + '</div>';
+}
+// A play button: kind 'chord' (all notes together), 'run' (one note at a time, up and down) or 'line' (chords in order, with chips)
+function stPlayBtn(kind, items, label){
+  const id = 'sp' + (++stPlayId);
+  ST_PLAYS[id] = { kind, items };
+  return '<button type="button" class="st-play" data-play="' + id + '">&#9654; ' + (label || 'Play') + '</button>';
+}
+function stBox(title, kbHTML, kind, items, sub, playLabel){
+  return '<div class="st-box"><div class="st-box-t">' + title + '</div>' + (sub ? '<div class="st-box-s">' + sub + '</div>' : '') + kbHTML + stPlayBtn(kind, items, playLabel) + '</div>';
+}
+function stChordBox(title, notes, kind, sub, color, moved, dir){
+  const names = stSpell(notes.map(stPc));
+  const kb = stKb(notes, { names, color: (m, i) => moved && moved.includes(i) ? ST_MOVE : color,
+    tags: (m, i) => moved && moved.includes(i) ? [names[stPc(m)], dir < 0 ? '↓' : '↑'] : [names[stPc(m)]] });
+  return stBox(title, kb, 'chord', [notes], sub);
+}
+function stChips(line){
+  return '<div class="seq-strip st-chips">' + line.map((st, i) => (i ? '<span class="arrow">&rarr;</span>' : '') +
+    '<span class="chip-col"><span class="chip" style="background:' + st.col + ';color:#fff">' + stName(st.r, st.kind) + '</span><span class="roman">' + st.label + '</span></span>').join('') + '</div>';
+}
+function stLineBox(title, line, sub){
+  const melody = line.map(st => st.m), all = line.flatMap(st => st.notes);
+  const names = stSpell(melody.map(stPc));
+  const kb = stKb(melody, { names, color: (m, i) => line[i].col, range: [Math.min(...all), Math.max(...all)] });
+  return '<div class="st-box st-wide"><div class="st-box-t">' + title + '</div>' + (sub ? '<div class="st-box-s">' + sub + '</div>' : '') + stChips(line) + kb + stPlayBtn('line', line, 'Play the line') + '</div>';
+}
+// The street map: the C side on top, the D-flat side below, the three diminished houses in the road between them
+function stHouse(x, y, w, h, fill, label, attrs, fade){
+  const pts = [[x - w / 2, y + h * 0.42], [x, y], [x + w / 2, y + h * 0.42], [x + w / 2, y + h], [x - w / 2, y + h]].map(p => p.join(',')).join(' ');
+  return '<g class="st-h' + (fade ? ' st-fade' : '') + '" ' + attrs + '><polygon points="' + pts + '" fill="' + fill + '" stroke="#ffffff" stroke-width="2"/>' +
+    '<text x="' + x + '" y="' + (y + h * 0.8) + '" text-anchor="middle" font-size="' + (label.length > 3 ? 12 : 15) + '" font-weight="700" fill="#ffffff"' + KEY_TEXT_OUTLINE + '>' + label + '</text></g>';
+}
+function stMap(view){
+  const W = 380, xs = i => 35 + i * 62;
+  let s = '<rect x="0" y="92" width="' + W + '" height="66" rx="10" fill="#d9d9de"/><line x1="10" y1="125" x2="' + (W - 10) + '" y2="125" stroke="#ffffff" stroke-width="3" stroke-dasharray="14 10"/>';
+  const pos = {};
+  ST_SIDE.forEach((side, si) => side.forEach((pc, i) => { pos[pc] = [xs(i), si ? 168 : 18]; }));
+  // lines from the picked diminished house to its four notes
+  if (view.dim != null) {
+    const dx = [95, 190, 285][view.dim];
+    stSet(view.dim, ST_IV.dim7).forEach(pc => {
+      const [x, y] = pos[pc];
+      s += '<line x1="' + dx + '" y1="125" x2="' + x + '" y2="' + (y ? y : y + 62) + '" stroke="' + ST_DIMCOL[view.dim] + '" stroke-width="3" stroke-linecap="round"/>';
+    });
+  }
+  ST_SIDE.forEach((side, si) => side.forEach((pc, i) => {
+    const [x, y] = pos[pc];
+    let fill = '#1b1f4b';
+    if (view.color === 'side') fill = ST_SIDECOL[si];
+    if (view.color === 'aug') fill = ST_AUG.find(a => a.side === si && (pc - a.r + 12) % 4 === 0).col;
+    if (view.color === 'dim') { const d = pc % 3; fill = ST_DIMCOL[d]; }
+    if (view.colorFn) fill = view.colorFn(pc) || fill;
+    const fade = view.lit && !view.lit.has(pc);
+    s += stHouse(x, y, 50, 62, fill, (view.names || STN)[pc], 'data-pc="' + pc + '"', fade);
+  }));
+  if (view.showDim) [0, 1, 2].forEach(d => {
+    s += stHouse([95, 190, 285][d], 100, 62, 50, ST_DIMCOL[d], STN[d] + '°7', 'data-dim="' + d + '"', view.dim != null && view.dim !== d);
+  });
+  s += '<text x="4" y="12" font-size="11" font-weight="700" fill="#3f3f45">C SIDE</text><text x="4" y="246" font-size="11" font-weight="700" fill="#3f3f45">D♭ SIDE</text>';
+  return '<svg viewBox="0 0 ' + W + ' 250" role="img" aria-label="The street of 12 notes">' + s + '</svg>';
+}
+const ST_TITLES = ['The whole town', 'Two sides of the street', 'Augmented families', 'Diminished houses in the road', 'Lower one note: dominant 7ths',
+  'Raise one note: minor 6ths', 'Move two notes: major 6ths', 'The major scale', 'Diminished scales', 'Dominant diminished scale', 'Sixth diminished scale'];
+function stOpen(name, k){
+  const i = HOUSES.findIndex(h => h.name === name);
+  return i < 0 ? '' : '<button type="button" class="st-link" data-open="' + i + '" data-key="' + k + '">Practice ' + libEsc(libParts(name).t) + ' in ' + NAMES_C[k] + ' &rarr;</button>';
+}
+function stGrid(kind){
+  return '<div class="wrap"><table class="houses st-table"><thead><tr><th>House</th><th>Chords it reaches</th></tr></thead><tbody>' + [0, 1, 2].map(d =>
+    '<tr><td><b style="color:' + ST_DIMCOL[d] + '">' + STN[d] + '°7</b></td><td>' + stMoves(d)[kind].map(c => stName(c.r, kind)).join(', ') + '</td></tr>').join('') + '</tbody></table></div>';
+}
+function renderStreet(){
+  const k = Number(keySel.value), step = ST.step;
+  if (ST.dim == null) ST.dim = k % 3;
+  const d = ST.dim, kn = NAMES_C[k];
+  Object.keys(ST_PLAYS).forEach(id => delete ST_PLAYS[id]);
+  document.getElementById('stStops').innerHTML = ST_TITLES.map((t, i) => '<button type="button" class="st-dot' + (i === step ? ' on' : '') + '" data-stop="' + i + '" aria-label="Stop ' + (i + 1) + ': ' + t + '">' + (i + 1) + '</button>').join('');
+  let view = {}, story = '', body = '';
+  const dimNames = STN[d] + '°7';
+  if (step === 0) {
+    view = { color: 'plain' };
+    story = 'Every scale and chord in this app lives in one small town. The town has 12 houses, one for each note. Play all 12 in a row and you have the chromatic scale.';
+    const notes = Array.from({ length: 13 }, (_, i) => 60 + i);
+    body = stBox('The chromatic scale: all 12 notes', stKb(notes, { names: NAMES_C, color: libGrad(HOUSES.findIndex(h => h.name === 'Chromatic'))[0] }), 'run', notes) + stOpen('Chromatic', 0);
+  } else if (step === 1) {
+    view = { color: 'side', names: ST_WTN };
+    story = 'Split the town down the middle and you get two sides of the street. Each side is a whole tone scale. Every note lives on exactly one side, and the two sides never share a note.';
+    body = '<div class="st-grid">' + ST_SIDE.map((side, si) => {
+      const notes = side.map(pc => 60 + pc).concat([72 + side[0]]);
+      return stBox((si ? 'D♭ side' : 'C side') + ': ' + side.map(pc => ST_WTN[pc]).join(' '), stKb(notes, { names: ST_WTN, color: ST_SIDECOL[si] }), 'run', notes);
+    }).join('') + '</div>' + stOpen('Whole tone', 0) + stOpen('Whole tone', 1);
+  } else if (step === 2) {
+    view = { color: 'aug', names: ST_WTN };
+    story = 'Each side holds two augmented families, and they take turns house by house. The C side has C augmented and D augmented. The D♭ side has D♭ augmented and E♭ augmented. An inversion is the same family in a different order: E augmented is C augmented with E at the bottom.';
+    body = '<div class="st-grid">' + ST_AUG.map(a => {
+      const pcs = stSet(a.r, ST_IV.aug), base = pcs.map(pc => 60 + (pc - a.r + 12) % 12 + a.r);
+      const invs = [0, 1, 2].map(i => base.slice(i).concat(base.slice(0, i).map(m => m + 12)));
+      const notes = [...new Set(invs.flat())].sort((x, y) => x - y);
+      const fam = pcs.map(pc => ST_WTN[pc] + '+').join(' = ');
+      return stBox(STN[a.r] + ' augmented family', stKb(notes, { names: ST_WTN, color: a.col }), 'chords', invs, fam + ' (root, 1st and 2nd inversion)', 'Play the inversions');
+    }).join('') + '</div>';
+  } else if (step === 3) {
+    view = { color: 'side', showDim: true, dim: d };
+    story = 'In the middle of the road stand only three houses: the diminished 7th chords on C, D♭ and D. Each one takes a pair of notes a tritone apart from each side of the street, so it connects both sides. Tap a house in the road to pick it.';
+    const pairs = [0, 1].map(si => stSet(d, ST_IV.dim7).filter(pc => ST_SIDE[si].includes(pc)));
+    const other = [d + 3, d + 6, d + 9].map(x => STN[x % 12] + '°7').join(', ');
+    body = stChordBox(dimNames + ' = ' + pairs.map((p, si) => p.map(pc => STN[pc]).join(' + ') + ' from the ' + (si ? 'D♭' : 'C') + ' side').join(' and '),
+      stDimVoice(d), 'dim7', 'The same notes also spell ' + other + '.', ST_DIMCOL[d]) +
+      '<div class="wrap"><table class="houses st-table"><thead><tr><th>House</th><th>C side pair</th><th>D♭ side pair</th></tr></thead><tbody>' + [0, 1, 2].map(x => {
+        const ps = [0, 1].map(si => stSet(x, ST_IV.dim7).filter(pc => ST_SIDE[si].includes(pc)).map(pc => STN[pc]).join(' + '));
+        return '<tr><td><b style="color:' + ST_DIMCOL[x] + '">' + STN[x] + '°7</b></td><td>' + ps[0] + '</td><td>' + ps[1] + '</td></tr>';
+      }).join('') + '</tbody></table></div>' + stOpen('Diminished (whole-half)', d);
+  } else if (step >= 4 && step <= 6) {
+    const kind = ['dom7', 'm6', 'maj6'][step - 4], mv = stMoves(d)[kind];
+    view = { color: 'side', showDim: true, dim: d, colorFn: pc => mv.some(c => c.r === pc) ? ST_MOVE : null };
+    story = [
+      'Lower any one note of a diminished house by a half step and you get a dominant 7th chord. Each house has four notes, so it reaches four dominant 7ths. Three houses times four gives all 12.',
+      'Raise any one note by a half step and you get a minor 6th chord. Again four per house, so the three houses reach all 12 minor 6ths.',
+      'Move two neighbouring notes together, both up or both down, and you get a major 6th chord. One house reaches 8 of the 12 major 6ths this way.'][step - 4];
+    body = '<div class="st-grid">' + mv.map(c => {
+      const names = stSpell(stDimVoice(d).map(stPc));
+      const what = c.moved.map(j => STN[stPc(stDimVoice(d)[j])]).join(' and ');
+      return stChordBox(stName(c.r, kind), c.notes, kind, (c.dir < 0 ? 'Lower ' : 'Raise ') + what + ' of ' + dimNames, ST_DIMCOL[d], c.moved, c.dir);
+    }).join('') + '</div>' + stGrid(kind);
+  } else if (step === 7) {
+    const six = stSet(k, ST_IV.maj6), m6 = stSet((k + 2) % 12, ST_IV.m6);
+    const scale = [0,2,4,5,7,9,11].map(x => (k + x) % 12), names = stSpell(scale);
+    view = { color: 'plain', lit: new Set(scale), colorFn: pc => six.includes(pc) ? '#3f8a5e' : '#7556dc' };
+    story = 'Put two families side by side and a scale appears. ' + names[k] + '6 and ' + names[(k + 2) % 12] + 'm6 together hold all seven notes of ' + names[k] + ' major. Practise it by moving between the two families up the scale, with each scale note on top. On the 7th note go to the V chord, then home.';
+    const melody = [0,2,4,5,7,9,11,12].map(x => 60 + k + x);
+    const tri = (deg, sixth) => deg === 6 ? { r: (k + 7) % 12, kind: 'maj6', label: 'V' } : deg === 7 || deg % 2 === 0 ? { r: k, kind: sixth ? 'maj6' : 'maj', label: 'I' } : { r: (k + 2) % 12, kind: sixth ? 'm6' : 'min', label: 'ii' };
+    const mk = sixth => stLine(melody, m => tri(melody.indexOf(m), sixth)).map(st => Object.assign(st, { col: st.label === 'I' ? '#3f8a5e' : st.label === 'ii' ? '#7556dc' : '#c96f17' }));
+    const c6 = stSet(k, ST_IV.maj6).map(pc => 60 + (pc - k + 12) % 12 + k), dm6 = stSet((k + 2) % 12, ST_IV.m6).map(pc => 60 + (pc - k - 2 + 12) % 12 + k + 2);
+    body = '<div class="st-grid">' + stChordBox(names[k] + '6', c6, 'maj6', 'The I family', '#3f8a5e') + stChordBox(names[(k + 2) % 12] + 'm6', dm6, 'm6', 'The ii family', '#7556dc') + '</div>' +
+      stBox(names[k] + ' major: both families together', stKb(melody, { names, color: m => six.includes(stPc(m)) ? '#3f8a5e' : '#7556dc' }), 'run', melody) +
+      stLineBox('Practice line with triads', mk(false), names[k] + ' and ' + names[(k + 2) % 12] + 'm going up, ' + names[(k + 7) % 12] + '6 on the 7th note, then home') +
+      stLineBox('The same line with 6th chords', mk(true)) + stOpen('Ionian (Major)', k);
+  } else if (step === 8) {
+    const a = stSet(k, ST_IV.dim7), b = stSet((k + 2) % 12, ST_IV.dim7), scale = [0,2,3,5,6,8,9,11].map(x => (k + x) % 12), names = stSpell(scale);
+    view = { color: 'plain', showDim: true, dim: k % 3, lit: new Set(scale), colorFn: pc => a.includes(pc) ? ST_DIMCOL[k % 3] : ST_DIMCOL[(k + 2) % 3] };
+    story = 'Two diminished houses a whole step apart make a diminished scale. ' + names[k] + '°7 and ' + names[(k + 2) % 12] + '°7 give the ' + names[k] + ' diminished scale. There are only three diminished houses, so there are only three diminished scales: on C, D♭ and D. Every other key reuses one of them.';
+    const melody = [0,2,3,5,6,8,9,11,12].map(x => 60 + k + x);
+    const line = stLine(melody, m => a.includes(stPc(m)) ? { r: k, kind: 'dim7', label: 'A' } : { r: (k + 2) % 12, kind: 'dim7', label: 'B' }).map(st => Object.assign(st, { col: st.label === 'A' ? ST_DIMCOL[k % 3] : ST_DIMCOL[(k + 2) % 3] }));
+    body = '<div class="st-grid">' + stChordBox(names[k] + '°7', a.map(pc => 60 + (pc - k + 12) % 12 + k), 'dim7', '', ST_DIMCOL[k % 3]) + stChordBox(names[(k + 2) % 12] + '°7', b.map(pc => 60 + (pc - k - 2 + 12) % 12 + k + 2), 'dim7', '', ST_DIMCOL[(k + 2) % 3]) + '</div>' +
+      stBox(names[k] + ' diminished scale', stKb(melody, { names, color: m => line[melody.indexOf(m)].col }), 'run', melody, k > 2 ? 'Same notes as the ' + STN[k % 3] + ' diminished scale' : '') +
+      stLineBox('Practice the two-chord pair', line) + stOpen('Diminished (whole-half)', k);
+  } else if (step === 9) {
+    const up = (k + 2) % 12, dimSc = [0,2,3,5,6,8,9,11].map(x => (up + x) % 12), res = [0,2,4,5,7,8,10,11].map(x => (k + x) % 12);
+    const names = stSpell(res), upNames = stSpell(dimSc), c7 = stSet(k, ST_IV.dom7), d7 = stSet(up, ST_IV.dim7);
+    view = { color: 'plain', lit: new Set(res), colorFn: pc => c7.includes(pc) ? '#c96f17' : ST_DIMCOL[up % 3] };
+    story = 'Take the diminished scale a whole step up, here ' + upNames[up] + ' diminished, and lower its top note a half step. The result is the ' + names[k] + ' dominant diminished scale. It holds ' + names[k] + '7 and ' + names[up] + '°7. The same rule works in every key.';
+    const dimMel = [0,2,3,5,6,8,9,11].map(x => 60 + up + x), top = dimMel.length - 1;
+    const melody = [0,2,4,5,7,8,10,11,12].map(x => 60 + k + x);
+    const line = stLine(melody, m => c7.includes(stPc(m)) ? { r: k, kind: 'dom7', label: 'I7' } : { r: up, kind: 'dim7', label: 'II°7' }).map(st => Object.assign(st, { col: st.label === 'I7' ? '#c96f17' : ST_DIMCOL[up % 3] }));
+    body = stBox(upNames[up] + ' diminished scale, top note ' + upNames[(up + 11) % 12] + ' lowered', stKb(dimMel, { names: upNames, color: (m, i) => i === top ? ST_MOVE : '#1b1f4b', tags: (m, i) => i === top ? [upNames[stPc(m)], '↓'] : [upNames[stPc(m)]] }), 'run', dimMel) +
+      stBox(names[k] + ' dominant diminished scale', stKb(melody, { names, color: m => line[melody.indexOf(m)].col }), 'run', melody, names[k] + '7 in orange, ' + names[up] + '°7 in green') +
+      stLineBox('Practice the pair: ' + names[k] + '7 and ' + names[up] + '°7', line) + stOpen('Dominant diminished', k);
+  } else {
+    const up = (k + 2) % 12, six = [0,2,4,5,7,8,9,11].map(x => (k + x) % 12), dom = [0,2,4,5,7,8,10,11].map(x => (k + x) % 12);
+    const names = stSpell(six), c6 = stSet(k, ST_IV.maj6), d7 = stSet(up, ST_IV.dim7);
+    view = { color: 'plain', lit: new Set(six), colorFn: pc => c6.includes(pc) ? '#3f8a5e' : ST_DIMCOL[up % 3] };
+    story = names[k] + '6 and ' + names[up] + '°7 together make the ' + names[k] + ' sixth diminished scale. Put it next to the dominant diminished scale: they differ by one note, ' + names[(k + 9) % 12] + ' in place of ' + stSpell(dom)[(k + 10) % 12] + '.';
+    const melody = [0,2,4,5,7,8,9,11,12].map(x => 60 + k + x), domMel = [0,2,4,5,7,8,10,11,12].map(x => 60 + k + x);
+    const line = stLine(melody, m => c6.includes(stPc(m)) ? { r: k, kind: 'maj6', label: 'I6' } : { r: up, kind: 'dim7', label: 'II°7' }).map(st => Object.assign(st, { col: st.label === 'I6' ? '#3f8a5e' : ST_DIMCOL[up % 3] }));
+    const diff = (mel, pc) => (m, i) => stPc(m) === pc ? ST_MOVE : '#1b1f4b';
+    body = '<div class="st-grid">' + stBox(names[k] + ' sixth diminished', stKb(melody, { names, color: diff(melody, (k + 9) % 12) }), 'run', melody) +
+      stBox(names[k] + ' dominant diminished', stKb(domMel, { names: stSpell(dom), color: diff(domMel, (k + 10) % 12) }), 'run', domMel) + '</div>' +
+      stLineBox('Practice the pair: ' + names[k] + '6 and ' + names[up] + '°7', line) + stOpen('6th diminished', k) + stOpen('Dominant diminished', k);
+  }
+  document.getElementById('stMap').innerHTML = stMap(view);
+  document.getElementById('stBody').innerHTML = '<h3 class="st-title">' + (step + 1) + '. ' + ST_TITLES[step] + (step >= 7 ? ' in ' + kn : '') + '</h3><p class="st-story">' + story + '</p>' + body;
+  document.getElementById('stCount').textContent = 'Stop ' + (step + 1) + ' of ' + ST_TITLES.length;
+  document.getElementById('stPrev').disabled = step === 0;
+  document.getElementById('stNext').disabled = step === ST_TITLES.length - 1;
+}
+function stStop(){
+  ST.gen++;
+  if (ST.out) { try { ST.out.disconnect(); } catch (e) {} ST.out = null; }
+  document.querySelectorAll('#streetCard .st-play.on').forEach(b => { b.classList.remove('on'); b.innerHTML = '&#9654; ' + (b.dataset.label || 'Play'); });
+  document.querySelectorAll('#streetCard .kb svg').forEach(svg => {
+    svg.querySelectorAll('rect[data-base]').forEach(r => r.setAttribute('fill', r.dataset.base));
+    svg.querySelectorAll('text[data-fill]').forEach(t => t.setAttribute('fill', t.dataset.fill));
+  });
+  document.querySelectorAll('#streetCard .chip.now').forEach(c => c.classList.remove('now'));
+}
+function stPlay(btn){
+  const was = btn.classList.contains('on');
+  stStop();
+  if (was) return;
+  const def = ST_PLAYS[btn.dataset.play]; if (!def) return;
+  const a = audio(), gen = ST.gen, box = btn.closest('.st-box'), svg = box.querySelector('.kb svg'), chips = box.querySelectorAll('.st-chips .chip');
+  ST.out = a.createGain(); ST.out.gain.value = Number(vol.value); ST.out.connect(a.destination);
+  btn.dataset.label = btn.textContent.replace(/^\W+/, '');
+  btn.classList.add('on'); btn.innerHTML = '■ Stop';
+  let t = a.currentTime + 0.08;
+  const events = [];
+  if (def.kind === 'chord') def.items.forEach(notes => { events.push({ notes, lit: notes, at: t, dur: 1.6 }); t += 1.8; });
+  if (def.kind === 'chords') def.items.forEach(notes => { events.push({ notes, lit: notes, at: t, dur: 1.1 }); t += 1.25; });
+  if (def.kind === 'run') upDown(def.items).forEach(m => { events.push({ notes: [m], lit: [m], at: t, dur: 0.42 }); t += 0.45; });
+  if (def.kind === 'line') def.items.forEach((st, i) => { events.push({ notes: st.notes, lit: [st.m], chip: i, at: t, dur: 0.9 }); t += 1; });
+  const prev = out; out = ST.out;
+  try { events.forEach(ev => ev.notes.forEach(m => tone(m, ev.at, ev.dur))); } finally { out = prev; }
+  events.forEach(ev => {
+    const delay = Math.max(0, (ev.at - a.currentTime) * 1000);
+    setTimeout(() => {
+      if (ST.gen !== gen) return;
+      ev.lit.forEach(m => litKey(svg, m, true));
+      if (ev.chip != null && chips[ev.chip]) chips[ev.chip].classList.add('now');
+    }, delay);
+    setTimeout(() => {
+      if (ST.gen !== gen) return;
+      ev.lit.forEach(m => litKey(svg, m, false));
+      if (ev.chip != null && chips[ev.chip]) chips[ev.chip].classList.remove('now');
+    }, delay + ev.dur * 1000);
+  });
+  setTimeout(() => { if (ST.gen === gen) stStop(); }, (t - a.currentTime) * 1000 + 300);
+}
+document.getElementById('streetCard').addEventListener('click', e => {
+  const play = e.target.closest('.st-play'); if (play) { stPlay(play); return; }
+  const dot = e.target.closest('[data-stop]'); if (dot) { stStop(); ST.step = Number(dot.dataset.stop); renderStreet(); return; }
+  const dim = e.target.closest('[data-dim]'); if (dim) { stStop(); ST.dim = Number(dim.dataset.dim); if (ST.step < 3) ST.step = 3; renderStreet(); return; }
+  const house = e.target.closest('[data-pc]');
+  if (house) { const a = audio(), prev = out; ST.out = ST.out || (() => { const g = a.createGain(); g.gain.value = Number(vol.value); g.connect(a.destination); return g; })(); out = ST.out; try { tone(60 + Number(house.dataset.pc), a.currentTime + 0.03, 0.8); } finally { out = prev; } return; }
+  const open = e.target.closest('[data-open]'); if (open) { stStop(); openScale(Number(open.dataset.open), Number(open.dataset.key)); return; }
+  if (e.target.closest('#stPrev') && ST.step > 0) { stStop(); ST.step--; renderStreet(); document.getElementById('streetCard').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  if (e.target.closest('#stNext') && ST.step < ST_TITLES.length - 1) { stStop(); ST.step++; renderStreet(); document.getElementById('streetCard').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+});
 // Views live in the address: #library (or nothing), #type-N for one scale type, #practice for the keyboard, #path for the theory tab
 function route(){
   const h = location.hash.slice(1);
@@ -2568,6 +2885,7 @@ function route(){
   const libIdent = document.getElementById('libIdent'), ident = h === 'discovery' || h === 'identify';
   const libPath = document.getElementById('libPath'), path = h === 'path';
   libIdent.hidden = !ident; libPath.hidden = !path;
+  if (!path) stStop();
   if (practice) { if (typeof sizeBigKb === 'function') sizeBigKb(); }
   else if (ident) { libHome.hidden = true; libType.hidden = true; }
   else if (path) { libHome.hidden = true; libType.hidden = true; renderPath(); }
