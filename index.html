@@ -303,7 +303,7 @@ tr.on td{color:var(--tint)}
 .st-stops{display:flex;flex-wrap:wrap;gap:6px}
 .st-dot{min-width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:999px;font:600 14px Montserrat,system-ui,sans-serif;color:var(--accent);cursor:pointer;padding:0 8px}
 .st-dot.on{background:linear-gradient(135deg,#a2482f,#e0a040);color:#fff;border-color:transparent}
-.st-map svg{display:block;width:100%;max-width:620px;height:auto;margin:0 auto}
+.st-map svg{display:block;width:100%;max-width:760px;height:auto;margin:0 auto;border-radius:14px;box-shadow:0 10px 24px -14px rgba(0,0,0,.35)}
 .st-h{cursor:pointer;transition:opacity .25s}
 .st-fade{opacity:.18}
 .st-body{display:grid;gap:14px}
@@ -2592,7 +2592,7 @@ pathScale.addEventListener('change', () => { scaleSel.value = pathScale.value; s
 // Walk the street: the story of the whole town of 12 notes, told one stop at a time.
 // Two whole-tone sides of the street, augmented families on each side, three diminished houses in the middle of the road,
 // the chords each diminished house reaches by moving its notes, and the scales the families make together.
-const ST = { step: 0, dim: null, gen: 0, out: null, playing: null };
+const ST = { step: 0, dim: null, gen: 0, out: null, playing: null, walk: 0 };
 const STN = NAMES_C;
 const ST_WTN = NAMES_C.map((n, i) => i === 8 ? 'G#' : n); // the C whole tone side reads C D E F# G# Bb
 const ST_IV = { dom7: [0,4,7,10], m6: [0,3,7,9], maj6: [0,4,7,9], dim7: [0,3,6,9], aug: [0,4,8], maj: [0,4,7], min: [0,3,7] };
@@ -2675,40 +2675,97 @@ function stLineBox(title, line, sub){
   const kb = stKb(melody, { names, color: (m, i) => line[i].col, range: [Math.min(...all), Math.max(...all)] });
   return '<div class="st-box st-wide"><div class="st-box-t">' + title + '</div>' + (sub ? '<div class="st-box-s">' + sub + '</div>' : '') + stChips(line) + kb + stPlayBtn('line', line, 'Play the line') + '</div>';
 }
-// The street map: the C side on top, the D-flat side below, the three diminished houses in the road between them
-function stHouse(x, y, w, h, fill, label, attrs, fade){
-  const pts = [[x - w / 2, y + h * 0.42], [x, y], [x + w / 2, y + h * 0.42], [x + w / 2, y + h], [x - w / 2, y + h]].map(p => p.join(',')).join(' ');
-  return '<g class="st-h' + (fade ? ' st-fade' : '') + '" ' + attrs + '><polygon points="' + pts + '" fill="' + fill + '" stroke="#ffffff" stroke-width="2"/>' +
-    '<text x="' + x + '" y="' + (y + h * 0.8) + '" text-anchor="middle" font-size="' + (label.length > 3 ? 12 : 15) + '" font-weight="700" fill="#ffffff"' + KEY_TEXT_OUTLINE + '>' + label + '</text></g>';
+// The street, seen from street level: you stand in the road and walk toward the houses.
+// The C side's houses line the left, the D-flat side's the right, and the three diminished houses stand in the middle of the road.
+// World units: x across the street (road center 0), y up, z away from you. Each stop moves the camera; the scale stops rise above the roofs.
+const SC = { R: 3.2, walk: 1, depth: 4.2, len: 5, gap: 3.2, h: 3, z0: 10, f: 250, W: 400, H: 250, hz: 104 };
+const ST_CAMS = [[-5, 1.6], [-3, 1.6], [-1, 1.6], [1.5, 1.6], [3, 1.6], [4.5, 1.6], [6, 1.6], [-9, 9], [-9, 9], [-9, 9], [-9, 9]];
+const ST_DIMZ = [22, 38, 54];
+ST.cam = { z: -5, y: 1.6, x: -1.7 };
+function stProj(cam, x, y, z){
+  const zc = z - cam.z; if (zc < 0.4) return null;
+  return [SC.W / 2 + (x - cam.x) * SC.f / zc, SC.hz + (cam.y - y) * SC.f / zc, zc];
+}
+function stPoly(cam, pts, attrs){
+  const p = pts.map(q => stProj(cam, q[0], q[1], q[2]));
+  if (p.some(q => !q)) return '';
+  return '<polygon points="' + p.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" ' + attrs + '/>';
+}
+function stLabel(cam, x, y, z, text, scale){
+  const p = stProj(cam, x, y, z); if (!p) return '';
+  const fs = Math.max(7, Math.min(30, (scale || 1.15) * SC.f / p[2]));
+  return '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + fs * 0.35).toFixed(1) + '" text-anchor="middle" font-size="' + fs.toFixed(1) + '" font-weight="700" fill="#ffffff"' + KEY_TEXT_OUTLINE + '>' + text + '</text>';
+}
+// One house beside the road: the wall that faces the street, its front gable and the roof slope you can see
+function stSideHouse(cam, side, z0, fill, label, attrs, fade){
+  const s = side ? 1 : -1, xi = s * (SC.R + SC.walk), xo = s * (SC.R + SC.walk + SC.depth), xm = (xi + xo) / 2, z1 = z0 + SC.len, h = SC.h, rh = h + 1.7;
+  const dark = mixHex(fill, '#000000', 0.18), roof = mixHex(fill, '#000000', 0.42);
+  let g = stPoly(cam, [[xo, 0, z0], [xi, 0, z0], [xi, h, z0], [xm, rh, z0], [xo, h, z0]], 'fill="' + dark + '" stroke="#ffffff" stroke-width="1"');
+  g += stPoly(cam, [[xi, 0, z0], [xi, 0, z1], [xi, h, z1], [xi, h, z0]], 'fill="' + fill + '" stroke="#ffffff" stroke-width="1"');
+  g += stPoly(cam, [[xi, h, z0], [xi, h, z1], [xm, rh, z1], [xm, rh, z0]], 'fill="' + roof + '" stroke="#ffffff" stroke-width="1"');
+  // a door and two windows on the street wall
+  g += stPoly(cam, [[xi, 0, z0 + 2.1], [xi, 0, z0 + 2.9], [xi, 1.7, z0 + 2.9], [xi, 1.7, z0 + 2.1]], 'fill="' + roof + '"');
+  [[0.6, 1.5], [3.5, 4.4]].forEach(([a, b]) => { g += stPoly(cam, [[xi, 1.6, z0 + a], [xi, 1.6, z0 + b], [xi, 2.5, z0 + b], [xi, 2.5, z0 + a]], 'fill="#f6e7b8" opacity=".9"'); });
+  g += stLabel(cam, xi, 2.05, z0 + SC.len / 2, label, 1.25);
+  return '<g class="st-h' + (fade ? ' st-fade' : '') + '" ' + attrs + '>' + g + '</g>';
+}
+// A diminished house in the middle of the road: you see its front, with its name on it
+function stRoadHouse(cam, z0, fill, label, attrs, fade){
+  const w = 0.95, h = 2, rh = 3, z1 = z0 + 2.4, dark = mixHex(fill, '#000000', 0.25), roof = mixHex(fill, '#000000', 0.45);
+  let g = stPoly(cam, [[-w, 0, z0], [w, 0, z0], [w, h, z0], [0, rh, z0], [-w, h, z0]], 'fill="' + fill + '" stroke="#ffffff" stroke-width="1"');
+  g = stPoly(cam, [[-w, h, z0], [-w, h, z1], [0, rh, z1], [0, rh, z0]], 'fill="' + roof + '"') + stPoly(cam, [[-w, 0, z0], [-w, 0, z1], [-w, h, z1], [-w, h, z0]], 'fill="' + dark + '"') + g;
+  g += stLabel(cam, 0, 1.05, z0, label, 0.75);
+  return '<g class="st-h' + (fade ? ' st-fade' : '') + '" ' + attrs + '>' + g + '</g>';
 }
 function stMap(view){
-  const W = 380, xs = i => 35 + i * 62;
-  let s = '<rect x="0" y="92" width="' + W + '" height="66" rx="10" fill="#d9d9de"/><line x1="10" y1="125" x2="' + (W - 10) + '" y2="125" stroke="#ffffff" stroke-width="3" stroke-dasharray="14 10"/>';
-  const pos = {};
-  ST_SIDE.forEach((side, si) => side.forEach((pc, i) => { pos[pc] = [xs(i), si ? 168 : 18]; }));
-  // lines from the picked diminished house to its four notes
-  if (view.dim != null) {
-    const dx = [95, 190, 285][view.dim];
-    stSet(view.dim, ST_IV.dim7).forEach(pc => {
-      const [x, y] = pos[pc];
-      s += '<line x1="' + dx + '" y1="125" x2="' + x + '" y2="' + (si0 => si0 ? y : y + 62)(ST_SIDE[1].includes(pc)) + '" stroke="' + ST_DIMCOL[view.dim] + '" stroke-width="3" stroke-linecap="round"/>';
-    });
-  }
+  const cam = ST.cam, far = 140, R = SC.R, w = SC.walk;
+  let s = '<defs><linearGradient id="stSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ec5f2"/><stop offset="1" stop-color="#e8f4fd"/></linearGradient></defs>';
+  s += '<rect width="' + SC.W + '" height="' + SC.H + '" fill="url(#stSky)"/>';
+  const hzY = SC.hz + (cam.y) * SC.f / far;
+  s += '<rect y="' + hzY.toFixed(1) + '" width="' + SC.W + '" height="' + (SC.H - hzY).toFixed(1) + '" fill="#8fbf6a"/>';
+  const zn = cam.z + 0.5;
+  s += stPoly(cam, [[-R - w, 0, zn], [R + w, 0, zn], [R + w, 0, far], [-R - w, 0, far]], 'fill="#d8d3c8"');
+  s += stPoly(cam, [[-R, 0, zn], [R, 0, zn], [R, 0, far], [-R, 0, far]], 'fill="#62666f"');
+  for (let z = Math.ceil(zn / 4) * 4; z < far; z += 4) s += stPoly(cam, [[-0.08, 0.01, z], [0.08, 0.01, z], [0.08, 0.01, z + 2], [-0.08, 0.01, z + 2]], 'fill="#f2d54b"');
+  const houses = [];
   ST_SIDE.forEach((side, si) => side.forEach((pc, i) => {
-    const [x, y] = pos[pc];
     let fill = '#1b1f4b';
     if (view.color === 'side') fill = ST_SIDECOL[si];
     if (view.color === 'aug') fill = ST_AUG.find(a => a.side === si && (pc - a.r + 12) % 4 === 0).col;
-    if (view.color === 'dim') { const d = pc % 3; fill = ST_DIMCOL[d]; }
     if (view.colorFn) fill = view.colorFn(pc) || fill;
-    const fade = view.lit && !view.lit.has(pc);
-    s += stHouse(x, y, 50, 62, fill, (view.names || STN)[pc], 'data-pc="' + pc + '"', fade);
+    const z0 = SC.z0 + i * (SC.len + SC.gap);
+    houses.push({ z: z0, html: stSideHouse(cam, si, z0, fill, (view.names || STN)[pc], 'data-pc="' + pc + '"', view.lit && !view.lit.has(pc)), pc, si, i });
   }));
-  if (view.showDim) [0, 1, 2].forEach(d => {
-    s += stHouse([95, 190, 285][d], 100, 62, 50, ST_DIMCOL[d], STN[d] + '°7', 'data-dim="' + d + '"', view.dim != null && view.dim !== d);
+  if (view.showDim) [0, 1, 2].forEach(d => houses.push({ z: ST_DIMZ[d], html: stRoadHouse(cam, ST_DIMZ[d], ST_DIMCOL[d], STN[d] + '°7', 'data-dim="' + d + '"', view.dim != null && view.dim !== d) }));
+  // lamp posts along both sidewalks
+  for (let z = SC.z0 - 1.6; z < SC.z0 + 6 * (SC.len + SC.gap); z += SC.len + SC.gap) [-1, 1].forEach(sd => {
+    const a = stProj(cam, sd * (R + 0.4), 0, z), b = stProj(cam, sd * (R + 0.4), 3.6, z);
+    if (a && b) houses.push({ z, html: '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" stroke="#3a3d4a" stroke-width="' + Math.max(1, 0.12 * SC.f / a[2]).toFixed(1) + '"/><circle cx="' + b[0].toFixed(1) + '" cy="' + b[1].toFixed(1) + '" r="' + Math.max(1.5, 0.25 * SC.f / b[2]).toFixed(1) + '" fill="#f6e7b8"/>' });
   });
-  s += '<text x="4" y="12" font-size="11" font-weight="700" fill="#3f3f45">C SIDE</text><text x="4" y="246" font-size="11" font-weight="700" fill="#3f3f45">D♭ SIDE</text>';
-  return '<svg viewBox="0 0 ' + W + ' 250" role="img" aria-label="The street of 12 notes">' + s + '</svg>';
+  // the picked diminished house's four notes: a line on the ground to each house
+  if (view.dim != null && view.showDim) stSet(view.dim, ST_IV.dim7).forEach(pc => {
+    const si = ST_SIDE[1].includes(pc) ? 1 : 0, i = ST_SIDE[si].indexOf(pc), zh = SC.z0 + i * (SC.len + SC.gap) + SC.len / 2;
+    const a = stProj(cam, 0, 0.02, ST_DIMZ[view.dim]), b = stProj(cam, (si ? 1 : -1) * (R + w), 0.02, zh);
+    if (a && b) s += '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" stroke="' + ST_DIMCOL[view.dim] + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 6"/>';
+  });
+  houses.sort((p, q) => q.z - p.z).forEach(h => { s += h.html; });
+  s += '<text x="10" y="' + (SC.H - 10) + '" font-size="11" font-weight="700" fill="#1b1f4b">← C side</text><text x="' + (SC.W - 10) + '" y="' + (SC.H - 10) + '" text-anchor="end" font-size="11" font-weight="700" fill="#1b1f4b">D♭ side →</text>';
+  return '<svg viewBox="0 0 ' + SC.W + ' ' + SC.H + '" role="img" aria-label="Street view: the C side on the left, the D-flat side on the right">' + s + '</svg>';
+}
+// Walks the camera to the stop's spot, so moving between stops feels like walking down the street
+function stWalkTo(step, view){
+  const [tz, ty] = ST_CAMS[step], from = { z: ST.cam.z, y: ST.cam.y }, t0 = performance.now(), dur = 900;
+  const el = document.getElementById('stMap'), id = ++ST.walk;
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const frame = now => {
+    if (id !== ST.walk) return;
+    const t = still ? 1 : Math.min(1, (now - t0) / dur), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    ST.cam.z = from.z + (tz - from.z) * e; ST.cam.y = from.y + (ty - from.y) * e;
+    el.innerHTML = stMap(view);
+    if (t < 1) requestAnimationFrame(frame);
+  };
+  if (still || typeof requestAnimationFrame !== 'function') { ST.cam.z = tz; ST.cam.y = ty; el.innerHTML = stMap(view); return; }
+  requestAnimationFrame(frame);
 }
 const ST_TITLES = ['The whole town', 'Two sides of the street', 'Augmented families', 'Diminished houses in the road', 'Lower one note: dominant 7ths',
   'Raise one note: minor 6ths', 'Move two notes: major 6ths', 'The major scale', 'Diminished scales', 'Dominant diminished scale', 'Sixth diminished scale'];
@@ -2818,7 +2875,7 @@ function renderStreet(){
       stBox(names[k] + ' dominant diminished', stKb(domMel, { names: stSpell(dom), color: diff(domMel, (k + 10) % 12) }), 'run', domMel) + '</div>' +
       stLineBox('Practice the pair: ' + names[k] + '6 and ' + names[up] + '°7', line) + stOpen('6th diminished', k) + stOpen('Dominant diminished', k);
   }
-  document.getElementById('stMap').innerHTML = stMap(view);
+  stWalkTo(step, view);
   document.getElementById('stBody').innerHTML = '<h3 class="st-title">' + (step + 1) + '. ' + ST_TITLES[step] + (step >= 7 ? ' in ' + kn : '') + '</h3><p class="st-story">' + story + '</p>' + body;
   document.getElementById('stCount').textContent = 'Stop ' + (step + 1) + ' of ' + ST_TITLES.length;
   document.getElementById('stPrev').disabled = step === 0;
