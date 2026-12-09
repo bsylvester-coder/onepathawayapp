@@ -2252,7 +2252,9 @@ const LIB_TITLE = { 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural min
 const LIB_KEYS = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const LIB_KEYTOK = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 };
 function libGroup(n){ return MINORS.includes(n) ? 'Minor' : (MODES.includes(n) ? 'Mode' : 'Symmetric'); }
-function libParts(n){ return LIB_TITLE[n] ? { t: LIB_TITLE[n][0], k: LIB_TITLE[n][1] } : { t: n.charAt(0).toUpperCase() + n.slice(1), k: libGroup(n) }; }
+// Home page names: Diminished and Dominant take a capital D (6th Diminished, Dominant Diminished); minor keeps its lowercase m
+const libCap = s => { s = s.charAt(0).toUpperCase() + s.slice(1); return s.replace(/\bdiminished\b/g, 'Diminished').replace(/\bdominant\b/g, 'Dominant'); };
+function libParts(n){ return LIB_TITLE[n] ? { t: LIB_TITLE[n][0], k: LIB_TITLE[n][1] } : { t: libCap(n), k: libGroup(n) }; }
 const libEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const libGrad = i => LIB_GRAD[i % LIB_GRAD.length];
 const FAV_KEY = 'opa-fav-scales';
