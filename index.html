@@ -32,6 +32,7 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .wrap{overflow-x:auto}
 .kb{margin-top:4px}
 .kb svg{display:block;width:100%;height:auto}
+#seqKb svg,#fifthKb svg,#fourKb svg{max-width:480px;margin:0 auto}
 .inv-row{display:grid;gap:14px;grid-template-columns:1fr}
 .seq-strip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}
 .seq-strip .chip{font-weight:600;color:#1b1f4b;border-color:transparent}
@@ -49,6 +50,7 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .seq-strip .chip{text-align:center;line-height:1.25}
 .seq-strip .chip-col{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
 .seq-strip .roman{font:600 13px Montserrat,system-ui,sans-serif;color:#1b1f4b}
+.seq-strip .chip-col.now .roman{color:#ff8c42}
 .seq-strip{gap:6px 4px;align-items:flex-start}
 .seq-strip .arrow{align-self:center;margin-top:-16px}
 .seq-strip .chip small{display:block;font-size:11px;font-weight:500;opacity:.85}
@@ -192,6 +194,7 @@ tr.on td{color:var(--accent);font-weight:600}
 .lfam{font:500 14px Montserrat,system-ui,sans-serif;opacity:.95}
 .lheart{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;box-shadow:none;display:grid;place-items:center;cursor:pointer}
 .lheart svg{width:28px;height:28px;display:block}
+.lheart[aria-pressed="true"]{color:#ff2d3d} /* a favorite's heart fills red */
 .lheart:focus-visible{outline:2px solid #fff}
 .lempty{margin:0;padding:28px;text-align:center;color:var(--muted);background:#fff;border-radius:20px}
 .lib-back{justify-self:start;padding:8px 18px;font-size:15px;font-weight:600}
@@ -225,6 +228,8 @@ button:active{transform:scale(.97)}
 .nav-back:active{opacity:.5;transform:none}
 .nav-title{font:700 16px Montserrat,system-ui,sans-serif;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw;text-align:center}
 .lcard>*,.lbanner>*{position:relative}
+/* The heart sits centered above the scale name; the top and right nudges pushed it off center */
+.lcard>.lheart{top:0;right:0;justify-self:center;margin:-12px 0 -6px}
 .lcard::before,.lbanner::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 48%);pointer-events:none}
 .lcard,.lbanner{position:relative;overflow:hidden;box-shadow:0 20px 36px -24px var(--g1),0 2px 6px rgba(0,0,0,.06)}
 .lname{letter-spacing:-.02em}
@@ -857,7 +862,11 @@ function seqSymbol(st){ return NAMES[st.root] + ({ minor: 'm', diminished: '°',
 // The scale keyboard with each note's chord written underneath its key
 function seqKeyboardSVG(seq){
   const W = 24, H = 120, BW = 15, BH = 74;
-  const lo = Math.floor(seq[0].m / 12) * 12, hi = lo + 24;
+  // One octave: from the first melody note up to its octave, widened to a white key at each end
+  const ms = seq.map(st => st.m);
+  let lo = Math.min.apply(null, ms), hi = Math.max.apply(null, ms) + 1;
+  if (!WHITE_PCS.includes(lo % 12)) lo--;
+  if (!WHITE_PCS.includes((hi - 1) % 12)) hi++;
   const whites = [];
   for (let m = lo; m < hi; m++) if (WHITE_PCS.includes(m % 12)) whites.push(m);
   const total = whites.length * W;
@@ -866,18 +875,24 @@ function seqKeyboardSVG(seq){
   whites.forEach((m, i) => {
     const b = byMidi[m];
     const fill = b ? SEQ_COLORS[b.st.role] : '#ffffff';
-    out += '<rect data-m="' + m + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="#111"/>';
+    out += '<rect data-m="' + m + '" data-base="' + fill + '" data-cx="' + (i * W + W / 2) + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="#111"/>';
     if (b) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="600" fill="' + (b.st.role === 'ii' ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   });
   for (let m = lo; m < hi; m++) {
     if (!BLACK_PCS.includes(m % 12)) continue;
     const x = whites.filter(w => w < m).length * W - BW / 2;
     const b = byMidi[m];
-    out += '<rect data-m="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + (b ? SEQ_COLORS[b.st.role] : '#2a2a2e') + '" stroke="#111"/>';
+    const bfill = b ? SEQ_COLORS[b.st.role] : '#2a2a2e';
+    out += '<rect data-m="' + m + '" data-base="' + bfill + '" data-cx="' + (x + BW / 2) + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + bfill + '" stroke="#111"/>';
     if (b) out += '<text x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="600" fill="' + (b.st.role === 'ii' ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   }
-  // The chord names sit in the line of chord chips under this keyboard, so no labels are drawn under the keys
-  return '<svg viewBox="0 0 ' + total + ' ' + H + '" role="img" aria-label="Scale keyboard with the melody notes colored by their chord">' + out + '</svg>';
+  // While a chord plays, its name and inversion show here, under its top (melody) note
+  const LBL = 30;
+  out += '<g class="kb-tag" visibility="hidden"><text class="t1" x="0" y="' + (H + 13) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f4b"></text>' +
+    '<text class="t2" x="0" y="' + (H + 26) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#ff8c42"></text></g>';
+  // A margin on each side lets a label sit centered under the first and last keys too
+  const PAD = 30;
+  return '<svg viewBox="' + (-PAD) + ' 0 ' + (total + 2 * PAD) + ' ' + (H + LBL) + '" role="img" aria-label="Scale keyboard with the melody notes colored by their chord">' + out + '</svg>';
 }
 const INV_SHORT = ['root position', '1st inversion', '2nd inversion', '3rd inversion'];
 const INV_CHIP = ['Root', '1st inv', '2nd inv', '3rd inv']; // under each chord name in the chord line
@@ -1879,17 +1894,30 @@ function stopChordPlayer(){
   chordUnlight(p.card);
   p.btn.innerHTML = '&#9654; Play';
 }
-// While a chord plays, only its name in the chord line lights up; the piano keys stay as they are
+// While a chord plays, its top (melody) note lights on the keyboard with the chord's name and inversion under it,
+// and its chip and Roman numeral light in the chord line, all together
 function chordUnlight(card){
-  card.querySelectorAll('.seq-strip .chip.now').forEach(e => e.classList.remove('now'));
+  card.querySelectorAll('.seq-strip .now').forEach(e => e.classList.remove('now'));
+  card.querySelectorAll('.kbox .kb rect[data-base]').forEach(r => r.setAttribute('fill', r.dataset.base));
+  card.querySelectorAll('.kb-tag').forEach(g => g.setAttribute('visibility', 'hidden'));
 }
 function chordLight(p, gen, i, st, when, dur){
   const delay = Math.max(0, (when - audio().currentTime) * 1000);
   setTimeout(() => {
     if (p.gen !== gen) return;
     chordUnlight(p.card);
-    const chip = p.card.querySelectorAll('.seq-strip .chip')[i];
-    if (chip) chip.classList.add('now');
+    const col = p.card.querySelectorAll('.seq-strip .chip-col')[i];
+    if (col) { col.classList.add('now'); col.querySelector('.chip').classList.add('now'); }
+    const key = p.card.querySelector('.kbox .kb rect[data-m="' + st.m + '"]');
+    const svg = p.card.querySelector('.kbox .kb svg'), tag = svg && svg.querySelector('.kb-tag');
+    if (key) key.setAttribute('fill', '#ff8c42');
+    if (key && tag) {
+      const x = Number(key.dataset.cx); // centered right under the lit key
+      tag.querySelector('.t1').textContent = NAMES[st.root] + ' ' + st.name;
+      tag.querySelector('.t2').textContent = INV_CHIP[st.inv];
+      tag.querySelectorAll('text').forEach(t => t.setAttribute('x', x));
+      tag.setAttribute('visibility', 'visible');
+    }
   }, delay);
   setTimeout(() => { if (p.gen === gen) chordUnlight(p.card); }, delay + dur * 1000);
 }
@@ -2224,7 +2252,9 @@ const LIB_TITLE = { 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural min
 const LIB_KEYS = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const LIB_KEYTOK = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 };
 function libGroup(n){ return MINORS.includes(n) ? 'Minor' : (MODES.includes(n) ? 'Mode' : 'Symmetric'); }
-function libParts(n){ return LIB_TITLE[n] ? { t: LIB_TITLE[n][0], k: LIB_TITLE[n][1] } : { t: n.charAt(0).toUpperCase() + n.slice(1), k: libGroup(n) }; }
+// Home page names: Diminished and Dominant take a capital D (6th Diminished, Dominant Diminished); minor keeps its lowercase m
+const libCap = s => { s = s.charAt(0).toUpperCase() + s.slice(1); return s.replace(/\bdiminished\b/g, 'Diminished').replace(/\bdominant\b/g, 'Dominant'); };
+function libParts(n){ return LIB_TITLE[n] ? { t: LIB_TITLE[n][0], k: LIB_TITLE[n][1] } : { t: libCap(n), k: libGroup(n) }; }
 const libEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const libGrad = i => LIB_GRAD[i % LIB_GRAD.length];
 const FAV_KEY = 'opa-fav-scales';
