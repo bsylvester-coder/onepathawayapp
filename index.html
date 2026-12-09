@@ -47,6 +47,10 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .seq-step.now{box-shadow:0 0 0 3px #ff8c42}
 .seq-strip .chip.now{background:#ff8c42!important;color:#fff!important;box-shadow:0 0 0 3px #ff8c42}
 .seq-strip .chip{text-align:center;line-height:1.25}
+.seq-strip .chip-col{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
+.seq-strip .roman{font:600 13px Montserrat,system-ui,sans-serif;color:#1b1f4b}
+.seq-strip{gap:6px 4px;align-items:flex-start}
+.seq-strip .arrow{align-self:center;margin-top:-16px}
 .seq-strip .chip small{display:block;font-size:11px;font-weight:500;opacity:.85}
 .seq-step{border-radius:14px;background:#f5f5f7;padding:12px;display:grid;gap:4px;min-width:0}
 .seq-step .step-name{font-weight:600;color:#1b1f4b;font-size:16px}
@@ -889,7 +893,7 @@ function renderSequence(){
   document.getElementById('seqKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('seqStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
-    '<span class="chip" style="background:' + SEQ_COLORS[st.role] + (st.role === 'ii' ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span>').join('');
+    '<span class="chip-col"><span class="chip" style="background:' + SEQ_COLORS[st.role] + (st.role === 'ii' ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
   const tonic = 60 + k;
   document.getElementById('seqGrid').innerHTML = seq.map((st, i) => {
     const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
@@ -930,7 +934,7 @@ function renderFifth(){
   document.getElementById('fifthKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('fifthStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
-    '<span class="chip" style="background:' + SEQ_COLORS[st.role] + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span>').join('');
+    '<span class="chip-col"><span class="chip" style="background:' + SEQ_COLORS[st.role] + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
   document.getElementById('fifthGrid').innerHTML = seq.map((st, i) => {
     const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
     return '<div class="seq-step"><div class="label">' + (i + 1) + '. ' + SOL[((st.m - tonic) % 12 + 12) % 12] + ' (' + NAMES[st.m % 12] + ' on top)</div>' +
@@ -962,7 +966,7 @@ function renderFour(){
   document.getElementById('fourKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('fourStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
-    '<span class="chip" style="background:' + SEQ_COLORS[st.role] + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span>').join('');
+    '<span class="chip-col"><span class="chip" style="background:' + SEQ_COLORS[st.role] + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
   document.getElementById('fourGrid').innerHTML = seq.map((st, i) => {
     const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
     return '<div class="seq-step"><div class="label">' + (i + 1) + '. ' + SOL[((st.m - tonic) % 12 + 12) % 12] + ' (' + NAMES[st.m % 12] + ' on top)</div>' +
