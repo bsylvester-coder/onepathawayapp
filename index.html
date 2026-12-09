@@ -2385,8 +2385,8 @@ try { favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch
 function saveFavs(){ try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch (e) {} }
 const HEART = on => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 function dotsFor(h){ const pcs = new Set(h.scale.map(x => x % 12)); return Array.from({ length: 12 }, (_, k) => '<i class="' + (pcs.has(k) ? 'on' : '') + '"></i>').join(''); }
-function cardHTML(h, i){
-  const p = libParts(h.name), on = favs.has(h.name), g = libGrad(i);
+function cardHTML(h, i, name){
+  const p = name || libParts(h.name), on = favs.has(h.name), g = libGrad(i);
   return '<div class="lcard" role="button" tabindex="0" data-type="' + i + '" style="--g1:' + g[0] + ';--g2:' + g[1] + '" aria-label="Open ' + libEsc(p.t) + ' scales">' +
     '<button type="button" class="lheart" data-fav="' + i + '" aria-pressed="' + on + '" aria-label="Favorite ' + libEsc(p.t) + '">' + HEART(on) + '</button>' +
     '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(p.t) + '</span>' +
@@ -2402,10 +2402,15 @@ function rowHTML(i, k, showType){
 function renderHome(){
   const q = libSearch.value.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!q) {
-    // Favorites first, then the page's own order
-    const order = HOUSES.map((h, i) => i).sort((a, b) => (favs.has(HOUSES[b].name) - favs.has(HOUSES[a].name)) || a - b);
+    // Bryant's order: the seven modes (Major/Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian),
+    // then natural, harmonic and melodic minor, then the rest. Aeolian and natural minor are one scale, so it
+    // shows twice: as Aeolian among the modes and as natural minor among the minors. A favorite keeps its place.
+    const at = n => HOUSES.findIndex(h => h.name === n), aeol = at('Aeolian (natural minor)');
+    const head = [[at('Ionian (Major)')], [at('Dorian')], [at('Phrygian')], [at('Lydian')], [at('Mixolydian')], [aeol, { t: 'Aeolian', k: 'Mode' }], [at('Locrian')],
+      [aeol, { t: 'Natural minor', k: 'Minor' }], [at('Harmonic minor')], [at('Melodic minor')]];
+    const order = head.concat(HOUSES.map((h, i) => [i]).filter(([i]) => !head.some(([j]) => j === i)));
     libGrid.className = 'lib-grid';
-    libGrid.innerHTML = order.map(i => cardHTML(HOUSES[i], i)).join('');
+    libGrid.innerHTML = order.map(([i, name]) => cardHTML(HOUSES[i], i, name)).join('');
     libCount.textContent = HOUSES.length + ' scale types. Tap one to see it in every key.';
     return;
   }
