@@ -2779,6 +2779,8 @@ function stMap(view){
   pins.sort((p, q) => q.z - p.z).forEach(pn => {
     const p = stProj(cam, pn.x, pn.y, pn.z); if (!p) return;
     const fs = Math.max(10, Math.min(19, 0.95 * SC.f / p[2])), w = fs * (0.62 * pn.label.length + 1.1), h = fs * 1.55;
+    // keep each pin inside the picture and below the caption, so no name is hidden
+    p[1] = Math.max(p[1], 42 + h);
     s += '<g class="st-pin' + (pn.fade ? ' st-fade' : '') + '" ' + pn.attrs + '><rect x="' + (p[0] - w / 2).toFixed(1) + '" y="' + (p[1] - h).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (h / 2).toFixed(1) + '" fill="' + pn.fill + '" stroke="#ffffff" stroke-width="1.5"/>' +
       '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] - h / 2 + fs * 0.36).toFixed(1) + '" text-anchor="middle" font-size="' + fs.toFixed(1) + '" font-weight="700" fill="#ffffff">' + pn.label + '</text></g>';
   });
