@@ -486,12 +486,11 @@ table.houses tbody tr.on td{background:#fff4e6}
       </div>
         <div class="group-title">Drums</div>
         <div class="tiles drum-pick">
-          <button class="tile on" type="button" data-drums="off">Metronome only</button>
-          <button class="tile" type="button" data-drums="on">Gospel funk groove<small>(with the metronome)</small></button>
+          <button class="tile on" type="button" id="drumToggle" aria-pressed="true">Gospel funk drums: On<small>(tap to turn the drums off)</small></button>
         </div>
-        <div class="volume drum-vol" hidden>
+        <div class="volume drum-vol">
           <span class="label">Drum volume</span>
-          <input type="range" id="drumVol" min="0" max="1" step="0.01" value="0.75" aria-label="Drum volume">
+          <input type="range" id="drumVol" min="0" max="1" step="0.01" value="0.45" aria-label="Drum volume">
         </div>
         <div class="group-title">Volume</div>
         <div class="volume">
@@ -1819,6 +1818,8 @@ function synthTone(m, when, dur){
 // minor third from A1 to C7. The files ship with the app in piano/, so it also works offline in the iPhone app.
 // Each note plays the nearest recording, tuned up or down by up to a semitone and a half. Until the recordings
 // have loaded (a moment after the page opens), the built-in synth fills in.
+// The piano leads the mix: its notes peak around -9 dBFS in the middle of the keyboard.
+const PIANO_GAIN = 1;
 const PIANO = { notes: [], bufs: {}, raw: {}, started: false };
 for (let m = 33; m <= 96; m += 3) PIANO.notes.push(m);
 // The files download as soon as the page opens. They are decoded by the same audio engine that plays them,
@@ -1854,8 +1855,8 @@ function pianoTone(m, when, dur){
   src.playbackRate.value = Math.pow(2, (m - near) / 12);
   // full sound while the key is held, then the damper comes down and the note dies away naturally
   const off = when + Math.max(0.05, dur);
-  g.gain.setValueAtTime(0.6, when);
-  g.gain.setValueAtTime(0.6, off);
+  g.gain.setValueAtTime(PIANO_GAIN, when);
+  g.gain.setValueAtTime(PIANO_GAIN, off);
   g.gain.setTargetAtTime(0.0001, off, 0.22);
   src.connect(g).connect(out);
   src.start(Math.max(when, a.currentTime), 0.008); // skip the few milliseconds of silence at the start of each file
@@ -1871,7 +1872,9 @@ const DRUM = {
   kit: { kick: ['30', '40', '50'], snare: ['10', '20', '40', '50'], hat: ['10', '20', '30'], hatopen: ['20', '30'], tomhi: ['20', '30'], tomlo: ['20', '30'], crash: ['30'] },
   rr: { kick: 3, snare: 3, hat: 4, hatopen: 1, tomhi: 2, tomlo: 2, crash: 2 },
   level: { kick: 1, snare: 0.95, hat: 0.42, hatopen: 0.36, tomhi: 0.75, tomlo: 0.8, crash: 0.4 },
-  bufs: {}, raw: {}, started: false, rrNow: {}, on: false, vol: 0.75, openHat: null, bus: null, busFor: null
+  bufs: {}, raw: {}, started: false, rrNow: {}, on: true, vol: 0.45, trim: 0.38, openHat: null, bus: null, busFor: null,
+  // how long each drum rings before it is damped, and how fast: keeps the kit tight and the room tail short
+  ring: { kick: [0.22, 0.05], snare: [0.18, 0.05], tomhi: [0.25, 0.07], tomlo: [0.28, 0.07], hat: [0.06, 0.025] }
 };
 function drumLoad(){
   if (DRUM.started || typeof fetch !== 'function') return;
@@ -1900,18 +1903,25 @@ function drumDecode(){
 function drumHit(pc, vel, when, late){
   const layers = DRUM.kit[pc]; if (!layers) return;
   const a = audio();
-  vel = Math.max(0.05, Math.min(1, vel * (0.94 + Math.random() * 0.12)));
+  vel = Math.max(0.05, Math.min(1, vel * (0.96 + Math.random() * 0.08)));
   const li = Math.min(layers.length - 1, Math.floor(vel * layers.length * 0.999));
   const rrN = DRUM.rr[pc]; DRUM.rrNow[pc] = ((DRUM.rrNow[pc] || 0) % rrN) + 1;
   let buf = DRUM.bufs[pc + '_' + layers[li] + '_' + DRUM.rrNow[pc]];
   if (!buf) for (let r = 1; r <= rrN && !buf; r++) buf = DRUM.bufs[pc + '_' + layers[li] + '_' + r];
   if (!buf) return;
-  const t = Math.max(a.currentTime, when + (late || 0) + (Math.random() - 0.5) * 0.006);
+  const t = Math.max(a.currentTime, when + (late || 0) + (Math.random() - 0.5) * 0.002);
   const src = a.createBufferSource(), g = a.createGain();
   src.buffer = buf;
-  g.gain.value = Math.pow(vel, 1.5) * DRUM.level[pc] * DRUM.vol;
+  const level = Math.pow(vel, 1.5) * DRUM.level[pc] * DRUM.vol * DRUM.trim;
+  g.gain.setValueAtTime(level, t);
   src.connect(g).connect(drumBus(a));
   src.start(t);
+  const ring = DRUM.ring[pc];
+  if (ring) {
+    g.gain.setValueAtTime(level, t + ring[0]);
+    g.gain.setTargetAtTime(0.0001, t + ring[0], ring[1]);
+    src.stop(t + ring[0] + ring[1] * 8);
+  }
   // a closed hat or the pedal chokes a ringing open hat, as on a real kit
   if (pc === 'hat' && DRUM.openHat && DRUM.openHat.t < t) {
     try { DRUM.openHat.g.gain.setTargetAtTime(0.0001, t, 0.03); } catch (e) {}
@@ -1926,36 +1936,32 @@ function drumBus(a){
   let bus;
   try {
     bus = a.createDynamicsCompressor();
-    bus.threshold.value = -16; bus.knee.value = 6; bus.ratio.value = 3;
-    bus.attack.value = 0.012; bus.release.value = 0.12;
-    const makeup = a.createGain(); makeup.gain.value = 1.6;
-    bus.connect(makeup).connect(out);
+    bus.threshold.value = -24; bus.knee.value = 6; bus.ratio.value = 2;
+    bus.attack.value = 0.008; bus.release.value = 0.1;
+    bus.connect(out);
   } catch (e) { bus = out; }
   DRUM.bus = bus; DRUM.busFor = out;
   return bus;
 }
 // The groove is Bryant's pocket, two bars long, counted in sixteenths (0 is beat 1, 4 is beat 2, 8 is beat 3, 12 is beat 4):
 // a busy bar (kick on 1, a quick double on the "and" and "a" of 1, then kicks on 2, 3 and 4) and a steady bar
-// (four even kicks). The snare cracks on beat 2 only, with soft ghost notes around it. Hi-hats play eighth notes,
-// mostly closed: all through the first bar, then in the second bar they close on beat 1 and rest until beat 3.
-// The last eighth of each bar is an open hat that closes again on the next downbeat. Toms lead into every bar:
+// (four even kicks). The snare cracks on beat 2 only, with soft ghost notes around it. Closed hi-hats play eighth
+// notes the whole time. Toms lead into every bar:
 // a high tom on the "a" of 4 (the last sixteenth) and a low tom on the next beat 1. A little swing on top.
 const GROOVE = {
   kickBusy: { 0: 1, 2: 0.7, 3: 0.78, 4: 0.92, 8: 0.95, 12: 0.92 },
   kickSteady: { 0: 1, 4: 0.92, 8: 0.95, 12: 0.92 },
   snare: { 4: 1 },
   ghost: { 7: 0.22, 9: 0.18, 11: 0.24, 14: 0.2 },
-  hatBusy: { 0: 0.8, 2: 0.6, 4: 0.78, 6: 0.6, 8: 0.8, 10: 0.6, 12: 0.78 },
-  hatSteady: { 0: 0.62, 8: 0.8, 10: 0.6, 12: 0.78 },
-  hatOpen: 14,
+  hat: { 0: 0.8, 2: 0.6, 4: 0.78, 6: 0.6, 8: 0.8, 10: 0.6, 12: 0.78, 14: 0.6 },
   tomPickup: 15
 };
 // Schedules the groove for every sixteenth that falls in [from, to). t0 is beat 1 of the first bar and q one beat,
-// so passes that follow each other keep one steady groove. Sixteenths swing slightly, the backbeat sits a hair late.
+// so passes that follow each other keep one steady groove. Tight timing: just a touch of swing and a hair of lag on the snare.
 function grooveSchedule(t0, from, to, q){
   if (!DRUM.on) return;
   drumLoad();
-  const six = q / 4, swing = six * 0.1;
+  const six = q / 4, swing = six * 0.04;
   const first = Math.max(0, Math.ceil((from - t0) / six - 1e-6));
   for (let n = first; ; n++) {
     const base = t0 + n * six;
@@ -1965,11 +1971,9 @@ function grooveSchedule(t0, from, to, q){
     if (s === 0 && n > 0) drumHit('tomlo', 0.82, when);
     const kick = (bar % 2 ? GROOVE.kickSteady : GROOVE.kickBusy)[s];
     if (kick) drumHit('kick', kick, when);
-    if (GROOVE.snare[s]) drumHit('snare', GROOVE.snare[s], when, 0.008);
-    else if (GROOVE.ghost[s]) drumHit('snare', GROOVE.ghost[s], when, 0.004);
-    const hat = (bar % 2 ? GROOVE.hatSteady : GROOVE.hatBusy)[s];
-    if (s === GROOVE.hatOpen) drumHit('hatopen', 0.72, when);
-    else if (hat) drumHit('hat', hat, when);
+    if (GROOVE.snare[s]) drumHit('snare', GROOVE.snare[s], when, 0.003);
+    else if (GROOVE.ghost[s]) drumHit('snare', GROOVE.ghost[s], when, 0.002);
+    if (GROOVE.hat[s]) drumHit('hat', GROOVE.hat[s], when);
   }
 }
 
@@ -2130,7 +2134,7 @@ function TEMPO_Q_(){ return 60 / bpm; } // seconds per quarter note
 // A short wood-block click: two resonant partials with a fast decay; accented clicks are higher and louder
 function woodBlock(when, accent){
   const a = audio();
-  [[accent ? 1700 : 1400, 0.45], [accent ? 3400 : 2800, 0.18]].forEach(([f, v]) => {
+  [[accent ? 1700 : 1400, 0.3], [accent ? 3400 : 2800, 0.12]].forEach(([f, v]) => {
     const o = a.createOscillator(), g = a.createGain();
     o.type = 'sine';
     o.frequency.value = f;
@@ -2339,7 +2343,7 @@ function setupChordPlayer(box){
     CHORD_RHYTHMS.map(([k, t], i) => '<button class="tile' + (i ? '' : ' on') + '" type="button" data-rhythm="' + k + '">' + t + '</button>').join('') + '</div>' +
     '<div class="chord-opts"><div class="chord-tempo">Tempo <button type="button" data-tempo="-5" aria-label="Slower">&larr;</button><span>120</span><button type="button" data-tempo="5" aria-label="Faster">&rarr;</button></div>' +
     '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat</label>' +
-    '<label class="check"><input type="checkbox" class="chord-drums"> Gospel funk drums</label></div>' +
+    '<label class="check"><input type="checkbox" class="chord-drums" checked> Gospel funk drums</label></div>' +
     '<button class="play-big" id="' + box.dataset.play + '" type="button">&#9654; Play</button>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
   const tempoShow = box.querySelector('.chord-tempo span');
@@ -2395,11 +2399,17 @@ document.querySelectorAll('.chord-ctrl').forEach(setupChordPlayer);
 function setDrums(on){
   DRUM.on = !!on;
   if (DRUM.on) { drumLoad(); if (ctx) drumDecode(); }
-  document.querySelectorAll('[data-drums]').forEach(b => b.classList.toggle('on', (b.dataset.drums === 'on') === DRUM.on));
+  const tg = document.getElementById('drumToggle');
+  if (tg) {
+    tg.classList.toggle('on', DRUM.on);
+    tg.setAttribute('aria-pressed', String(DRUM.on));
+    tg.innerHTML = 'Gospel funk drums: ' + (DRUM.on ? 'On' : 'Off') + '<small>(tap to turn the drums ' + (DRUM.on ? 'off' : 'back on') + ')</small>';
+  }
   document.querySelectorAll('.chord-drums').forEach(c => { c.checked = DRUM.on; });
   document.querySelectorAll('.drum-vol').forEach(v => { v.hidden = !DRUM.on; });
 }
-document.querySelectorAll('[data-drums]').forEach(b => b.addEventListener('click', () => setDrums(b.dataset.drums === 'on')));
+document.getElementById('drumToggle').addEventListener('click', () => setDrums(!DRUM.on));
+setDrums(true);
 document.querySelectorAll('.chord-drums').forEach(c => c.addEventListener('change', () => setDrums(c.checked)));
 document.getElementById('drumVol').addEventListener('input', e => { DRUM.vol = Number(e.target.value); });
 // The scale player and the chord players take turns: starting one stops the other
