@@ -134,15 +134,15 @@ tr.on td{color:var(--accent);font-weight:600}
 .pick-box .pick-row{margin:0}
 
 /* Lower sections: a calmer, Apple-style layout (soft cards, quiet grey wells, clear rhythm) */
-#controlCard, #controlCard ~ section.card{border:none;border-radius:20px;padding:28px;gap:22px;box-shadow:0 1px 2px rgba(17,17,17,.05),0 12px 32px rgba(17,17,17,.08)}
+#controlCard, #ctlAnchor ~ section.card, #controlCard ~ section.card{border:none;border-radius:20px;padding:28px;gap:22px;box-shadow:0 1px 2px rgba(17,17,17,.05),0 12px 32px rgba(17,17,17,.08)}
 #controlCard{gap:28px}
-#controlCard > h2, #controlCard ~ section.card > h2{font-size:26px;letter-spacing:-.01em;margin:0}
-#controlCard .group-title, #controlCard ~ section .group-title{color:var(--muted);font-size:12px;letter-spacing:.09em;margin:6px 0 0}
-#controlCard .kbox, #controlCard ~ section .kbox{border:none;border-radius:18px;background:#f5f5f7;padding:18px}
+#controlCard > h2, #ctlAnchor ~ section.card > h2, #controlCard ~ section.card > h2{font-size:26px;letter-spacing:-.01em;margin:0}
+#controlCard .group-title, #ctlAnchor ~ section .group-title, #controlCard ~ section .group-title{color:var(--muted);font-size:12px;letter-spacing:.09em;margin:6px 0 0}
+#controlCard .kbox, #ctlAnchor ~ section .kbox, #controlCard ~ section .kbox{border:none;border-radius:18px;background:#f5f5f7;padding:18px}
 #controlCard .pick-box{background:#f5f5f7;border:none;border-radius:18px;padding:20px}
 #controlCard .pick-box .group-title{margin:0}
-#controlCard ~ section .row{gap:12px}
-#controlCard ~ section button{border-radius:999px}
+#ctlAnchor ~ section .row, #controlCard ~ section .row{gap:12px}
+#ctlAnchor ~ section button, #controlCard ~ section button{border-radius:999px}
 
 .tiles-params{margin-top:4px}
 .tile-step{display:flex;flex-direction:column;gap:6px;cursor:default}
@@ -295,6 +295,17 @@ tr.on td{color:var(--tint)}
 @media (min-width:640px){.ble-sheet{align-items:center}}
 /* Discovery Mode has its own teal color, on the tab and behind its page */
 .lpill.disc{background:linear-gradient(135deg,#157b82,#3ea6d8)}
+.lpill.path{background:linear-gradient(135deg,#a2482f,#e0a040)}
+.lpill.path:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #a2482f}
+.lib-pills{flex-wrap:wrap}
+.path-pick{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+.path-field{display:flex;flex-direction:column;gap:6px;min-width:160px}
+.path-field select{font:600 16px Montserrat,system-ui,sans-serif;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:#fff}
+.path-field .stepper span{min-width:48px;text-align:center;font-weight:700}
+#libPath section.card{border:none;border-radius:24px;padding:22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 40px -26px rgba(0,0,0,.25)}
+#libPath section.card>h2{font:800 clamp(20px,4vw,26px)/1.15 Montserrat,system-ui,sans-serif;color:#fff;text-align:center;padding:14px 18px;border-radius:18px;background:linear-gradient(120deg,#a2482f,#e0a040);margin:0}
+#libPath .seq-step,#libPath .kbox,#libPath .inv-cell{background:#f5f5f7;border:none;border-radius:18px}
+@media (max-width:640px){#libPath .seq-grid{grid-template-columns:minmax(0,1fr)}}
 .lpill.disc:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #157b82}
 #libIdent{padding:18px;border-radius:32px;background:linear-gradient(160deg,#dcf2f0 0%,#e3ebfb 100%);box-shadow:inset 0 0 0 1px rgba(21,123,130,.14)}
 .pop{animation:pop .12s ease-out}
@@ -309,7 +320,7 @@ tr.on td{color:var(--tint)}
   </header>
   <div id="libHome" style="display:grid;gap:18px">
     <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
-    <div class="lib-pills" role="tablist"><a class="lpill" href="#library" aria-current="page">Scales</a><a class="lpill off disc" href="#discovery">Discovery Mode</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill" href="#library" aria-current="page">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a></div>
     <p class="lib-count" id="libCount"></p>
     <div id="libGrid"></div>
   </div>
@@ -319,13 +330,70 @@ tr.on td{color:var(--tint)}
     <div class="lrows" id="typeRows"></div>
   </div>
   <div id="libIdent" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc" href="#discovery" aria-current="page">Discovery Mode</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc" href="#discovery" aria-current="page">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a></div>
     <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
     <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in. Turn on Bluetooth on your keyboard, then pick it from the list that opens.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
     <p class="lib-count" id="midiStatus">Tap keys to add or remove notes, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
     <div id="midiPlayed" hidden></div>
+  </div>
+  <div id="libPath" style="display:grid;gap:18px" hidden>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path" href="#path" aria-current="page">Understanding the Path</a></div>
+    <p class="lib-count">The theory behind each scale: its chord families, every inversion, and how each chord in the practice patterns is built.</p>
+    <div class="path-pick">
+      <label class="path-field"><span class="field-label">Scale</span><select id="pathScale" aria-label="Scale"></select></label>
+      <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="pathKeyDown" aria-label="Previous key">&larr;</button><span id="pathKey">C</span><button type="button" id="pathKeyUp" aria-label="Next key">&rarr;</button></div></div>
+    </div>
+    <section class="card path-sec">
+      <h2>What an inversion is</h2>
+      <p class="label" style="margin:0">A chord keeps its name whichever of its notes sits at the bottom. In root position the root is lowest. Move the root up an octave and the 3rd is lowest: that is the 1st inversion. Move the 3rd up too and the 5th is lowest: the 2nd inversion. A four-note chord has a 3rd inversion, with the 7th lowest.</p>
+      <div class="inv-row" id="pathInvDemo"></div>
+    </section>
+    <section class="card" id="controlCard" style="display:grid;gap:18px">
+    <h2 id="pairTitle"></h2>
+
+    <div class="pick-box">
+      <div class="group-title">Hand, inversion and degrees</div>
+      <div class="pick-row">
+        <div class="hand-pick">
+          <span class="field-label">Hand</span>
+          <div class="stepper"><button type="button" data-step="-1" aria-label="Previous hand">&larr;</button><span id="handVal2"></span><button type="button" data-step="1" aria-label="Next hand">&rarr;</button></div>
+        </div>
+        <div class="hand-pick">
+          <span class="field-label">Inversion (both families)</span>
+          <div class="stepper"><button type="button" data-step="-1" aria-label="Previous inversion">&larr;</button><span id="invVal"></span><button type="button" data-step="1" aria-label="Next inversion">&rarr;</button></div>
+        </div>
+      </div>
+      <div class="degree-checks">
+        <label class="check"><input type="checkbox" id="addSix"> 6th degree</label>
+        <label class="check"><input type="checkbox" id="addSeven"> 7th degree</label>
+        <label class="check"><input type="checkbox" id="addFlat7"> Flat 7</label>
+      </div>
+    </div>
+
+
+    <div class="group-title">Chord families</div>
+    <div class="kbox"><div class="label" id="c1Label"></div><div class="fam-row" id="famRow1"></div></div>
+    <div class="kbox"><div class="label" id="c2Label"></div><div class="fam-row" id="famRow2"></div></div>
+    <div class="kbox"><div class="label" id="c3Label"></div><div class="fam-row" id="famRow3"></div></div>
+    <div class="kbox"><div class="label" id="c4Label"></div><div class="fam-row" id="famRow4"></div></div>
+  </section>
+  <section class="card path-sec">
+    <h2 id="seqPathTitle">The scale with its chords</h2>
+    <p class="label" style="margin:0" id="seqNote">Each note of the scale gets a chord with that note on top.</p>
+    <div class="seq-grid" id="seqGrid"></div>
+  </section>
+  <section class="card path-sec">
+    <h2 id="fifthPathTitle">Tonic to dominant</h2>
+    <p class="label" style="margin:0" id="fifthNote">The 1-5 pattern: each melody note sits on top of its chord.</p>
+    <div class="seq-grid" id="fifthGrid"></div>
+  </section>
+  <section class="card path-sec">
+    <h2 id="fourPathTitle">Tonic to subdominant</h2>
+    <p class="label" style="margin:0" id="fourNote">The 1-4 pattern: each melody note sits on top of its chord.</p>
+    <div class="seq-grid" id="fourGrid"></div>
+  </section>
   </div>
 </main>
 
@@ -394,60 +462,26 @@ tr.on td{color:var(--tint)}
     </div>
   </section>
 
-  <section class="card" id="controlCard" style="display:grid;gap:18px" hidden>
-    <h2 id="pairTitle"></h2>
-
-    <div class="pick-box">
-      <div class="group-title">Hand, inversion and degrees</div>
-      <div class="pick-row">
-        <div class="hand-pick">
-          <span class="field-label">Hand</span>
-          <div class="stepper"><button type="button" data-step="-1" aria-label="Previous hand">&larr;</button><span id="handVal2"></span><button type="button" data-step="1" aria-label="Next hand">&rarr;</button></div>
-        </div>
-        <div class="hand-pick">
-          <span class="field-label">Inversion (both families)</span>
-          <div class="stepper"><button type="button" data-step="-1" aria-label="Previous inversion">&larr;</button><span id="invVal"></span><button type="button" data-step="1" aria-label="Next inversion">&rarr;</button></div>
-        </div>
-      </div>
-      <div class="degree-checks">
-        <label class="check"><input type="checkbox" id="addSix"> 6th degree</label>
-        <label class="check"><input type="checkbox" id="addSeven"> 7th degree</label>
-        <label class="check"><input type="checkbox" id="addFlat7"> Flat 7</label>
-      </div>
-    </div>
-
-
-    <div class="group-title">Chord families</div>
-    <div class="kbox"><div class="label" id="c1Label"></div><div class="fam-row" id="famRow1"></div></div>
-    <div class="kbox"><div class="label" id="c2Label"></div><div class="fam-row" id="famRow2"></div></div>
-    <div class="kbox"><div class="label" id="c3Label"></div><div class="fam-row" id="famRow3"></div></div>
-    <div class="kbox"><div class="label" id="c4Label"></div><div class="fam-row" id="famRow4"></div></div>
-  </section>
+  <section class="card" id="ctlAnchor" hidden></section>
 
 
 
 
   <section class="card" id="seqCard">
     <h2 id="seqTitle">Major scale with its chords</h2>
-    <p class="label" style="margin:0" id="seqNote" hidden>Each note of the scale gets a chord with that note on top.</p>
     <div class="kbox"><div class="kb" id="seqKb"></div><div class="seq-strip" id="seqStrip"></div></div>
-    <div class="seq-grid" id="seqGrid" hidden></div>
     <div class="chord-ctrl" data-play="seqPlay"></div>
   </section>
 
   <section class="card" id="fifthCard">
     <h2 id="fifthTitle">Tonic to dominant</h2>
-    <p class="label" style="margin:0" id="fifthNote" hidden>The 1-5 pattern: each melody note sits on top of its chord.</p>
     <div class="kbox"><div class="kb" id="fifthKb"></div><div class="seq-strip" id="fifthStrip"></div></div>
-    <div class="seq-grid" id="fifthGrid" hidden></div>
     <div class="chord-ctrl" data-play="fifthPlay"></div>
   </section>
 
   <section class="card" id="fourCard">
     <h2 id="fourTitle">Tonic to subdominant</h2>
-    <p class="label" style="margin:0" id="fourNote" hidden>The 1-4 pattern: each melody note sits on top of its chord.</p>
     <div class="kbox"><div class="kb" id="fourKb"></div><div class="seq-strip" id="fourStrip"></div></div>
-    <div class="seq-grid" id="fourGrid" hidden></div>
     <div class="chord-ctrl" data-play="fourPlay"></div>
   </section>
 
@@ -2310,19 +2344,47 @@ function renderType(i){
   document.getElementById('typeNavTitle').textContent = p.t + ' scales';
   document.getElementById('typeRows').innerHTML = Array.from({ length: 12 }, (_, k) => rowHTML(i, k, false)).join('');
 }
-// Views live in the address: #library (or nothing), #type-N for one scale type, #practice for the keyboard
+// Understanding the Path: the theory tab. It follows the scale and key picked here or on the practice page:
+// what an inversion is, the chord families with every inversion, and how each chord in the practice patterns is built.
+const pathScale = document.getElementById('pathScale');
+pathScale.innerHTML = HOUSES.map((h, i) => '<option value="' + i + '">' + libEsc(libParts(h.name).t) + '</option>').join('');
+function renderPath(){
+  const k = Number(keySel.value);
+  pathScale.value = scaleSel.value;
+  document.getElementById('pathKey').textContent = NAMES[k];
+  [['seq', 'seqTitle'], ['fifth', 'fifthTitle'], ['four', 'fourTitle']].forEach(([id, from]) => {
+    document.getElementById(id + 'PathTitle').textContent = document.getElementById(from).textContent;
+  });
+  // The tonic chord of this key in root position, 1st and 2nd inversion
+  const c = diatonicTriad(k, patScale(), 0), base = 60 + k;
+  const root = c.iv.map(x => base + x);
+  const voicings = [root, [root[1], root[2], root[0] + 12], [root[2], root[0] + 12, root[1] + 12]];
+  const tonic = base;
+  document.getElementById('pathInvDemo').innerHTML = voicings.map((notes, i) => {
+    const cn = chordToneNamer(c.root, c.name, notes), tags = {}; notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
+    return '<div class="inv-cell"><div class="label">' + NAMES[c.root] + ' ' + c.name + ', ' + INV[i].toLowerCase() + ' (' + NAMES[notes[0] % 12] + ' lowest)</div>' +
+      keyboardSVG(notes, -1, tags, fingerColors(notes, ['#7fd1c7', '#f4c95d', '#7556dc'][i])) + '</div>';
+  }).join('');
+}
+pathScale.addEventListener('change', () => { scaleSel.value = pathScale.value; scaleSel.dispatchEvent(new Event('change')); renderPath(); });
+[['pathKeyDown', -1], ['pathKeyUp', 1]].forEach(([id, d]) => document.getElementById(id).addEventListener('click', () => {
+  keySel.value = String((Number(keySel.value) + d + 12) % 12); keySel.dispatchEvent(new Event('change')); renderPath();
+}));
+// Views live in the address: #library (or nothing), #type-N for one scale type, #practice for the keyboard, #path for the theory tab
 function route(){
   const h = location.hash.slice(1);
   const m = /^type-(\d+)$/.exec(h);
   const practice = h === 'practice';
   libView.hidden = practice; pracView.hidden = !practice;
   const libIdent = document.getElementById('libIdent'), ident = h === 'discovery' || h === 'identify';
-  libIdent.hidden = !ident;
+  const libPath = document.getElementById('libPath'), path = h === 'path';
+  libIdent.hidden = !ident; libPath.hidden = !path;
   if (practice) { if (typeof sizeBigKb === 'function') sizeBigKb(); }
   else if (ident) { libHome.hidden = true; libType.hidden = true; }
+  else if (path) { libHome.hidden = true; libType.hidden = true; renderPath(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : ident ? libIdent : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : ident ? libIdent : path ? libPath : (libType.hidden ? libHome : libType);
   shown.classList.remove('vin'); void shown.offsetWidth; shown.classList.add('vin');
   window.scrollTo(0, 0);
 }
