@@ -1869,12 +1869,10 @@ function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, du
 // close mic, the overheads and the room, with several velocity layers and round robins, so no two hits sound the same.
 // The files load the first time the groove is switched on, and are decoded by the engine that plays them.
 const DRUM = {
-  kit: { kick: ['30', '40', '50'], snare: ['10', '20', '40', '50'], hat: ['10', '20', '30'], hatopen: ['20', '30'], tomhi: ['20', '30'], tomlo: ['20', '30'], crash: ['30'] },
-  rr: { kick: 3, snare: 3, hat: 4, hatopen: 1, tomhi: 2, tomlo: 2, crash: 2 },
-  level: { kick: 1, snare: 0.95, hat: 0.42, hatopen: 0.36, tomhi: 0.75, tomlo: 0.8, crash: 0.4 },
-  bufs: {}, raw: {}, started: false, rrNow: {}, on: true, vol: 0.45, trim: 0.38, openHat: null, bus: null, busFor: null,
-  // how long each drum rings before it is damped, and how fast: keeps the kit tight and the room tail short
-  ring: { kick: [0.22, 0.05], snare: [0.18, 0.05], tomhi: [0.25, 0.07], tomlo: [0.28, 0.07], hat: [0.06, 0.025] }
+  kit: { kick: ['10', '20', '30', '40', '50'], snare: ['10', '20', '30', '40', '50'], hat: ['10', '20', '30'], tomhi: ['20', '30'], tomlo: ['20', '30'] },
+  rr: { kick: 4, snare: 5, hat: 6, tomhi: 2, tomlo: 2 },
+  level: { kick: 1, snare: 0.95, hat: 0.42, tomhi: 0.75, tomlo: 0.8 },
+  bufs: {}, raw: {}, started: false, rrNow: {}, on: true, vol: 0.45, trim: 0.38, bus: null, busFor: null
 };
 function drumLoad(){
   if (DRUM.started || typeof fetch !== 'function') return;
@@ -1903,31 +1901,26 @@ function drumDecode(){
 function drumHit(pc, vel, when, late){
   const layers = DRUM.kit[pc]; if (!layers) return;
   const a = audio();
-  vel = Math.max(0.05, Math.min(1, vel * (0.96 + Math.random() * 0.08)));
+  vel = Math.max(0.05, Math.min(1, vel * (0.93 + Math.random() * 0.14)));
   const li = Math.min(layers.length - 1, Math.floor(vel * layers.length * 0.999));
   const rrN = DRUM.rr[pc]; DRUM.rrNow[pc] = ((DRUM.rrNow[pc] || 0) % rrN) + 1;
   let buf = DRUM.bufs[pc + '_' + layers[li] + '_' + DRUM.rrNow[pc]];
   if (!buf) for (let r = 1; r <= rrN && !buf; r++) buf = DRUM.bufs[pc + '_' + layers[li] + '_' + r];
   if (!buf) return;
-  const t = Math.max(a.currentTime, when + (late || 0) + (Math.random() - 0.5) * 0.002);
+  const t = Math.max(a.currentTime, when + (late || 0) + (Math.random() - 0.5) * 0.007);
+  // a harder hit is brighter as well as louder, like a real drum: a gentle low-pass opens up with velocity
   const src = a.createBufferSource(), g = a.createGain();
   src.buffer = buf;
-  const level = Math.pow(vel, 1.5) * DRUM.level[pc] * DRUM.vol * DRUM.trim;
-  g.gain.setValueAtTime(level, t);
-  src.connect(g).connect(drumBus(a));
+  g.gain.value = Math.pow(vel, 1.5) * DRUM.level[pc] * DRUM.vol * DRUM.trim;
+  let head = g;
+  try {
+    const tone = a.createBiquadFilter();
+    tone.type = 'lowpass'; tone.Q.value = 0.5;
+    tone.frequency.value = 1800 + 18000 * vel * vel;
+    tone.connect(g); head = tone;
+  } catch (e) {}
+  src.connect(head); g.connect(drumBus(a));
   src.start(t);
-  const ring = DRUM.ring[pc];
-  if (ring) {
-    g.gain.setValueAtTime(level, t + ring[0]);
-    g.gain.setTargetAtTime(0.0001, t + ring[0], ring[1]);
-    src.stop(t + ring[0] + ring[1] * 8);
-  }
-  // a closed hat or the pedal chokes a ringing open hat, as on a real kit
-  if (pc === 'hat' && DRUM.openHat && DRUM.openHat.t < t) {
-    try { DRUM.openHat.g.gain.setTargetAtTime(0.0001, t, 0.03); } catch (e) {}
-    DRUM.openHat = null;
-  }
-  if (pc === 'hatopen') DRUM.openHat = { g, t };
 }
 // The drums share one bus with gentle, punchy compression, like a mixed drum kit. It feeds the player's output,
 // so it is rebuilt whenever that output is (Stop replaces it, which silences drums already scheduled).
@@ -1957,11 +1950,11 @@ const GROOVE = {
   tomPickup: 15
 };
 // Schedules the groove for every sixteenth that falls in [from, to). t0 is beat 1 of the first bar and q one beat,
-// so passes that follow each other keep one steady groove. Tight timing: just a touch of swing and a hair of lag on the snare.
+// so passes that follow each other keep one steady groove. A little swing, the backbeat sits back a hair, like a live player.
 function grooveSchedule(t0, from, to, q){
   if (!DRUM.on) return;
   drumLoad();
-  const six = q / 4, swing = six * 0.04;
+  const six = q / 4, swing = six * 0.08;
   const first = Math.max(0, Math.ceil((from - t0) / six - 1e-6));
   for (let n = first; ; n++) {
     const base = t0 + n * six;
@@ -1971,8 +1964,8 @@ function grooveSchedule(t0, from, to, q){
     if (s === 0 && n > 0) drumHit('tomlo', 0.82, when);
     const kick = (bar % 2 ? GROOVE.kickSteady : GROOVE.kickBusy)[s];
     if (kick) drumHit('kick', kick, when);
-    if (GROOVE.snare[s]) drumHit('snare', GROOVE.snare[s], when, 0.003);
-    else if (GROOVE.ghost[s]) drumHit('snare', GROOVE.ghost[s], when, 0.002);
+    if (GROOVE.snare[s]) drumHit('snare', GROOVE.snare[s], when, 0.007);
+    else if (GROOVE.ghost[s]) drumHit('snare', GROOVE.ghost[s], when, 0.004);
     if (GROOVE.hat[s]) drumHit('hat', GROOVE.hat[s], when);
   }
 }
