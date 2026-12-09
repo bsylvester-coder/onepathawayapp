@@ -1943,7 +1943,7 @@ showParams();
 whatSel.value = 'pat-quarter'; syncPicks();
 // Patterns: each hand plays one octave (right hand from C4, left hand from C2) in half, quarter, eighth, triplet, or sixteenth notes
 function TEMPO_Q_(){ return 60 / bpm; } // seconds per quarter note
-// Rhythms always play the wood block
+// The metronome is a wood block: it clicks every beat while the scale plays on the piano
 // A short wood-block click: two resonant partials with a fast decay; accented clicks are higher and louder
 function woodBlock(when, accent){
   const a = audio();
@@ -2033,10 +2033,9 @@ function clearRhythmLit(){
 // One repeat cycle: up to the top note, then back down without the top or the bottom note, so the loop never plays an end note twice
 // C D E F G A B C, then B A G F E D, then C again
 function upDown(notes){ return notes.concat(notes.slice(1, -1).reverse()); }
-// Lights the keys of both hands together and clicks the metronome once
-function hitBoth(midis, when, dur, accent){
-  midis.forEach(m => flashKey(m, when, dur));
-  woodBlock(when, accent);
+// Plays both hands together on the grand piano, with their keys lit
+function hitBoth(midis, when, dur){
+  midis.forEach(m => { flashKey(m, when, dur); tone(m, when, dur); });
 }
 function playPattern(kind, at){
   const s = current();
@@ -2052,8 +2051,15 @@ function playPattern(kind, at){
   const top = m.midis.lh.length - 1;
   const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
-  rh.forEach((_, i) => hitBoth([rh[i], lh[i]], t + i * step, dur, i === 0));
-  const sec = rh.length * step;
+  // each pass fills whole beats, so the metronome keeps a steady beat from one pass to the next;
+  // the last note (back on the tonic) holds until the next pass begins
+  const q = TEMPO_Q_(), beats = Math.max(1, Math.ceil(rh.length * step / q - 1e-6)), sec = beats * q;
+  rh.forEach((_, i) => {
+    const when = t + i * step, last = i === rh.length - 1;
+    hitBoth([rh[i], lh[i]], when, last ? Math.max(dur, t + sec - when - 0.05) : dur);
+  });
+  // the metronome clicks every beat, with the first beat of each bar of four a little higher
+  for (let b = 0; b < beats; b++) woodBlock(t + b * q, b % 4 === 0);
   setEnd(lead + sec + 1);
   playStatus.textContent = '';
   return sec;
