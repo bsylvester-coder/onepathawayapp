@@ -2427,9 +2427,25 @@ function drawKb(held, bass){
   }
   document.getElementById('midiKb').innerHTML = '<svg viewBox="0 0 ' + (whites.length * W) + ' ' + H + '" role="img" aria-label="Keyboard: tap keys to add or remove notes">' + out + '</svg>';
 }
+// After the first note, letting go of every key clears the readout (it stays while the sustain pedal holds the notes);
+// the "Play or tap" prompt shows only when the page opens or the Discovery Mode tab is opened again.
+let identPlayed = false;
+addEventListener('hashchange', () => {
+  const h = location.hash.slice(1);
+  if (h === 'discovery' || h === 'identify') { identPlayed = false; renderIdent(); }
+});
 function renderIdent(){
   const held = new Set([...midiState.held, ...tapped]);
   const notes = [...held].sort((a, b) => a - b);
+  if (!notes.length && identPlayed) {
+    drawKb(held, -1);
+    ['nameKind', 'nameMain', 'nameSub', 'nameNotes'].forEach(id => { document.getElementById(id).textContent = ''; });
+    document.getElementById('nameOpen').hidden = true;
+    const box = document.getElementById('nameOut'), g = KIND_COLORS.Ready;
+    box.style.setProperty('--g1', g[0]); box.style.setProperty('--g2', g[1]);
+    return;
+  }
+  if (notes.length) identPlayed = true;
   const pcs = [...new Set(notes.map(pc))];
   const ordered = [...new Set([...tapped, ...midiState.held].map(pc))];
   // Spell from the first note played until a chord or scale says otherwise
@@ -2605,7 +2621,7 @@ renderMidi = function(){
     const count = midiState.held.size + tapped.size;
     clearTimeout(clearTimer);
     // Everything let go (and no sustain): clear the keys and readout after a short grace, so quick re-presses don't flicker
-    if (count === 0) clearTimer = setTimeout(() => { if (midiState.held.size + tapped.size === 0) renderIdent(); }, 300);
+    if (count === 0) clearTimer = setTimeout(() => { if (midiState.held.size + tapped.size === 0) renderIdent(); }, 150);
     else if (count < lastCount) { const h = new Set([...midiState.held, ...tapped]); drawKb(h, -1); }
     else renderIdent();
     lastCount = count;
