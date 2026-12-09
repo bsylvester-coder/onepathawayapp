@@ -861,14 +861,14 @@ function seqKeyboardSVG(seq){
   whites.forEach((m, i) => {
     const b = byMidi[m];
     const fill = b ? SEQ_COLORS[b.st.role] : '#ffffff';
-    out += '<rect x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="#111"/>';
+    out += '<rect data-m="' + m + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="#111"/>';
     if (b) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="600" fill="' + (b.st.role === 'ii' ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   });
   for (let m = lo; m < hi; m++) {
     if (!BLACK_PCS.includes(m % 12)) continue;
     const x = whites.filter(w => w < m).length * W - BW / 2;
     const b = byMidi[m];
-    out += '<rect x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + (b ? SEQ_COLORS[b.st.role] : '#2a2a2e') + '" stroke="#111"/>';
+    out += '<rect data-m="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + (b ? SEQ_COLORS[b.st.role] : '#2a2a2e') + '" stroke="#111"/>';
     if (b) out += '<text x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="600" fill="' + (b.st.role === 'ii' ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   }
   // Chord labels under each scale key, with a short line up to the key
@@ -1858,7 +1858,7 @@ syncPicks();
 vol.addEventListener('input', () => {
   if (out) out.gain.value = Number(vol.value);
 });
-// Chord patterns: each chord sequence card has its own rhythm, tempo, metronome and Play, like the scale player.
+// Chord patterns: each chord sequence card has its own rhythm, tempo and Play, like the scale player.
 // Each chord lasts one note of the chosen rhythm, up the sequence and back down, so a repeat loops smoothly.
 const CHORD_RHYTHMS = [['quarter', 'Quarter notes'], ['eighth', 'Eighth notes'], ['triplets', 'Eighth Note Triplets'], ['sixteenth', 'Sixteenth notes']];
 const CHORD_PER_BEAT = { quarter: 1, eighth: 2, triplets: 3, sixteenth: 4 };
@@ -1876,25 +1876,36 @@ function stopChordPlayer(){
   const p = chordNow; chordNow = null;
   clearTimeout(p.timer); p.gen++;
   if (chordOut) { chordOut.disconnect(); chordOut = null; }
-  p.card.querySelectorAll('.now').forEach(e => e.classList.remove('now'));
+  chordUnlight(p.card);
   p.btn.innerHTML = '&#9654; Play';
 }
-function chordLight(p, gen, i, n, when){
+// Lights one chord as it plays, like the scale player lights its keys: the melody key on the card's keyboard,
+// the chord's keys on its own small keyboard, and an outline on its step and chip
+function chordUnlight(card){
+  card.querySelectorAll('.now').forEach(e => e.classList.remove('now'));
+  card.querySelectorAll('rect[data-lit]').forEach(r => { r.setAttribute('fill', r.dataset.lit); r.removeAttribute('data-lit'); });
+}
+function chordLightRect(r){ if (!r.dataset.lit) r.dataset.lit = r.getAttribute('fill'); r.setAttribute('fill', '#ff8c42'); }
+function chordLight(p, gen, i, st, when, dur){
   const delay = Math.max(0, (when - audio().currentTime) * 1000);
   setTimeout(() => {
     if (p.gen !== gen) return;
-    p.card.querySelectorAll('.now').forEach(e => e.classList.remove('now'));
+    chordUnlight(p.card);
     const step = p.card.querySelectorAll('.seq-step')[i], chip = p.card.querySelectorAll('.seq-strip .chip')[i];
-    if (step) step.classList.add('now');
+    if (step) {
+      step.classList.add('now');
+      st.notes.forEach(n => step.querySelectorAll('rect[data-m="' + n + '"]').forEach(chordLightRect));
+    }
     if (chip) chip.classList.add('now');
+    p.card.querySelectorAll('.kbox .kb rect[data-m="' + st.m + '"]').forEach(chordLightRect);
   }, delay);
+  setTimeout(() => { if (p.gen === gen) chordUnlight(p.card); }, delay + dur * 1000);
 }
 function setupChordPlayer(box){
   const card = box.closest('.card'), seqFn = { seqPlay: scaleSequence, fifthPlay: fifthSequence, fourPlay: fourSequence }[box.dataset.play];
   box.innerHTML = '<div class="group-title">Select rhythm</div><div class="tiles">' +
     CHORD_RHYTHMS.map(([k, t], i) => '<button class="tile' + (i ? '' : ' on') + '" type="button" data-rhythm="' + k + '">' + t + '</button>').join('') + '</div>' +
     '<div class="chord-opts"><div class="chord-tempo">Tempo <button type="button" data-tempo="-5" aria-label="Slower">&larr;</button><span>120</span><button type="button" data-tempo="5" aria-label="Faster">&rarr;</button></div>' +
-    '<label class="check"><input type="checkbox" class="chord-metro" checked> Metronome</label>' +
     '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat</label></div>' +
     '<button class="play-big" id="' + box.dataset.play + '" type="button">&#9654; Play</button>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
@@ -1908,18 +1919,18 @@ function setupChordPlayer(box){
     p.bpm = Math.max(40, Math.min(200, p.bpm + Number(b.dataset.tempo)));
     tempoShow.textContent = p.bpm;
   }));
-  // One pass: every chord up the sequence and back down, a chord per note of the rhythm, a click on every beat
+  // One pass, like the scale player: every chord up the sequence and back down, one wood-block click per chord
+  // in the chosen rhythm, with that chord's keys lit while it lasts
   function pass(at){
     const sq = seqFn(Number(keySel.value));
     const order = upDown(sq.map((_, i) => i));
-    const per = CHORD_PER_BEAT[p.rhythm], q = 60 / p.bpm, step = q / per;
-    const metro = box.querySelector('.chord-metro').checked, gen = p.gen;
+    const per = CHORD_PER_BEAT[p.rhythm], step = 60 / p.bpm / per, gen = p.gen;
+    const dur = step * (per === 1 ? 0.95 : 0.9);
     intoChordOut(() => {
       order.forEach((i, j) => {
         const when = at + j * step;
-        sq[i].notes.forEach(n => tone(n, when, step * 0.9));
-        chordLight(p, gen, i, j, when);
-        if (metro && j % per === 0) woodBlock(when, j === 0);
+        woodBlock(when, j === 0);
+        chordLight(p, gen, i, sq[i], when, dur);
       });
     });
     return order.length * step;
