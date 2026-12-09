@@ -309,6 +309,7 @@ tr.on td{color:var(--tint)}
 .st-map{margin:0 -4px}
 .st-h{cursor:pointer;transition:opacity .25s}
 .st-fade{opacity:.18}
+.st-pin{cursor:pointer}
 .st-body{display:grid;gap:14px}
 .st-title{margin:0;font-size:24px;letter-spacing:-.02em;color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',system-ui,sans-serif}
 .st-story{margin:0;font-size:17px;line-height:1.55;color:#3a3a3c;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
@@ -2681,10 +2682,10 @@ function stLineBox(title, line, sub){
 // The street, seen from street level: you stand in the road and walk toward the houses.
 // The C side's houses line the left, the D-flat side's the right, and the three diminished houses stand in the middle of the road.
 // World units: x across the street (road center 0), y up, z away from you. Each stop moves the camera; the scale stops rise above the roofs.
-const SC = { R: 3.2, walk: 1, yard: 2.6, depth: 4.2, len: 5, gap: 3.2, h: 3, z0: 10, f: 250, W: 400, H: 250, hz: 104 };
-const ST_CAMS = [[-5, 1.6], [-3, 1.6], [-1, 1.6], [1.5, 1.6], [3, 1.6], [4.5, 1.6], [6, 1.6], [-9, 9], [-9, 9], [-9, 9], [-9, 9]];
-const ST_DIMZ = [22, 38, 54];
-ST.cam = { z: -5, y: 1.6, x: -1.7 };
+const SC = { R: 2.4, walk: 0.8, yard: 1.6, depth: 4, len: 4.6, gap: 1.6, h: 3.2, z0: 6, f: 270, W: 400, H: 250, hz: 96 };
+const ST_CAMS = [[-6, 2.2], [-4.5, 2.2], [-3, 2.2], [-1.5, 2.2], [0, 2.2], [1.2, 2.2], [2.4, 2.2], [-9, 8.5], [-9, 8.5], [-9, 8.5], [-9, 8.5]];
+const ST_DIMZ = [14, 24, 34];
+ST.cam = { z: -6, y: 2.2, x: -1.2 };
 function stProj(cam, x, y, z){
   const zc = z - cam.z; if (zc < 0.4) return null;
   return [SC.W / 2 + (x - cam.x) * SC.f / zc, SC.hz + (cam.y - y) * SC.f / zc, zc];
@@ -2718,7 +2719,6 @@ function stSideHouse(cam, side, z0, fill, label, attrs, fade){
   // a door and two windows on the street wall
   g += stPoly(cam, [[xi, 0, z0 + 2.1], [xi, 0, z0 + 2.9], [xi, 1.7, z0 + 2.9], [xi, 1.7, z0 + 2.1]], 'fill="' + roof + '"');
   [[0.6, 1.5], [3.5, 4.4]].forEach(([a, b]) => { g += stPoly(cam, [[xi, 1.6, z0 + a], [xi, 1.6, z0 + b], [xi, 2.5, z0 + b], [xi, 2.5, z0 + a]], 'fill="#f6e7b8" opacity=".9"'); });
-  g += stLabel(cam, xi, 2.05, z0 + SC.len / 2, label, 1.25);
   return '<g class="st-h' + (fade ? ' st-fade' : '') + '" ' + attrs + '>' + g + '</g>';
 }
 // A diminished house in the middle of the road: you see its front, with its name on it
@@ -2726,7 +2726,6 @@ function stRoadHouse(cam, z0, fill, label, attrs, fade){
   const w = 0.95, h = 2, rh = 3, z1 = z0 + 2.4, dark = mixHex(fill, '#000000', 0.25), roof = mixHex(fill, '#000000', 0.45);
   let g = stPoly(cam, [[-w, 0, z0], [w, 0, z0], [w, h, z0], [0, rh, z0], [-w, h, z0]], 'fill="' + fill + '" stroke="rgba(0,0,0,.08)" stroke-width=".6" stroke-linejoin="round"');
   g = stPoly(cam, [[-w, h, z0], [-w, h, z1], [0, rh, z1], [0, rh, z0]], 'fill="' + roof + '"') + stPoly(cam, [[-w, 0, z0], [-w, 0, z1], [-w, h, z1], [-w, h, z0]], 'fill="' + dark + '"') + g;
-  g += stLabel(cam, 0, 1.05, z0, label, 0.75);
   return '<g class="st-h' + (fade ? ' st-fade' : '') + '" ' + attrs + '>' + g + '</g>';
 }
 function stMap(view){
@@ -2741,16 +2740,22 @@ function stMap(view){
   s += stPoly(cam, [[-R - w, 0, zn], [R + w, 0, zn], [R + w, 0, far], [-R - w, 0, far]], 'fill="#d8d3c8"');
   s += stPoly(cam, [[-R, 0, zn], [R, 0, zn], [R, 0, far], [-R, 0, far]], 'fill="#62666f"');
   for (let z = Math.ceil(zn / 4) * 4; z < far; z += 4) s += stPoly(cam, [[-0.08, 0.01, z], [0.08, 0.01, z], [0.08, 0.01, z + 2], [-0.08, 0.01, z + 2]], 'fill="#f2d54b"');
-  const houses = [];
+  const houses = [], pins = [];
   ST_SIDE.forEach((side, si) => side.forEach((pc, i) => {
     let fill = '#1b1f4b';
     if (view.color === 'side') fill = ST_SIDECOL[si];
     if (view.color === 'aug') fill = ST_AUG.find(a => a.side === si && (pc - a.r + 12) % 4 === 0).col;
     if (view.colorFn) fill = view.colorFn(pc) || fill;
     const z0 = SC.z0 + i * (SC.len + SC.gap);
-    houses.push({ z: z0, html: stSideHouse(cam, si, z0, fill, (view.names || STN)[pc], 'data-pc="' + pc + '"', view.lit && !view.lit.has(pc)), pc, si, i });
+    const fade = view.lit && !view.lit.has(pc);
+    houses.push({ z: z0, html: stSideHouse(cam, si, z0, fill, (view.names || STN)[pc], 'data-pc="' + pc + '"', fade), pc, si, i });
+    pins.push({ x: (si ? 1 : -1) * (SC.R + SC.walk + SC.yard + SC.depth / 2), y: SC.h + 2.5, z: z0 + SC.len / 2, label: (view.names || STN)[pc], fill, fade, attrs: 'data-pc="' + pc + '"' });
   }));
-  if (view.showDim) [0, 1, 2].forEach(d => houses.push({ z: ST_DIMZ[d], html: stRoadHouse(cam, ST_DIMZ[d], ST_DIMCOL[d], STN[d] + '°7', 'data-dim="' + d + '"', view.dim != null && view.dim !== d) }));
+  if (view.showDim) [0, 1, 2].forEach(d => {
+    const fade = view.dim != null && view.dim !== d;
+    houses.push({ z: ST_DIMZ[d], html: stRoadHouse(cam, ST_DIMZ[d], ST_DIMCOL[d], STN[d] + '°7', 'data-dim="' + d + '"', fade) });
+    pins.push({ x: 0, y: 3.7, z: ST_DIMZ[d], label: STN[d] + '°7', fill: ST_DIMCOL[d], fade, attrs: 'data-dim="' + d + '"' });
+  });
   // lamp posts along both sidewalks
   for (let z = SC.z0 - 1.6; z < SC.z0 + 6 * (SC.len + SC.gap); z += SC.len + SC.gap) [-1, 1].forEach(sd => {
     const a = stProj(cam, sd * (R + 0.4), 0, z), b = stProj(cam, sd * (R + 0.4), 3.6, z);
@@ -2770,6 +2775,13 @@ function stMap(view){
     if (a && b) s += '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" stroke="' + ST_DIMCOL[view.dim] + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 6"/>';
   });
   houses.sort((p, q) => q.z - p.z).forEach(h => { s += h.html; });
+  // a name pin floats over every house, so each note reads at any distance
+  pins.sort((p, q) => q.z - p.z).forEach(pn => {
+    const p = stProj(cam, pn.x, pn.y, pn.z); if (!p) return;
+    const fs = Math.max(10, Math.min(19, 0.95 * SC.f / p[2])), w = fs * (0.62 * pn.label.length + 1.1), h = fs * 1.55;
+    s += '<g class="st-pin' + (pn.fade ? ' st-fade' : '') + '" ' + pn.attrs + '><rect x="' + (p[0] - w / 2).toFixed(1) + '" y="' + (p[1] - h).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (h / 2).toFixed(1) + '" fill="' + pn.fill + '" stroke="#ffffff" stroke-width="1.5"/>' +
+      '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] - h / 2 + fs * 0.36).toFixed(1) + '" text-anchor="middle" font-size="' + fs.toFixed(1) + '" font-weight="700" fill="#ffffff">' + pn.label + '</text></g>';
+  });
   const cap = (ST.step + 1) + '  ' + ST_TITLES[ST.step], cw = Math.min(SC.W - 20, 26 + cap.length * 6.4);
   s += '<g class="st-cap"><rect x="10" y="10" rx="13" width="' + cw.toFixed(0) + '" height="26" fill="#ffffff" opacity=".82"/><text x="23" y="27.5" font-size="12.5" font-weight="600" fill="#1d1d1f">' + libEsc(cap) + '</text></g>';
   s += '<text x="10" y="' + (SC.H - 10) + '" font-size="11" font-weight="700" fill="#1b1f4b">← C side</text><text x="' + (SC.W - 10) + '" y="' + (SC.H - 10) + '" text-anchor="end" font-size="11" font-weight="700" fill="#1b1f4b">D♭ side →</text>';
