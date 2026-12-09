@@ -37,6 +37,15 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .seq-strip .chip{font-weight:600;color:#1b1f4b;border-color:transparent}
 .seq-strip .arrow{color:var(--muted)}
 .seq-grid{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+.chord-ctrl{display:grid;gap:12px}
+.chord-ctrl .tiles{grid-template-columns:repeat(4,1fr)}
+@media (max-width:700px){.chord-ctrl .tiles{grid-template-columns:1fr 1fr}}
+.chord-ctrl .tile{padding:12px;font-size:16px}
+.chord-opts{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.chord-tempo{display:flex;align-items:center;gap:8px;font-weight:600}
+.chord-tempo span{min-width:3.2em;text-align:center}
+.seq-step.now{box-shadow:0 0 0 3px #ff8c42}
+.seq-strip .chip.now{box-shadow:0 0 0 2px #ff8c42}
 .seq-step{border-radius:14px;background:#f5f5f7;padding:12px;display:grid;gap:4px;min-width:0}
 .seq-step .step-name{font-weight:600;color:#1b1f4b;font-size:16px}
 @media (min-width:900px){.seq-grid{grid-template-columns:repeat(4,1fr)}}
@@ -412,7 +421,7 @@ tr.on td{color:var(--tint)}
     <p class="label" style="margin:0" id="seqNote">Each note of the scale gets a chord with that note on top.</p>
     <div class="kbox"><div class="kb" id="seqKb"></div><div class="seq-strip" id="seqStrip"></div></div>
     <div class="seq-grid" id="seqGrid"></div>
-    <div class="row"><button type="button" id="seqPlay">Play the chord sequence</button></div>
+    <div class="chord-ctrl" data-play="seqPlay"></div>
   </section>
 
   <section class="card" id="fifthCard">
@@ -420,7 +429,7 @@ tr.on td{color:var(--tint)}
     <p class="label" style="margin:0" id="fifthNote">The 1-5 pattern: each melody note sits on top of its chord.</p>
     <div class="kbox"><div class="kb" id="fifthKb"></div><div class="seq-strip" id="fifthStrip"></div></div>
     <div class="seq-grid" id="fifthGrid"></div>
-    <div class="row"><button type="button" id="fifthPlay">Play I to V</button></div>
+    <div class="chord-ctrl" data-play="fifthPlay"></div>
   </section>
 
   <section class="card" id="fourCard">
@@ -428,7 +437,7 @@ tr.on td{color:var(--tint)}
     <p class="label" style="margin:0" id="fourNote">The 1-4 pattern: each melody note sits on top of its chord.</p>
     <div class="kbox"><div class="kb" id="fourKb"></div><div class="seq-strip" id="fourStrip"></div></div>
     <div class="seq-grid" id="fourGrid"></div>
-    <div class="row"><button type="button" id="fourPlay">Play I to IV</button></div>
+    <div class="chord-ctrl" data-play="fourPlay"></div>
   </section>
 
   <section class="card" hidden>
@@ -894,11 +903,6 @@ function renderSequence(){
       '<div class="kb">' + keyboardSVG(st.notes, -1, tags, fingerColors(st.notes, SEQ_COLORS[st.role])) + '</div></div>';
   }).join('');
 }
-document.getElementById('seqPlay').addEventListener('click', () => {
-  const t = audio().currentTime + 0.1;
-  const sq = scaleSequence(Number(keySel.value));
-  sq.forEach((st, i) => st.notes.forEach(n => tone(n, t + i * 0.9, i === sq.length - 1 ? 1.8 : 0.85)));
-});
 
 // Tonic to dominant (1-5): the I chord, then the V chord, each with its scale note on top.
 function fifthVoice(root, iv, top){
@@ -939,10 +943,6 @@ function renderFifth(){
       '<div class="kb">' + keyboardSVG(st.notes, -1, tags, fingerColors(st.notes, SEQ_COLORS[st.role])) + '</div></div>';
   }).join('');
 }
-document.getElementById('fifthPlay').addEventListener('click', () => {
-  const t = audio().currentTime + 0.1;
-  fifthSequence(Number(keySel.value)).forEach((st, i) => st.notes.forEach(n => tone(n, t + i * 0.9, 0.8)));
-});
 
 // Tonic to subdominant (1-4): melody notes C E F G A B C, each with the chord that fits it.
 function fourSequenceMajor(k){
@@ -975,10 +975,6 @@ function renderFour(){
       '<div class="kb">' + keyboardSVG(st.notes, -1, tags, fingerColors(st.notes, SEQ_COLORS[st.role])) + '</div></div>';
   }).join('');
 }
-document.getElementById('fourPlay').addEventListener('click', () => {
-  const t = audio().currentTime + 0.1;
-  fourSequence(Number(keySel.value)).forEach((st, i) => st.notes.forEach(n => tone(n, t + i * 0.9, 0.8)));
-});
 
 // Keeps the thumb (finger 1) off black keys. If the starting pattern puts the thumb on a black key,
 // that note gets finger 2, 3 or 4, chosen so it does not repeat a neighbor's finger.
@@ -1862,6 +1858,95 @@ syncPicks();
 vol.addEventListener('input', () => {
   if (out) out.gain.value = Number(vol.value);
 });
+// Chord patterns: each chord sequence card has its own rhythm, tempo, metronome and Play, like the scale player.
+// Each chord lasts one note of the chosen rhythm, up the sequence and back down, so a repeat loops smoothly.
+const CHORD_RHYTHMS = [['quarter', 'Quarter notes'], ['eighth', 'Eighth notes'], ['triplets', 'Eighth Note Triplets'], ['sixteenth', 'Sixteenth notes']];
+const CHORD_PER_BEAT = { quarter: 1, eighth: 2, triplets: 3, sixteenth: 4 };
+let chordOut = null, chordNow = null;
+function chordOutput(){
+  const a = audio();
+  if (!chordOut) { chordOut = a.createGain(); chordOut.gain.value = Number(vol.value); chordOut.connect(a.destination); }
+  return chordOut;
+}
+// Sounds scheduled inside fn go to the chord players' own output, so they stop without touching the scale player
+function intoChordOut(fn){ const prev = out; out = chordOutput(); try { return fn(); } finally { out = prev; } }
+vol.addEventListener('input', () => { if (chordOut) chordOut.gain.value = Number(vol.value); });
+function stopChordPlayer(){
+  if (!chordNow) return;
+  const p = chordNow; chordNow = null;
+  clearTimeout(p.timer); p.gen++;
+  if (chordOut) { chordOut.disconnect(); chordOut = null; }
+  p.card.querySelectorAll('.now').forEach(e => e.classList.remove('now'));
+  p.btn.innerHTML = '&#9654; Play';
+}
+function chordLight(p, gen, i, n, when){
+  const delay = Math.max(0, (when - audio().currentTime) * 1000);
+  setTimeout(() => {
+    if (p.gen !== gen) return;
+    p.card.querySelectorAll('.now').forEach(e => e.classList.remove('now'));
+    const step = p.card.querySelectorAll('.seq-step')[i], chip = p.card.querySelectorAll('.seq-strip .chip')[i];
+    if (step) step.classList.add('now');
+    if (chip) chip.classList.add('now');
+  }, delay);
+}
+function setupChordPlayer(box){
+  const card = box.closest('.card'), seqFn = { seqPlay: scaleSequence, fifthPlay: fifthSequence, fourPlay: fourSequence }[box.dataset.play];
+  box.innerHTML = '<div class="group-title">Select rhythm</div><div class="tiles">' +
+    CHORD_RHYTHMS.map(([k, t], i) => '<button class="tile' + (i ? '' : ' on') + '" type="button" data-rhythm="' + k + '">' + t + '</button>').join('') + '</div>' +
+    '<div class="chord-opts"><div class="chord-tempo">Tempo <button type="button" data-tempo="-5" aria-label="Slower">&larr;</button><span>120</span><button type="button" data-tempo="5" aria-label="Faster">&rarr;</button></div>' +
+    '<label class="check"><input type="checkbox" class="chord-metro" checked> Metronome</label>' +
+    '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat</label></div>' +
+    '<button class="play-big" id="' + box.dataset.play + '" type="button">&#9654; Play</button>';
+  const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
+  const tempoShow = box.querySelector('.chord-tempo span');
+  box.querySelectorAll('[data-rhythm]').forEach(b => b.addEventListener('click', () => {
+    p.rhythm = b.dataset.rhythm;
+    box.querySelectorAll('[data-rhythm]').forEach(x => x.classList.toggle('on', x === b));
+    if (chordNow === p) { stopChordPlayer(); start(false); } // switch at once, like the scale player
+  }));
+  box.querySelectorAll('[data-tempo]').forEach(b => b.addEventListener('click', () => {
+    p.bpm = Math.max(40, Math.min(200, p.bpm + Number(b.dataset.tempo)));
+    tempoShow.textContent = p.bpm;
+  }));
+  // One pass: every chord up the sequence and back down, a chord per note of the rhythm, a click on every beat
+  function pass(at){
+    const sq = seqFn(Number(keySel.value));
+    const order = upDown(sq.map((_, i) => i));
+    const per = CHORD_PER_BEAT[p.rhythm], q = 60 / p.bpm, step = q / per;
+    const metro = box.querySelector('.chord-metro').checked, gen = p.gen;
+    intoChordOut(() => {
+      order.forEach((i, j) => {
+        const when = at + j * step;
+        sq[i].notes.forEach(n => tone(n, when, step * 0.9));
+        chordLight(p, gen, i, j, when);
+        if (metro && j % per === 0) woodBlock(when, j === 0);
+      });
+    });
+    return order.length * step;
+  }
+  function loop(at){
+    const len = pass(at), next = at + len, gen = p.gen;
+    p.timer = setTimeout(() => {
+      if (chordNow !== p || p.gen !== gen) return;
+      if (box.querySelector('.chord-repeat').checked) loop(next);
+      else setTimeout(() => { if (chordNow === p && p.gen === gen) stopChordPlayer(); }, 300);
+    }, Math.max(0, (next - audio().currentTime) * 1000 - 250));
+  }
+  function start(withCount){
+    if (playing) stopPlayback();
+    stopChordPlayer();
+    chordNow = p; p.gen++;
+    p.btn.innerHTML = '&#9632; Stop';
+    const a = audio();
+    let lead = 0;
+    if (withCount) { const saved = bpm; bpm = p.bpm; lead = intoChordOut(() => countIn()); bpm = saved; }
+    loop(a.currentTime + 0.05 + lead);
+  }
+  p.btn.addEventListener('click', () => { if (chordNow === p) stopChordPlayer(); else start(true); });
+}
+document.querySelectorAll('.chord-ctrl').forEach(setupChordPlayer);
+// The scale player and the chord players take turns: starting one stops the other
+playBtn.addEventListener('click', () => { if (playing) stopChordPlayer(); });
 fillInversions();
 render();
 renderMidi();
