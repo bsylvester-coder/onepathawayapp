@@ -1718,6 +1718,7 @@ function audio(){
     out = ctx.createGain();
     out.gain.value = Number(document.getElementById('vol').value);
     out.connect(ctx.destination);
+    if (typeof pianoDecode === 'function') pianoDecode(); // the piano recordings that have already downloaded
   }
   if (ctx.state !== 'running' && ctx.state !== 'closed') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
   return ctx;
@@ -1799,23 +1800,27 @@ function synthTone(m, when, dur){
 // minor third from A1 to C7. The files ship with the app in piano/, so it also works offline in the iPhone app.
 // Each note plays the nearest recording, tuned up or down by up to a semitone and a half. Until the recordings
 // have loaded (a moment after the page opens), the built-in synth fills in.
-const PIANO = { notes: [], bufs: {}, started: false };
+const PIANO = { notes: [], bufs: {}, raw: {}, started: false };
 for (let m = 33; m <= 96; m += 3) PIANO.notes.push(m);
+// The files download as soon as the page opens. They are decoded by the same audio engine that plays them,
+// once it has started (the first tap), because iPhone Safari can play a recording decoded elsewhere as silence.
 function pianoLoad(){
   if (PIANO.started || typeof fetch !== 'function') return;
   PIANO.started = true;
-  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  let dec = null;
-  try { dec = Off ? new Off(1, 1, 44100) : null; } catch (e) { dec = null; }
   PIANO.notes.forEach(m => {
     fetch('piano/' + m + '.mp3')
       .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
-      .then(data => {
-        const c = dec || audio();
-        const p = c.decodeAudioData(data, buf => { PIANO.bufs[m] = buf; }, () => {});
-        if (p && p.catch) p.catch(() => {});
-      })
+      .then(data => { PIANO.raw[m] = data; if (ctx) pianoDecode(); })
       .catch(() => {});
+  });
+}
+function pianoDecode(){
+  Object.keys(PIANO.raw).forEach(k => {
+    const data = PIANO.raw[k]; delete PIANO.raw[k];
+    try {
+      const p = ctx.decodeAudioData(data, buf => { if (buf && buf.length) PIANO.bufs[k] = buf; }, () => {});
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
   });
 }
 pianoLoad();
