@@ -418,25 +418,25 @@ tr.on td{color:var(--tint)}
 
   <section class="card" id="seqCard">
     <h2 id="seqTitle">Major scale with its chords</h2>
-    <p class="label" style="margin:0" id="seqNote">Each note of the scale gets a chord with that note on top.</p>
-    <div class="kbox"><div class="kb" id="seqKb"></div><div class="seq-strip" id="seqStrip"></div></div>
-    <div class="seq-grid" id="seqGrid"></div>
+    <p class="label" style="margin:0" id="seqNote" hidden>Each note of the scale gets a chord with that note on top.</p>
+    <div class="kbox"><div class="kb" id="seqKb"></div><div class="seq-strip" id="seqStrip" hidden></div></div>
+    <div class="seq-grid" id="seqGrid" hidden></div>
     <div class="chord-ctrl" data-play="seqPlay"></div>
   </section>
 
   <section class="card" id="fifthCard">
     <h2 id="fifthTitle">Tonic to dominant</h2>
-    <p class="label" style="margin:0" id="fifthNote">The 1-5 pattern: each melody note sits on top of its chord.</p>
-    <div class="kbox"><div class="kb" id="fifthKb"></div><div class="seq-strip" id="fifthStrip"></div></div>
-    <div class="seq-grid" id="fifthGrid"></div>
+    <p class="label" style="margin:0" id="fifthNote" hidden>The 1-5 pattern: each melody note sits on top of its chord.</p>
+    <div class="kbox"><div class="kb" id="fifthKb"></div><div class="seq-strip" id="fifthStrip" hidden></div></div>
+    <div class="seq-grid" id="fifthGrid" hidden></div>
     <div class="chord-ctrl" data-play="fifthPlay"></div>
   </section>
 
   <section class="card" id="fourCard">
     <h2 id="fourTitle">Tonic to subdominant</h2>
-    <p class="label" style="margin:0" id="fourNote">The 1-4 pattern: each melody note sits on top of its chord.</p>
-    <div class="kbox"><div class="kb" id="fourKb"></div><div class="seq-strip" id="fourStrip"></div></div>
-    <div class="seq-grid" id="fourGrid"></div>
+    <p class="label" style="margin:0" id="fourNote" hidden>The 1-4 pattern: each melody note sits on top of its chord.</p>
+    <div class="kbox"><div class="kb" id="fourKb"></div><div class="seq-strip" id="fourStrip" hidden></div></div>
+    <div class="seq-grid" id="fourGrid" hidden></div>
     <div class="chord-ctrl" data-play="fourPlay"></div>
   </section>
 
@@ -876,7 +876,7 @@ function seqKeyboardSVG(seq){
     const cx = keyX(st.m);
     const y = H + 14 + (i % 2) * 56;
     out += '<line x1="' + cx + '" y1="' + H + '" x2="' + cx + '" y2="' + y + '" stroke="#3f3f45" stroke-width="1"/>';
-    out += '<rect x="' + (cx - 11) + '" y="' + y + '" width="22" height="20" rx="5" fill="' + SEQ_COLORS[st.role] + '" stroke="#1b1f4b" stroke-width="0.8"/>';
+    out += '<rect data-step="' + i + '" x="' + (cx - 11) + '" y="' + y + '" width="22" height="20" rx="5" fill="' + SEQ_COLORS[st.role] + '" stroke="#1b1f4b" stroke-width="0.8"/>';
     out += '<text x="' + cx + '" y="' + (y + 14) + '" text-anchor="middle" font-size="' + (seqSymbol(st).length > 2 ? 8.5 : 10.5) + '" font-weight="600" fill="' + (st.role === 'ii' ? '#ffffff' : '#1b1f4b') + '">' + seqSymbol(st) + '</text>';
     out += '<text x="' + cx + '" y="' + (y + 36) + '" text-anchor="middle" font-size="9" fill="#3f3f45">' + (st.short || st.role) + '</text>';
     out += '<text x="' + cx + '" y="' + (y + 48) + '" text-anchor="middle" font-size="8" fill="#3f3f45">' + (i + 1) + '</text>';
@@ -1879,10 +1879,9 @@ function stopChordPlayer(){
   chordUnlight(p.card);
   p.btn.innerHTML = '&#9654; Play';
 }
-// Lights one chord as it plays, like the scale player lights its keys: the melody key on the card's keyboard,
-// the chord's keys on its own small keyboard, and an outline on its step and chip
+// Lights one chord as it plays, like the scale player lights its keys: on the card's big keyboard, the melody key,
+// the chord's other keys that fit on it, and the chord's label box underneath
 function chordUnlight(card){
-  card.querySelectorAll('.now').forEach(e => e.classList.remove('now'));
   card.querySelectorAll('rect[data-lit]').forEach(r => { r.setAttribute('fill', r.dataset.lit); r.removeAttribute('data-lit'); });
 }
 function chordLightRect(r){ if (!r.dataset.lit) r.dataset.lit = r.getAttribute('fill'); r.setAttribute('fill', '#ff8c42'); }
@@ -1891,13 +1890,10 @@ function chordLight(p, gen, i, st, when, dur){
   setTimeout(() => {
     if (p.gen !== gen) return;
     chordUnlight(p.card);
-    const step = p.card.querySelectorAll('.seq-step')[i], chip = p.card.querySelectorAll('.seq-strip .chip')[i];
-    if (step) {
-      step.classList.add('now');
-      st.notes.forEach(n => step.querySelectorAll('rect[data-m="' + n + '"]').forEach(chordLightRect));
-    }
-    if (chip) chip.classList.add('now');
-    p.card.querySelectorAll('.kbox .kb rect[data-m="' + st.m + '"]').forEach(chordLightRect);
+    const kb = p.card.querySelector('.kbox .kb');
+    if (!kb) return;
+    [st.m, ...st.notes].forEach(n => kb.querySelectorAll('rect[data-m="' + n + '"]').forEach(chordLightRect));
+    kb.querySelectorAll('rect[data-step="' + i + '"]').forEach(chordLightRect);
   }, delay);
   setTimeout(() => { if (p.gen === gen) chordUnlight(p.card); }, delay + dur * 1000);
 }
