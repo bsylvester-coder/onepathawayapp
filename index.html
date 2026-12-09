@@ -1065,6 +1065,9 @@ function seqKeyboardSVG(seq){
   let out = '';
   const defs = [], nowId = 'kg' + (++KG_ID);
   svgFill('now', defs, nowId);
+  // each chord's own color, for lighting all of its keys while it plays
+  const roleFill = {};
+  seq.forEach(st => { if (!(st.role in roleFill)) roleFill[st.role] = svgFill(SEQ_COLORS[st.role], defs); });
   whites.forEach((m, i) => {
     const b = byMidi[m];
     const fill = svgFill(b ? SEQ_COLORS[b.st.role] : '#ffffff', defs);
@@ -1085,7 +1088,7 @@ function seqKeyboardSVG(seq){
     '<text class="t2" x="0" y="' + (H + 26) + '" text-anchor="middle" font-size="10" font-weight="600" fill="' + NOW_GRAD[0] + '"></text></g>';
   // A margin on each side lets a label sit centered under the first and last keys too
   const PAD = 30;
-  return '<svg viewBox="' + (-PAD) + ' 0 ' + (total + 2 * PAD) + ' ' + (H + LBL) + '" data-now="url(#' + nowId + ')" role="img" aria-label="Scale keyboard with the melody notes colored by their chord"><defs>' + defs.join('') + '</defs>' + out + '</svg>';
+  return '<svg viewBox="' + (-PAD) + ' 0 ' + (total + 2 * PAD) + ' ' + (H + LBL) + '" data-now="url(#' + nowId + ')" data-roles=\'' + JSON.stringify(roleFill) + '\' role="img" aria-label="Scale keyboard with the melody notes colored by their chord"><defs>' + defs.join('') + '</defs>' + out + '</svg>';
 }
 const INV_SHORT = ['root position', '1st inversion', '2nd inversion', '3rd inversion'];
 const INV_CHIP = ['Root', '1st inv', '2nd inv', '3rd inv']; // under each chord name in the chord line
@@ -2268,9 +2271,20 @@ function stopChordPlayer(){
 }
 // While a chord plays, its top (melody) note lights on the keyboard with the chord's name and inversion under it,
 // and its chip and Roman numeral light in the chord line, all together
+// Lights one key of the playing chord in that chord's color, with a dark outline so it stands out from the resting colors
+function chordKeyLit(svg, m, fill){
+  svg.querySelectorAll('rect[data-m="' + m + '"]').forEach(r => {
+    if (r.dataset.sw == null) { r.dataset.sw = r.getAttribute('stroke-width') || '1'; r.dataset.stroke = r.getAttribute('stroke') || '#111'; }
+    r.setAttribute('fill', fill); r.setAttribute('stroke', '#1b1f4b'); r.setAttribute('stroke-width', '3');
+  });
+  svg.querySelectorAll('text[data-m="' + m + '"]').forEach(t => t.setAttribute('fill', '#ffffff'));
+}
 function chordUnlight(card){
   card.querySelectorAll('.seq-strip .now').forEach(e => e.classList.remove('now'));
-  card.querySelectorAll('.kbox .kb rect[data-base]').forEach(r => r.setAttribute('fill', r.dataset.base));
+  card.querySelectorAll('.kbox .kb rect[data-base]').forEach(r => {
+    r.setAttribute('fill', r.dataset.base);
+    if (r.dataset.sw != null) { r.setAttribute('stroke-width', r.dataset.sw); r.setAttribute('stroke', r.dataset.stroke); }
+  });
   card.querySelectorAll('.kbox .kb text[data-fill]').forEach(t => t.setAttribute('fill', t.dataset.fill));
   card.querySelectorAll('.kb-tag').forEach(g => g.setAttribute('visibility', 'hidden'));
 }
@@ -2283,7 +2297,11 @@ function chordLight(p, gen, i, st, when, dur){
     if (col) { col.classList.add('now'); col.querySelector('.chip').classList.add('now'); }
     const key = p.card.querySelector('.kbox .kb rect[data-m="' + st.m + '"]');
     const svg = p.card.querySelector('.kbox .kb svg'), tag = svg && svg.querySelector('.kb-tag');
-    if (key) new Set([st.m].concat(st.notes || [])).forEach(n => litKey(svg, n, true));
+    if (key) {
+      let fill = null;
+      try { fill = JSON.parse(svg.dataset.roles || '{}')[st.role]; } catch (e) {}
+      new Set([st.m].concat(st.notes || [])).forEach(n => chordKeyLit(svg, n, fill || svg.dataset.now));
+    }
     if (key && tag) {
       const x = Number(key.dataset.cx); // centered right under the lit key
       tag.querySelector('.t1').textContent = NAMES[st.root] + ' ' + st.name;
@@ -2313,8 +2331,8 @@ function setupChordPlayer(box){
     p.bpm = Math.max(40, Math.min(200, p.bpm + Number(b.dataset.tempo)));
     tempoShow.textContent = p.bpm;
   }));
-  // One pass, like the scale player: every chord up the sequence and back down, one wood-block click per chord
-  // in the chosen rhythm, with that chord's keys lit while it lasts
+  // One pass, like the scale player: every chord up the sequence and back down, played on the piano in the chosen
+  // rhythm with a wood-block click on each, the drum loop underneath and that chord's keys lit while it lasts
   function pass(at){
     const sq = seqFn(Number(keySel.value));
     const order = upDown(sq.map((_, i) => i));
@@ -2325,6 +2343,7 @@ function setupChordPlayer(box){
       order.forEach((i, j) => {
         const when = at + j * step;
         woodBlock(when, j === 0);
+        new Set([sq[i].m].concat(sq[i].notes || [])).forEach(m => tone(m, when, dur)); // the chord sounds on the piano
         chordLight(p, gen, i, sq[i], when, dur);
       });
     });
