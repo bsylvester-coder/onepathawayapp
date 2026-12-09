@@ -2431,13 +2431,14 @@ window.addEventListener('keydown', e => {
   if (space) e.stopPropagation();
 }, true);
 window.addEventListener('keyup', e => { if (!libView.hidden && (e.key === ' ' || e.code === 'Space')) e.stopPropagation(); }, true);
-// The keyboard page takes the library's look: the scale's own card colors up top, and the card color sequence on each section title
+// The keyboard page takes the library's look: the scale's own card colors on the banner, buttons and every section title
 function paintPractice(){
   const i = Number(scaleSel.value), h = HOUSES[i], p = libParts(h.name), g = libGrad(i);
   pracView.style.setProperty('--g1', g[0]); pracView.style.setProperty('--g2', g[1]);
   document.getElementById('navTitle').textContent = NAMES[Number(keySel.value)] + ' ' + p.t;
   document.getElementById('pracBanner').innerHTML = '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(NAMES[Number(keySel.value)] + ' ' + p.t) + '</span><span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span><span class="lfam">' + libEsc(h.f1.name + ' + ' + h.f2.name) + ' families</span>';
-  pracView.querySelectorAll('section.card > h2').forEach((el, j) => { const c = libGrad(i + 1 + j); el.style.setProperty('--h1', c[0]); el.style.setProperty('--h2', c[1]); });
+  // Every section title takes the scale's own library colors, so the whole page matches its card
+  pracView.querySelectorAll('section.card > h2').forEach(el => { el.style.setProperty('--h1', g[0]); el.style.setProperty('--h2', g[1]); });
 }
 scaleSel.addEventListener('change', paintPractice);
 keySel.addEventListener('change', paintPractice);
