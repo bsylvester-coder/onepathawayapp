@@ -47,6 +47,10 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .seq-step.now{box-shadow:0 0 0 3px #ff8c42}
 .seq-strip .chip.now{background:#ff8c42!important;color:#fff!important;box-shadow:0 0 0 3px #ff8c42}
 .seq-strip .chip{text-align:center;line-height:1.25}
+.seq-strip .chip-col{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
+.seq-strip .roman{font:600 13px Montserrat,system-ui,sans-serif;color:#1b1f4b}
+.seq-strip{gap:6px 4px;align-items:flex-start}
+.seq-strip .arrow{align-self:center;margin-top:-16px}
 .seq-strip .chip small{display:block;font-size:11px;font-weight:500;opacity:.85}
 .seq-step{border-radius:14px;background:#f5f5f7;padding:12px;display:grid;gap:4px;min-width:0}
 .seq-step .step-name{font-weight:600;color:#1b1f4b;font-size:16px}
@@ -852,13 +856,12 @@ function majorSequence(k){
 function seqSymbol(st){ return NAMES[st.root] + ({ minor: 'm', diminished: '°', augmented: '+', 'dominant 7': '7', 'diminished 7': '°7', 'half-diminished 7': 'ø7', 'Major 7': 'maj7', 'minor 7': 'm7' }[st.name] || ''); }
 // The scale keyboard with each note's chord written underneath its key
 function seqKeyboardSVG(seq){
-  const W = 24, H = 120, BW = 15, BH = 74, LAB = 124; // two rows of chord labels so neighbours never overlap
+  const W = 24, H = 120, BW = 15, BH = 74;
   const lo = Math.floor(seq[0].m / 12) * 12, hi = lo + 24;
   const whites = [];
   for (let m = lo; m < hi; m++) if (WHITE_PCS.includes(m % 12)) whites.push(m);
   const total = whites.length * W;
   const byMidi = {}; seq.forEach((st, i) => { byMidi[st.m] = { st, i }; });
-  const keyX = m => WHITE_PCS.includes(m % 12) ? whites.indexOf(m) * W + W / 2 : whites.filter(w => w < m).length * W;
   let out = '';
   whites.forEach((m, i) => {
     const b = byMidi[m];
@@ -873,17 +876,8 @@ function seqKeyboardSVG(seq){
     out += '<rect data-m="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + (b ? SEQ_COLORS[b.st.role] : '#2a2a2e') + '" stroke="#111"/>';
     if (b) out += '<text x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="600" fill="' + (b.st.role === 'ii' ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   }
-  // Chord labels under each scale key, with a short line up to the key
-  seq.forEach((st, i) => {
-    const cx = keyX(st.m);
-    const y = H + 14 + (i % 2) * 56;
-    out += '<line x1="' + cx + '" y1="' + H + '" x2="' + cx + '" y2="' + y + '" stroke="#3f3f45" stroke-width="1"/>';
-    out += '<rect data-step="' + i + '" x="' + (cx - 11) + '" y="' + y + '" width="22" height="20" rx="5" fill="' + SEQ_COLORS[st.role] + '" stroke="#1b1f4b" stroke-width="0.8"/>';
-    out += '<text x="' + cx + '" y="' + (y + 14) + '" text-anchor="middle" font-size="' + (seqSymbol(st).length > 2 ? 8.5 : 10.5) + '" font-weight="600" fill="' + (st.role === 'ii' ? '#ffffff' : '#1b1f4b') + '">' + seqSymbol(st) + '</text>';
-    out += '<text x="' + cx + '" y="' + (y + 36) + '" text-anchor="middle" font-size="9" fill="#3f3f45">' + (st.short || st.role) + '</text>';
-    out += '<text x="' + cx + '" y="' + (y + 48) + '" text-anchor="middle" font-size="8" fill="#3f3f45">' + (i + 1) + '</text>';
-  });
-  return '<svg viewBox="0 0 ' + total + ' ' + (H + LAB) + '" role="img" aria-label="Major scale keyboard with the chord for each note written underneath">' + out + '</svg>';
+  // The chord names sit in the line of chord chips under this keyboard, so no labels are drawn under the keys
+  return '<svg viewBox="0 0 ' + total + ' ' + H + '" role="img" aria-label="Scale keyboard with the melody notes colored by their chord">' + out + '</svg>';
 }
 const INV_SHORT = ['root position', '1st inversion', '2nd inversion', '3rd inversion'];
 const INV_CHIP = ['Root', '1st inv', '2nd inv', '3rd inv']; // under each chord name in the chord line
@@ -899,7 +893,7 @@ function renderSequence(){
   document.getElementById('seqKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('seqStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
-    '<span class="chip" style="background:' + SEQ_COLORS[st.role] + (st.role === 'ii' ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span>').join('');
+    '<span class="chip-col"><span class="chip" style="background:' + SEQ_COLORS[st.role] + (st.role === 'ii' ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
   const tonic = 60 + k;
   document.getElementById('seqGrid').innerHTML = seq.map((st, i) => {
     const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
@@ -940,7 +934,7 @@ function renderFifth(){
   document.getElementById('fifthKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('fifthStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
-    '<span class="chip" style="background:' + SEQ_COLORS[st.role] + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span>').join('');
+    '<span class="chip-col"><span class="chip" style="background:' + SEQ_COLORS[st.role] + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
   document.getElementById('fifthGrid').innerHTML = seq.map((st, i) => {
     const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
     return '<div class="seq-step"><div class="label">' + (i + 1) + '. ' + SOL[((st.m - tonic) % 12 + 12) % 12] + ' (' + NAMES[st.m % 12] + ' on top)</div>' +
@@ -972,7 +966,7 @@ function renderFour(){
   document.getElementById('fourKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('fourStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
-    '<span class="chip" style="background:' + SEQ_COLORS[st.role] + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span>').join('');
+    '<span class="chip-col"><span class="chip" style="background:' + SEQ_COLORS[st.role] + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
   document.getElementById('fourGrid').innerHTML = seq.map((st, i) => {
     const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
     return '<div class="seq-step"><div class="label">' + (i + 1) + '. ' + SOL[((st.m - tonic) % 12 + 12) % 12] + ' (' + NAMES[st.m % 12] + ' on top)</div>' +
