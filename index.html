@@ -2612,8 +2612,8 @@ document.getElementById('bleGo').addEventListener('click', async () => {
 });
 // Keys pressed together show together: a key going down starts a short window (35 ms, too short to notice) and
 // every key that lands in it is drawn and named at once, so a chord appears whole instead of its first note alone.
-// Letting go updates on the next screen frame. Once every key is up (and the pedal is up), the keys and readout
-// clear after a short grace.
+// Letting go of some keys leaves the chord on screen; once every key is up (and the pedal is up), the keys and
+// readout clear together after a short grace.
 const CHORD_WINDOW = 35;
 let midiFrame = 0, groupTimer = null, lastCount = 0, clearTimer = null;
 function flushMidi(){
@@ -2623,8 +2623,8 @@ function flushMidi(){
   const count = midiState.held.size + tapped.size;
   clearTimeout(clearTimer);
   // Everything let go (and no sustain): clear the keys and readout after a short grace, so quick re-presses don't flicker
-  if (count === 0) clearTimer = setTimeout(() => { if (midiState.held.size + tapped.size === 0) renderIdent(); }, 150);
-  else if (count < lastCount) { const h = new Set([...midiState.held, ...tapped]); drawKb(h, -1); }
+  if (count === 0) clearTimer = setTimeout(() => { if (midiState.held.size + tapped.size === 0) renderIdent(); }, 80);
+  else if (count < lastCount) { /* some keys let go: the whole chord stays on screen until every key is up, then clears at once */ }
   else renderIdent();
   lastCount = count;
 }
