@@ -45,7 +45,7 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .chord-tempo{display:flex;align-items:center;gap:8px;font-weight:600}
 .chord-tempo span{min-width:3.2em;text-align:center}
 .seq-step.now{box-shadow:0 0 0 3px #ff8c42}
-.seq-strip .chip.now{box-shadow:0 0 0 3px #ff8c42}
+.seq-strip .chip.now{background:#ff8c42!important;color:#fff!important;box-shadow:0 0 0 3px #ff8c42}
 .seq-strip .chip{text-align:center;line-height:1.25}
 .seq-strip .chip small{display:block;font-size:11px;font-weight:500;opacity:.85}
 .seq-step{border-radius:14px;background:#f5f5f7;padding:12px;display:grid;gap:4px;min-width:0}
@@ -891,7 +891,10 @@ function renderSequence(){
   const k = Number(keySel.value);
   const seq = scaleSequence(k);
   const hName = HOUSES[Number(scaleSel.value)].name;
-  document.getElementById('seqTitle').textContent = NAMES[k] + ' ' + (hName === 'Ionian (Major)' ? 'Major' : hName) + ' scale with its chords';
+  // Named by its chords in the order they first come, then back to the first: C Major to D minor to G Major (I to ii to V to I)
+  const firsts = []; seq.forEach(st => { if (!firsts.some(f => f.root === st.root && f.name === st.name)) firsts.push(st); });
+  document.getElementById('seqTitle').textContent = firsts.map(st => NAMES[st.root] + ' ' + st.name).join(' to ') +
+    ' (' + firsts.map(st => st.label || st.role).concat([firsts[0].label || firsts[0].role]).join(' to ') + ')';
   document.getElementById('seqNote').textContent = 'Each note of the scale gets a chord with that note on top. The two family chords take turns up the scale, and a note that fits neither borrows the chord on the 5th degree: ' + chordList(seq) + '.';
   document.getElementById('seqKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('seqStrip').innerHTML = seq.map((st, i) =>
@@ -1882,22 +1885,15 @@ function stopChordPlayer(){
   chordUnlight(p.card);
   p.btn.innerHTML = '&#9654; Play';
 }
-// Lights one chord as it plays, like the scale player lights its keys: on the card's big keyboard, the melody key,
-// the chord's other keys that fit on it, and the chord's label box underneath, plus its name in the chord line
+// While a chord plays, only its name in the chord line lights up; the piano keys stay as they are
 function chordUnlight(card){
   card.querySelectorAll('.seq-strip .chip.now').forEach(e => e.classList.remove('now'));
-  card.querySelectorAll('rect[data-lit]').forEach(r => { r.setAttribute('fill', r.dataset.lit); r.removeAttribute('data-lit'); });
 }
-function chordLightRect(r){ if (!r.dataset.lit) r.dataset.lit = r.getAttribute('fill'); r.setAttribute('fill', '#ff8c42'); }
 function chordLight(p, gen, i, st, when, dur){
   const delay = Math.max(0, (when - audio().currentTime) * 1000);
   setTimeout(() => {
     if (p.gen !== gen) return;
     chordUnlight(p.card);
-    const kb = p.card.querySelector('.kbox .kb');
-    if (!kb) return;
-    [st.m, ...st.notes].forEach(n => kb.querySelectorAll('rect[data-m="' + n + '"]').forEach(chordLightRect));
-    kb.querySelectorAll('rect[data-step="' + i + '"]').forEach(chordLightRect);
     const chip = p.card.querySelectorAll('.seq-strip .chip')[i];
     if (chip) chip.classList.add('now');
   }, delay);
