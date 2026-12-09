@@ -305,6 +305,10 @@ tr.on td{color:var(--tint)}
 #libPath section.card{border:none;border-radius:24px;padding:22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 40px -26px rgba(0,0,0,.25)}
 #libPath section.card>h2{font:800 clamp(20px,4vw,26px)/1.15 Montserrat,system-ui,sans-serif;color:#fff;text-align:center;padding:14px 18px;border-radius:18px;background:linear-gradient(120deg,#a2482f,#e0a040);margin:0}
 #libPath .seq-step,#libPath .kbox,#libPath .inv-cell{background:#f5f5f7;border:none;border-radius:18px}
+table.houses td{font-size:15px}
+table.houses td small{display:block;color:var(--muted);font-size:12px;font-weight:500}
+table.houses tbody tr{cursor:pointer}
+table.houses tbody tr.on td{background:#fff4e6}
 @media (max-width:640px){#libPath .seq-grid{grid-template-columns:minmax(0,1fr)}}
 .lpill.disc:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #157b82}
 #libIdent{padding:18px;border-radius:32px;background:linear-gradient(160deg,#dcf2f0 0%,#e3ebfb 100%);box-shadow:inset 0 0 0 1px rgba(21,123,130,.14)}
@@ -345,6 +349,14 @@ tr.on td{color:var(--tint)}
       <label class="path-field"><span class="field-label">Scale</span><select id="pathScale" aria-label="Scale"></select></label>
       <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="pathKeyDown" aria-label="Previous key">&larr;</button><span id="pathKey">C</span><button type="button" id="pathKeyUp" aria-label="Next key">&rarr;</button></div></div>
     </div>
+    <section class="card path-sec">
+      <h2 id="housesTitle">All the houses</h2>
+      <p class="label" style="margin:0">Every house is a scale with two chord families. Tap a house to see its families, inversions and patterns below.</p>
+      <div class="wrap"><table class="houses">
+        <thead><tr><th>House</th><th id="housesNotesHead">Notes</th><th>Two families</th></tr></thead>
+        <tbody id="table"></tbody>
+      </table></div>
+    </section>
     <section class="card path-sec">
       <h2>What an inversion is</h2>
       <p class="label" style="margin:0">A chord keeps its name whichever of its notes sits at the bottom. In root position the root is lowest. Move the root up an octave and the 3rd is lowest: that is the 1st inversion. Move the 3rd up too and the 5th is lowest: the 2nd inversion. A four-note chord has a 3rd inversion, with the 7th lowest.</p>
@@ -485,15 +497,6 @@ tr.on td{color:var(--tint)}
     <div class="chord-ctrl" data-play="fourPlay"></div>
   </section>
 
-  <section class="card" hidden>
-    <h2>All houses (Scales)</h2>
-    <div class="wrap">
-      <table>
-        <thead><tr><th>House (Scale)</th><th>Two families (chords)</th></tr></thead>
-        <tbody id="table"></tbody>
-      </table>
-    </div>
-  </section>
 
 </main>
 
@@ -588,15 +591,7 @@ const inv2 = document.createElement('select');
 HOUSES.forEach((h,i)=>{const o=document.createElement('option');o.value=i;o.textContent=h.name;scaleSel.appendChild(o);});
 NAMES.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;keySel.appendChild(o);});
 
-const tbody = document.getElementById('table');
-HOUSES.forEach((h,i)=>{
-  const tr = document.createElement('tr');
-  tr.dataset.i = i;
-  const a = document.createElement('td'); a.textContent = h.name;
-  const b = document.createElement('td'); b.textContent = h.f1.name + ' + ' + h.f2.name;
-  tr.appendChild(a); tr.appendChild(b);
-  tbody.appendChild(tr);
-});
+const tbody = document.getElementById('table'); // All the houses, filled on the Understanding the Path tab
 
 // 7th-chord name by triad quality and the semitone interval used for the 7th above the root
 const SEVENTH_NAMES = {
@@ -2352,6 +2347,18 @@ function renderPath(){
   const k = Number(keySel.value);
   pathScale.value = scaleSel.value;
   document.getElementById('pathKey').textContent = NAMES[k];
+  // All the houses in this key: each house's notes and its two family chords
+  document.getElementById('housesTitle').textContent = 'All the houses in ' + NAMES[k];
+  document.getElementById('housesNotesHead').textContent = 'Notes from ' + NAMES[k];
+  tbody.innerHTML = HOUSES.map((h, i) => {
+    const pcs = [...new Set(h.scale.map(x => (k + x) % 12))];
+    // Spell each house so its letters repeat as little as possible (C Locrian has G-flat, not F-sharp)
+    const letters = arr => new Set(pcs.map(pc => arr[pc][0])).size;
+    const N = [NAMES, NAMES_FLAT, NAMES_SHARP].reduce((best, arr) => letters(arr) > letters(best) ? arr : best);
+    const notes = pcs.map(pc => N[pc]).join(' ');
+    const fam = N[k] + ' ' + famName(h.f1) + ' + ' + N[(k + h.f2.off) % 12] + ' ' + famName(h.f2);
+    return '<tr data-i="' + i + '"' + (String(i) === scaleSel.value ? ' class="on"' : '') + '><td><b>' + libEsc(libParts(h.name).t) + '</b><small>' + libEsc(libParts(h.name).k) + '</small></td><td>' + notes + '</td><td>' + libEsc(fam) + '</td></tr>';
+  }).join('');
   [['seq', 'seqTitle'], ['fifth', 'fifthTitle'], ['four', 'fourTitle']].forEach(([id, from]) => {
     document.getElementById(id + 'PathTitle').textContent = document.getElementById(from).textContent;
   });
@@ -2366,6 +2373,10 @@ function renderPath(){
       keyboardSVG(notes, -1, tags, fingerColors(notes, ['#7fd1c7', '#f4c95d', '#7556dc'][i])) + '</div>';
   }).join('');
 }
+tbody.addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+  pathScale.value = tr.dataset.i; pathScale.dispatchEvent(new Event('change'));
+});
 pathScale.addEventListener('change', () => { scaleSel.value = pathScale.value; scaleSel.dispatchEvent(new Event('change')); renderPath(); });
 [['pathKeyDown', -1], ['pathKeyUp', 1]].forEach(([id, d]) => document.getElementById(id).addEventListener('click', () => {
   keySel.value = String((Number(keySel.value) + d + 12) % 12); keySel.dispatchEvent(new Event('change')); renderPath();
