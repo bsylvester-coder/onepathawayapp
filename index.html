@@ -1363,8 +1363,8 @@ function scFingers(s, hand){
   let f = (ov && ov[hand] && ov[hand].length === s.sc.length) ? ov[hand] : avoidBlackThumb(s.sc, fingersFor(s.H.name, hand, 1));
   // a key with its own right-hand fingers keeps them; the general black-key numbers apply to the rest
   if (hand === 'rh' && !(ov && ov.rh)) f = f.map((x, i) => BLACK_FINGER_RH[((s.sc[i] % 12) + 12) % 12] ?? x);
-  // left-hand scales never use finger 5: it is played with finger 1
-  if (hand === 'lh') f = f.map(x => (x === 5 ? 1 : x));
+  // left-hand scales never use finger 5 (it is played with finger 1), unless a key spells out its own left hand
+  if (hand === 'lh' && !(ov && ov.lh && ov.lh.length === s.sc.length)) f = f.map(x => (x === 5 ? 1 : x));
   return f;
 }
 
