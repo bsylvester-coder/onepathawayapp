@@ -773,6 +773,19 @@ function tagText(m, cx, y, size, isBass, tags, onDark){
   const color = isBass ? '#f2d54b' : '#ffffff';
   return lines.map((t, j) => '<text data-m="' + m + '" data-fill="' + color + '" x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="700" fill="' + color + '"' + KEY_TEXT_OUTLINE + '>' + t + '</text>').join('');
 }
+// A plain letter name on a white key that isn't highlighted, so every white key is labeled
+const PLAIN_LABEL = '#5b6080';
+function plainLabel(m, cx, y, size){
+  return '<text data-m="' + m + '" data-fill="' + PLAIN_LABEL + '" data-plain="1" x="' + cx + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="600" fill="' + PLAIN_LABEL + '">' + NAMES[m % 12] + '</text>';
+}
+// Colors a key's label: white with a thin dark outline while the key is lit, its own color when it isn't
+function labelLit(t, lit){
+  t.setAttribute('fill', lit ? '#ffffff' : t.dataset.fill);
+  if (t.dataset.plain) {
+    if (lit) { t.setAttribute('stroke', 'rgba(20,22,50,0.55)'); t.setAttribute('stroke-width', '2.2'); t.setAttribute('stroke-linejoin', 'round'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('font-weight', '700'); }
+    else { ['stroke', 'stroke-width', 'stroke-linejoin', 'paint-order'].forEach(a => t.removeAttribute(a)); t.setAttribute('font-weight', '600'); }
+  }
+}
 const WHITE_PCS = [0,2,4,5,7,9,11];
 const BLACK_PCS = [1,3,6,8,10];
 function keyboardSVG(midis, bass, tags, colors, plain, o){
@@ -798,6 +811,7 @@ function keyboardSVG(midis, bass, tags, colors, plain, o){
     const sw = isBass ? 3 : (lit ? 2 : 1);
     out += '<rect data-m="' + m + '" data-base="' + fill + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
     if (isOn) out += tagText(m, i * W + W / 2, H - 4, FS, isBass, tags, colors && darkFill(colors[m]));
+    else out += plainLabel(m, i * W + W / 2, H - 6, Math.round(FS * 0.9));
   });
   for (let m = lo; m < hi; m++) {
     if (!BLACK_PCS.includes(m % 12)) continue;
@@ -1073,6 +1087,7 @@ function seqKeyboardSVG(seq){
     const fill = svgFill(b ? SEQ_COLORS[b.st.role] : '#ffffff', defs);
     out += '<rect data-m="' + m + '" data-base="' + fill + '" data-cx="' + (i * W + W / 2) + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="' + (b ? KEY_EDGE : '#111') + '" stroke-width="' + (b ? 2 : 1) + '"/>';
     if (b) out += '<text data-m="' + m + '" data-fill="#ffffff" x="' + (i * W + W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff"' + KEY_TEXT_OUTLINE + '>' + NAMES[m % 12] + '</text>';
+    else out += plainLabel(m, i * W + W / 2, H - 6, 12);
   });
   for (let m = lo; m < hi; m++) {
     if (!BLACK_PCS.includes(m % 12)) continue;
@@ -2160,7 +2175,7 @@ window.addEventListener('resize', () => {
 function litKey(svg, m, lit){
   if (!svg) return;
   svg.querySelectorAll('rect[data-m="' + m + '"]').forEach(r => r.setAttribute('fill', lit ? svg.dataset.now : r.dataset.base));
-  svg.querySelectorAll('text[data-m="' + m + '"]').forEach(t => t.setAttribute('fill', lit ? '#ffffff' : t.dataset.fill));
+  svg.querySelectorAll('text[data-m="' + m + '"]').forEach(t => labelLit(t, lit));
 }
 function setKeyLit(gen, m, lit){
   if (gen !== litGen) return;
@@ -2175,7 +2190,7 @@ function flashKey(m, when, dur){
 function clearRhythmLit(){
   litGen++;
   document.querySelectorAll('#bothKb rect[data-base]').forEach(r => r.setAttribute('fill', r.dataset.base));
-  document.querySelectorAll('#bothKb text[data-fill]').forEach(t => t.setAttribute('fill', t.dataset.fill));
+  document.querySelectorAll('#bothKb text[data-fill]').forEach(t => labelLit(t, false));
 }
 // One repeat cycle: up to the top note, then back down without the top or the bottom note, so the loop never plays an end note twice
 // C D E F G A B C, then B A G F E D, then C again
@@ -2277,7 +2292,7 @@ function chordKeyLit(svg, m, fill){
     if (r.dataset.sw == null) { r.dataset.sw = r.getAttribute('stroke-width') || '1'; r.dataset.stroke = r.getAttribute('stroke') || '#111'; }
     r.setAttribute('fill', fill); r.setAttribute('stroke', '#1b1f4b'); r.setAttribute('stroke-width', '3');
   });
-  svg.querySelectorAll('text[data-m="' + m + '"]').forEach(t => t.setAttribute('fill', '#ffffff'));
+  svg.querySelectorAll('text[data-m="' + m + '"]').forEach(t => labelLit(t, true));
 }
 function chordUnlight(card){
   card.querySelectorAll('.seq-strip .now').forEach(e => e.classList.remove('now'));
@@ -2285,7 +2300,7 @@ function chordUnlight(card){
     r.setAttribute('fill', r.dataset.base);
     if (r.dataset.sw != null) { r.setAttribute('stroke-width', r.dataset.sw); r.setAttribute('stroke', r.dataset.stroke); }
   });
-  card.querySelectorAll('.kbox .kb text[data-fill]').forEach(t => t.setAttribute('fill', t.dataset.fill));
+  card.querySelectorAll('.kbox .kb text[data-fill]').forEach(t => labelLit(t, false));
   card.querySelectorAll('.kb-tag').forEach(g => g.setAttribute('visibility', 'hidden'));
 }
 function chordLight(p, gen, i, st, when, dur){
@@ -3162,7 +3177,7 @@ function stStop(){
   document.querySelectorAll('#streetCard .st-play.on').forEach(b => { b.classList.remove('on'); b.innerHTML = '&#9654; ' + (b.dataset.label || 'Play'); });
   document.querySelectorAll('#streetCard .kb svg').forEach(svg => {
     svg.querySelectorAll('rect[data-base]').forEach(r => r.setAttribute('fill', r.dataset.base));
-    svg.querySelectorAll('text[data-fill]').forEach(t => t.setAttribute('fill', t.dataset.fill));
+    svg.querySelectorAll('text[data-fill]').forEach(t => labelLit(t, false));
   });
   document.querySelectorAll('#streetCard .chip.now').forEach(c => c.classList.remove('now'));
 }
