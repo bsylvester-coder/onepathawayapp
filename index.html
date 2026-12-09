@@ -795,7 +795,7 @@ function keyboardSVG(midis, bass, tags, colors, plain, o){
     const before = whites.filter(w => w < m).length;
     const x = before * W - BW / 2;
     const isOn = on.has(m), isBass = m === bass;
-    const fill = svgFill(isBass ? '#1b1f4b' : (isOn ? ((colors && colors[m]) || '#f2d54b') : '#2a2a2e'), defs);
+    const fill = isBass ? svgFill('#1b1f4b', defs) : isOn ? blackKeyFill((colors && colors[m]) || '#f2d54b', defs) : '#2a2a2e';
     const lit = isOn && colors && PAL_GRAD[colors[m]];
     const stroke = isBass ? '#f2d54b' : (lit ? KEY_EDGE : '#111');
     const sw = isBass ? 3 : (lit ? 2 : 1);
@@ -895,13 +895,21 @@ let SEQ_COLORS = { I: '#7fd1c7', ii: '#7556dc', V: '#f4a86a', IV: '#e98aa8' };
 let GROUP_COLORS = ['#7fd1c7', '#b39cf4'];
 // Each palette color stands for a blend of the card's two colors: PAL_GRAD maps it to that pair.
 // NOW_GRAD is the stronger blend that marks the key or chord playing right now.
-let PAL_GRAD = {}, NOW_GRAD = ['#ff8c42', '#ff8c42'], KG_ID = 0, KEY_EDGE = '#111';
+let PAL_GRAD = {}, NOW_GRAD = ['#ff8c42', '#ff8c42'], KEY_NOW = ['#ff9f0a', '#ff6a00'], KG_ID = 0, KEY_EDGE = '#111';
 // A fill for an SVG shape: a palette color becomes its two-color blend (a gradient added to defs)
 function svgFill(c, defs, id){
-  const p = PAL_GRAD[c] || (c === 'now' ? NOW_GRAD : null);
+  const p = PAL_GRAD[c] || (c === 'now' ? KEY_NOW : null);
   if (!p) return c;
   const gid = id || ('kg' + (++KG_ID));
   defs.push('<linearGradient id="' + gid + '" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="' + p[0] + '"/><stop offset="1" stop-color="' + p[1] + '"/></linearGradient>');
+  return 'url(#' + gid + ')';
+}
+// A black key in the scale or a chord keeps looking like a black key: a deep shade of its color
+function blackKeyFill(c, defs){
+  const p = PAL_GRAD[c] || (c && c[0] === '#' && c.length === 7 ? [c, c] : null);
+  if (!p) return svgFill(c, defs);
+  const gid = 'kg' + (++KG_ID);
+  defs.push('<linearGradient id="' + gid + '" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="' + mixHex(p[0], '#121216', 0.62) + '"/><stop offset="1" stop-color="' + mixHex(p[1], '#121216', 0.55) + '"/></linearGradient>');
   return 'url(#' + gid + ')';
 }
 // The same blend as a CSS background, for the chord chips
@@ -924,6 +932,17 @@ function applyScalePalette(){
   NOW_GRAD = [mixHex(g[0], '#000000', 0.45), mixHex(g[1], '#000000', 0.35)];
   document.documentElement.style.setProperty('--now1', NOW_GRAD[0]);
   document.documentElement.style.setProperty('--now2', NOW_GRAD[1]);
+  // A key playing right now lights in the opposite hue of the card, bright and fairly dark, so it can't be
+  // mistaken for the scale's own colors and its white letters stay readable
+  const vivid = (hex, l) => {
+    const [r, gg, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), mx = Math.max(r, gg, b), d = mx - Math.min(r, gg, b);
+    let h = !d ? 0 : mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4;
+    h = ((h * 60 + 180) % 360 + 360) % 360;
+    const sat = 0.9, c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+    const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return '#' + [r1, g1, b1].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+  };
+  KEY_NOW = [vivid(g[0], 0.52), vivid(g[0], 0.4)];
 }
 // Chords for the selected scale. Family 1 and family 2 take turns up the scale; a note that fits neither borrows the chord built on the 5th degree.
 const QUAL = { '0,4,7': 'Major', '0,3,7': 'minor', '0,3,6': 'diminished', '0,4,8': 'augmented' };
@@ -1023,8 +1042,10 @@ function seqSymbol(st){ return NAMES[st.root] + ({ minor: 'm', diminished: '°',
 // The scale keyboard with each note's chord written underneath its key
 function seqKeyboardSVG(seq){
   const W = 24, H = 120, BW = 15, BH = 74;
-  // One octave: from the first melody note up to its octave, widened to a white key at each end
-  const ms = seq.map(st => st.m);
+  // From the lowest chord note to the top melody note, widened to a white key at each end,
+  // so every note of every chord has its key and can light while the chord sounds
+  const ms = [];
+  seq.forEach(st => { ms.push(st.m); (st.notes || []).forEach(n => ms.push(n)); });
   let lo = Math.min.apply(null, ms), hi = Math.max.apply(null, ms) + 1;
   if (!WHITE_PCS.includes(lo % 12)) lo--;
   if (!WHITE_PCS.includes((hi - 1) % 12)) hi++;
@@ -1045,7 +1066,7 @@ function seqKeyboardSVG(seq){
     if (!BLACK_PCS.includes(m % 12)) continue;
     const x = whites.filter(w => w < m).length * W - BW / 2;
     const b = byMidi[m];
-    const bfill = svgFill(b ? SEQ_COLORS[b.st.role] : '#2a2a2e', defs);
+    const bfill = b ? blackKeyFill(SEQ_COLORS[b.st.role], defs) : '#2a2a2e';
     out += '<rect data-m="' + m + '" data-base="' + bfill + '" data-cx="' + (x + BW / 2) + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + bfill + '" stroke="' + (b ? KEY_EDGE : '#111') + '" stroke-width="' + (b ? 2 : 1) + '"/>';
     if (b) out += '<text data-m="' + m + '" data-fill="#ffffff" x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff"' + KEY_TEXT_OUTLINE + '>' + NAMES[m % 12] + '</text>';
   }
@@ -1055,7 +1076,7 @@ function seqKeyboardSVG(seq){
     '<text class="t2" x="0" y="' + (H + 26) + '" text-anchor="middle" font-size="10" font-weight="600" fill="' + NOW_GRAD[0] + '"></text></g>';
   // A margin on each side lets a label sit centered under the first and last keys too
   const PAD = 30;
-  return '<svg viewBox="' + (-PAD) + ' 0 ' + (total + 2 * PAD) + ' ' + (H + LBL) + '" data-now="url(#' + nowId + ')" role="img" aria-label="Scale keyboard with the melody notes colored by their chord">' + out + '</svg>';
+  return '<svg viewBox="' + (-PAD) + ' 0 ' + (total + 2 * PAD) + ' ' + (H + LBL) + '" data-now="url(#' + nowId + ')" role="img" aria-label="Scale keyboard with the melody notes colored by their chord"><defs>' + defs.join('') + '</defs>' + out + '</svg>';
 }
 const INV_SHORT = ['root position', '1st inversion', '2nd inversion', '3rd inversion'];
 const INV_CHIP = ['Root', '1st inv', '2nd inv', '3rd inv']; // under each chord name in the chord line
@@ -1698,9 +1719,38 @@ function audio(){
     out.gain.value = Number(document.getElementById('vol').value);
     out.connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running' && ctx.state !== 'closed') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
   return ctx;
 }
+// iPhone: Safari and the app normally mute web audio when the ring/silent switch is on. Asking for the
+// "playback" audio session, and quietly playing a silent HTML audio loop from the first tap, makes the
+// piano sound like any music app does, silent switch or not. The first tap also wakes the audio engine.
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+let silentLoop = null;
+function silentWav(){
+  const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function unlockAudio(){
+  try {
+    if (!silentLoop && typeof Audio === 'function' && window.URL && URL.createObjectURL) {
+      silentLoop = new Audio(silentWav());
+      silentLoop.loop = true; silentLoop.setAttribute('playsinline', ''); silentLoop.setAttribute('x-webkit-airplay', 'deny');
+    }
+    if (silentLoop && silentLoop.paused) { const p = silentLoop.play(); if (p && p.catch) p.catch(() => {}); }
+    const a = audio(), b = a.createBuffer(1, 1, a.sampleRate), s = a.createBufferSource();
+    s.buffer = b; s.connect(a.destination); s.start(0);
+  } catch (e) {}
+}
+['touchend', 'pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => {
+  if (!silentLoop) return;
+  if (document.hidden) silentLoop.pause(); else { const p = silentLoop.play(); if (p && p.catch) p.catch(() => {}); }
+});
 // Piano-like tone: each string is two slightly detuned sines, higher partials die faster,
 // a soft low-pass darkens the sound as it fades, and a short hammer click opens each note.
 function synthTone(m, when, dur){
@@ -2135,7 +2185,7 @@ function chordLight(p, gen, i, st, when, dur){
     if (col) { col.classList.add('now'); col.querySelector('.chip').classList.add('now'); }
     const key = p.card.querySelector('.kbox .kb rect[data-m="' + st.m + '"]');
     const svg = p.card.querySelector('.kbox .kb svg'), tag = svg && svg.querySelector('.kb-tag');
-    if (key) litKey(svg, st.m, true);
+    if (key) new Set([st.m].concat(st.notes || [])).forEach(n => litKey(svg, n, true));
     if (key && tag) {
       const x = Number(key.dataset.cx); // centered right under the lit key
       tag.querySelector('.t1').textContent = NAMES[st.root] + ' ' + st.name;
