@@ -557,7 +557,16 @@ const HOUSES = [
   // Chromatic: all twelve semitones. Chord families are placeholders until the course defines them.
   { name:'Chromatic', scale:[0,1,2,3,4,5,6,7,8,9,10,11,12],
     f1:{ off:0, name:'Major', base:[0,4,7], six:null, seven:null },
-    f2:{ off:0, name:'minor', base:[0,3,7], six:null, seven:null } }
+    f2:{ off:0, name:'minor', base:[0,3,7], six:null, seven:null } },
+  // Major pentatonic: 1 2 3 5 6. Added last so the other scales keep their places and colors.
+  // Its two families use only its own notes: the Major chord on 1 and the minor chord on 6 (C Major and A minor in C).
+  { name:'Major pentatonic', scale:[0,2,4,7,9,12],
+    f1:{ off:0, name:'Major', base:[0,4,7], six:9, seven:null },
+    f2:{ off:9, name:'minor', base:[0,3,7], six:null, seven:null } },
+  // Minor pentatonic: 1 b3 4 5 b7. Its families: the minor chord on 1 and the Major chord on b3 (C minor and E-flat Major in C).
+  { name:'Minor pentatonic', scale:[0,3,5,7,10,12],
+    f1:{ off:0, name:'minor', base:[0,3,7], six:null, seven:10 },
+    f2:{ off:3, name:'Major', base:[0,4,7], six:null, seven:null } }
 ];
 
 const scaleSel = document.getElementById('scale');
@@ -573,7 +582,10 @@ const FINGER = {
   'Whole tone': { rh:[1,2,1,2,3,4,1], lh:[4,3,2,1,3,2,1] },
   'Diminished (whole-half)': { rh:[1,2,3,4,1,2,3,4,1], lh:[5,4,3,2,1,4,3,2,1] },
   '6th diminished': { rh:[1,2,3,4,1,2,3,4,1], lh:[5,4,3,2,5,4,3,2,5] },
-  'Dominant diminished': { rh:[1,2,3,4,1,2,3,4,1], lh:[1,4,3,2,1,4,3,2,1] }
+  'Dominant diminished': { rh:[1,2,3,4,1,2,3,4,1], lh:[1,4,3,2,1,4,3,2,1] },
+  // Major pentatonic, a starting pattern to review: right hand 1 2 3 1 2 3, left hand 3 2 1 3 2 1
+  'Major pentatonic': { rh:[1,2,3,1,2,3], lh:[3,2,1,3,2,1] },
+  'Minor pentatonic': { rh:[1,2,3,1,2,3], lh:[3,2,1,3,2,1] }
 };
 // Fingering across octaves: the thumb repeats at the start of each new octave.
 // Each extra octave adds the scale's notes after the tonic, using the unit below.
@@ -711,10 +723,12 @@ function current(){
 
 // Keyboard diagram: highlights every played key. Bass note is navy with a yellow outline.
 // Label text for a highlighted key. tags[midi] = [line, line]; with no tags, the note name shows.
+const KEY_TEXT_OUTLINE = ' stroke="rgba(20,22,50,0.55)" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"';
 function tagText(m, cx, y, size, isBass, tags, onDark){
   const lines = tags && tags[m] ? tags[m] : [NAMES[m % 12]];
-  const color = isBass ? '#f2d54b' : (onDark ? '#ffffff' : '#1b1f4b');
-  return lines.map((t, j) => '<text data-m="' + m + '" data-fill="' + color + '" x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="700" fill="' + color + '">' + t + '</text>').join('');
+  // Labels on highlighted keys are white, with a thin dark outline so they stay readable on light colors
+  const color = isBass ? '#f2d54b' : '#ffffff';
+  return lines.map((t, j) => '<text data-m="' + m + '" data-fill="' + color + '" x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="700" fill="' + color + '"' + KEY_TEXT_OUTLINE + '>' + t + '</text>').join('');
 }
 const WHITE_PCS = [0,2,4,5,7,9,11];
 const BLACK_PCS = [1,3,6,8,10];
@@ -818,13 +832,29 @@ function mixHex(a, b, t){
   const A = p(a), B = p(b);
   return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * t).toString(16).padStart(2, '0')).join('');
 }
+// Turns a color around the color wheel by deg degrees, keeping it rich enough to tell apart and light enough to read on
+function hueTurn(hex, deg){
+  let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l0 = (mx + mn) / 2, d = mx - mn;
+  let h = 0, sat = 0;
+  if (d) {
+    sat = d / (1 - Math.abs(2 * l0 - 1));
+    h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+  }
+  h = ((h + deg) % 360 + 360) % 360;
+  sat = Math.min(0.62, Math.max(sat, 0.45)); const l = Math.min(0.62, Math.max(0.45, l0));
+  const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + [r1, g1, b1].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+}
 // True when white text reads better than navy on this fill
 function darkFill(c){
   if (!c || c[0] !== '#') return false;
   const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
 }
-const LIB_GRAD = [['#3f8a5e','#6ab7c6'],['#b98bf0','#7556dc'],['#e2412f','#f2a960'],['#1b1f4b','#5260b8'],['#c96f17','#efb233'],['#d94677','#f2957a'],['#157b82','#3ea6d8'],['#6a2d7c','#b45cb2'],['#9e1f3b','#e06560'],['#2a74cf','#72bdf0'],['#285f46','#78ad62'],['#373c57','#7d82ad'],['#8f2aa8','#e06cc2'],['#4f7a1f','#9cc64a']]; // Chromatic: olive to spring green (was navy to gold)
+const LIB_GRAD = [['#3f8a5e','#6ab7c6'],['#b98bf0','#7556dc'],['#e2412f','#f2a960'],['#1b1f4b','#5260b8'],['#c96f17','#efb233'],['#d94677','#f2957a'],['#157b82','#3ea6d8'],['#6a2d7c','#b45cb2'],['#9e1f3b','#e06560'],['#2a74cf','#72bdf0'],['#285f46','#78ad62'],['#373c57','#7d82ad'],['#8f2aa8','#e06cc2'],['#4f7a1f','#9cc64a'],['#8a5a3c','#d6a274'],['#5c3a2e','#c08a6e']]; // Chromatic: olive to spring green; pentatonics: caramel (major) and cocoa (minor)
 // LIB_GRAD: each scale type's card colors, in HOUSES order (used by the library and the practice page)
 let SEQ_COLORS = { I: '#7fd1c7', ii: '#7556dc', V: '#f4a86a', IV: '#e98aa8' };
 let GROUP_COLORS = ['#7fd1c7', '#b39cf4'];
@@ -846,7 +876,11 @@ function applyScalePalette(){
   // Each color is the card's own two-color blend at some lightness: t = 0 is the card itself
   PAL_GRAD = {};
   const blend = t => { const pr = [mixHex(g[0], W, t), mixHex(g[1], W, t)], key = mixHex(pr[0], pr[1], 0.5); PAL_GRAD[key] = pr; return key; };
-  SEQ_COLORS = { ii: blend(0), V: blend(0.18), I: blend(0.36), IV: blend(0.55) };
+  // The chords in the patterns each get their own hue, turned around the color wheel from the card's,
+  // so I, ii, V and IV never blend together: I is the card itself, ii and V sit a third of the wheel away
+  // on either side, and IV halfway between I and ii. Each keeps the card's two-color blend.
+  const turn = deg => { const pr = [hueTurn(g[0], deg), hueTurn(g[1], deg)], key = mixHex(pr[0], pr[1], 0.5); PAL_GRAD[key] = pr; return key; };
+  SEQ_COLORS = { I: turn(0), ii: turn(120), V: turn(240), IV: turn(60) };
   // Two clearly different finger groups: a light blend and the card's own blend
   GROUP_COLORS = [blend(0.38), blend(0)];
   // Highlighted keys get an outline in a deep shade of the card, so they stand out from the plain keys
@@ -889,10 +923,12 @@ function chromaticSequence(k){
     return seqVoice({ root: (k + t) % 12, iv: [0, 3, 6, 9], name: 'diminished 7' }, m, DIM_ROLE[t], DIM_LABEL[t]);
   });
 }
+// The pentatonics take their Roman numerals and their V chord from the 7-note scale they come from
+const PENT_PARENT = { 'Major pentatonic': [0,2,4,5,7,9,11], 'Minor pentatonic': [0,2,3,5,7,8,10] };
 function scaleSequence(k){
   const H = HOUSES[Number(scaleSel.value)];
   if (H.name === 'Chromatic') return chromaticSequence(k);
-  const s = H.scale.slice(0, -1);
+  const s = PENT_PARENT[H.name] || H.scale.slice(0, -1);
   const fam = (f, off, withSeven) => {
     const iv = f.base.slice();
     const add = withSeven && f.seven != null && !iv.includes(f.seven);
@@ -908,6 +944,8 @@ function scaleSequence(k){
     const m = 60 + k + iv, pc = m % 12;
     let pick = tries(i).find(([c]) => has(c, pc));
     // Last resort: a family-1 shape with this note as its top
+    // Minor pentatonic: its 4th fits neither family, so it takes the minor chord on 4 (iv), as in the blues
+    if (!pick && H.name === 'Minor pentatonic') pick = [{ root: (k + 5) % 12, iv: [0, 3, 7], name: 'minor' }, 'IV'];
     if (!pick) { const top = H.f1.base[H.f1.base.length - 1]; pick = [{ root: ((pc - top) % 12 + 12) % 12, iv: H.f1.base.slice(), name: H.f1.name }, 'IV']; }
     const [c, role] = pick;
     const rn = romanFor(k, s, c);
@@ -915,7 +953,7 @@ function scaleSequence(k){
   });
 }
 // The 1-5 and 1-4 patterns use the selected scale's own I, IV and V chords (7-note scales; others use the major scale)
-function patScale(){ const s = curScaleIv(); return s.length === 7 ? s : [0,2,4,5,7,9,11]; }
+function patScale(){ const s = curScaleIv(); return s.length === 7 ? s : (PENT_PARENT[HOUSES[Number(scaleSel.value)].name] || [0,2,4,5,7,9,11]); }
 function degreeSeq(k, plan){
   const s = patScale();
   const C = { I: diatonicTriad(k, s, 0), IV: diatonicTriad(k, s, 3), V: diatonicTriad(k, s, 4) };
@@ -966,7 +1004,7 @@ function seqKeyboardSVG(seq){
     const b = byMidi[m];
     const fill = svgFill(b ? SEQ_COLORS[b.st.role] : '#ffffff', defs);
     out += '<rect data-m="' + m + '" data-base="' + fill + '" data-cx="' + (i * W + W / 2) + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="' + (b ? KEY_EDGE : '#111') + '" stroke-width="' + (b ? 2 : 1) + '"/>';
-    if (b) out += '<text data-m="' + m + '" data-fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '" x="' + (i * W + W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
+    if (b) out += '<text data-m="' + m + '" data-fill="#ffffff" x="' + (i * W + W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff"' + KEY_TEXT_OUTLINE + '>' + NAMES[m % 12] + '</text>';
   });
   for (let m = lo; m < hi; m++) {
     if (!BLACK_PCS.includes(m % 12)) continue;
@@ -974,7 +1012,7 @@ function seqKeyboardSVG(seq){
     const b = byMidi[m];
     const bfill = svgFill(b ? SEQ_COLORS[b.st.role] : '#2a2a2e', defs);
     out += '<rect data-m="' + m + '" data-base="' + bfill + '" data-cx="' + (x + BW / 2) + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + bfill + '" stroke="' + (b ? KEY_EDGE : '#111') + '" stroke-width="' + (b ? 2 : 1) + '"/>';
-    if (b) out += '<text data-m="' + m + '" data-fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '" x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
+    if (b) out += '<text data-m="' + m + '" data-fill="#ffffff" x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff"' + KEY_TEXT_OUTLINE + '>' + NAMES[m % 12] + '</text>';
   }
   // While a chord plays, its name and inversion show here, under its top (melody) note
   const LBL = 30;
@@ -1325,8 +1363,8 @@ function scFingers(s, hand){
   let f = (ov && ov[hand] && ov[hand].length === s.sc.length) ? ov[hand] : avoidBlackThumb(s.sc, fingersFor(s.H.name, hand, 1));
   // a key with its own right-hand fingers keeps them; the general black-key numbers apply to the rest
   if (hand === 'rh' && !(ov && ov.rh)) f = f.map((x, i) => BLACK_FINGER_RH[((s.sc[i] % 12) + 12) % 12] ?? x);
-  // left-hand scales never use finger 5: it is played with finger 1
-  if (hand === 'lh') f = f.map(x => (x === 5 ? 1 : x));
+  // left-hand scales never use finger 5 (it is played with finger 1), unless a key spells out its own left hand
+  if (hand === 'lh' && !(ov && ov.lh && ov.lh.length === s.sc.length)) f = f.map(x => (x === 5 ? 1 : x));
   return f;
 }
 
@@ -1398,7 +1436,7 @@ function drawWheelUnused(){
 }
 
 // Houses wheel: the 12 houses in list order, the selected house at the top. Built once, then turned.
-const HOUSE_LABELS = [['Ionian'], ['Dorian'], ['Phrygian'], ['Lydian'], ['Mixolydian'], ['Aeolian'], ['Locrian'], ['Melodic'], ['Harmonic'], ['Whole', 'tone'], ['Dim.', 'W-H'], ['6th', 'dim.'], ['Dom.', 'dim.'], ['Chrom.']];
+const HOUSE_LABELS = [['Ionian'], ['Dorian'], ['Phrygian'], ['Lydian'], ['Mixolydian'], ['Aeolian'], ['Locrian'], ['Melodic'], ['Harmonic'], ['Whole', 'tone'], ['Dim.', 'W-H'], ['6th', 'dim.'], ['Dom.', 'dim.'], ['Chrom.'], ['Major', 'pent.'], ['Minor', 'pent.']];
 function drawHouseWheel(){
   const cur = Number(scaleSel.value);
   const STEP = 360 / HOUSES.length;
@@ -2337,6 +2375,68 @@ for (let k = 0; k < 12; k++) {
     rh: Array.from({ length: 13 }, (_, i) => CHROM_RH_PC[(k + i) % 12]),
     lh: Array.from({ length: 13 }, (_, i) => CHROM_LH_PC[(k + i) % 12]) };
 }
+// F-sharp major (Ionian), dictated.
+// Right hand: F# 2, G# 3, A# 4, B 1, C# 2, D# 3, E# 1, top F# 2. Groups start on the thumb: F# G# A#, B C# D#, E# F#.
+// Left hand: F# 4, G# 3, A# 2, B 1, C# 3, D# 2, E# 1, top F# 4 (a scale ends on the finger it starts on). Groups end on the thumb: F# G# A# B, C# D# E#, F#.
+KEY_FINGER['Ionian (Major)'] = KEY_FINGER['Ionian (Major)'] || {};
+KEY_FINGER['Ionian (Major)'][6] = { ...(KEY_FINGER['Ionian (Major)'][6] || {}), rh: [2,3,4,1,2,3,1,2], lh: [4,3,2,1,3,2,1,4],
+  sizes: { rh: [3,3,2], lh: [4,3,1] } };
+// F# Dorian (dictated): right hand F# 2, G# 3, A 1, B 2, C# 3, D# 4, E 1, F# 2.
+// Left hand F# 4, G# 3, A 2, B 1, C# 3, D# 2, E 1, top F# 4.
+KEY_FINGER['Dorian'][6] = { ...(KEY_FINGER['Dorian'][6] || {}), rh: [2,3,1,2,3,4,1,2], lh: [4,3,2,1,3,2,1,4],
+  sizes: { rh: [2,4,2], lh: [4,3,1] } };
+// F# Phrygian (dictated): right hand F# 3, G 1, A 2, B 3, C# 4, D 1, E 2, F# 3.
+// Left hand F# 4, G 3, A 2, B 1, C# 3, D 2, E 1, top F# 4.
+KEY_FINGER['Phrygian'][6] = { ...(KEY_FINGER['Phrygian'][6] || {}), rh: [3,1,2,3,4,1,2,3], lh: [4,3,2,1,3,2,1,4],
+  sizes: { rh: [1,4,3], lh: [4,3,1] } };
+// F# Lydian (dictated): right hand F# 2, G# 3, A# 4, B# 1, C# 2, D# 3, E# 1, F# 2.
+// Left hand F# 4, G# 3, A# 2, B# 1, C# 3, D# 2, E# 1, top F# 4.
+KEY_FINGER['Lydian'][6] = { ...(KEY_FINGER['Lydian'][6] || {}), rh: [2,3,4,1,2,3,1,2], lh: [4,3,2,1,3,2,1,4],
+  sizes: { rh: [3,3,2], lh: [4,3,1] } };
+// F# Mixolydian (dictated): right hand F# 2, G# 3, A# 4, B 1, C# 2, D# 3, E 1, F# 2.
+// Left hand F# 4, G# 3, A# 2, B 1, C# 3, D# 2, E 1, top F# 4.
+KEY_FINGER['Mixolydian'][6] = { ...(KEY_FINGER['Mixolydian'][6] || {}), rh: [2,3,4,1,2,3,1,2], lh: [4,3,2,1,3,2,1,4],
+  sizes: { rh: [3,3,2], lh: [4,3,1] } };
+// F# Aeolian / natural minor (dictated): right hand F# 3, G# 4, A 1, B 2, C# 3, D 1, E 2, top F# 3.
+// Left hand F# 4, G# 3, A 2, B 1, C# 3, D 2, E 1, top F# 4.
+KEY_FINGER['Aeolian (natural minor)'][6] = { ...(KEY_FINGER['Aeolian (natural minor)'][6] || {}), rh: [3,4,1,2,3,1,2,3], lh: [4,3,2,1,3,2,1,4],
+  sizes: { rh: [2,3,3], lh: [4,3,1] } };
+// F# Locrian (dictated): right hand F# 4, G 1, A 2, B 3, C 1, D 2, E 3, F# 4.
+// Left hand F# 4, G 3, A 2, B 1, C 3, D 2, E 1, top F# 4.
+KEY_FINGER['Locrian'][6] = { ...(KEY_FINGER['Locrian'][6] || {}), rh: [4,1,2,3,1,2,3,4], lh: [4,3,2,1,3,2,1,4],
+  sizes: { rh: [1,3,4], lh: [4,3,1] } };
+// F# melodic minor (dictated): right hand F# 2, G# 3, A 1, B 2, C# 3, D# 4, E# 1, F# 2.
+// Left hand F# 4, G# 3, A 2, B 1, C# 3, D# 2, E# 1, top F# 4.
+KEY_FINGER['Melodic minor'][6] = { ...(KEY_FINGER['Melodic minor'][6] || {}), rh: [2,3,1,2,3,4,1,2], lh: [4,3,2,1,3,2,1,4],
+  sizes: { rh: [2,4,2], lh: [4,3,1] } };
+// F# harmonic minor (dictated): right hand F# 2, G# 3, A 1, B 2, C# 3, D 4, E# 1, F# 2.
+// Left hand F# 4, G# 3, A 2, B 1, C# 3, D 2, E# 1, top F# 4.
+KEY_FINGER['Harmonic minor'][6] = { ...(KEY_FINGER['Harmonic minor'][6] || {}), rh: [2,3,1,2,3,4,1,2], lh: [4,3,2,1,3,2,1,4],
+  sizes: { rh: [2,4,2], lh: [4,3,1] } };
+// F# whole tone (dictated): right hand F# 2, G# 3, A# 4, C 1, D 2, E 1, F# 2.
+// Left hand F# 4, G# 3, A# 2, C 1, D 2, E 1, top F# 4.
+KEY_FINGER['Whole tone'][6] = { ...(KEY_FINGER['Whole tone'][6] || {}), rh: [2,3,4,1,2,1,2], lh: [4,3,2,1,2,1,4],
+  sizes: { rh: [3,2,2], lh: [4,2,1] } };
+// F# diminished whole-half (dictated): right hand F# 2, G# 3, A 1, B 2, C 1, D 2, D# 3, E# 1, F# 2.
+// Left hand F# 4, G# 3, A 2, B 1, C 4, D 3, D# 2, E# 1, top F# 4.
+KEY_FINGER['Diminished (whole-half)'][6] = { ...(KEY_FINGER['Diminished (whole-half)'][6] || {}), rh: [2,3,1,2,1,2,3,1,2], lh: [4,3,2,1,4,3,2,1,4],
+  sizes: { rh: [2,2,3,2], lh: [4,4,1] } };
+// F# 6th diminished (dictated): right hand 2 3 4 1 2 1 2 1 2, left hand 4 3 2 1 2 1 2 1 4, in note order.
+KEY_FINGER['6th diminished'][6] = { ...(KEY_FINGER['6th diminished'][6] || {}), rh: [2,3,4,1,2,1,2,1,2], lh: [4,3,2,1,2,1,2,1,4],
+  sizes: { rh: [3,2,2,2], lh: [4,2,2,1] } };
+// F# dominant diminished (dictated): right hand 2 3 4 1 2 3 4 1 2, left hand 4 3 2 1 4 3 2 1 4, in note order.
+KEY_FINGER['Dominant diminished'][6] = { ...(KEY_FINGER['Dominant diminished'][6] || {}), rh: [2,3,4,1,2,3,4,1,2], lh: [4,3,2,1,4,3,2,1,4],
+  sizes: { rh: [3,4,2], lh: [4,4,1] } };
+// F# major pentatonic (dictated): right hand F# 1, G# 2, A# 3, C# 4, D# 5, top F# 1.
+// Left hand F# 5, G# 4, A# 3, C# 2, D# 1, top F# 5.
+KEY_FINGER['Major pentatonic'] = KEY_FINGER['Major pentatonic'] || {};
+KEY_FINGER['Major pentatonic'][6] = { ...(KEY_FINGER['Major pentatonic'][6] || {}), rh: [1,2,3,4,5,1], lh: [5,4,3,2,1,5],
+  sizes: { rh: [5,1], lh: [5,1] } };
+// F# minor pentatonic (dictated): right hand F# 2, A 1, B 2, C# 3, E 1, top F# 2.
+// Left hand F# 3, A 2, B 1, C# 2, E 1, top F# 3.
+KEY_FINGER['Minor pentatonic'] = KEY_FINGER['Minor pentatonic'] || {};
+KEY_FINGER['Minor pentatonic'][6] = { ...(KEY_FINGER['Minor pentatonic'][6] || {}), rh: [2,1,2,3,1,2], lh: [3,2,1,2,1,3],
+  sizes: { rh: [1,3,2], lh: [3,2,1] } };
 render();
 // Scales library: one card per scale type; a card opens that type in all 12 keys; a key opens the practice view
 {
@@ -2349,7 +2449,7 @@ const libSearch = document.getElementById('libSearch');
 const libCount = document.getElementById('libCount');
 const MODES = ['Ionian (Major)','Dorian','Phrygian','Lydian','Mixolydian','Aeolian (natural minor)','Locrian'];
 const MINORS = ['Aeolian (natural minor)','Melodic minor','Harmonic minor'];
-const LIB_TITLE = { 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
+const LIB_TITLE = { 'Major pentatonic': ['Major pentatonic', 'Pentatonic'], 'Minor pentatonic': ['Minor pentatonic', 'Pentatonic'], 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
 // Key names for the list; a note name typed in the search picks the key
 const LIB_KEYS = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const LIB_KEYTOK = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 };
@@ -2365,8 +2465,8 @@ try { favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch
 function saveFavs(){ try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch (e) {} }
 const HEART = on => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 function dotsFor(h){ const pcs = new Set(h.scale.map(x => x % 12)); return Array.from({ length: 12 }, (_, k) => '<i class="' + (pcs.has(k) ? 'on' : '') + '"></i>').join(''); }
-function cardHTML(h, i){
-  const p = libParts(h.name), on = favs.has(h.name), g = libGrad(i);
+function cardHTML(h, i, name){
+  const p = name || libParts(h.name), on = favs.has(h.name), g = libGrad(i);
   return '<div class="lcard" role="button" tabindex="0" data-type="' + i + '" style="--g1:' + g[0] + ';--g2:' + g[1] + '" aria-label="Open ' + libEsc(p.t) + ' scales">' +
     '<button type="button" class="lheart" data-fav="' + i + '" aria-pressed="' + on + '" aria-label="Favorite ' + libEsc(p.t) + '">' + HEART(on) + '</button>' +
     '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(p.t) + '</span>' +
@@ -2382,10 +2482,15 @@ function rowHTML(i, k, showType){
 function renderHome(){
   const q = libSearch.value.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!q) {
-    // Favorites first, then the page's own order
-    const order = HOUSES.map((h, i) => i).sort((a, b) => (favs.has(HOUSES[b].name) - favs.has(HOUSES[a].name)) || a - b);
+    // Bryant's order: the seven modes (Major/Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian),
+    // then natural, harmonic and melodic minor, then major and minor pentatonic, then the rest. Aeolian and natural minor are one scale, so it
+    // shows twice: as Aeolian among the modes and as natural minor among the minors. A favorite keeps its place.
+    const at = n => HOUSES.findIndex(h => h.name === n), aeol = at('Aeolian (natural minor)');
+    const head = [[at('Ionian (Major)')], [at('Dorian')], [at('Phrygian')], [at('Lydian')], [at('Mixolydian')], [aeol, { t: 'Aeolian', k: 'Mode' }], [at('Locrian')],
+      [aeol, { t: 'Natural minor', k: 'Minor' }], [at('Harmonic minor')], [at('Melodic minor')], [at('Major pentatonic')], [at('Minor pentatonic')]];
+    const order = head.concat(HOUSES.map((h, i) => [i]).filter(([i]) => !head.some(([j]) => j === i)));
     libGrid.className = 'lib-grid';
-    libGrid.innerHTML = order.map(i => cardHTML(HOUSES[i], i)).join('');
+    libGrid.innerHTML = order.map(([i, name]) => cardHTML(HOUSES[i], i, name)).join('');
     libCount.textContent = HOUSES.length + ' scale types. Tap one to see it in every key.';
     return;
   }
@@ -2680,7 +2785,7 @@ function drawKb(held, bass){
   whites.forEach((m, i) => {
     const on = held.has(m), b = m === bass;
     out += '<rect data-n="' + m + '" x="' + (i * W + 1) + '" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="6" fill="' + (b ? '#7556dc' : on ? '#b39cf4' : '#ffffff') + '" stroke="#d1d1d6"/>';
-    if (on) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - 14) + '" text-anchor="middle" font-size="15" font-weight="700" fill="' + (b ? '#ffffff' : '#1b1f4b') + '" style="pointer-events:none">' + nm(m) + '</text>';
+    if (on) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - 14) + '" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff"' + KEY_TEXT_OUTLINE + ' style="pointer-events:none">' + nm(m) + '</text>';
     else if (m === 60) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - 14) + '" text-anchor="middle" font-size="11" fill="#8e8e93" style="pointer-events:none">C4</text>';
   });
   for (let m = lo; m <= hi; m++) {
@@ -2688,7 +2793,7 @@ function drawKb(held, bass){
     const x = whites.filter(w => w < m).length * W - BW / 2, on = held.has(m), b = m === bass;
     // A pressed black key is teal with a dark ring, so it never blends into a lit white key next to it (A# beside B, D# beside E)
     out += '<rect data-n="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" rx="4" fill="' + (b ? '#7556dc' : on ? '#3fbfb2' : '#1d1d1f') + '"' + (on ? ' stroke="#1b1f4b" stroke-width="3"' : '') + '/>';
-    if (on) out += '<text x="' + (x + BW / 2) + '" y="' + (BH - 10) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + (b ? '#ffffff' : '#0d2b3e') + '" style="pointer-events:none">' + nm(m) + '</text>';
+    if (on) out += '<text x="' + (x + BW / 2) + '" y="' + (BH - 10) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff"' + KEY_TEXT_OUTLINE + ' style="pointer-events:none">' + nm(m) + '</text>';
   }
   document.getElementById('midiKb').innerHTML = '<svg viewBox="0 0 ' + (whites.length * W) + ' ' + H + '" role="img" aria-label="Keyboard: tap keys to add or remove notes">' + out + '</svg>';
 }
