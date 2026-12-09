@@ -557,7 +557,16 @@ const HOUSES = [
   // Chromatic: all twelve semitones. Chord families are placeholders until the course defines them.
   { name:'Chromatic', scale:[0,1,2,3,4,5,6,7,8,9,10,11,12],
     f1:{ off:0, name:'Major', base:[0,4,7], six:null, seven:null },
-    f2:{ off:0, name:'minor', base:[0,3,7], six:null, seven:null } }
+    f2:{ off:0, name:'minor', base:[0,3,7], six:null, seven:null } },
+  // Major pentatonic: 1 2 3 5 6. Added last so the other scales keep their places and colors.
+  // Its two families use only its own notes: the Major chord on 1 and the minor chord on 6 (C Major and A minor in C).
+  { name:'Major pentatonic', scale:[0,2,4,7,9,12],
+    f1:{ off:0, name:'Major', base:[0,4,7], six:9, seven:null },
+    f2:{ off:9, name:'minor', base:[0,3,7], six:null, seven:null } },
+  // Minor pentatonic: 1 b3 4 5 b7. Its families: the minor chord on 1 and the Major chord on b3 (C minor and E-flat Major in C).
+  { name:'Minor pentatonic', scale:[0,3,5,7,10,12],
+    f1:{ off:0, name:'minor', base:[0,3,7], six:null, seven:10 },
+    f2:{ off:3, name:'Major', base:[0,4,7], six:null, seven:null } }
 ];
 
 const scaleSel = document.getElementById('scale');
@@ -573,7 +582,10 @@ const FINGER = {
   'Whole tone': { rh:[1,2,1,2,3,4,1], lh:[4,3,2,1,3,2,1] },
   'Diminished (whole-half)': { rh:[1,2,3,4,1,2,3,4,1], lh:[5,4,3,2,1,4,3,2,1] },
   '6th diminished': { rh:[1,2,3,4,1,2,3,4,1], lh:[5,4,3,2,5,4,3,2,5] },
-  'Dominant diminished': { rh:[1,2,3,4,1,2,3,4,1], lh:[1,4,3,2,1,4,3,2,1] }
+  'Dominant diminished': { rh:[1,2,3,4,1,2,3,4,1], lh:[1,4,3,2,1,4,3,2,1] },
+  // Major pentatonic, a starting pattern to review: right hand 1 2 3 1 2 3, left hand 3 2 1 3 2 1
+  'Major pentatonic': { rh:[1,2,3,1,2,3], lh:[3,2,1,3,2,1] },
+  'Minor pentatonic': { rh:[1,2,3,1,2,3], lh:[3,2,1,3,2,1] }
 };
 // Fingering across octaves: the thumb repeats at the start of each new octave.
 // Each extra octave adds the scale's notes after the tonic, using the unit below.
@@ -840,7 +852,7 @@ function darkFill(c){
   const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
 }
-const LIB_GRAD = [['#3f8a5e','#6ab7c6'],['#b98bf0','#7556dc'],['#e2412f','#f2a960'],['#1b1f4b','#5260b8'],['#c96f17','#efb233'],['#d94677','#f2957a'],['#157b82','#3ea6d8'],['#6a2d7c','#b45cb2'],['#9e1f3b','#e06560'],['#2a74cf','#72bdf0'],['#285f46','#78ad62'],['#373c57','#7d82ad'],['#8f2aa8','#e06cc2'],['#4f7a1f','#9cc64a']]; // Chromatic: olive to spring green (was navy to gold)
+const LIB_GRAD = [['#3f8a5e','#6ab7c6'],['#b98bf0','#7556dc'],['#e2412f','#f2a960'],['#1b1f4b','#5260b8'],['#c96f17','#efb233'],['#d94677','#f2957a'],['#157b82','#3ea6d8'],['#6a2d7c','#b45cb2'],['#9e1f3b','#e06560'],['#2a74cf','#72bdf0'],['#285f46','#78ad62'],['#373c57','#7d82ad'],['#8f2aa8','#e06cc2'],['#4f7a1f','#9cc64a'],['#8a5a3c','#d6a274'],['#5c3a2e','#c08a6e']]; // Chromatic: olive to spring green; pentatonics: caramel (major) and cocoa (minor)
 // LIB_GRAD: each scale type's card colors, in HOUSES order (used by the library and the practice page)
 let SEQ_COLORS = { I: '#7fd1c7', ii: '#7556dc', V: '#f4a86a', IV: '#e98aa8' };
 let GROUP_COLORS = ['#7fd1c7', '#b39cf4'];
@@ -909,10 +921,12 @@ function chromaticSequence(k){
     return seqVoice({ root: (k + t) % 12, iv: [0, 3, 6, 9], name: 'diminished 7' }, m, DIM_ROLE[t], DIM_LABEL[t]);
   });
 }
+// The pentatonics take their Roman numerals and their V chord from the 7-note scale they come from
+const PENT_PARENT = { 'Major pentatonic': [0,2,4,5,7,9,11], 'Minor pentatonic': [0,2,3,5,7,8,10] };
 function scaleSequence(k){
   const H = HOUSES[Number(scaleSel.value)];
   if (H.name === 'Chromatic') return chromaticSequence(k);
-  const s = H.scale.slice(0, -1);
+  const s = PENT_PARENT[H.name] || H.scale.slice(0, -1);
   const fam = (f, off, withSeven) => {
     const iv = f.base.slice();
     const add = withSeven && f.seven != null && !iv.includes(f.seven);
@@ -928,6 +942,8 @@ function scaleSequence(k){
     const m = 60 + k + iv, pc = m % 12;
     let pick = tries(i).find(([c]) => has(c, pc));
     // Last resort: a family-1 shape with this note as its top
+    // Minor pentatonic: its 4th fits neither family, so it takes the minor chord on 4 (iv), as in the blues
+    if (!pick && H.name === 'Minor pentatonic') pick = [{ root: (k + 5) % 12, iv: [0, 3, 7], name: 'minor' }, 'IV'];
     if (!pick) { const top = H.f1.base[H.f1.base.length - 1]; pick = [{ root: ((pc - top) % 12 + 12) % 12, iv: H.f1.base.slice(), name: H.f1.name }, 'IV']; }
     const [c, role] = pick;
     const rn = romanFor(k, s, c);
@@ -935,7 +951,7 @@ function scaleSequence(k){
   });
 }
 // The 1-5 and 1-4 patterns use the selected scale's own I, IV and V chords (7-note scales; others use the major scale)
-function patScale(){ const s = curScaleIv(); return s.length === 7 ? s : [0,2,4,5,7,9,11]; }
+function patScale(){ const s = curScaleIv(); return s.length === 7 ? s : (PENT_PARENT[HOUSES[Number(scaleSel.value)].name] || [0,2,4,5,7,9,11]); }
 function degreeSeq(k, plan){
   const s = patScale();
   const C = { I: diatonicTriad(k, s, 0), IV: diatonicTriad(k, s, 3), V: diatonicTriad(k, s, 4) };
@@ -1418,7 +1434,7 @@ function drawWheelUnused(){
 }
 
 // Houses wheel: the 12 houses in list order, the selected house at the top. Built once, then turned.
-const HOUSE_LABELS = [['Ionian'], ['Dorian'], ['Phrygian'], ['Lydian'], ['Mixolydian'], ['Aeolian'], ['Locrian'], ['Melodic'], ['Harmonic'], ['Whole', 'tone'], ['Dim.', 'W-H'], ['6th', 'dim.'], ['Dom.', 'dim.'], ['Chrom.']];
+const HOUSE_LABELS = [['Ionian'], ['Dorian'], ['Phrygian'], ['Lydian'], ['Mixolydian'], ['Aeolian'], ['Locrian'], ['Melodic'], ['Harmonic'], ['Whole', 'tone'], ['Dim.', 'W-H'], ['6th', 'dim.'], ['Dom.', 'dim.'], ['Chrom.'], ['Major', 'pent.'], ['Minor', 'pent.']];
 function drawHouseWheel(){
   const cur = Number(scaleSel.value);
   const STEP = 360 / HOUSES.length;
@@ -2369,7 +2385,7 @@ const libSearch = document.getElementById('libSearch');
 const libCount = document.getElementById('libCount');
 const MODES = ['Ionian (Major)','Dorian','Phrygian','Lydian','Mixolydian','Aeolian (natural minor)','Locrian'];
 const MINORS = ['Aeolian (natural minor)','Melodic minor','Harmonic minor'];
-const LIB_TITLE = { 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
+const LIB_TITLE = { 'Major pentatonic': ['Major pentatonic', 'Pentatonic'], 'Minor pentatonic': ['Minor pentatonic', 'Pentatonic'], 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
 // Key names for the list; a note name typed in the search picks the key
 const LIB_KEYS = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const LIB_KEYTOK = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 };
@@ -2403,11 +2419,11 @@ function renderHome(){
   const q = libSearch.value.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!q) {
     // Bryant's order: the seven modes (Major/Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian),
-    // then natural, harmonic and melodic minor, then the rest. Aeolian and natural minor are one scale, so it
+    // then natural, harmonic and melodic minor, then major and minor pentatonic, then the rest. Aeolian and natural minor are one scale, so it
     // shows twice: as Aeolian among the modes and as natural minor among the minors. A favorite keeps its place.
     const at = n => HOUSES.findIndex(h => h.name === n), aeol = at('Aeolian (natural minor)');
     const head = [[at('Ionian (Major)')], [at('Dorian')], [at('Phrygian')], [at('Lydian')], [at('Mixolydian')], [aeol, { t: 'Aeolian', k: 'Mode' }], [at('Locrian')],
-      [aeol, { t: 'Natural minor', k: 'Minor' }], [at('Harmonic minor')], [at('Melodic minor')]];
+      [aeol, { t: 'Natural minor', k: 'Minor' }], [at('Harmonic minor')], [at('Melodic minor')], [at('Major pentatonic')], [at('Minor pentatonic')]];
     const order = head.concat(HOUSES.map((h, i) => [i]).filter(([i]) => !head.some(([j]) => j === i)));
     libGrid.className = 'lib-grid';
     libGrid.innerHTML = order.map(([i, name]) => cardHTML(HOUSES[i], i, name)).join('');
