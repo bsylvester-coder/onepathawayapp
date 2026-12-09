@@ -714,7 +714,7 @@ function current(){
 function tagText(m, cx, y, size, isBass, tags, onDark){
   const lines = tags && tags[m] ? tags[m] : [NAMES[m % 12]];
   const color = isBass ? '#f2d54b' : (onDark ? '#ffffff' : '#1b1f4b');
-  return lines.map((t, j) => '<text data-m="' + m + '" data-fill="' + color + '" x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="600" fill="' + color + '">' + t + '</text>').join('');
+  return lines.map((t, j) => '<text data-m="' + m + '" data-fill="' + color + '" x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="700" fill="' + color + '">' + t + '</text>').join('');
 }
 const WHITE_PCS = [0,2,4,5,7,9,11];
 const BLACK_PCS = [1,3,6,8,10];
@@ -735,8 +735,9 @@ function keyboardSVG(midis, bass, tags, colors, plain, o){
   whites.forEach((m, i) => {
     const isOn = on.has(m), isBass = m === bass;
     const fill = svgFill(isBass ? '#1b1f4b' : (isOn ? ((colors && colors[m]) || '#f2d54b') : '#ffffff'), defs);
-    const stroke = isBass ? '#f2d54b' : '#111';
-    const sw = isBass ? 3 : 1;
+    const lit = isOn && colors && PAL_GRAD[colors[m]];
+    const stroke = isBass ? '#f2d54b' : (lit ? KEY_EDGE : '#111');
+    const sw = isBass ? 3 : (lit ? 2 : 1);
     out += '<rect data-m="' + m + '" data-base="' + fill + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
     if (isOn) out += tagText(m, i * W + W / 2, H - 4, FS, isBass, tags, colors && darkFill(colors[m]));
   });
@@ -746,8 +747,9 @@ function keyboardSVG(midis, bass, tags, colors, plain, o){
     const x = before * W - BW / 2;
     const isOn = on.has(m), isBass = m === bass;
     const fill = svgFill(isBass ? '#1b1f4b' : (isOn ? ((colors && colors[m]) || '#f2d54b') : '#2a2a2e'), defs);
-    const stroke = isBass ? '#f2d54b' : '#111';
-    const sw = isBass ? 3 : 1;
+    const lit = isOn && colors && PAL_GRAD[colors[m]];
+    const stroke = isBass ? '#f2d54b' : (lit ? KEY_EDGE : '#111');
+    const sw = isBass ? 3 : (lit ? 2 : 1);
     out += '<rect data-m="' + m + '" data-base="' + fill + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
     if (isOn) out += tagText(m, x + BW / 2, BH - 8, BFS, isBass, tags, colors && darkFill(colors[m]));
   }
@@ -828,7 +830,7 @@ let SEQ_COLORS = { I: '#7fd1c7', ii: '#7556dc', V: '#f4a86a', IV: '#e98aa8' };
 let GROUP_COLORS = ['#7fd1c7', '#b39cf4'];
 // Each palette color stands for a blend of the card's two colors: PAL_GRAD maps it to that pair.
 // NOW_GRAD is the stronger blend that marks the key or chord playing right now.
-let PAL_GRAD = {}, NOW_GRAD = ['#ff8c42', '#ff8c42'], KG_ID = 0;
+let PAL_GRAD = {}, NOW_GRAD = ['#ff8c42', '#ff8c42'], KG_ID = 0, KEY_EDGE = '#111';
 // A fill for an SVG shape: a palette color becomes its two-color blend (a gradient added to defs)
 function svgFill(c, defs, id){
   const p = PAL_GRAD[c] || (c === 'now' ? NOW_GRAD : null);
@@ -844,11 +846,13 @@ function applyScalePalette(){
   // Each color is the card's own two-color blend at some lightness: t = 0 is the card itself
   PAL_GRAD = {};
   const blend = t => { const pr = [mixHex(g[0], W, t), mixHex(g[1], W, t)], key = mixHex(pr[0], pr[1], 0.5); PAL_GRAD[key] = pr; return key; };
-  SEQ_COLORS = { ii: blend(0), V: blend(0.3), I: blend(0.55), IV: blend(0.78) };
+  SEQ_COLORS = { ii: blend(0), V: blend(0.18), I: blend(0.36), IV: blend(0.55) };
   // Two clearly different finger groups: a light blend and the card's own blend
-  GROUP_COLORS = [blend(0.6), blend(0.08)];
+  GROUP_COLORS = [blend(0.38), blend(0)];
+  // Highlighted keys get an outline in a deep shade of the card, so they stand out from the plain keys
+  KEY_EDGE = mixHex(g[0], '#000000', 0.45);
   // Playing now: the card's blend, deepened so it stands out from every key around it
-  NOW_GRAD = [mixHex(g[0], '#000000', 0.32), mixHex(g[1], '#000000', 0.22)];
+  NOW_GRAD = [mixHex(g[0], '#000000', 0.45), mixHex(g[1], '#000000', 0.35)];
   document.documentElement.style.setProperty('--now1', NOW_GRAD[0]);
   document.documentElement.style.setProperty('--now2', NOW_GRAD[1]);
 }
@@ -951,16 +955,16 @@ function seqKeyboardSVG(seq){
   whites.forEach((m, i) => {
     const b = byMidi[m];
     const fill = svgFill(b ? SEQ_COLORS[b.st.role] : '#ffffff', defs);
-    out += '<rect data-m="' + m + '" data-base="' + fill + '" data-cx="' + (i * W + W / 2) + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="#111"/>';
-    if (b) out += '<text data-m="' + m + '" data-fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '" x="' + (i * W + W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="600" fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
+    out += '<rect data-m="' + m + '" data-base="' + fill + '" data-cx="' + (i * W + W / 2) + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="' + (b ? KEY_EDGE : '#111') + '" stroke-width="' + (b ? 2 : 1) + '"/>';
+    if (b) out += '<text data-m="' + m + '" data-fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '" x="' + (i * W + W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   });
   for (let m = lo; m < hi; m++) {
     if (!BLACK_PCS.includes(m % 12)) continue;
     const x = whites.filter(w => w < m).length * W - BW / 2;
     const b = byMidi[m];
     const bfill = svgFill(b ? SEQ_COLORS[b.st.role] : '#2a2a2e', defs);
-    out += '<rect data-m="' + m + '" data-base="' + bfill + '" data-cx="' + (x + BW / 2) + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + bfill + '" stroke="#111"/>';
-    if (b) out += '<text data-m="' + m + '" data-fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '" x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="600" fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
+    out += '<rect data-m="' + m + '" data-base="' + bfill + '" data-cx="' + (x + BW / 2) + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + bfill + '" stroke="' + (b ? KEY_EDGE : '#111') + '" stroke-width="' + (b ? 2 : 1) + '"/>';
+    if (b) out += '<text data-m="' + m + '" data-fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '" x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   }
   // While a chord plays, its name and inversion show here, under its top (melody) note
   const LBL = 30;
