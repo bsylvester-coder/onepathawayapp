@@ -2427,9 +2427,18 @@ function drawKb(held, bass){
   }
   document.getElementById('midiKb').innerHTML = '<svg viewBox="0 0 ' + (whites.length * W) + ' ' + H + '" role="img" aria-label="Keyboard: tap keys to add or remove notes">' + out + '</svg>';
 }
+// After the first note, letting go keeps the last letter, interval or chord on screen; the "Play or tap" prompt
+// shows only when the page opens or the Discovery Mode tab is opened again.
+let identPlayed = false;
+addEventListener('hashchange', () => {
+  const h = location.hash.slice(1);
+  if (h === 'discovery' || h === 'identify') { identPlayed = false; renderIdent(); }
+});
 function renderIdent(){
   const held = new Set([...midiState.held, ...tapped]);
   const notes = [...held].sort((a, b) => a - b);
+  if (!notes.length && identPlayed) { drawKb(held, -1); return; }
+  if (notes.length) identPlayed = true;
   const pcs = [...new Set(notes.map(pc))];
   const ordered = [...new Set([...tapped, ...midiState.held].map(pc))];
   // Spell from the first note played until a chord or scale says otherwise
