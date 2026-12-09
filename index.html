@@ -46,12 +46,12 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .chord-tempo{display:flex;align-items:center;gap:8px;font-weight:600}
 .chord-tempo span{min-width:3.2em;text-align:center}
 #practiceView .chord-tempo button{background:linear-gradient(120deg,var(--g1),var(--g2));color:#fff;border:none}
-.seq-step.now{box-shadow:0 0 0 3px #ff8c42}
-.seq-strip .chip.now{background:#ff8c42!important;color:#fff!important;box-shadow:0 0 0 3px #ff8c42}
+.seq-step.now{box-shadow:0 0 0 3px var(--now1,#ff8c42)}
+.seq-strip .chip.now{background:linear-gradient(120deg,var(--now1,#ff8c42),var(--now2,#ff8c42))!important;color:#fff!important;box-shadow:0 0 0 3px var(--now1,#ff8c42)}
 .seq-strip .chip{text-align:center;line-height:1.25}
 .seq-strip .chip-col{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
 .seq-strip .roman{font:600 13px Montserrat,system-ui,sans-serif;color:#1b1f4b}
-.seq-strip .chip-col.now .roman{color:#ff8c42}
+.seq-strip .chip-col.now .roman{color:var(--now1,#ff8c42)}
 .seq-strip{gap:6px 4px;align-items:flex-start}
 .seq-strip .arrow{align-self:center;margin-top:-16px}
 .seq-strip .chip small{display:block;font-size:11px;font-weight:500;opacity:.85}
@@ -714,7 +714,7 @@ function current(){
 function tagText(m, cx, y, size, isBass, tags, onDark){
   const lines = tags && tags[m] ? tags[m] : [NAMES[m % 12]];
   const color = isBass ? '#f2d54b' : (onDark ? '#ffffff' : '#1b1f4b');
-  return lines.map((t, j) => '<text x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="600" fill="' + color + '">' + t + '</text>').join('');
+  return lines.map((t, j) => '<text data-m="' + m + '" data-fill="' + color + '" x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="700" fill="' + color + '">' + t + '</text>').join('');
 }
 const WHITE_PCS = [0,2,4,5,7,9,11];
 const BLACK_PCS = [1,3,6,8,10];
@@ -730,11 +730,14 @@ function keyboardSVG(midis, bass, tags, colors, plain, o){
   for (let m = lo; m < hi; m++) if (WHITE_PCS.includes(m % 12)) whites.push(m);
   const total = whites.length * W;
   let out = '';
+  const defs = [], nowId = 'kg' + (++KG_ID);
+  svgFill('now', defs, nowId);
   whites.forEach((m, i) => {
     const isOn = on.has(m), isBass = m === bass;
-    const fill = isBass ? '#1b1f4b' : (isOn ? ((colors && colors[m]) || '#f2d54b') : '#ffffff');
-    const stroke = isBass ? '#f2d54b' : '#111';
-    const sw = isBass ? 3 : 1;
+    const fill = svgFill(isBass ? '#1b1f4b' : (isOn ? ((colors && colors[m]) || '#f2d54b') : '#ffffff'), defs);
+    const lit = isOn && colors && PAL_GRAD[colors[m]];
+    const stroke = isBass ? '#f2d54b' : (lit ? KEY_EDGE : '#111');
+    const sw = isBass ? 3 : (lit ? 2 : 1);
     out += '<rect data-m="' + m + '" data-base="' + fill + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
     if (isOn) out += tagText(m, i * W + W / 2, H - 4, FS, isBass, tags, colors && darkFill(colors[m]));
   });
@@ -743,13 +746,14 @@ function keyboardSVG(midis, bass, tags, colors, plain, o){
     const before = whites.filter(w => w < m).length;
     const x = before * W - BW / 2;
     const isOn = on.has(m), isBass = m === bass;
-    const fill = isBass ? '#1b1f4b' : (isOn ? ((colors && colors[m]) || '#f2d54b') : '#2a2a2e');
-    const stroke = isBass ? '#f2d54b' : '#111';
-    const sw = isBass ? 3 : 1;
+    const fill = svgFill(isBass ? '#1b1f4b' : (isOn ? ((colors && colors[m]) || '#f2d54b') : '#2a2a2e'), defs);
+    const lit = isOn && colors && PAL_GRAD[colors[m]];
+    const stroke = isBass ? '#f2d54b' : (lit ? KEY_EDGE : '#111');
+    const sw = isBass ? 3 : (lit ? 2 : 1);
     out += '<rect data-m="' + m + '" data-base="' + fill + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
     if (isOn) out += tagText(m, x + BW / 2, BH - 8, BFS, isBass, tags, colors && darkFill(colors[m]));
   }
-  return '<svg viewBox="0 0 ' + total + ' ' + H + '" role="img" aria-label="Keyboard with ' + midis.length + ' highlighted keys">' + out + '</svg>';
+  return '<svg viewBox="0 0 ' + total + ' ' + H + '" data-now="url(#' + nowId + ')" role="img" aria-label="Keyboard with ' + midis.length + ' highlighted keys"><defs>' + defs.join('') + '</defs>' + out + '</svg>';
 }
 
 // Three labels per key: letter, solfège (from the house key), and the finger the house uses for that note
@@ -824,13 +828,33 @@ const LIB_GRAD = [['#3f8a5e','#6ab7c6'],['#b98bf0','#7556dc'],['#e2412f','#f2a96
 // LIB_GRAD: each scale type's card colors, in HOUSES order (used by the library and the practice page)
 let SEQ_COLORS = { I: '#7fd1c7', ii: '#7556dc', V: '#f4a86a', IV: '#e98aa8' };
 let GROUP_COLORS = ['#7fd1c7', '#b39cf4'];
+// Each palette color stands for a blend of the card's two colors: PAL_GRAD maps it to that pair.
+// NOW_GRAD is the stronger blend that marks the key or chord playing right now.
+let PAL_GRAD = {}, NOW_GRAD = ['#ff8c42', '#ff8c42'], KG_ID = 0, KEY_EDGE = '#111';
+// A fill for an SVG shape: a palette color becomes its two-color blend (a gradient added to defs)
+function svgFill(c, defs, id){
+  const p = PAL_GRAD[c] || (c === 'now' ? NOW_GRAD : null);
+  if (!p) return c;
+  const gid = id || ('kg' + (++KG_ID));
+  defs.push('<linearGradient id="' + gid + '" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="' + p[0] + '"/><stop offset="1" stop-color="' + p[1] + '"/></linearGradient>');
+  return 'url(#' + gid + ')';
+}
+// The same blend as a CSS background, for the chord chips
+const cssFill = c => PAL_GRAD[c] ? 'linear-gradient(120deg,' + PAL_GRAD[c][0] + ',' + PAL_GRAD[c][1] + ')' : c;
 function applyScalePalette(){
   const g = LIB_GRAD[Number(scaleSel.value) % LIB_GRAD.length], W = '#ffffff';
-  const lum = c => { const [r, gg, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return 0.299 * r + 0.587 * gg + 0.114 * b; };
-  const [dark, light] = lum(g[0]) <= lum(g[1]) ? [g[0], g[1]] : [g[1], g[0]];
-  SEQ_COLORS = { I: mixHex(light, W, 0.35), ii: dark, V: mixHex(dark, W, 0.45), IV: mixHex(light, W, 0.75) };
-  // Two clearly different finger groups: a light tint and a deeper shade of the scale's colors
-  GROUP_COLORS = [mixHex(light, W, 0.45), mixHex(dark, W, 0.25)];
+  // Each color is the card's own two-color blend at some lightness: t = 0 is the card itself
+  PAL_GRAD = {};
+  const blend = t => { const pr = [mixHex(g[0], W, t), mixHex(g[1], W, t)], key = mixHex(pr[0], pr[1], 0.5); PAL_GRAD[key] = pr; return key; };
+  SEQ_COLORS = { ii: blend(0), V: blend(0.18), I: blend(0.36), IV: blend(0.55) };
+  // Two clearly different finger groups: a light blend and the card's own blend
+  GROUP_COLORS = [blend(0.38), blend(0)];
+  // Highlighted keys get an outline in a deep shade of the card, so they stand out from the plain keys
+  KEY_EDGE = mixHex(g[0], '#000000', 0.45);
+  // Playing now: the card's blend, deepened so it stands out from every key around it
+  NOW_GRAD = [mixHex(g[0], '#000000', 0.45), mixHex(g[1], '#000000', 0.35)];
+  document.documentElement.style.setProperty('--now1', NOW_GRAD[0]);
+  document.documentElement.style.setProperty('--now2', NOW_GRAD[1]);
 }
 // Chords for the selected scale. Family 1 and family 2 take turns up the scale; a note that fits neither borrows the chord built on the 5th degree.
 const QUAL = { '0,4,7': 'Major', '0,3,7': 'minor', '0,3,6': 'diminished', '0,4,8': 'augmented' };
@@ -926,27 +950,29 @@ function seqKeyboardSVG(seq){
   const total = whites.length * W;
   const byMidi = {}; seq.forEach((st, i) => { byMidi[st.m] = { st, i }; });
   let out = '';
+  const defs = [], nowId = 'kg' + (++KG_ID);
+  svgFill('now', defs, nowId);
   whites.forEach((m, i) => {
     const b = byMidi[m];
-    const fill = b ? SEQ_COLORS[b.st.role] : '#ffffff';
-    out += '<rect data-m="' + m + '" data-base="' + fill + '" data-cx="' + (i * W + W / 2) + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="#111"/>';
-    if (b) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="600" fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
+    const fill = svgFill(b ? SEQ_COLORS[b.st.role] : '#ffffff', defs);
+    out += '<rect data-m="' + m + '" data-base="' + fill + '" data-cx="' + (i * W + W / 2) + '" x="' + (i * W) + '" y="0" width="' + W + '" height="' + H + '" fill="' + fill + '" stroke="' + (b ? KEY_EDGE : '#111') + '" stroke-width="' + (b ? 2 : 1) + '"/>';
+    if (b) out += '<text data-m="' + m + '" data-fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '" x="' + (i * W + W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   });
   for (let m = lo; m < hi; m++) {
     if (!BLACK_PCS.includes(m % 12)) continue;
     const x = whites.filter(w => w < m).length * W - BW / 2;
     const b = byMidi[m];
-    const bfill = b ? SEQ_COLORS[b.st.role] : '#2a2a2e';
-    out += '<rect data-m="' + m + '" data-base="' + bfill + '" data-cx="' + (x + BW / 2) + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + bfill + '" stroke="#111"/>';
-    if (b) out += '<text x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="600" fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
+    const bfill = svgFill(b ? SEQ_COLORS[b.st.role] : '#2a2a2e', defs);
+    out += '<rect data-m="' + m + '" data-base="' + bfill + '" data-cx="' + (x + BW / 2) + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" fill="' + bfill + '" stroke="' + (b ? KEY_EDGE : '#111') + '" stroke-width="' + (b ? 2 : 1) + '"/>';
+    if (b) out += '<text data-m="' + m + '" data-fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '" x="' + (x + BW / 2) + '" y="' + (BH - 8) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + (darkFill(SEQ_COLORS[b.st.role]) ? '#ffffff' : '#1b1f4b') + '">' + NAMES[m % 12] + '</text>';
   }
   // While a chord plays, its name and inversion show here, under its top (melody) note
   const LBL = 30;
   out += '<g class="kb-tag" visibility="hidden"><text class="t1" x="0" y="' + (H + 13) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f4b"></text>' +
-    '<text class="t2" x="0" y="' + (H + 26) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#ff8c42"></text></g>';
+    '<text class="t2" x="0" y="' + (H + 26) + '" text-anchor="middle" font-size="10" font-weight="600" fill="' + NOW_GRAD[0] + '"></text></g>';
   // A margin on each side lets a label sit centered under the first and last keys too
   const PAD = 30;
-  return '<svg viewBox="' + (-PAD) + ' 0 ' + (total + 2 * PAD) + ' ' + (H + LBL) + '" role="img" aria-label="Scale keyboard with the melody notes colored by their chord">' + out + '</svg>';
+  return '<svg viewBox="' + (-PAD) + ' 0 ' + (total + 2 * PAD) + ' ' + (H + LBL) + '" data-now="url(#' + nowId + ')" role="img" aria-label="Scale keyboard with the melody notes colored by their chord">' + out + '</svg>';
 }
 const INV_SHORT = ['root position', '1st inversion', '2nd inversion', '3rd inversion'];
 const INV_CHIP = ['Root', '1st inv', '2nd inv', '3rd inv']; // under each chord name in the chord line
@@ -962,7 +988,7 @@ function renderSequence(){
   document.getElementById('seqKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('seqStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
-    '<span class="chip-col"><span class="chip" style="background:' + SEQ_COLORS[st.role] + (darkFill(SEQ_COLORS[st.role]) ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
+    '<span class="chip-col"><span class="chip" style="background:' + cssFill(SEQ_COLORS[st.role]) + (darkFill(SEQ_COLORS[st.role]) ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
   const tonic = 60 + k;
   document.getElementById('seqGrid').innerHTML = seq.map((st, i) => {
     const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
@@ -1003,7 +1029,7 @@ function renderFifth(){
   document.getElementById('fifthKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('fifthStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
-    '<span class="chip-col"><span class="chip" style="background:' + SEQ_COLORS[st.role] + (darkFill(SEQ_COLORS[st.role]) ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
+    '<span class="chip-col"><span class="chip" style="background:' + cssFill(SEQ_COLORS[st.role]) + (darkFill(SEQ_COLORS[st.role]) ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
   document.getElementById('fifthGrid').innerHTML = seq.map((st, i) => {
     const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
     return '<div class="seq-step"><div class="label">' + (i + 1) + '. ' + SOL[((st.m - tonic) % 12 + 12) % 12] + ' (' + NAMES[st.m % 12] + ' on top)</div>' +
@@ -1035,7 +1061,7 @@ function renderFour(){
   document.getElementById('fourKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('fourStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
-    '<span class="chip-col"><span class="chip" style="background:' + SEQ_COLORS[st.role] + (darkFill(SEQ_COLORS[st.role]) ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
+    '<span class="chip-col"><span class="chip" style="background:' + cssFill(SEQ_COLORS[st.role]) + (darkFill(SEQ_COLORS[st.role]) ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
   document.getElementById('fourGrid').innerHTML = seq.map((st, i) => {
     const cn = chordToneNamer(st.root, st.name, st.notes), tags = {}; st.notes.forEach(n => { tags[n] = [cn(n), SOL[((n - tonic) % 12 + 12) % 12]]; });
     return '<div class="seq-step"><div class="label">' + (i + 1) + '. ' + SOL[((st.m - tonic) % 12 + 12) % 12] + ' (' + NAMES[st.m % 12] + ' on top)</div>' +
@@ -1853,9 +1879,15 @@ window.addEventListener('resize', () => {
   if (pracView.hidden) return;
   if (bigKbNarrow() !== bigWasNarrow) renderRhythmKb(); else sizeBigKb();
 });
+// Lights one key in the playing color (or puts it back), with its labels in white while lit
+function litKey(svg, m, lit){
+  if (!svg) return;
+  svg.querySelectorAll('rect[data-m="' + m + '"]').forEach(r => r.setAttribute('fill', lit ? svg.dataset.now : r.dataset.base));
+  svg.querySelectorAll('text[data-m="' + m + '"]').forEach(t => t.setAttribute('fill', lit ? '#ffffff' : t.dataset.fill));
+}
 function setKeyLit(gen, m, lit){
   if (gen !== litGen) return;
-  document.querySelectorAll('#bothKb rect[data-m="' + m + '"]').forEach(r => r.setAttribute('fill', lit ? '#ff8c42' : r.dataset.base));
+  document.querySelectorAll('#bothKb svg').forEach(svg => litKey(svg, m, lit));
 }
 function flashKey(m, when, dur){
   const gen = litGen;
@@ -1866,6 +1898,7 @@ function flashKey(m, when, dur){
 function clearRhythmLit(){
   litGen++;
   document.querySelectorAll('#bothKb rect[data-base]').forEach(r => r.setAttribute('fill', r.dataset.base));
+  document.querySelectorAll('#bothKb text[data-fill]').forEach(t => t.setAttribute('fill', t.dataset.fill));
 }
 // One repeat cycle: up to the top note, then back down without the top or the bottom note, so the loop never plays an end note twice
 // C D E F G A B C, then B A G F E D, then C again
@@ -1954,6 +1987,7 @@ function stopChordPlayer(){
 function chordUnlight(card){
   card.querySelectorAll('.seq-strip .now').forEach(e => e.classList.remove('now'));
   card.querySelectorAll('.kbox .kb rect[data-base]').forEach(r => r.setAttribute('fill', r.dataset.base));
+  card.querySelectorAll('.kbox .kb text[data-fill]').forEach(t => t.setAttribute('fill', t.dataset.fill));
   card.querySelectorAll('.kb-tag').forEach(g => g.setAttribute('visibility', 'hidden'));
 }
 function chordLight(p, gen, i, st, when, dur){
@@ -1965,7 +1999,7 @@ function chordLight(p, gen, i, st, when, dur){
     if (col) { col.classList.add('now'); col.querySelector('.chip').classList.add('now'); }
     const key = p.card.querySelector('.kbox .kb rect[data-m="' + st.m + '"]');
     const svg = p.card.querySelector('.kbox .kb svg'), tag = svg && svg.querySelector('.kb-tag');
-    if (key) key.setAttribute('fill', '#ff8c42');
+    if (key) litKey(svg, st.m, true);
     if (key && tag) {
       const x = Number(key.dataset.cx); // centered right under the lit key
       tag.querySelector('.t1').textContent = NAMES[st.root] + ' ' + st.name;
