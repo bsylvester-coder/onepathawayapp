@@ -39,6 +39,10 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .seq-strip .arrow{color:var(--muted)}
 .seq-grid{display:grid;gap:14px;grid-template-columns:1fr 1fr}
 .chord-ctrl{display:grid;gap:12px}
+.prac-pick{grid-template-columns:repeat(4,minmax(0,1fr))}
+.prac-pick .tile{padding:10px 6px;font-size:15px}
+.prac-pick .tile small{display:block;font-size:12px;font-weight:600;opacity:.8}
+@media (max-width:700px){.prac-pick{grid-template-columns:1fr 1fr}}
 .chord-ctrl .tiles{grid-template-columns:repeat(4,1fr)}
 @media (max-width:700px){.chord-ctrl .tiles{grid-template-columns:1fr 1fr}}
 .chord-ctrl .tile{padding:12px;font-size:16px}
@@ -374,6 +378,8 @@ tr.on td{color:var(--tint)}
 .lib-pills{flex-wrap:wrap}
 .path-pick{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
 .st-stops{display:flex;flex-wrap:wrap;gap:6px}
+.st-views{display:flex;gap:6px;flex-wrap:wrap}
+.st-view{padding:0 14px}
 .st-dot{min-width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:999px;font:600 14px Montserrat,system-ui,sans-serif;color:var(--accent);cursor:pointer;padding:0 8px}
 .st-dot.on{background:#1d1d1f;color:#fff;border-color:transparent}
 .st-dot{transition:background .2s,color .2s}
@@ -453,6 +459,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     <section class="card path-sec" id="streetCard">
       <h2>Walk the street</h2>
       <div class="st-stops" id="stStops"></div>
+      <div class="st-views" role="group" aria-label="How to see the street"><button type="button" class="st-dot st-view on" data-view="top" aria-pressed="true">From above</button><button type="button" class="st-dot st-view" data-view="street" aria-pressed="false">Street view</button></div>
       <div class="st-map" id="stMap"></div>
       <div id="stBody" class="st-body"></div>
       <div class="st-nav"><button type="button" id="stPrev">&larr; Back</button><span id="stCount"></span><button type="button" id="stNext">Next &rarr;</button></div>
@@ -498,6 +505,20 @@ table.houses tbody tr.on td{background:#fff4e6}
     <div class="kbox"><div class="label" id="c2Label"></div><div class="fam-row" id="famRow2"></div></div>
     <div class="kbox"><div class="label" id="c3Label"></div><div class="fam-row" id="famRow3"></div></div>
     <div class="kbox"><div class="label" id="c4Label"></div><div class="fam-row" id="famRow4"></div></div>
+  </section>
+  <section class="card path-sec" id="invPracCard">
+    <h2 id="invPracTitle">Practice the inversions</h2>
+    <p class="label" style="margin:0" id="invPracNote"></p>
+    <div class="group-title">Chord</div>
+    <div class="tiles prac-pick" id="invPracPick"></div>
+    <div class="kbox"><div class="kb-staff seq-staff" id="invPracStaff"></div><div class="kb" id="invPracKb"></div><div class="seq-strip" id="invPracStrip"></div></div>
+    <div class="chord-ctrl" data-play="invPlay"></div>
+  </section>
+  <section class="card path-sec" id="pairPracCard">
+    <h2 id="pairPracTitle">Practice the two chords</h2>
+    <p class="label" style="margin:0" id="pairPracNote"></p>
+    <div class="kbox"><div class="kb-staff seq-staff" id="pairPracStaff"></div><div class="kb" id="pairPracKb"></div><div class="seq-strip" id="pairPracStrip"></div></div>
+    <div class="chord-ctrl" data-play="pairPlay"></div>
   </section>
   <section class="card path-sec">
     <h2 id="seqPathTitle">The scale with its chords</h2>
@@ -1834,6 +1855,7 @@ function render(){
   renderSequence();
   renderFifth();
   renderFour();
+  if (window.pracReady) renderPathPractice();
   renderRhythmKb();
   drawWheel();
   drawHouseWheel();
@@ -2569,7 +2591,7 @@ function chordLight(p, gen, i, st, when, dur){
   setTimeout(() => { if (p.gen === gen) chordUnlight(p.card); }, delay + dur * 1000);
 }
 function setupChordPlayer(box){
-  const card = box.closest('.card'), seqFn = { seqPlay: scaleSequence, fifthPlay: fifthSequence, fourPlay: fourSequence }[box.dataset.play];
+  const card = box.closest('.card'), seqFn = { seqPlay: scaleSequence, fifthPlay: fifthSequence, fourPlay: fourSequence, invPlay: invPracSequence, pairPlay: pairPracSequence }[box.dataset.play];
   box.innerHTML = '<div class="group-title">Select rhythm</div><div class="tiles">' +
     CHORD_RHYTHMS.map(([k, t], i) => '<button class="tile' + (i ? '' : ' on') + '" type="button" data-rhythm="' + k + '">' + t + '</button>').join('') + '</div>' +
     '<div class="chord-opts"><div class="chord-tempo">Tempo <button type="button" data-tempo="-5" aria-label="Slower">&larr;</button><span>120</span><button type="button" data-tempo="5" aria-label="Faster">&rarr;</button></div>' +
@@ -2626,6 +2648,71 @@ function setupChordPlayer(box){
   }
   p.btn.addEventListener('click', () => { if (chordNow === p) stopChordPlayer(); else start(true); });
 }
+// Chord practice on the Understanding the Path tab, played like the scale page: rhythm, tempo, drums and the piano.
+// Inversions: one chord walks up root position, 1st, 2nd (and 3rd for a 4-note chord) to root position an octave up, then back down.
+// Two chords: the house's two families take turns, both in root position, then both in 1st inversion, and so on up, then back down.
+const PRAC = { pick: 'f1' };
+function pracChords(){
+  const H = HOUSES[Number(scaleSel.value)], k = Number(keySel.value), s = patScale();
+  const mk = (f, off, role, fb) => {
+    const c = { root: (k + off) % 12, iv: famIv(f), name: famName(f), off };
+    return Object.assign(c, { role, label: romanFor(k, s, c) || fb });
+  };
+  return { f1: mk(H.f1, 0, 'I', 'F1'), f2: mk(H.f2, H.f2.off, 'ii', 'F2'), v: mk(V_CHORD, 7, 'V', 'V'), iv: mk(IV_CHORD, 5, 'IV', 'IV') };
+}
+// Where the walk starts: the root near middle C, low enough that the top of the walk stays on the keyboard
+function pracBase(k){ return 48 + k + (k < 6 ? 12 : 0); }
+function pracVoice(c, base, inv){
+  const notes = c.iv.map(x => base + c.off + x);
+  for (let i = 0; i < inv; i++) notes[i] += 12;
+  notes.sort((a, b) => a - b);
+  return { m: notes[notes.length - 1], role: c.role, label: c.label, short: c.label, root: c.root, name: c.name, notes, inv };
+}
+function pracWalk(c, base){
+  const out = c.iv.map((_, i) => pracVoice(c, base, i));
+  out.push(pracVoice(c, base + 12, 0));
+  return out;
+}
+function invPracSequence(k){ const c = pracChords()[PRAC.pick]; return pracWalk(c, pracBase(k)); }
+function pairPracSequence(k){
+  const C = pracChords(), base = pracBase(k), n = Math.max(C.f1.iv.length, C.f2.iv.length), out = [];
+  for (let i = 0; i <= n; i++) [C.f1, C.f2].forEach(c => out.push(i === n ? pracVoice(c, base + 12, 0) : pracVoice(c, base, Math.min(i, c.iv.length - 1))));
+  return out;
+}
+function pracStrip(seq){
+  return seq.map((st, i) => (i ? '<span class="arrow">&rarr;</span>' : '') +
+    '<span class="chip-col"><span class="chip" style="background:' + cssFill(SEQ_COLORS[st.role]) + (darkFill(SEQ_COLORS[st.role]) ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + (i === seq.length - 1 || (st.inv === 0 && seq.slice(0, i).some(x => x.root === st.root && x.inv === 0)) ? 'Root, octave up' : INV_CHIP[st.inv]) + '</small></span><span class="roman">' + st.label + '</span></span>').join('');
+}
+function renderPathPractice(){
+  const k = Number(keySel.value), C = pracChords();
+  const cn = c => NAMES[c.root] + ' ' + c.name;
+  document.getElementById('invPracPick').innerHTML = [['f1', 'Family 1'], ['f2', 'Family 2'], ['v', 'V chord'], ['iv', 'IV chord']].map(([id, t]) =>
+    '<button class="tile' + (PRAC.pick === id ? ' on' : '') + '" type="button" data-prac="' + id + '">' + cn(C[id]) + '<small>' + t + '</small></button>').join('');
+  const inv = invPracSequence(k), c = C[PRAC.pick];
+  document.getElementById('invPracTitle').textContent = 'Practice the inversions: ' + cn(c);
+  document.getElementById('invPracNote').textContent = 'Walk ' + cn(c) + ' through every inversion: ' + inv.map((st, i) => i === inv.length - 1 ? 'root position an octave up' : INV_SHORT[st.inv]).join(', ') + ', then back down. Pick a rhythm and press Play.';
+  document.getElementById('invPracStaff').innerHTML = seqStaffSVG(inv);
+  document.getElementById('invPracKb').innerHTML = seqKeyboardSVG(inv);
+  document.getElementById('invPracStrip').innerHTML = pracStrip(inv);
+  const pair = pairPracSequence(k);
+  document.getElementById('pairPracTitle').textContent = 'Practice the two chords: ' + cn(C.f1) + ' and ' + cn(C.f2);
+  document.getElementById('pairPracNote').textContent = 'The house\'s two families take turns, moving up together: both in root position, then both in 1st inversion, and so on to root position an octave up, then back down.';
+  document.getElementById('pairPracStaff').innerHTML = seqStaffSVG(pair);
+  document.getElementById('pairPracKb').innerHTML = seqKeyboardSVG(pair);
+  document.getElementById('pairPracStrip').innerHTML = pracStrip(pair);
+}
+document.getElementById('invPracPick').addEventListener('click', e => {
+  const b = e.target.closest('[data-prac]'); if (!b) return;
+  PRAC.pick = b.dataset.prac;
+  const card = document.getElementById('invPracCard'), was = chordNow && chordNow.card === card;
+  if (was) stopChordPlayer();
+  renderPathPractice();
+  if (was) card.querySelector('.chord-ctrl .play-big').click();
+});
+// Leaving the tab stops a chord practice that is playing there
+addEventListener('hashchange', () => { if (chordNow && chordNow.card.closest('#libPath') && location.hash !== '#path') stopChordPlayer(); });
+window.pracReady = true;
+renderPathPractice();
 document.querySelectorAll('.chord-ctrl').forEach(setupChordPlayer);
 // One drum switch for the whole page: the scale player's buttons and each chord player's box stay in step
 function setDrums(on){
@@ -3078,6 +3165,7 @@ function renderPath(){
       keyboardSVG(notes, -1, tags, fingerColors(notes, ['#7fd1c7', '#f4c95d', '#7556dc'][i])) + '</div>';
   }).join('');
   renderStreet();
+  if (window.pracReady) renderPathPractice();
 }
 tbody.addEventListener('click', e => {
   const tr = e.target.closest('tr[data-i]'); if (!tr) return;
@@ -3283,10 +3371,67 @@ function stMap(view){
   s += '<text x="10" y="' + (SC.H - 10) + '" font-size="11" font-weight="700" fill="#1b1f4b">← C side</text><text x="' + (SC.W - 10) + '" y="' + (SC.H - 10) + '" text-anchor="end" font-size="11" font-weight="700" fill="#1b1f4b">D♭ side →</text>';
   return '<svg viewBox="0 0 ' + SC.W + ' ' + SC.H + '" role="img" aria-label="Street view: the C side on the left, the D-flat side on the right">' + s + '</svg>';
 }
+// The street from above: the whole town at once, like a map. The C side runs along the top, the D-flat side along the bottom,
+// and the three diminished houses stand in the road. Every house is big enough to read its note and to tap.
+const TOPX = z => 18 + (z - 5) * 10;
+function stMapTop(view){
+  const W = SC.W, H = SC.H, rT = 106, rB = 144, hT = 40, hH = 56, bT = rB + 10;
+  let s = '<rect width="' + W + '" height="' + H + '" fill="#8fbf6a"/>';
+  s += '<rect x="0" y="' + (rT - 7) + '" width="' + W + '" height="' + (rB - rT + 14) + '" fill="#d8d3c8"/>';
+  s += '<rect x="0" y="' + rT + '" width="' + W + '" height="' + (rB - rT) + '" fill="#62666f"/>';
+  for (let x = 6; x < W; x += 22) s += '<rect x="' + x + '" y="' + ((rT + rB) / 2 - 1.2) + '" width="11" height="2.4" fill="#f2d54b"/>';
+  const names = view.names || STN, ctr = {};
+  // trees between neighbouring houses
+  for (let i = 0; i <= 6; i++) [hT + 6, bT + hH - 6].forEach(y => {
+    const x = TOPX(SC.z0 - SC.gap / 2 + i * (SC.len + SC.gap));
+    s += '<circle cx="' + x.toFixed(1) + '" cy="' + y + '" r="6.5" fill="#3f7d3a"/><circle cx="' + (x - 1.8).toFixed(1) + '" cy="' + (y - 2) + '" r="3.6" fill="#5a9a4c"/>';
+  });
+  let houses = '';
+  ST_SIDE.forEach((side, si) => side.forEach((pc, i) => {
+    let fill = '#1b1f4b';
+    if (view.color === 'side') fill = ST_SIDECOL[si];
+    if (view.color === 'aug') fill = ST_AUG.find(a => a.side === si && (pc - a.r + 12) % 4 === 0).col;
+    if (view.colorFn) fill = view.colorFn(pc) || fill;
+    const z0 = SC.z0 + i * (SC.len + SC.gap), x0 = TOPX(z0), x1 = TOPX(z0 + SC.len), w = x1 - x0, y0 = si ? bT : hT;
+    const fade = view.lit && !view.lit.has(pc), roof = mixHex(fill, '#000000', 0.3), mid = y0 + hH / 2;
+    ctr[pc] = [(x0 + x1) / 2, si ? y0 : y0 + hH];
+    let g = '<rect x="' + ((x0 + x1) / 2 - 4) + '" y="' + (si ? rB + 7 : y0 + hH) + '" width="8" height="' + (si ? y0 - rB - 7 : rT - 7 - y0 - hH) + '" fill="#e9e4da"/>';
+    g += '<rect x="' + (x0 + 2) + '" y="' + (y0 + 3) + '" width="' + w + '" height="' + hH + '" rx="3" fill="#000000" opacity=".14"/>';
+    g += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + (hH / 2) + '" fill="' + fill + '"/>';
+    g += '<rect x="' + x0 + '" y="' + mid + '" width="' + w + '" height="' + (hH / 2) + '" fill="' + roof + '"/>';
+    g += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + mid + '" y2="' + mid + '" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.5"/>';
+    g += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hH + '" rx="2" fill="none" stroke="#ffffff" stroke-width="2"/>';
+    g += '<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (mid + 7) + '" text-anchor="middle" font-size="' + (names[pc].length > 2 ? 17 : 20) + '" font-weight="800" fill="#ffffff"' + KEY_TEXT_OUTLINE + '>' + names[pc] + '</text>';
+    houses += '<g class="st-h' + (fade ? ' st-fade' : '') + '" data-pc="' + pc + '">' + g + '</g>';
+  }));
+  if (view.showDim) [0, 1, 2].forEach(d => {
+    const fade = view.dim != null && view.dim !== d, x0 = TOPX(ST_DIMZ[d] - 0.6), x1 = TOPX(ST_DIMZ[d] + 3), y0 = rT + 3, y1 = rB - 3;
+    let g = '<rect x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '" rx="4" fill="' + ST_DIMCOL[d] + '" stroke="#ffffff" stroke-width="2"/>';
+    g += '<text x="' + ((x0 + x1) / 2) + '" y="' + ((y0 + y1) / 2 + 5) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff"' + KEY_TEXT_OUTLINE + '>' + STN[d] + '°7</text>';
+    houses += '<g class="st-h' + (fade ? ' st-fade' : '') + '" data-dim="' + d + '">' + g + '</g>';
+  });
+  // the picked diminished house's four notes: a dotted line from it to each of its houses
+  if (view.dim != null && view.showDim) {
+    const cx = (TOPX(ST_DIMZ[view.dim] - 0.6) + TOPX(ST_DIMZ[view.dim] + 3)) / 2;
+    stSet(view.dim, ST_IV.dim7).forEach(pc => {
+      const [x, y] = ctr[pc], up = !ST_SIDE[1].includes(pc);
+      s += '<line x1="' + cx.toFixed(1) + '" y1="' + (up ? rT + 3 : rB - 3) + '" x2="' + x.toFixed(1) + '" y2="' + y + '" stroke="' + ST_DIMCOL[view.dim] + '" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 6"/>';
+    });
+  }
+  s += houses;
+  const cap = (ST.step + 1) + '  ' + ST_TITLES[ST.step], cw = Math.min(W - 20, 26 + cap.length * 6.4);
+  s += '<g class="st-cap"><rect x="10" y="7" rx="13" width="' + cw.toFixed(0) + '" height="26" fill="#ffffff" opacity=".9"/><text x="23" y="24.5" font-size="12.5" font-weight="600" fill="#1d1d1f">' + libEsc(cap) + '</text></g>';
+  s += '<text x="10" y="' + (H - 9) + '" font-size="11" font-weight="700" fill="#1b1f4b">C side: top row</text><text x="' + (W - 10) + '" y="' + (H - 9) + '" text-anchor="end" font-size="11" font-weight="700" fill="#1b1f4b">D♭ side: bottom row</text>';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="The street from above: the C side along the top, the D-flat side along the bottom, the diminished houses in the road">' + s + '</svg>';
+}
+ST.mode = 'top';
 // Walks the camera to the stop's spot, so moving between stops feels like walking down the street
 function stWalkTo(step, view){
   const [tz, ty] = ST_CAMS[step], from = { z: ST.cam.z, y: ST.cam.y }, t0 = performance.now(), dur = 900;
   const el = document.getElementById('stMap'), id = ++ST.walk;
+  ST.view = view;
+  // from above there is no walk: the whole street shows at once, and the camera waits at the stop for the street view
+  if (ST.mode === 'top') { ST.cam.z = tz; ST.cam.y = ty; el.innerHTML = stMapTop(view); return; }
   const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const frame = now => {
     if (id !== ST.walk) return;
@@ -3456,6 +3601,13 @@ function stPlay(btn){
 }
 document.getElementById('streetCard').addEventListener('click', e => {
   const play = e.target.closest('.st-play'); if (play) { stPlay(play); return; }
+  const vw = e.target.closest('[data-view]');
+  if (vw) {
+    ST.mode = vw.dataset.view; ST.walk++;
+    document.querySelectorAll('#streetCard [data-view]').forEach(b => { b.classList.toggle('on', b === vw); b.setAttribute('aria-pressed', String(b === vw)); });
+    document.getElementById('stMap').innerHTML = ST.mode === 'top' ? stMapTop(ST.view || {}) : stMap(ST.view || {});
+    return;
+  }
   const dot = e.target.closest('[data-stop]'); if (dot) { stStop(); ST.step = Number(dot.dataset.stop); renderStreet(); return; }
   const dim = e.target.closest('[data-dim]'); if (dim) { stStop(); ST.dim = Number(dim.dataset.dim); if (ST.step < 3) ST.step = 3; renderStreet(); return; }
   const house = e.target.closest('[data-pc]');
