@@ -4356,7 +4356,7 @@ function ngNext(){
   document.getElementById('ngStaff').innerHTML = ngIsChord() ? ngKeysSVG(NG.target.keys) : ngStaffSVG(NG.clef, notes, NG.value);
   document.getElementById('ngCount').textContent = (ngIsChord() ? 'Chord ' : ngIsInt() ? 'Interval ' : 'Note ') + (NG.done + 1) + ' of ' + ngRounds();
   const f = document.getElementById('ngFeed'); f.className = 'ng-feed';
-  f.textContent = ngIsInt() && NG.mode === 'play' ? 'Play the low note, then the high note.' : '';
+  f.textContent = ngIsInt() && NG.mode === 'play' ? 'Play the low note, then the high note.' : ngIsInt() && /^Disconnect/.test(document.getElementById('ngMidi').textContent) ? 'Name it, or play the low note, then the high note.' : '';
   ngButtons().querySelectorAll('button').forEach(b => { b.disabled = false; b.className = ''; });
   NG.t0 = performance.now();
 }
@@ -4394,7 +4394,7 @@ function ngAnswer(a){
   }
   const t = NG.target, hiName = NG_LETTERS[(t.hiDia % 7 + 7) % 7] + (t.acc > 0 ? '#' : t.acc < 0 ? 'b' : '') + Math.floor(t.hiDia / 7);
   const said = (NG.ask === 'dist' ? '' : NG_QUAL_NAMES[t.q] + ' ') + NG_INT_NAMES[t.n].toLowerCase() + ': ' + ngName(t.lo) + ' up to ' + hiName;
-  if (NG.mode === 'name') {
+  if (NG.mode === 'name' && a.midi == null) {
     if (a.int == null && a.qual == null) return;
     if (a.int != null) NG.pickN = a.int;
     if (a.qual != null) NG.pickQ = a.qual;
@@ -4462,7 +4462,8 @@ function ngFinish(){
 }
 function ngMidiNote(m){
   if (document.getElementById('libNotes').hidden || !NG.on || NG.paused) return;
-  if (ngIsChord() || (ngIsInt() && NG.mode === 'name')) return;
+  if (ngIsChord()) return;
+  // in Intervals a keyboard always answers by playing the two notes, low then high, even when the answer is set to Name it
   if (ngIsInt() && NG.target && NG.got === 1 && m === NG.target.hi) { ngAnswer({ letter: NG_LETTERS[(NG.target.hiDia % 7 + 7) % 7], midi: m }); return; }
   if (NG_LETTER[m % 12] == null) { if (!NG.lock) ngWrong(null, 'Not that one. Try again.'); return; }
   ngAnswer({ letter: NG_LETTERS[NG_LETTER[m % 12]], midi: m });
