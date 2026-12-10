@@ -166,6 +166,9 @@ tr.on td{color:var(--accent);font-weight:600}
 .kb-staff{width:100%;overflow-x:auto;padding:4px 0 0}
 .kb-staff svg{display:block;margin:0 auto;width:100%;height:auto}
 .kb-staff text.lit{fill:#d9254a}
+.seq-staff{margin-bottom:6px}
+.seq-staff g.now text.nh{fill:#d9254a}
+.seq-staff g.now line.st{stroke:#d9254a}
 .kb-hero{display:grid;gap:10px;justify-items:center;text-align:center;grid-template-columns:minmax(0,1fr);min-width:0}
 #bothKb{width:100%;overflow-x:auto;padding:6px 0}
 #bothKb svg{display:block;margin:0 auto;height:auto}
@@ -519,7 +522,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     <div class="ng-shade" id="ngShade" hidden></div>
     <div class="ng-opts ng-panel" id="ngPanel" role="dialog" aria-label="Note Reading settings" aria-hidden="true">
       <div class="ng-panel-head"><span>Settings</span><button type="button" class="id-main" id="ngDone">Done</button></div>
-      <div class="ng-row" id="ngClefRow"><span class="field-label">Clef</span><button type="button" class="ng-chip on" data-clef="treble">Treble</button><button type="button" class="ng-chip" data-clef="bass">Bass</button><button type="button" class="ng-chip" data-clef="grand">Grand staff</button></div>
+      <div class="ng-row" id="ngClefRow"><span class="field-label">Clef</span><button type="button" class="ng-chip on" data-clef="grand">Grand staff</button><button type="button" class="ng-chip" data-clef="treble">Treble</button><button type="button" class="ng-chip" data-clef="bass">Bass</button></div>
       <div class="ng-row" id="ngPatRow"><span class="field-label">Notes</span><button type="button" class="ng-chip on" data-pat="steps">Steps</button><button type="button" class="ng-chip" data-pat="thirds">Thirds</button><button type="button" class="ng-chip" data-pat="fourths">Fourths</button></div>
       <div class="ng-row" id="ngModeRow" hidden><span class="field-label">Answer</span><button type="button" class="ng-chip on" data-mode="name">Name it</button><button type="button" class="ng-chip" data-mode="play">Play it</button></div>
       <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="both">Distance and quality</button></div>
@@ -624,19 +627,19 @@ table.houses tbody tr.on td{background:#fff4e6}
 
   <section class="card" id="seqCard">
     <h2 id="seqTitle">Major scale with its chords</h2>
-    <div class="kbox"><div class="kb" id="seqKb"></div><div class="seq-strip" id="seqStrip"></div></div>
+    <div class="kbox"><div class="kb-staff seq-staff" id="seqStaff"></div><div class="kb" id="seqKb"></div><div class="seq-strip" id="seqStrip"></div></div>
     <div class="chord-ctrl" data-play="seqPlay"></div>
   </section>
 
   <section class="card" id="fifthCard">
     <h2 id="fifthTitle">Tonic to dominant</h2>
-    <div class="kbox"><div class="kb" id="fifthKb"></div><div class="seq-strip" id="fifthStrip"></div></div>
+    <div class="kbox"><div class="kb-staff seq-staff" id="fifthStaff"></div><div class="kb" id="fifthKb"></div><div class="seq-strip" id="fifthStrip"></div></div>
     <div class="chord-ctrl" data-play="fifthPlay"></div>
   </section>
 
   <section class="card" id="fourCard">
     <h2 id="fourTitle">Tonic to subdominant</h2>
-    <div class="kbox"><div class="kb" id="fourKb"></div><div class="seq-strip" id="fourStrip"></div></div>
+    <div class="kbox"><div class="kb-staff seq-staff" id="fourStaff"></div><div class="kb" id="fourKb"></div><div class="seq-strip" id="fourStrip"></div></div>
     <div class="chord-ctrl" data-play="fourPlay"></div>
   </section>
 
@@ -866,15 +869,16 @@ function current(){
 
 // Keyboard diagram: highlights every played key. Bass note is navy with a yellow outline.
 // Label text for a highlighted key. tags[midi] = [line, line]; with no tags, the note name shows.
-const KEY_TEXT_OUTLINE = ' stroke="rgba(20,22,50,0.55)" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"';
+// a solid navy outline, thick enough that white labels read clearly on the lightest key colors
+const KEY_TEXT_OUTLINE = ' stroke="#141632" stroke-width="3" stroke-linejoin="round" paint-order="stroke"';
 function tagText(m, cx, y, size, isBass, tags, onDark){
   const lines = tags && tags[m] ? tags[m] : [NAMES[m % 12]];
   // Labels on highlighted keys are white, with a thin dark outline so they stay readable on light colors
   const color = isBass ? '#f2d54b' : '#ffffff';
-  return lines.map((t, j) => '<text data-m="' + m + '" data-fill="' + color + '" x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="700" fill="' + color + '"' + KEY_TEXT_OUTLINE + '>' + t + '</text>').join('');
+  return lines.map((t, j) => '<text data-m="' + m + '" data-fill="' + color + '" x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="800" fill="' + color + '"' + KEY_TEXT_OUTLINE + '>' + t + '</text>').join('');
 }
 // A plain letter name on a white key that isn't highlighted, so every white key is labeled
-const PLAIN_LABEL = '#5b6080';
+const PLAIN_LABEL = '#2c3050';
 function plainLabel(m, cx, y, size){
   return '<text data-m="' + m + '" data-fill="' + PLAIN_LABEL + '" data-plain="1" x="' + cx + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="600" fill="' + PLAIN_LABEL + '">' + NAMES[m % 12] + '</text>';
 }
@@ -882,7 +886,7 @@ function plainLabel(m, cx, y, size){
 function labelLit(t, lit){
   t.setAttribute('fill', lit ? '#ffffff' : t.dataset.fill);
   if (t.dataset.plain) {
-    if (lit) { t.setAttribute('stroke', 'rgba(20,22,50,0.55)'); t.setAttribute('stroke-width', '2.2'); t.setAttribute('stroke-linejoin', 'round'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('font-weight', '700'); }
+    if (lit) { t.setAttribute('stroke', '#141632'); t.setAttribute('stroke-width', '3'); t.setAttribute('stroke-linejoin', 'round'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('font-weight', '700'); }
     else { ['stroke', 'stroke-width', 'stroke-linejoin', 'paint-order'].forEach(a => t.removeAttribute(a)); t.setAttribute('font-weight', '600'); }
   }
 }
@@ -1207,6 +1211,74 @@ function seqKeyboardSVG(seq){
 }
 const INV_SHORT = ['root position', '1st inversion', '2nd inversion', '3rd inversion'];
 const INV_CHIP = ['Root', '1st inv', '2nd inv', '3rd inv']; // under each chord name in the chord line
+// A chord sequence as sheet music on the bass staff: each chord as it is played, its name above and its numeral below.
+// A chord that climbs above E4 is written an octave lower under an 8va sign (two octaves under 15ma), so it reads
+// on the staff while it still sounds where the keyboard shows it. Each chord lights up as it plays.
+function chordSymbol(st){
+  const n = String(st.name).toLowerCase(), q = n === 'major' ? '' : n === 'minor' ? 'm'
+    : n.replace(/^major ?/, 'maj').replace(/^minor ?/, 'm').replace(/^diminished ?/, 'dim').replace(/^augmented ?/, 'aug').replace(/ /g, '');
+  return NAMES[st.root] + q;
+}
+function seqStaffSVG(seq){
+  const sp = 10, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', w = 1.18 * sp;
+  const x0 = 60, dx = 46, W = x0 + seq.length * dx + 4, y0 = 120, base = 18;
+  const ACC = { 1: ['', 10], '-1': ['', 9], 0: ['', 7], 2: ['', 10], '-2': ['', 16] };
+  const T = 'font-family="Montserrat,system-ui,sans-serif"';
+  let out = '';
+  for (let i = 0; i < 5; i++) out += '<line x1="6" x2="' + (W - 6) + '" y1="' + (y0 - i * sp) + '" y2="' + (y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
+  out += '<line x1="6" x2="6" y1="' + (y0 - 4 * sp) + '" y2="' + y0 + '" stroke="' + ink + '" stroke-width="1.4"/><line x1="' + (W - 6) + '" x2="' + (W - 6) + '" y1="' + (y0 - 4 * sp) + '" y2="' + y0 + '" stroke="' + ink + '" stroke-width="1.4"/>';
+  out += '<text x="12" y="' + (y0 - 3 * sp) + '" ' + F + ' fill="' + ink + '"></text>';
+  // how far each chord is written down: whole octaves, until its top note is E4 or lower
+  const shifts = seq.map(st => { const top = Math.max(st.m, ...st.notes); return top > 64 ? 12 * Math.ceil((top - 64) / 12) : 0; });
+  // the 8va and 15ma brackets over each run of chords written down by the same amount
+  for (let i = 0; i < seq.length; ) {
+    let j = i; while (j + 1 < seq.length && shifts[j + 1] === shifts[i]) j++;
+    if (shifts[i]) {
+      const xa = x0 + i * dx + 4, xb = x0 + j * dx + 10 + w + 4, lab = shifts[i] === 12 ? '8va' : '15ma';
+      out += '<text x="' + xa + '" y="44" ' + T + ' font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">' + lab + '</text>' +
+        '<line x1="' + (xa + (lab === '8va' ? 24 : 32)) + '" x2="' + xb + '" y1="40" y2="40" stroke="' + ink + '" stroke-width="1" stroke-dasharray="4 3"/>' +
+        '<line x1="' + xb + '" x2="' + xb + '" y1="40" y2="48" stroke="' + ink + '" stroke-width="1"/>';
+    }
+    i = j + 1;
+  }
+  const held = {};
+  seq.forEach((stp, ci) => {
+    const x = x0 + ci * dx + 10, namer = chordToneNamer(stp.root, stp.name, stp.notes), sh = shifts[ci];
+    const part = [...new Set([stp.m].concat(stp.notes))].sort((a, b) => a - b).map(m => {
+      const nm = namer(m), L = LETTERS.indexOf(nm[0]), rest = nm.slice(1);
+      const acc = rest.split('#').length - 1 - (rest.split('b').length - 1);
+      return { m, acc, dia: (Math.floor((m - sh - acc) / 12) - 1) * 7 + L };
+    });
+    let g = '<g data-i="' + ci + '">';
+    g += '<text x="' + (x + w / 2) + '" y="20" text-anchor="middle" ' + T + ' font-size="12" font-weight="800" fill="' + ink + '">' + chordSymbol(stp) + '</text>';
+    g += '<text x="' + (x + w / 2) + '" y="176" text-anchor="middle" ' + T + ' font-size="11" font-weight="700" fill="#6b7280">' + (stp.label || stp.role) + '</text>';
+    const steps = part.map(n => n.dia - base), lo = Math.min(...steps), hi = Math.max(...steps), up = (lo + hi) / 2 < 4;
+    // a second between two notes puts one of them on the other side of the stem
+    const shift = part.map(() => 0);
+    if (up) { for (let k = 1; k < part.length; k++) if (steps[k] - steps[k - 1] === 1 && !shift[k - 1]) shift[k] = w; }
+    else { for (let k = part.length - 2; k >= 0; k--) if (steps[k + 1] - steps[k] === 1 && !shift[k + 1]) shift[k] = -w; }
+    const wide = shift.some(v => v > 0) ? w : 0, narrow = shift.some(v => v < 0) ? w : 0;
+    const ledger = k => '<line x1="' + (x - 4 - narrow) + '" x2="' + (x + w + 4 + wide) + '" y1="' + (y0 - k * sp / 2) + '" y2="' + (y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
+    for (let k = -2; k >= lo; k -= 2) g += ledger(k);
+    for (let k = 10; k <= hi; k += 2) g += ledger(k);
+    // accidentals, top down, stepping left when two would touch
+    const cols = [];
+    part.map((n, k) => ({ n, k })).reverse().forEach(({ n, k }) => {
+      if ((held[n.dia] || 0) === n.acc) return;
+      held[n.dia] = n.acc;
+      const glyph = ACC[n.acc] || ACC[0], y = y0 - steps[k] * sp / 2;
+      let c = 0; while ((cols[c] || []).some(s2 => Math.abs(s2 - steps[k]) < 6)) c++;
+      (cols[c] = cols[c] || []).push(steps[k]);
+      g += '<text x="' + (x - narrow - 4 - glyph[1] - c * 11) + '" y="' + y + '" ' + F + ' fill="' + ink + '">' + glyph[0] + '</text>';
+    });
+    part.forEach((n, k) => { g += '<text class="nh" x="' + (x + shift[k]) + '" y="' + (y0 - steps[k] * sp / 2) + '" ' + F + ' fill="' + ink + '"></text>'; });
+    const yLo = y0 - lo * sp / 2, yHi = y0 - hi * sp / 2;
+    g += up ? '<line class="st" x1="' + (x + w - 0.6) + '" x2="' + (x + w - 0.6) + '" y1="' + (yLo - 1.7) + '" y2="' + (yHi - 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2"/>'
+            : '<line class="st" x1="' + (x + 0.6) + '" x2="' + (x + 0.6) + '" y1="' + (yHi + 1.7) + '" y2="' + (yLo + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2"/>';
+    out += g + '</g>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' 186" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="The chord sequence on the bass staff, with chord names above; chords marked 8va sound an octave higher than written">' + out + '</svg>';
+}
 function renderSequence(){
   const k = Number(keySel.value);
   const seq = scaleSequence(k);
@@ -1218,6 +1290,7 @@ function renderSequence(){
   document.getElementById('seqNote').textContent = hName === 'Chromatic'
     ? 'Each note of the chromatic scale gets a diminished 7 chord with that note on top. The three diminished chords take turns, one per half step, all the way up: ' + chordList(seq) + '.'
     : 'Each note of the scale gets a chord with that note on top. The two family chords take turns up the scale, and a note that fits neither borrows the chord on the 5th degree: ' + chordList(seq) + '.';
+  document.getElementById('seqStaff').innerHTML = seqStaffSVG(seq);
   document.getElementById('seqKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('seqStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
@@ -1259,6 +1332,7 @@ function renderFifth(){
   const fI = seq[0], fV = seq.find(st => st.role === 'V');
   document.getElementById('fifthTitle').textContent = NAMES[fI.root] + ' ' + fI.name + ' to ' + NAMES[fV.root] + ' ' + fV.name + ' (1 to 5)';
   document.getElementById('fifthNote').textContent = seqNoteText(seq, '1-5');
+  document.getElementById('fifthStaff').innerHTML = seqStaffSVG(seq);
   document.getElementById('fifthKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('fifthStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
@@ -1291,6 +1365,7 @@ function renderFour(){
   const gI = seq[0], gIV = seq.find(st => st.role === 'IV');
   document.getElementById('fourTitle').textContent = NAMES[gI.root] + ' ' + gI.name + ' to ' + NAMES[gIV.root] + ' ' + gIV.name + ' (1 to 4)';
   document.getElementById('fourNote').textContent = seqNoteText(seq, '1-4');
+  document.getElementById('fourStaff').innerHTML = seqStaffSVG(seq);
   document.getElementById('fourKb').innerHTML = seqKeyboardSVG(seq);
   document.getElementById('fourStrip').innerHTML = seq.map((st, i) =>
     (i ? '<span class="arrow">&rarr;</span>' : '') +
@@ -2379,17 +2454,17 @@ function playPattern(kind, at){
   const top = m.midis.lh.length - 1;
   const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
-  // each pass fills whole beats, so the metronome keeps a steady beat from one pass to the next;
-  // the last note (back on the tonic) holds until the next pass begins
-  const q = TEMPO_Q_(), beats = Math.max(1, Math.ceil(rh.length * step / q - 1e-6)), sec = beats * q;
-  rh.forEach((_, i) => {
-    const when = t + i * step, last = i === rh.length - 1;
-    hitBoth([rh[i], lh[i]], when, last ? Math.max(dur, t + sec - when - 0.05) : dur);
-  });
-  // the metronome clicks every beat, with the first beat of each bar of four a little higher
-  for (let b = 0; b < beats; b++) woodBlock(t + b * q, b % 4 === 0);
-  // the drum groove, when it's on, starts on beat 1 of the first pass and keeps going across the repeats
+  // each pass lasts exactly as long as its notes, so the next pass follows with no gap in any rhythm
+  // (14 triplets or 14 sixteenths don't fill whole beats, so the old way held the last note and the scale seemed to stop)
+  const q = TEMPO_Q_();
+  let sec = rh.length * step;
+  // with Repeat off there is no next pass, so the last note rings to the end of the beat
+  const fill = repeatChk.checked ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
+  rh.forEach((_, i) => hitBoth([rh[i], lh[i]], t + i * step, i === rh.length - 1 && fill > 0 ? fill + step - 0.05 : dur));
+  sec += fill;
+  // the metronome and drums keep their own steady beat from the first pass, whatever the scale is doing
   if (at === undefined) grooveT0 = t;
+  for (let b = Math.ceil((t - grooveT0) / q - 1e-6); grooveT0 + b * q < t + sec - 1e-6; b++) woodBlock(grooveT0 + b * q, b % 4 === 0);
   grooveSchedule(grooveT0, t, t + sec, q);
   setEnd(lead + sec + 1);
   playStatus.textContent = '';
@@ -2460,7 +2535,7 @@ function chordKeyLit(svg, m, fill){
   svg.querySelectorAll('text[data-m="' + m + '"]').forEach(t => labelLit(t, true));
 }
 function chordUnlight(card){
-  card.querySelectorAll('.seq-strip .now').forEach(e => e.classList.remove('now'));
+  card.querySelectorAll('.seq-strip .now, .seq-staff .now').forEach(e => e.classList.remove('now'));
   card.querySelectorAll('.kbox .kb rect[data-base]').forEach(r => {
     r.setAttribute('fill', r.dataset.base);
     if (r.dataset.sw != null) { r.setAttribute('stroke-width', r.dataset.sw); r.setAttribute('stroke', r.dataset.stroke); }
@@ -2475,6 +2550,7 @@ function chordLight(p, gen, i, st, when, dur){
     chordUnlight(p.card);
     const col = p.card.querySelectorAll('.seq-strip .chip-col')[i];
     if (col) { col.classList.add('now'); col.querySelector('.chip').classList.add('now'); }
+    const sg = p.card.querySelector('.seq-staff g[data-i="' + i + '"]'); if (sg) sg.classList.add('now');
     const key = p.card.querySelector('.kbox .kb rect[data-m="' + st.m + '"]');
     const svg = p.card.querySelector('.kbox .kb svg'), tag = svg && svg.querySelector('.kb-tag');
     if (key) {
@@ -3865,7 +3941,7 @@ function ngQualOf(n, semis){
   if (NG_PERFECT[n]) return d === 0 ? 'P' : d === 1 ? 'A' : d === -1 ? 'd' : '?';
   return d === 0 ? 'M' : d === -1 ? 'm' : d === 1 ? 'A' : d === -2 ? 'd' : '?';
 }
-const NG = { timed: false, clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'treble', pat: 'steps', mode: 'name', ask: 'dist', pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
+const NG = { timed: false, clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'grand', pat: 'steps', mode: 'name', ask: 'dist', pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
   t0: 0, done: 0, red: 0, time: 0, lock: false, got: 0, timer: null };
 const ngDia = m => (Math.floor(m / 12) - 1) * 7 + NG_LETTER[m % 12];
 const ngName = m => NG_LETTERS[NG_LETTER[m % 12]] + (Math.floor(m / 12) - 1);
@@ -3994,7 +4070,10 @@ function ngSet(kind, v){ try { localStorage.setItem(ngKey(kind), String(v)); } c
 function ngTarget(){ return ngGet('Target', ngIsChord() ? 60 : ngIsInt() ? (NG.mode === 'play' ? 80 : 60) : 40); }
 function ngButtons(){
   const L = document.getElementById('ngLetters');
-  const naming = ngIsInt() && NG.mode === 'name', want = ngIsChord() ? 'chords:' + ngPool().chords.join() : naming ? NG.ask : 'letters';
+  const naming = ngIsInt() && NG.mode === 'name', ints = naming ? ngPool().ints : [];
+  // only the intervals and qualities this level can ask about get a button
+  const quals = Object.keys(NG_QUAL_NAMES).filter(q => ints.some(n => NG_QUALS[n].includes(q)));
+  const want = ngIsChord() ? 'chords:' + ngPool().chords.join() : naming ? NG.ask + ':' + ints.join() : 'letters';
   if (L.dataset.kind !== want && ngIsChord()) {
     // only the chord types in this level, so the choice stays fair
     L.dataset.kind = want;
@@ -4006,10 +4085,12 @@ function ngButtons(){
     L.dataset.kind = want;
     L.classList.toggle('ints', naming && NG.ask === 'dist');
     L.classList.toggle('quals', naming && NG.ask !== 'dist');
-    const dist = Object.keys(NG_INT_NAMES).map(n => '<button type="button" data-int="' + n + '">' + NG_INT_NAMES[n] + '</button>').join('');
-    const qual = Object.keys(NG_QUAL_NAMES).map(q => '<button type="button" data-qual="' + q + '">' + NG_QUAL_NAMES[q] + '</button>').join('');
+    const dist = ints.map(n => '<button type="button" data-int="' + n + '">' + NG_INT_NAMES[n] + '</button>').join('');
+    const qual = quals.map(q => '<button type="button" data-qual="' + q + '">' + NG_QUAL_NAMES[q] + '</button>').join('');
     L.innerHTML = !naming ? NG_LETTERS.map(l => '<button type="button" data-letter="' + l + '">' + l + '</button>').join('')
       : NG.ask === 'dist' ? dist : NG.ask === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
+    // spread the buttons across the row when the level has only a few
+    L.style.gridTemplateColumns = naming && NG.ask === 'dist' ? 'repeat(' + Math.min(4, ints.length) + ',minmax(0,1fr))' : '';
   }
   return L;
 }
@@ -4035,9 +4116,9 @@ function ngRender(){
   document.getElementById('ngLvUp').disabled = !!NG.custom || NG.level === n - 1;
   ngHome();
   document.getElementById('ngTarget').textContent = ngTarget() + ' s';
-  const clefName = { treble: 'Treble', bass: 'Bass', grand: 'Grand staff' }[NG.clef], patName = { steps: 'steps', thirds: 'thirds', fourths: 'fourths' }[NG.notePat];
+  const clefName = { treble: 'Treble staff', bass: 'Bass staff', grand: 'Grand staff' }[NG.clef], patName = { steps: 'steps', thirds: 'thirds', fourths: 'fourths' }[NG.notePat];
   document.getElementById('ngSummary').textContent = document.getElementById('ngDrill').hidden
-    ? clefName + ' staff for notes and intervals, notes in ' + patName
+    ? clefName + ' for notes and intervals, notes in ' + patName
     : (ngIsChord() ? '' : clefName + ', ') + (NG.timed ? 'play mode, target ' + ngTarget() + ' s for 20' : 'practice mode, no timer');
   document.getElementById('ngNotes').textContent = ngIsChord()
     ? 'Chords in play: ' + pool.chords.map(k => NG_CHORDS[k].name + (NG_CHORDS[k].alt ? ' (' + NG_CHORDS[k].alt + ')' : '')).join(', ') + '. Root position, any key. Best score: ' + ngGet('Best', 0) + '.'
@@ -4236,8 +4317,8 @@ document.getElementById('libNotes').addEventListener('click', e => {
   const ch = e.target.closest('[data-chord]'); if (ch) { ngAnswer({ chord: ch.dataset.chord }); return; }
   const qu = e.target.closest('[data-qual]'); if (qu) { ngAnswer({ qual: qu.dataset.qual }); return; }
   const ak = e.target.closest('[data-ask]'); if (ak) { NG.ask = ak.dataset.ask; ngStop(); ngRender(); return; }
-  if (e.target.closest('#ngLvDown')) { NG.level--; ngStop(); ngRender(); return; }
-  if (e.target.closest('#ngLvUp')) { NG.level++; ngStop(); ngRender(); return; }
+  if (e.target.closest('#ngLvDown')) { NG.level--; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
+  if (e.target.closest('#ngLvUp')) { NG.level++; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngTgDown')) { ngSet('Target', Math.max(10, ngTarget() - 5)); ngRender(); return; }
   if (e.target.closest('#ngTgUp')) { ngSet('Target', Math.min(600, ngTarget() + 5)); ngRender(); return; }
   if (e.target.closest('#ngStart') || e.target.closest('#ngAgain')) { ngStart(); return; }
@@ -4275,6 +4356,7 @@ function ngOpen(track, level, custom){
   document.getElementById('ngDrill').hidden = false;
   document.getElementById('ngEnd').hidden = true;
   ngStop(); ngRender();
+  ngStart(); // the first question comes up straight away
   const dr = document.getElementById('ngDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
 }
 function ngShowHome(){
@@ -4289,7 +4371,7 @@ document.getElementById('libNotes').addEventListener('click', e => {
   if (pc) { const k = pc.dataset.pickchord, set = new Set(NG.pick || []); set.has(k) ? set.delete(k) : set.add(k); NG.pick = Object.keys(NG_CHORDS).filter(x => set.has(x)); ngHome(); return; }
   if (e.target.closest('#ngPickGo')) { if ((NG.pick || []).length >= 2) ngOpen('chords', 0, NG.pick.slice()); return; }
   if (e.target.closest('#ngBack')) { ngShowHome(); return; }
-  const tm = e.target.closest('[data-timed]'); if (tm) { NG.timed = tm.dataset.timed === '1'; ngStop(); document.getElementById('ngEnd').hidden = true; ngRender(); return; }
+  const tm = e.target.closest('[data-timed]'); if (tm) { NG.timed = tm.dataset.timed === '1'; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngPause')) { ngPause(!NG.paused); return; }
   if (e.target.closest('#ngEndRound')) { ngStop(); ngRender(); document.getElementById('ngCount').textContent = 'Round stopped'; document.getElementById('ngFeed').textContent = ''; return; }
 });
@@ -4313,8 +4395,10 @@ function ngPanel(open){
   if (open) ngStop();
 }
 document.getElementById('ngGear').addEventListener('click', () => ngPanel(true));
-document.getElementById('ngDone').addEventListener('click', () => { ngPanel(false); ngRender(); });
-document.getElementById('ngShade').addEventListener('click', () => { ngPanel(false); ngRender(); });
+// closing the settings during a level starts a fresh round with them
+const ngAfterSettings = () => { ngPanel(false); if (!document.getElementById('ngDrill').hidden) { document.getElementById('ngEnd').hidden = true; ngStart(); } else ngRender(); };
+document.getElementById('ngDone').addEventListener('click', ngAfterSettings);
+document.getElementById('ngShade').addEventListener('click', ngAfterSettings);
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('ngPanel').classList.contains('open')) ngPanel(false); });
 // The router runs before this script, so the page opened straight on the game renders here
 window.ngReady = true;
