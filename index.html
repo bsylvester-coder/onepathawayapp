@@ -405,6 +405,9 @@ tr.on td{color:var(--tint)}
 .ear-meter.off i{opacity:.25}
 .ear-clock{width:100%;max-width:360px;height:6px;border-radius:3px;background:#ebe4f3;overflow:hidden}
 .ear-clock i{display:block;height:100%;background:#4fb286;width:100%}
+.ear-mic{display:flex;align-items:center;gap:10px;font:700 14px Montserrat,system-ui,sans-serif;color:#1b1f4b}
+.ear-lvl{width:90px;height:8px;border-radius:4px;background:#ebe4f3;overflow:hidden}
+.ear-lvl i{display:block;height:100%;width:0;background:#4fb286;transition:width .05s linear}
 .ear-heard{font:700 15px Montserrat,system-ui,sans-serif;color:#4a3a5a;min-height:20px}
 @media (max-width:560px){.ear-cols .ng-track h3{font-size:16px}.ear-slot{width:62px;height:62px;font-size:22px}.ear-big{font-size:44px}}
 .lib-pills{flex-wrap:wrap}
@@ -622,6 +625,7 @@ table.houses tbody tr.on td{background:#fff4e6}
       <div class="ng-row"><span class="field-label">Key</span><div class="ng-level"><button type="button" id="earKeyDown" aria-label="Previous key">&larr;</button><span id="earKey">C</span><button type="button" id="earKeyUp" aria-label="Next key">&rarr;</button></div></div>
       <div class="ng-row"><span class="field-label">Drone</span><button type="button" class="ng-chip on" data-eardrone="1">On</button><button type="button" class="ng-chip" data-eardrone="0">Off</button></div>
       <div class="ng-row" id="earCountRow"><span class="field-label">Pitches</span><button type="button" class="ng-chip on" data-earcount="1">1 at a time</button><button type="button" class="ng-chip" data-earcount="2">2</button><button type="button" class="ng-chip" data-earcount="3">3</button><button type="button" class="ng-chip" data-earcount="4">4</button></div>
+      <div class="ng-row" id="earRangeRow"><span class="field-label">Range</span><button type="button" class="ng-chip on" data-earrange="1">Beginner: 1 octave</button><button type="button" class="ng-chip" data-earrange="2">Intermediate: 2</button><button type="button" class="ng-chip" data-earrange="3">Advanced: 3</button><button type="button" class="ng-chip" data-earrange="4">Mastery: 4</button></div>
       <div class="ng-row" id="earRoundRow"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-earrounds="10">10</button><button type="button" class="ng-chip" data-earrounds="20">20</button><button type="button" class="ng-chip" data-earrounds="30">30</button></div>
       <div class="ng-row" id="earVoiceRow" hidden><span class="field-label">Voice</span><button type="button" class="ng-chip on" data-earvoice="high">Higher voice</button><button type="button" class="ng-chip" data-earvoice="low">Lower voice</button></div>
       <div class="ng-board">
@@ -4828,8 +4832,17 @@ function earDroneStop(){
   const { g, oscs } = earDroneNodes; earDroneNodes = null;
   try { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); oscs.forEach(o => o.stop(t + 0.5)); } catch (e) {}
 }
-function earPlay(semis, gap){
-  try { const a = audio(), t0 = a.currentTime + 0.15; semis.forEach((s, i) => tone(earTonic() + s, t0 + i * (gap || 0.85), 0.75)); } catch (e) {}
+function earPlayMidi(ms, gap){
+  EAR.quietUntil = performance.now() + 400 + ms.length * (gap || 0.85) * 1000; // the microphone ignores our own piano for a moment
+  try { const a = audio(), t0 = a.currentTime + 0.15; ms.forEach((m, i) => tone(m, t0 + i * (gap || 0.85), 0.75)); } catch (e) {}
+}
+function earPlay(semis, gap){ earPlayMidi(semis.map(s => earTonic() + s), gap); }
+// How far the listening pitches spread: Beginner keeps them in do's own octave, Intermediate 2 octaves, Advanced 3, Mastery 4, each in a random octave
+const EAR_RANGES = [[1, 'Beginner', [0]], [2, 'Intermediate', [0, 12]], [3, 'Advanced', [-12, 0, 12]], [4, 'Mastery', [-24, -12, 0, 12]]];
+function earRange(){ try { const v = Number(localStorage.getItem('earRange')); return v >= 1 && v <= 4 ? v : 1; } catch (e) { return 1; } }
+function earRandOctave(s){
+  const opts = EAR_RANGES[earRange() - 1][2].map(o => earTonic() + s + o);
+  return opts[Math.floor(Math.random() * opts.length)];
 }
 
 // ----- Listen -----
@@ -4854,7 +4867,8 @@ function earListenNext(){
   document.getElementById('earCount').textContent = 'Question ' + (EAR.done + 1) + ' of ' + earRounds();
   const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = EAR.count === 1 ? 'Which one was it?' : 'Name the ' + EAR.count + ' pitches in order.';
   document.querySelectorAll('#earBtns button').forEach(b => { b.className = ''; b.disabled = false; });
-  earPlay(t);
+  EAR.midis = t.map(earRandOctave);
+  earPlayMidi(EAR.midis);
 }
 function earAnswer(s){
   if (!EAR.on || EAR.mode !== 'listen' || EAR.lock || !EAR.target) return;
@@ -4865,7 +4879,8 @@ function earAnswer(s){
     if (EAR.got < EAR.target.length) { f.className = 'ng-feed ok'; f.textContent = EAR_SYL(s) + '. Now pitch ' + (EAR.got + 1) + '.'; return; }
     EAR.lock = true; EAR.done++; if (!EAR.missed) EAR.clean++;
     f.className = 'ng-feed ok'; f.textContent = EAR.target.map(x => EAR_SYL(x) + ' ' + EAR_NUM[x]).join(', ');
-    setTimeout(() => { if (!EAR.on) return; if (EAR.done >= earRounds()) earFinish(); else earListenNext(); }, 1100);
+    const gen = EAR.gen;
+    setTimeout(() => { if (!EAR.on || EAR.gen !== gen) return; if (EAR.done >= earRounds()) earFinish(); else earListenNext(); }, 1100);
     return;
   }
   EAR.red++; EAR.missed = true;
@@ -4912,7 +4927,8 @@ function earSingDraw(){
     '<div class="ear-big" aria-live="polite">' + (s == null ? '' : EAR_SYL(s) + '<small>' + EAR_NUM[s] + '</small>') + '</div>' +
     '<div class="ear-staff">' + earStaffSVG(seq, EAR.got) + '</div>' +
     '<div class="ear-clock" aria-hidden="true"><i id="earClock"></i></div>' +
-    '<div class="ear-meter off" id="earMeter" aria-hidden="true"><i></i></div><div class="ear-heard" id="earHeard"></div>';
+    '<div class="ear-meter off" id="earMeter" aria-hidden="true"><i></i></div><div class="ear-heard" id="earHeard"></div>' +
+    '<div class="ear-mic"><span class="ear-lvl" aria-hidden="true"><i id="earLvl"></i></span><span id="earHearNote">' + (earMicNodes ? 'Listening...' : 'Microphone off') + '</span></div>';
 }
 function earSingStep(){
   const lv = earSingLevels(EAR.scale)[EAR.level];
@@ -4942,23 +4958,24 @@ function earHeard(hz){
   const cents = (((rel % 12) + 18) % 12 - 6) * 100; // nearest octave of the target
   const near = Math.round(midi), sylHeard = EAR_SYL(((near - earTonic()) % 12 + 12) % 12);
   if (meter) { meter.classList.remove('off'); meter.querySelector('i').style.left = Math.max(0, Math.min(100, 50 + cents / 2)) + '%'; }
-  if (heard) heard.textContent = Math.abs(cents) <= 40 ? 'Right on ' + EAR_SYL(s) : Math.abs(cents) <= 150 ? (cents < 0 ? 'A little low' : 'A little high') : 'Hearing ' + sylHeard;
-  if (Math.abs(cents) <= 40) EAR.hold++; else EAR.hold = Math.max(0, EAR.hold - 1);
-  if (EAR.hold >= 6) {
+  if (heard) heard.textContent = Math.abs(cents) <= 50 ? 'Right on ' + EAR_SYL(s) : Math.abs(cents) <= 150 ? (cents < 0 ? 'A little low' : 'A little high') : 'Hearing ' + sylHeard;
+  if (Math.abs(cents) <= 50) EAR.hold++; else EAR.hold = Math.max(0, EAR.hold - 1);
+  if (EAR.hold >= 5) {
     EAR.got++; EAR.hold = 0;
     if (EAR.got < EAR.target.length) { earSingDraw(); earPitchClock(); const f = document.getElementById('earFeed'); f.className = 'ng-feed ok'; f.textContent = 'Yes. Now ' + EAR_SYL(EAR.target[EAR.got]) + '.'; return; }
     EAR.lock = true; earSingDraw();
     const f = document.getElementById('earFeed'); f.className = 'ng-feed ok';
-    if (EAR.target.length >= EAR_SING_LEN) { f.textContent = 'All ' + EAR_SING_LEN + ' pitches sung.'; setTimeout(() => { if (EAR.on) earFinish(); }, 900); return; }
+    const gen = EAR.gen;
+    if (EAR.target.length >= EAR_SING_LEN) { f.textContent = 'All ' + EAR_SING_LEN + ' pitches sung.'; setTimeout(() => { if (EAR.on && EAR.gen === gen) earFinish(); }, 900); return; }
     f.textContent = 'Nice. Here comes one more pitch.';
-    setTimeout(() => { if (EAR.on && EAR.mode === 'sing') earSingStep(); }, 1200);
+    setTimeout(() => { if (EAR.on && EAR.gen === gen) earSingStep(); }, 1200);
   }
 }
 // The pitch of the voice from the microphone (YIN), in Hz, or 0 when nothing clear is heard
 function earPitch(buf, sr){
   const n = buf.length, half = n >> 1;
   let rms = 0; for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
-  if (Math.sqrt(rms / n) < 0.012) return 0;
+  if (Math.sqrt(rms / n) < 0.004) return 0;
   const d = new Float32Array(half);
   for (let tau = 1; tau < half; tau++) { let s = 0; for (let i = 0; i < half; i++) { const x = buf[i] - buf[i + tau]; s += x * x; } d[tau] = s; }
   d[0] = 1; let run = 0;
@@ -4975,31 +4992,60 @@ async function earMicOn(){
   const btn = document.getElementById('earMic'), tip = document.getElementById('earTip');
   if (earMicNodes) return true;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { btn.hidden = true; tip.textContent = 'This browser does not let the page use the microphone.'; return false; }
+  const a = audio(); // start the sound on this tap, before the permission question
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
-    const a = audio(), src = a.createMediaStreamSource(stream), an = a.createAnalyser();
-    an.fftSize = 2048; src.connect(an);
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
+    // Asking for the microphone can pause the sound (Safari and iPhone): start it again before listening
+    if (a.state !== 'running') { try { await a.resume(); } catch (e) {} }
+    const src = a.createMediaStreamSource(stream), an = a.createAnalyser(), sink = a.createGain();
+    an.fftSize = 2048; sink.gain.value = 0;
+    // Safari only runs an analyser that leads to the speakers, so it goes there through a silent gain
+    src.connect(an); an.connect(sink); sink.connect(a.destination);
     const buf = new Float32Array(an.fftSize);
-    const timer = setInterval(() => { an.getFloatTimeDomainData(buf); earHeard(earPitch(buf, a.sampleRate)); }, 50);
-    earMicNodes = { stream, timer, src };
-    btn.hidden = true; tip.textContent = 'Headphones keep the drone out of the microphone. Any octave counts.';
+    const timer = setInterval(() => {
+      if (a.state !== 'running') { const r = a.resume(); if (r && r.catch) r.catch(() => {}); }
+      an.getFloatTimeDomainData(buf);
+      let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length);
+      const quiet = performance.now() < (EAR.quietUntil || 0);
+      const hz = quiet ? 0 : earPitch(buf, a.sampleRate);
+      earMeterShow(rms, hz, quiet);
+      earHeard(hz);
+    }, 50);
+    earMicNodes = { stream, timer, src, an, sink };
+    stream.getAudioTracks().forEach(t => { t.onended = () => { earMicOff(); earRender(); const h = document.getElementById('earHearNote'); if (h) h.textContent = 'Microphone off'; }; });
+    btn.hidden = true; tip.textContent = 'Sing in any octave. Headphones keep the drone and piano out of the microphone.';
+    const h = document.getElementById('earHearNote'); if (h) h.textContent = 'Listening...';
     return true;
   } catch (e) {
-    btn.hidden = false; tip.textContent = 'The microphone is off. Tap Turn on the microphone and allow it to sing along.';
+    btn.hidden = false;
+    tip.textContent = e && e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in the browser (the icon by the address), then tap Turn on the microphone.'
+      : e && e.name === 'NotFoundError' ? 'No microphone was found. Plug one in or pick one in your computer settings, then tap Turn on the microphone.'
+      : 'The microphone did not start. Tap Turn on the microphone to try again.';
     return false;
   }
+}
+// What the microphone hears, shown live: a level bar, and the note and syllable when a clear pitch comes through
+function earMeterShow(rms, hz, quiet){
+  const lv = document.getElementById('earLvl'), h = document.getElementById('earHearNote');
+  if (lv) lv.style.width = Math.min(100, Math.sqrt(rms) * 220) + '%';
+  if (!h) return;
+  if (quiet) { h.textContent = 'Playing the piano...'; return; }
+  if (!hz) { h.textContent = rms < 0.003 ? 'Listening... sing a little louder' : 'Listening...'; return; }
+  const midi = 69 + 12 * Math.log2(hz / 440), m = Math.round(midi), c = Math.round((midi - m) * 100);
+  h.textContent = 'Hearing ' + NAMES_C[(m % 12 + 12) % 12] + (Math.floor(m / 12) - 1) + ', ' + EAR_SYL(((m - earTonic()) % 12 + 12) % 12) + (Math.abs(c) >= 5 ? ' (' + (c > 0 ? '+' : '') + c + ' cents)' : '');
 }
 function earMicOff(){
   if (!earMicNodes) return;
   clearInterval(earMicNodes.timer);
-  try { earMicNodes.src.disconnect(); } catch (e) {}
+  try { earMicNodes.src.disconnect(); earMicNodes.an.disconnect(); earMicNodes.sink.disconnect(); } catch (e) {}
   earMicNodes.stream.getTracks().forEach(t => t.stop());
   earMicNodes = null;
 }
 
 // ----- Rounds -----
 function earStart(){
-  EAR.on = true; EAR.done = 0; EAR.red = 0; EAR.clean = 0; EAR.target = null; EAR.prev = '';
+  EAR.on = true; EAR.done = 0; EAR.red = 0; EAR.clean = 0; EAR.target = null; EAR.prev = ''; EAR.quietUntil = 0;
+  const gen = EAR.gen = (EAR.gen || 0) + 1; // a timer from an earlier round never reaches this one
   document.getElementById('earRed').textContent = '0';
   document.getElementById('earEnd').hidden = true;
   earRender();
@@ -5009,7 +5055,7 @@ function earStart(){
     document.getElementById('earCount').textContent = 'Question 1 of ' + earRounds();
     const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = EAR.drone ? 'Hear the drone. The first pitch comes next.' : '';
     document.querySelectorAll('#earBtns button').forEach(b => { b.disabled = true; });
-    setTimeout(() => { if (EAR.on) earListenNext(); }, EAR.drone ? 1200 : 200);
+    setTimeout(() => { if (EAR.on && EAR.gen === gen) earListenNext(); }, EAR.drone ? 1200 : 200);
   }
   else { document.getElementById('earBtns').hidden = true; earSingStep(); earMicOn(); }
 }
@@ -5035,13 +5081,15 @@ function earRender(){
   document.getElementById('earLvDown').disabled = EAR.level === 0;
   document.getElementById('earLvUp').disabled = EAR.level === lvs.length - 1;
   document.getElementById('earKey').textContent = NAMES_C[EAR.key];
-  document.getElementById('earNotes').textContent = (listen ? 'Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? '' : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
+  document.getElementById('earNotes').textContent = (listen ? 'Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? ' ' + EAR_RANGES[earRange() - 1][1] + ': ' + (earRange() === 1 ? 'every pitch in do\'s own octave.' : 'each pitch in a random octave, across ' + earRange() + ' octaves.') : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
   document.querySelectorAll('[data-eardrone]').forEach(b => b.classList.toggle('on', (b.dataset.eardrone === '1') === EAR.drone));
   document.querySelectorAll('[data-earcount]').forEach(b => b.classList.toggle('on', Number(b.dataset.earcount) === EAR.count));
   document.querySelectorAll('[data-earrounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.earrounds) === earRounds()));
   document.querySelectorAll('[data-earvoice]').forEach(b => b.classList.toggle('on', b.dataset.earvoice === EAR.voice));
   document.getElementById('earCountRow').hidden = !listen;
   document.getElementById('earRoundRow').hidden = !listen;
+  document.getElementById('earRangeRow').hidden = !listen;
+  document.querySelectorAll('[data-earrange]').forEach(b => b.classList.toggle('on', Number(b.dataset.earrange) === earRange()));
   document.getElementById('earVoiceRow').hidden = listen;
   document.getElementById('earReplay').hidden = !listen;
   document.getElementById('earMidi').hidden = !listen;
@@ -5088,8 +5136,9 @@ document.getElementById('libEar').addEventListener('click', e => {
   const dr = e.target.closest('[data-eardrone]'); if (dr) { EAR.drone = dr.dataset.eardrone === '1'; if (EAR.drone) earDroneStart(); else earDroneStop(); earRender(); return; }
   const ct = e.target.closest('[data-earcount]'); if (ct) { EAR.count = Number(ct.dataset.earcount); restart(); return; }
   const rd = e.target.closest('[data-earrounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.earrounds); } catch (er) {} restart(); return; }
+  const rg = e.target.closest('[data-earrange]'); if (rg) { try { localStorage.setItem('earRange', rg.dataset.earrange); } catch (er) {} restart(); return; }
   const vc = e.target.closest('[data-earvoice]'); if (vc) { EAR.voice = vc.dataset.earvoice; restart(); return; }
-  if (e.target.closest('#earReplay')) { if (EAR.target && EAR.mode === 'listen') earPlay(EAR.target); return; }
+  if (e.target.closest('#earReplay')) { if (EAR.target && EAR.mode === 'listen') earPlayMidi(EAR.midis || EAR.target.map(x => earTonic() + x)); return; }
   if (e.target.closest('#earHearDo')) { earPlay([0]); return; }
   if (e.target.closest('#earMic')) { earMicOn(); return; }
   if (e.target.closest('#earMidi')) { if (window.connectKeyboard) window.connectKeyboard(); }
