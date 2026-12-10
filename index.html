@@ -538,7 +538,7 @@ table.houses tbody tr.on td{background:#fff4e6}
   </div>
   <div id="libNotes" style="display:grid;gap:18px" hidden>
     <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes" href="#notes" aria-current="page">Note Reading</a></div>
-    <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, or name chords from the red dots on a keyboard. Each round is 20, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
+    <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, or name chords from the red dots on a keyboard. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
     <div class="ng-bar"><button type="button" class="ng-gear" id="ngGear" aria-label="Settings" aria-expanded="false" aria-controls="ngPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button><span class="ng-summary" id="ngSummary"></span></div>
     <div class="ng-shade" id="ngShade" hidden></div>
     <div class="ng-opts ng-panel" id="ngPanel" role="dialog" aria-label="Note Reading settings" aria-hidden="true">
@@ -547,13 +547,14 @@ table.houses tbody tr.on td{background:#fff4e6}
       <div class="ng-row" id="ngPatRow"><span class="field-label">Notes</span><button type="button" class="ng-chip on" data-pat="steps">Steps</button><button type="button" class="ng-chip" data-pat="thirds">Thirds</button><button type="button" class="ng-chip" data-pat="fourths">Fourths</button></div>
       <div class="ng-row" id="ngModeRow" hidden><span class="field-label">Answer</span><button type="button" class="ng-chip on" data-mode="name">Name it</button><button type="button" class="ng-chip" data-mode="play">Play it</button></div>
       <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="both">Distance and quality</button></div>
-      <div class="ng-row"><span class="field-label">Target</span><div class="ng-level"><button type="button" id="ngTgDown" aria-label="Less time">&minus;</button><span id="ngTarget">40 s</span><button type="button" id="ngTgUp" aria-label="More time">+</button></div><span class="ng-notes" id="ngTargetFor">for a round of 20</span></div>
+      <div class="ng-row"><span class="field-label">Target</span><div class="ng-level"><button type="button" id="ngTgDown" aria-label="Less time">&minus;</button><span id="ngTarget">40 s</span><button type="button" id="ngTgUp" aria-label="More time">+</button></div><span class="ng-notes" id="ngTargetFor">for a round of 10</span></div>
     </div>
     <div class="ng-home" id="ngHome"></div>
     <div class="ng-drill" id="ngDrill" hidden>
     <div class="ng-drill-head"><button type="button" class="ng-gear" id="ngBack">&larr; All levels</button><div class="ng-level"><button type="button" id="ngLvDown" aria-label="Easier level">&larr;</button><span id="ngLevel">Level 1 Notes</span><button type="button" id="ngLvUp" aria-label="Harder level">&rarr;</button></div></div>
     <p class="ng-notes" id="ngNotes"></p>
     <div class="ng-row" id="ngTimedRow"><button type="button" class="ng-chip on" data-timed="0">Practice: no timer</button><button type="button" class="ng-chip" data-timed="1">Play: timed and scored</button></div>
+    <div class="ng-row" id="ngRoundRow"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rounds="10">10</button><button type="button" class="ng-chip" data-rounds="20">20</button><button type="button" class="ng-chip" data-rounds="30">30</button></div>
     <div class="ng-board" id="ngBoardWrap">
       <div class="ng-top"><span id="ngTimeBox">Time <b id="ngTime">0.0</b> s</span><span id="ngCount">Press Start</span><span>Red notes <b id="ngRed" class="ng-red">0</b></span></div>
       <div class="ng-staff" id="ngStaff"></div>
@@ -2383,7 +2384,7 @@ function scaleSpelling(s, notes){
 function scaleStaffSVG(s, hm){
   const sp = 10, F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', ink = '#1b1f4b';
   const n = Math.max(hm.midis.rh.length, hm.midis.lh.length), x0 = 70, dx = 36, W = x0 + n * dx + 6;
-  const staves = [{ hand: 'rh', y0: 100, base: 30, clef: '\uE050', clefY: 90, fy: 22 }, { hand: 'lh', y0: 180, base: 18, clef: '\uE062', clefY: 150, fy: 228 }];
+  const staves = [{ hand: 'rh', y0: 100, base: 30, clef: '\uE050', clefY: 90 }, { hand: 'lh', y0: 180, base: 18, clef: '\uE062', clefY: 150 }];
   let out = '<line x1="10" x2="10" y1="60" y2="180" stroke="' + ink + '" stroke-width="1.4"/>';
   staves.forEach(st => {
     for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (st.y0 - i * sp) + '" y2="' + (st.y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
@@ -2406,7 +2407,9 @@ function scaleStaffSVG(s, hm){
       out += '<text data-m="' + nt.m + '" x="' + x + '" y="' + y + '" ' + F + ' fill="' + ink + '">\uE0A4</text>';
       const up = step < 4, sx = up ? x + w - 0.6 : x + 0.6;
       out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + (up ? y - 3.5 * sp : y + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2"/>';
-      out += '<text x="' + (x + w / 2) + '" y="' + st.fy + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="13" font-weight="700" fill="#6b7280">' + fing[i] + '</text>';
+      // the finger sits right above its own note (over the stem when the stem points up), bold and haloed so it stands out
+      const fy = (up ? y - 3.5 * sp : y - 0.6 * sp) - 5, fx = up ? sx : x + w / 2;
+      out += '<text class="fg" x="' + fx + '" y="' + fy + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="#c2410c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + fing[i] + '</text>';
     });
   });
   return '<svg viewBox="0 0 ' + W + ' 238" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="The scale on a grand staff in contrary motion: right hand going up on the treble staff, left hand coming down on the bass staff, with fingers">' + out + '</svg>';
@@ -4072,12 +4075,13 @@ renderIdent();
 // Note Reading: a game. Notes: one note at a time on the treble or bass staff; name it by tapping its letter, typing it,
 // or playing it on a connected keyboard (exact octave). Each level adds three notes: Steps practices C D E in each octave,
 // then F G A, then the B's and the top C; Thirds and Fourths spread the notes in chains of thirds or fourths, low to high.
-// Intervals: two notes, low then high; name the interval, or play the two notes in. A round is 20, scored out of 100
+// Intervals: two notes, low then high; name the interval, or play the two notes in. A round is 10 questions (or 20 or 30), scored out of 100
 // on the time it took against a target time (which can be set) and the red notes (wrong answers).
 const NG_LETTER = { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 };
 const NG_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const NG_RANGE = { treble: [60, 84], bass: [36, 60], grand: [36, 84] };
-const NG_ROUND = 20;
+// Questions in a round: 10 unless 20 or 30 is picked; the choice is kept for every game
+function ngRounds(){ try { const v = Number(localStorage.getItem('ngRounds')); return [10, 20, 30].includes(v) ? v : 10; } catch (e) { return 10; } }
 const NG_INT_NAMES = { 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7: '7th', 8: 'Octave' };
 const NG_INT_LEVELS = [[2, 3], [4, 5], [2, 3, 4, 5], [6, 7], [5, 6, 7, 8], [2, 3, 4, 5, 6, 7, 8]];
 // Interval qualities: semitones of the major or perfect interval for each distance, and the qualities each distance can take
@@ -4219,7 +4223,9 @@ function ngKey(kind, level){ const lv = level == null ? (NG.custom ? 'mine' : NG
   return 'ng' + kind + ':' + (ngIsChord() ? '' : NG.clef + ':') + NG.pat + (ngIsInt() ? ':' + NG.mode + ':' + NG.ask : '') + (kind === 'Best' ? ':' + lv : ''); }
 function ngGet(kind, dflt, level){ try { const v = Number(localStorage.getItem(ngKey(kind, level))); return v || dflt; } catch (e) { return dflt; } }
 function ngSet(kind, v){ try { localStorage.setItem(ngKey(kind), String(v)); } catch (e) {} }
-function ngTarget(){ return ngGet('Target', ngIsChord() ? 60 : ngIsInt() ? (NG.mode === 'play' ? 80 : 60) : 40); }
+// The target time is kept for a round of 20 and scaled to the round's length (a round of 10 gets half the time)
+function ngTarget(){ return Math.round(ngGet('Target', ngIsChord() ? 60 : ngIsInt() ? (NG.mode === 'play' ? 80 : 60) : 40) * ngRounds() / 20); }
+function ngSetTarget(sec){ ngSet('Target', sec * 20 / ngRounds()); }
 function ngButtons(){
   const L = document.getElementById('ngLetters');
   const naming = ngIsInt() && NG.mode === 'name', ints = naming ? ngPool().ints : [];
@@ -4257,7 +4263,8 @@ function ngRender(){
   document.getElementById('ngPatRow').hidden = ngIsChord() || ngIsInt();
   document.getElementById('ngTimeBox').style.visibility = NG.timed ? '' : 'hidden';
   document.querySelectorAll('#libNotes [data-timed]').forEach(b => b.classList.toggle('on', (b.dataset.timed === '1') === NG.timed));
-  document.getElementById('ngTargetFor').textContent = 'for a round of 20, in play mode';
+  document.getElementById('ngTargetFor').textContent = 'for a round of ' + ngRounds() + ', in play mode';
+  document.querySelectorAll('#libNotes [data-rounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.rounds) === ngRounds()));
   document.getElementById('ngMidiStatus').hidden = ngIsChord();
   document.getElementById('ngMidi').hidden = ngIsChord();
   document.querySelectorAll('#libNotes [data-ask]').forEach(b => b.classList.toggle('on', b.dataset.ask === NG.ask));
@@ -4271,7 +4278,7 @@ function ngRender(){
   const clefName = { treble: 'Treble staff', bass: 'Bass staff', grand: 'Grand staff' }[NG.clef], patName = { steps: 'steps', thirds: 'thirds', fourths: 'fourths' }[NG.notePat];
   document.getElementById('ngSummary').textContent = document.getElementById('ngDrill').hidden
     ? clefName + ' for notes and intervals, notes in ' + patName
-    : (ngIsChord() ? '' : clefName + ', ') + (NG.timed ? 'play mode, target ' + ngTarget() + ' s for 20' : 'practice mode, no timer');
+    : (ngIsChord() ? '' : clefName + ', ') + (NG.timed ? 'play mode, target ' + ngTarget() + ' s for ' + ngRounds() : 'practice mode, no timer');
   document.getElementById('ngNotes').textContent = ngIsChord()
     ? 'Chords in play: ' + pool.chords.map(k => NG_CHORDS[k].name + (NG_CHORDS[k].alt ? ' (' + NG_CHORDS[k].alt + ')' : '')).join(', ') + '. Root position, any key. Best score: ' + ngGet('Best', 0) + '.'
     : ngIsInt()
@@ -4347,7 +4354,7 @@ function ngNext(){
   }
   NG.lock = false; NG.missed = false;
   document.getElementById('ngStaff').innerHTML = ngIsChord() ? ngKeysSVG(NG.target.keys) : ngStaffSVG(NG.clef, notes, NG.value);
-  document.getElementById('ngCount').textContent = (ngIsChord() ? 'Chord ' : ngIsInt() ? 'Interval ' : 'Note ') + (NG.done + 1) + ' of ' + NG_ROUND;
+  document.getElementById('ngCount').textContent = (ngIsChord() ? 'Chord ' : ngIsInt() ? 'Interval ' : 'Note ') + (NG.done + 1) + ' of ' + ngRounds();
   const f = document.getElementById('ngFeed'); f.className = 'ng-feed';
   f.textContent = ngIsInt() && NG.mode === 'play' ? 'Play the low note, then the high note.' : '';
   ngButtons().querySelectorAll('button').forEach(b => { b.disabled = false; b.className = ''; });
@@ -4365,7 +4372,7 @@ function ngRight(msg, sound){
   ngTick();
   const f = document.getElementById('ngFeed'); f.className = 'ng-feed ok'; f.textContent = msg;
   if (sound) { try { const a = audio(), gap = ngIsChord() ? 0 : 0.35; sound.forEach((m, i) => tone(m, a.currentTime + 0.02 + i * gap, ngIsChord() ? 1.1 : 0.6)); } catch (e) {} }
-  setTimeout(() => { if (!NG.on) return; if (NG.done >= NG_ROUND) ngFinish(); else ngNext(); }, 700);
+  setTimeout(() => { if (!NG.on) return; if (NG.done >= ngRounds()) ngFinish(); else ngNext(); }, 700);
 }
 // An answer: a letter (tapped or typed), an interval number (tapped) or a key played (midi, with its letter)
 function ngAnswer(a){
@@ -4431,7 +4438,7 @@ function ngFinish(){
   if (!NG.timed) {
     // practice mode: no clock and no score, just how many came right the first time
     const e = document.getElementById('ngEnd');
-    e.innerHTML = '<span>Practice round done</span><b>' + NG.clean + ' of ' + NG_ROUND + '</b><span>right the first time</span>' +
+    e.innerHTML = '<span>Practice round done</span><b>' + NG.clean + ' of ' + ngRounds() + '</b><span>right the first time</span>' +
       '<div class="ng-stats" style="grid-template-columns:repeat(2,1fr)"><div><b>' + NG.clean + '</b><span>Right first time</span></div><div><b class="ng-red">' + NG.red + '</b><span>Red notes</span></div></div>' +
       '<div class="id-actions">' + again + '</div>';
     e.hidden = false;
@@ -4471,8 +4478,8 @@ document.getElementById('libNotes').addEventListener('click', e => {
   const ak = e.target.closest('[data-ask]'); if (ak) { NG.ask = ak.dataset.ask; ngStop(); ngRender(); return; }
   if (e.target.closest('#ngLvDown')) { NG.level--; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngLvUp')) { NG.level++; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
-  if (e.target.closest('#ngTgDown')) { ngSet('Target', Math.max(10, ngTarget() - 5)); ngRender(); return; }
-  if (e.target.closest('#ngTgUp')) { ngSet('Target', Math.min(600, ngTarget() + 5)); ngRender(); return; }
+  if (e.target.closest('#ngTgDown')) { ngSetTarget(Math.max(10, ngTarget() - 5)); ngRender(); return; }
+  if (e.target.closest('#ngTgUp')) { ngSetTarget(Math.min(600, ngTarget() + 5)); ngRender(); return; }
   if (e.target.closest('#ngStart') || e.target.closest('#ngAgain')) { ngStart(); return; }
   if (e.target.closest('#ngUpLevel')) { NG.level++; ngStart(); return; }
   if (e.target.closest('#ngMidi')) { if (window.connectKeyboard) window.connectKeyboard(); }
@@ -4523,6 +4530,7 @@ document.getElementById('libNotes').addEventListener('click', e => {
   if (pc) { const k = pc.dataset.pickchord, set = new Set(NG.pick || []); set.has(k) ? set.delete(k) : set.add(k); NG.pick = Object.keys(NG_CHORDS).filter(x => set.has(x)); ngHome(); return; }
   if (e.target.closest('#ngPickGo')) { if ((NG.pick || []).length >= 2) ngOpen('chords', 0, NG.pick.slice()); return; }
   if (e.target.closest('#ngBack')) { ngShowHome(); return; }
+  const rd = e.target.closest('[data-rounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.rounds); } catch (er) {} document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   const tm = e.target.closest('[data-timed]'); if (tm) { NG.timed = tm.dataset.timed === '1'; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngPause')) { ngPause(!NG.paused); return; }
   if (e.target.closest('#ngEndRound')) { ngStop(); ngRender(); document.getElementById('ngCount').textContent = 'Round stopped'; document.getElementById('ngFeed').textContent = ''; return; }
