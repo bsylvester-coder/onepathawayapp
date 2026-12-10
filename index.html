@@ -1324,13 +1324,13 @@ function seqStaffSVG(seq, rhythm){
     if (n.first) {
       const stp = seq[n.ci];
       g += '<text x="' + n.x + '" y="16" ' + T + ' font-size="12" font-weight="800" fill="' + ink + '">' + chordSymbol(stp) + '</text>';
-      g += '<text x="' + n.x + '" y="236" ' + T + ' font-size="11" font-weight="700" fill="#6b7280">' + (stp.label || stp.role) + '</text>';
+      g += '<text x="' + n.x + '" y="258" ' + T + ' font-size="11" font-weight="700" fill="#6b7280">' + (stp.label || stp.role) + '</text>';
     }
     groups[n.ci] += g;
   });
   out += groups.map((g, ci) => '<g data-i="' + ci + '" data-x="' + notes.find(n => n.ci === ci).x + '">' + g + '</g>').join('') + beams;
   const rname = { 1: 'quarter notes', 2: 'eighth notes', 3: 'eighth-note triplets', 4: 'sixteenth notes' }[per];
-  return '<svg viewBox="0 0 ' + W + ' 244" data-w="' + W + '" style="min-width:' + Math.round(Math.min(W, 1400) * 0.75) + 'px;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="The chords written out note by note in ' + rname + ' on a grand staff, with chord names above">' + out + '</svg>';
+  return '<svg viewBox="0 0 ' + W + ' 266" data-w="' + W + '" style="min-width:' + Math.round(Math.min(W, 1400) * 0.75) + 'px;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="The chords written out note by note in ' + rname + ' on a grand staff, with chord names above">' + out + '</svg>';
 }
 function renderSequence(){
   const k = Number(keySel.value);
@@ -4367,6 +4367,9 @@ function ngRender(){
   document.getElementById('ngTargetFor').textContent = 'for a round of ' + ngRounds() + ', in play mode';
   document.querySelectorAll('#libNotes [data-rounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.rounds) === ngRounds()));
   document.getElementById('ngMidiStatus').hidden = false;
+  const ms = document.getElementById('ngMidiStatus');
+  if (/^With a keyboard connected/.test(ms.textContent)) ms.textContent = ngIsChord() ? 'With a keyboard connected, play the chord in, in any octave.'
+    : ngIsInt() ? 'With a keyboard connected, play the two notes in the octave written, low and high in either order.' : 'With a keyboard connected, play the exact note shown, in the right octave.';
   document.getElementById('ngMidi').hidden = false;
   document.querySelectorAll('#libNotes [data-ask]').forEach(b => b.classList.toggle('on', b.dataset.ask === NG.ask));
   const n = ngLevelCount();
