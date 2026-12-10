@@ -519,7 +519,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     <div class="ng-shade" id="ngShade" hidden></div>
     <div class="ng-opts ng-panel" id="ngPanel" role="dialog" aria-label="Note Reading settings" aria-hidden="true">
       <div class="ng-panel-head"><span>Settings</span><button type="button" class="id-main" id="ngDone">Done</button></div>
-      <div class="ng-row" id="ngClefRow"><span class="field-label">Clef</span><button type="button" class="ng-chip on" data-clef="treble">Treble</button><button type="button" class="ng-chip" data-clef="bass">Bass</button><button type="button" class="ng-chip" data-clef="grand">Grand staff</button></div>
+      <div class="ng-row" id="ngClefRow"><span class="field-label">Clef</span><button type="button" class="ng-chip on" data-clef="grand">Grand staff</button><button type="button" class="ng-chip" data-clef="treble">Treble</button><button type="button" class="ng-chip" data-clef="bass">Bass</button></div>
       <div class="ng-row" id="ngPatRow"><span class="field-label">Notes</span><button type="button" class="ng-chip on" data-pat="steps">Steps</button><button type="button" class="ng-chip" data-pat="thirds">Thirds</button><button type="button" class="ng-chip" data-pat="fourths">Fourths</button></div>
       <div class="ng-row" id="ngModeRow" hidden><span class="field-label">Answer</span><button type="button" class="ng-chip on" data-mode="name">Name it</button><button type="button" class="ng-chip" data-mode="play">Play it</button></div>
       <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="both">Distance and quality</button></div>
@@ -3865,7 +3865,7 @@ function ngQualOf(n, semis){
   if (NG_PERFECT[n]) return d === 0 ? 'P' : d === 1 ? 'A' : d === -1 ? 'd' : '?';
   return d === 0 ? 'M' : d === -1 ? 'm' : d === 1 ? 'A' : d === -2 ? 'd' : '?';
 }
-const NG = { timed: false, clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'treble', pat: 'steps', mode: 'name', ask: 'dist', pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
+const NG = { timed: false, clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'grand', pat: 'steps', mode: 'name', ask: 'dist', pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
   t0: 0, done: 0, red: 0, time: 0, lock: false, got: 0, timer: null };
 const ngDia = m => (Math.floor(m / 12) - 1) * 7 + NG_LETTER[m % 12];
 const ngName = m => NG_LETTERS[NG_LETTER[m % 12]] + (Math.floor(m / 12) - 1);
@@ -4035,9 +4035,9 @@ function ngRender(){
   document.getElementById('ngLvUp').disabled = !!NG.custom || NG.level === n - 1;
   ngHome();
   document.getElementById('ngTarget').textContent = ngTarget() + ' s';
-  const clefName = { treble: 'Treble', bass: 'Bass', grand: 'Grand staff' }[NG.clef], patName = { steps: 'steps', thirds: 'thirds', fourths: 'fourths' }[NG.notePat];
+  const clefName = { treble: 'Treble staff', bass: 'Bass staff', grand: 'Grand staff' }[NG.clef], patName = { steps: 'steps', thirds: 'thirds', fourths: 'fourths' }[NG.notePat];
   document.getElementById('ngSummary').textContent = document.getElementById('ngDrill').hidden
-    ? clefName + ' staff for notes and intervals, notes in ' + patName
+    ? clefName + ' for notes and intervals, notes in ' + patName
     : (ngIsChord() ? '' : clefName + ', ') + (NG.timed ? 'play mode, target ' + ngTarget() + ' s for 20' : 'practice mode, no timer');
   document.getElementById('ngNotes').textContent = ngIsChord()
     ? 'Chords in play: ' + pool.chords.map(k => NG_CHORDS[k].name + (NG_CHORDS[k].alt ? ' (' + NG_CHORDS[k].alt + ')' : '')).join(', ') + '. Root position, any key. Best score: ' + ngGet('Best', 0) + '.'
