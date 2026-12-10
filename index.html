@@ -323,7 +323,7 @@ tr.on td{color:var(--tint)}
 .ng-tile span{font-size:12px;line-height:1.3;color:#4a3a5a}
 .ng-tile em{font-style:normal;font-size:12px;font-weight:700;color:#6a2d7c}
 .ng-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
-.ng-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.ng-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start}
 .ng-cols .ng-tiles{grid-template-columns:1fr}
 .ng-cols .ng-track p{font-size:12px;line-height:1.35}
 @media (max-width:560px){.ng-cols .ng-track h3{font-size:16px}.ng-cols .ng-tile{padding:8px}.ng-cols .ng-tile b{font-size:14px}}
@@ -382,6 +382,10 @@ tr.on td{color:var(--tint)}
 .lpill.ear{background:linear-gradient(135deg,#1f6b4a,#4fb286)}
 .lpill.ear:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #1f6b4a}
 .ear-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rh-stage svg{max-width:560px}
+.rh-btns{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rh-btns button{display:grid;justify-items:center;gap:2px;padding:6px 2px;font-size:12px;line-height:1.15}
+.rh-btns button svg{width:100%;max-width:84px;height:auto}
 .ear-pick{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:700 14px Montserrat,system-ui,sans-serif;color:#4a3a5a}
 .ear-pick select{flex:1;min-width:0;font:700 15px Montserrat,system-ui,sans-serif;padding:8px 10px;border-radius:12px;border:0;background:#fff;color:#1b1f4b;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 14px -10px rgba(0,0,0,.25)}
 .ear-stage{display:grid;gap:10px;justify-items:center}
@@ -566,7 +570,7 @@ table.houses tbody tr.on td{background:#fff4e6}
   </div>
   <div id="libNotes" style="display:grid;gap:18px" hidden>
     <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes" href="#notes" aria-current="page">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
-    <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, or name chords from the red dots on a keyboard. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
+    <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, name or play chords, or name the rhythms you hear. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
     <div class="ng-bar"><button type="button" class="ng-gear" id="ngGear" aria-label="Settings" aria-expanded="false" aria-controls="ngPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button><span class="ng-summary" id="ngSummary"></span></div>
     <div class="ng-shade" id="ngShade" hidden></div>
     <div class="ng-opts ng-panel" id="ngPanel" role="dialog" aria-label="Note Reading settings" aria-hidden="true">
@@ -592,6 +596,20 @@ table.houses tbody tr.on td{background:#fff4e6}
       <div class="id-actions"><button type="button" id="ngStart" class="id-main" hidden>Start</button><button type="button" id="ngPause" class="id-plain" hidden>Pause</button><button type="button" id="ngEndRound" class="id-plain" hidden>Stop</button><button type="button" id="ngMidi" class="id-plain">Connect keyboard</button></div>
       <p class="lib-count" id="ngMidiStatus">With a keyboard connected, play the exact note shown, in the right octave.</p>
     </div>
+    </div>
+    <div class="ng-drill" id="rhDrill" hidden>
+      <div class="ng-drill-head"><button type="button" class="ng-gear" id="rhBack">&larr; All levels</button><div class="ng-level"><button type="button" id="rhLvDown" aria-label="Easier level">&larr;</button><span id="rhLevel">Level 1 Rhythm</span><button type="button" id="rhLvUp" aria-label="Harder level">&rarr;</button></div></div>
+      <p class="ng-notes" id="rhNotes"></p>
+      <div class="ng-row"><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-rhbpm="60">60</button><button type="button" class="ng-chip on" data-rhbpm="80">80</button><button type="button" class="ng-chip" data-rhbpm="100">100</button></div>
+      <div class="ng-row"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rhrounds="10">10</button><button type="button" class="ng-chip" data-rhrounds="20">20</button><button type="button" class="ng-chip" data-rhrounds="30">30</button></div>
+      <div class="ng-board">
+        <div class="ng-top"><span id="rhCount"></span><span>Red notes <b id="rhRed" class="ng-red">0</b></span></div>
+        <div class="ng-staff rh-stage" id="rhStage"></div>
+        <div class="ng-feed" id="rhFeed" aria-live="polite"></div>
+        <div class="ng-letters rh-btns" id="rhBtns"></div>
+        <div class="ng-end" id="rhEnd" hidden></div>
+        <div class="id-actions"><button type="button" id="rhReplay" class="id-plain">Hear it again</button></div>
+      </div>
     </div>
   </div>
   <div id="libEar" style="display:grid;gap:18px" hidden>
@@ -3724,6 +3742,7 @@ function route(){
   libIdent.hidden = !ident; libPath.hidden = !path; libNotes.hidden = !notes; libEar.hidden = !ear;
   if (!ear && window.earReady) earLeave();
   if (!notes && window.ngReady) { ngStop(); ngPanel(false); }
+  if (!notes && window.rhReady) rhStop();
   if (!path) stStop();
   if (practice) { if (typeof sizeBigKb === 'function') sizeBigKb(); }
   else if (ident) { libHome.hidden = true; libType.hidden = true; }
@@ -4687,11 +4706,12 @@ function ngHome(){
   const picked = new Set(NG.pick || []);
   const pick = Object.keys(NG_CHORDS).map(k => '<button type="button" class="ng-chip' + (picked.has(k) ? ' on' : '') + '" data-pickchord="' + k + '" aria-pressed="' + picked.has(k) + '">' + NG_CHORDS[k].name + '</button>').join('');
   const clefName = { treble: 'treble staff (C4 to C6)', bass: 'bass staff (C2 to C4)', grand: 'grand staff (C2 to C6)' }[NG.clef];
-  // three columns side by side, Notes, Intervals and Chords, each with its six levels going down
+  // four columns side by side, Notes, Intervals, Chords and Rhythm, each with its levels going down
   home.innerHTML = '<div class="ng-cols">' +
     '<section class="ng-track"><h3>Notes</h3><p>One note at a time on the ' + clefName + '.</p><div class="ng-tiles">' + notes + '</div></section>' +
     '<section class="ng-track"><h3>Intervals</h3><p>Name the distance between two notes, or play them in.</p><div class="ng-tiles">' + ints + '</div></section>' +
-    '<section class="ng-track"><h3>Chords</h3><p>Name the chord, or play it in.</p><div class="ng-tiles">' + chords + '</div></section></div>' +
+    '<section class="ng-track"><h3>Chords</h3><p>Name the chord, or play it in.</p><div class="ng-tiles">' + chords + '</div></section>' +
+    (window.rhReady ? '<section class="ng-track"><h3>Rhythm</h3><p>Hear a measure and name each beat.</p><div class="ng-tiles">' + rhTiles() + '</div></section>' : '') + '</div>' +
     '<section class="ng-track"><p>Or pick the chord types you want to work on:</p><div class="ng-pick">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
 }
@@ -5076,6 +5096,152 @@ document.getElementById('libEar').addEventListener('click', e => {
 });
 window.earReady = true;
 if (!document.getElementById('libEar').hidden) earEnter();
+// ===== Rhythm: hear a measure over the click and name the rhythm in each beat =====
+const RH_TYPES = { q: { n: 1, name: 'Quarter note', short: 'Quarter' }, e: { n: 2, name: 'Eighth notes', short: '2 eighths' }, t: { n: 3, name: 'Eighth-note triplet', short: 'Triplet' }, s: { n: 4, name: 'Sixteenth notes', short: '4 sixteenths' } };
+const RH_KEYS = ['q', 'e', 't', 's'];
+const RH_LEVELS = [1, 2, 3, 4]; // beats in the measure: 1/4, 2/4, 3/4, 4/4
+const RH = { level: 0, on: false, done: 0, red: 0, clean: 0, target: null, got: 0, missed: false, lock: false, prev: '' };
+function rhBpm(){ try { const v = Number(localStorage.getItem('rhBpm')); return [60, 80, 100].includes(v) ? v : 80; } catch (e) { return 80; } }
+function rhBest(lv){ try { return Number(localStorage.getItem('rhBest:' + lv)) || 0; } catch (e) { return 0; } }
+// One beat written out on a single line: heads on the line, stems up, beams across the beat
+function rhBeat(type, x, w, col, y){
+  const sp = 8, F = 'font-family="OPA Music" font-size="' + 4 * sp + '" fill="' + col + '"', n = RH_TYPES[type].n, hw = 1.18 * sp, top = y - 30;
+  const xs = n === 1 ? [x + w * 0.35] : [...Array(n).keys()].map(k => x + 6 + k * (w - 12 - hw) / (n - 1));
+  let o = '';
+  xs.forEach(hx => {
+    o += '<text x="' + hx + '" y="' + y + '" ' + F + '></text>';
+    o += '<line x1="' + (hx + hw - 0.6) + '" x2="' + (hx + hw - 0.6) + '" y1="' + (y - 1.7) + '" y2="' + top + '" stroke="' + col + '" stroke-width="1.3"/>';
+  });
+  if (n > 1) {
+    const x1 = xs[0] + hw - 1.2, x2 = xs[n - 1] + hw;
+    o += '<rect x="' + x1 + '" y="' + top + '" width="' + (x2 - x1) + '" height="4" fill="' + col + '"/>';
+    if (n === 4) o += '<rect x="' + x1 + '" y="' + (top + 7) + '" width="' + (x2 - x1) + '" height="4" fill="' + col + '"/>';
+    if (n === 3) o += '<text x="' + ((x1 + x2) / 2) + '" y="' + (top - 5) + '" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="14" fill="' + col + '">3</text>';
+  }
+  return o;
+}
+function rhBeatSVG(type){ return '<svg viewBox="0 0 84 62" aria-hidden="true"><line x1="2" x2="82" y1="48" y2="48" stroke="#1b1f4b" stroke-width="1"/>' + rhBeat(type, 4, 76, '#1b1f4b', 48) + '</svg>'; }
+// The measure: time signature, then each beat written out once it is named, a question mark until then
+function rhMeasureSVG(target, got){
+  const beats = target ? target.length : RH_LEVELS[RH.level], bw = 92, x0 = 46, W = x0 + beats * bw + 12, y = 74;
+  let o = '<line x1="6" x2="' + (W - 6) + '" y1="' + y + '" y2="' + y + '" stroke="#1b1f4b" stroke-width="1.2"/>';
+  o += '<text x="24" y="' + (y - 6) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="26" fill="#1b1f4b">' + beats + '</text>';
+  o += '<text x="24" y="' + (y + 22) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="26" fill="#1b1f4b">4</text>';
+  o += '<line x1="' + (W - 6) + '" x2="' + (W - 6) + '" y1="' + (y - 22) + '" y2="' + (y + 22) + '" stroke="#1b1f4b" stroke-width="2.2"/>';
+  for (let b = 0; b < beats; b++) {
+    const x = x0 + b * bw;
+    if (target && b < got) o += rhBeat(target[b], x, bw - 16, '#1f8a5b', y);
+    else o += '<text x="' + (x + (bw - 16) / 2) + '" y="' + (y - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="30" fill="' + (target && b === got ? '#c2410c' : '#b9aecb') + '">?</text>';
+  }
+  const said = target ? target.slice(0, got).map(k => RH_TYPES[k].name.toLowerCase()).join(', ') : '';
+  return '<svg viewBox="0 0 ' + W + ' 110" role="img" aria-label="A measure in ' + beats + '/4' + (said ? ': ' + said : '') + '">' + o + '</svg>';
+}
+function rhPlay(target){
+  try {
+    const a = audio(), q = 60 / rhBpm(), beats = target.length, count = beats === 3 ? 3 : 4, t0 = a.currentTime + 0.15, start = t0 + count * q;
+    for (let i = 0; i < count; i++) woodBlock(t0 + i * q, i === 0);
+    target.forEach((k, b) => {
+      const n = RH_TYPES[k].n, bt = start + b * q;
+      woodBlock(bt, b === 0);
+      for (let j = 0; j < n; j++) tone(76, bt + j * q / n, Math.min(0.2, q / n * 0.8));
+    });
+  } catch (e) {}
+}
+function rhButtons(){
+  const B = document.getElementById('rhBtns');
+  if (!B.children.length) B.innerHTML = RH_KEYS.map(k => '<button type="button" data-rhans="' + k + '" aria-label="' + RH_TYPES[k].name + '">' + rhBeatSVG(k) + '<span>' + RH_TYPES[k].short + '</span></button>').join('');
+  return B;
+}
+function rhNext(){
+  const beats = RH_LEVELS[RH.level];
+  let t, tries = 0;
+  do { t = Array.from({ length: beats }, () => RH_KEYS[Math.floor(Math.random() * 4)]); } while (t.join() === RH.prev && ++tries < 20);
+  RH.prev = t.join(); RH.target = t; RH.got = 0; RH.missed = false; RH.lock = false;
+  document.getElementById('rhStage').innerHTML = rhMeasureSVG(t, 0);
+  document.getElementById('rhCount').textContent = 'Measure ' + (RH.done + 1) + ' of ' + ngRounds();
+  const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Listen after the count-in' + (beats > 1 ? ', then name each beat in order.' : '.');
+  rhButtons().querySelectorAll('button').forEach(b => { b.className = ''; b.disabled = false; });
+  rhPlay(t);
+}
+function rhAnswer(k){
+  if (!RH.on || RH.lock || !RH.target) return;
+  const want = RH.target[RH.got], btn = document.querySelector('#rhBtns [data-rhans="' + k + '"]'), f = document.getElementById('rhFeed');
+  if (k === want) {
+    if (btn) { btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 300); }
+    RH.got++;
+    document.getElementById('rhStage').innerHTML = rhMeasureSVG(RH.target, RH.got);
+    if (RH.got < RH.target.length) { f.className = 'ng-feed ok'; f.textContent = 'Beat ' + RH.got + ': ' + RH_TYPES[k].name.toLowerCase() + '. Now beat ' + (RH.got + 1) + '.'; return; }
+    RH.lock = true; RH.done++; if (!RH.missed) RH.clean++;
+    f.className = 'ng-feed ok'; f.textContent = RH.target.map(x => RH_TYPES[x].short).join(', ');
+    setTimeout(() => { if (!RH.on) return; if (RH.done >= ngRounds()) rhFinish(); else rhNext(); }, 1300);
+    return;
+  }
+  RH.red++; RH.missed = true;
+  document.getElementById('rhRed').textContent = RH.red;
+  if (btn) { btn.classList.add('no'); setTimeout(() => btn.classList.remove('no'), 400); }
+  f.className = 'ng-feed no'; f.textContent = 'Not ' + RH_TYPES[k].name.toLowerCase() + ' on beat ' + (RH.got + 1) + '. Listen again.';
+}
+function rhRender(){
+  const beats = RH_LEVELS[RH.level];
+  document.getElementById('rhLevel').textContent = 'Level ' + (RH.level + 1) + ' Rhythm';
+  document.getElementById('rhLvDown').disabled = RH.level === 0;
+  document.getElementById('rhLvUp').disabled = RH.level === RH_LEVELS.length - 1;
+  document.getElementById('rhNotes').textContent = beats + '/4: ' + (beats === 1 ? 'one beat' : beats + ' beats') + ' after a count-in. Each beat is a quarter note, two eighths, a triplet or four sixteenths, the same or different. Best: ' + rhBest(RH.level) + ' right the first time.';
+  document.querySelectorAll('[data-rhbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.rhbpm) === rhBpm()));
+  document.querySelectorAll('[data-rhrounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.rhrounds) === ngRounds()));
+}
+function rhStart(){
+  RH.on = true; RH.done = 0; RH.red = 0; RH.clean = 0; RH.prev = '';
+  document.getElementById('rhRed').textContent = '0';
+  document.getElementById('rhEnd').hidden = true;
+  rhRender(); rhNext();
+}
+function rhFinish(){
+  RH.on = false; RH.lock = true;
+  const best = rhBest(RH.level), more = RH.level < RH_LEVELS.length - 1;
+  if (RH.clean > best) { try { localStorage.setItem('rhBest:' + RH.level, String(RH.clean)); } catch (e) {} }
+  const e = document.getElementById('rhEnd');
+  e.innerHTML = '<span>' + (RH.clean > best ? 'New best' : 'Round done') + '</span><b>' + RH.clean + ' of ' + ngRounds() + '</b><span>right the first time, ' + RH.red + ' red</span><div class="id-actions">' +
+    (more ? '<button type="button" class="id-plain" id="rhAgain">Again</button><button type="button" class="id-main" id="rhUp">Next level</button>' : '<button type="button" class="id-main" id="rhAgain">Again</button>') + '</div>';
+  e.hidden = false;
+  document.getElementById('rhCount').textContent = 'Round done';
+}
+function rhStop(){ RH.on = false; RH.target = null; }
+function rhOpen(level){
+  if (window.ngReady) ngStop();
+  RH.level = level;
+  document.getElementById('ngHome').hidden = true;
+  document.getElementById('ngDrill').hidden = true;
+  document.getElementById('rhDrill').hidden = false;
+  rhStart();
+  const dr = document.getElementById('rhDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
+}
+function rhShowHome(){
+  rhStop();
+  document.getElementById('rhDrill').hidden = true;
+  document.getElementById('ngHome').hidden = false;
+  ngRender();
+}
+document.getElementById('libNotes').addEventListener('click', e => {
+  const t = e.target.closest('[data-rhlv]'); if (t) { rhOpen(Number(t.dataset.rhlv)); return; }
+  if (document.getElementById('rhDrill').hidden) return;
+  const an = e.target.closest('[data-rhans]'); if (an) { rhAnswer(an.dataset.rhans); return; }
+  if (e.target.closest('#rhBack')) { rhShowHome(); return; }
+  if (e.target.closest('#rhLvDown')) { RH.level--; rhStart(); return; }
+  if (e.target.closest('#rhLvUp') || e.target.closest('#rhUp')) { RH.level++; rhStart(); return; }
+  if (e.target.closest('#rhAgain')) { rhStart(); return; }
+  const bp = e.target.closest('[data-rhbpm]'); if (bp) { try { localStorage.setItem('rhBpm', bp.dataset.rhbpm); } catch (er) {} rhStart(); return; }
+  const rd = e.target.closest('[data-rhrounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.rhrounds); } catch (er) {} rhStart(); return; }
+  if (e.target.closest('#rhReplay')) { if (RH.target) rhPlay(RH.target); }
+});
+// Typing 1 to 4 names the beat too: 1 quarter, 2 eighths, 3 triplet, 4 sixteenths
+window.addEventListener('keydown', e => {
+  if (document.getElementById('libNotes').hidden || document.getElementById('rhDrill').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  const i = '1234'.indexOf(e.key); if (i >= 0) { e.preventDefault(); rhAnswer(RH_KEYS[i]); }
+});
+function rhTiles(){ return RH_LEVELS.map((b, i) => { const best = rhBest(i); return '<button type="button" class="ng-tile" data-rhlv="' + i + '" aria-label="Level ' + (i + 1) + ' Rhythm"><b>Level ' + (i + 1) + ' <small>Rhythm</small></b><span>' + b + '/4, ' + (b === 1 ? 'one beat' : b + ' beats') + '</span>' + (best ? '<em>Best ' + best + '</em>' : '') + '</button>'; }).join(''); }
+window.rhReady = true;
+if (!document.getElementById('libNotes').hidden && window.ngReady) ngRender();
 </script>
 
 </body></html>
