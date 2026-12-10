@@ -382,6 +382,34 @@ tr.on td{color:var(--tint)}
 .lpill.ear{background:linear-gradient(135deg,#1f6b4a,#4fb286)}
 .lpill.ear:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #1f6b4a}
 .ear-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Level lists: one clean card per track, each level a row with its number, what it covers and a chevron */
+.lv-grid{--sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.lv-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:860px){.lv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:380px){.lv-grid,.lv-grid.two{grid-template-columns:1fr}}
+.lv-card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 28px -20px rgba(0,0,0,.3)}
+.lv-head{padding:14px 14px 10px;display:grid;gap:3px}
+.lv-head h3{margin:0;display:flex;align-items:center;gap:8px;font:700 17px/1.2 var(--sys);letter-spacing:-.01em;color:#1d1d1f}
+.lv-head h3 i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.lv-head p{margin:0;font:400 13px/1.35 var(--sys);color:#6e6e73}
+.lv-head label{margin-top:6px;display:flex;align-items:center;gap:8px;font:600 13px var(--sys);color:#6e6e73}
+.lv-head select{flex:1;min-width:0;font:600 15px var(--sys);color:#1d1d1f;padding:7px 10px;border:0;border-radius:10px;background:#f2f2f7}
+.lv-rows{border-top:1px solid #e5e5ea}
+.lv-row{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;border:0;margin:0;padding:9px 10px 9px 12px;background:#fff;text-align:left;cursor:pointer;position:relative;font-family:var(--sys);touch-action:manipulation}
+.lv-row+.lv-row::before{content:"";position:absolute;top:0;left:50px;right:0;height:1px;background:#e5e5ea}
+.lv-row:hover{background:#fafafc}.lv-row:active{background:#f2f2f7}
+.lv-row:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.lv-num{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-content:center;font:700 14px var(--sys);color:#fff;background:var(--c)}
+.lv-txt{flex:1;min-width:0;display:grid;gap:1px}
+.lv-txt b{font:600 15px/1.25 var(--sys);color:#1d1d1f}
+.lv-txt span{font:400 12.5px/1.3 var(--sys);color:#6e6e73;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lv-best{flex:none;font:600 11.5px var(--sys);color:#6e6e73;background:#f2f2f7;border-radius:999px;padding:3px 7px;white-space:nowrap}
+.lv-chev{flex:none;width:8px;height:14px}
+.lv-picks{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lv-picks .ng-chip{font:600 13px var(--sys);padding:7px 12px;box-shadow:none;background:#f2f2f7;color:#1d1d1f}
+.lv-picks .ng-chip.on{background:var(--c);color:#fff}
+.lv-picks .id-main{margin-left:auto}
+.lv-one{margin-top:14px}
 .rh-stage svg{max-width:560px}
 .rh-btns{grid-template-columns:repeat(4,minmax(0,1fr))}
 .rh-btns button{display:grid;justify-items:center;gap:2px;padding:6px 2px;font-size:12px;line-height:1.15}
@@ -4688,6 +4716,14 @@ document.getElementById('libNotes').addEventListener('click', e => {
   if (e.target.closest('#ngUpLevel')) { NG.level++; ngStart(); return; }
   if (e.target.closest('#ngMidi')) { if (window.connectKeyboard) window.connectKeyboard(); }
 });
+// One level row and one track card, shared by every levels page
+const LV_CHEV = '<svg class="lv-chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 6.5 7l-5 5.5" fill="none" stroke="#c7c7cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function lvRow(attrs, i, track, detail, best){
+  return '<button type="button" class="lv-row" ' + attrs + ' aria-label="Level ' + (i + 1) + ' ' + track + (best ? ', ' + best : '') + '"><span class="lv-num" aria-hidden="true">' + (i + 1) + '</span><span class="lv-txt"><b>Level ' + (i + 1) + '</b><span>' + detail + '</span></span>' + (best ? '<span class="lv-best">' + best + '</span>' : '') + LV_CHEV + '</button>';
+}
+function lvCard(title, sub, color, rows, extra){
+  return '<section class="lv-card" style="--c:' + color + '"><div class="lv-head"><h3><i aria-hidden="true"></i>' + title + '</h3><p>' + sub + '</p>' + (extra || '') + '</div><div class="lv-rows">' + rows + '</div></section>';
+}
 // The opening page: six levels each of notes, intervals and chords, and a pick of chord types
 function ngHome(){
   const home = document.getElementById('ngHome');
@@ -4696,7 +4732,7 @@ function ngHome(){
   const tile = (track, i, label, what) => {
     NG.pat = track === 'notes' ? NG.notePat : track; NG.custom = null;
     const best = ngGet('Best', 0, i);
-    return '<button type="button" class="ng-tile" data-go="' + track + '" data-lv="' + i + '" aria-label="Level ' + (i + 1) + ' ' + label + '"><b>Level ' + (i + 1) + ' <small>' + label + '</small></b><span>' + what + '</span>' + (best ? '<em>Best ' + best + '</em>' : '') + '</button>';
+    return lvRow('data-go="' + track + '" data-lv="' + i + '"', i, label, what, best ? 'Best ' + best : '');
   };
   const lv = ngLevels(NG.clef, NG.notePat);
   const notes = lv.map((g, i) => tile('notes', i, 'Notes', i === lv.length - 1 ? 'Every note' : g.map(ngName).join(' '))).join('');
@@ -4706,13 +4742,13 @@ function ngHome(){
   const picked = new Set(NG.pick || []);
   const pick = Object.keys(NG_CHORDS).map(k => '<button type="button" class="ng-chip' + (picked.has(k) ? ' on' : '') + '" data-pickchord="' + k + '" aria-pressed="' + picked.has(k) + '">' + NG_CHORDS[k].name + '</button>').join('');
   const clefName = { treble: 'treble staff (C4 to C6)', bass: 'bass staff (C2 to C4)', grand: 'grand staff (C2 to C6)' }[NG.clef];
-  // four columns side by side, Notes, Intervals, Chords and Rhythm, each with its levels going down
-  home.innerHTML = '<div class="ng-cols">' +
-    '<section class="ng-track"><h3>Notes</h3><p>One note at a time on the ' + clefName + '.</p><div class="ng-tiles">' + notes + '</div></section>' +
-    '<section class="ng-track"><h3>Intervals</h3><p>Name the distance between two notes, or play them in.</p><div class="ng-tiles">' + ints + '</div></section>' +
-    '<section class="ng-track"><h3>Chords</h3><p>Name the chord, or play it in.</p><div class="ng-tiles">' + chords + '</div></section>' +
-    (window.rhReady ? '<section class="ng-track"><h3>Rhythm</h3><p>Hear a measure and name each beat.</p><div class="ng-tiles">' + rhTiles() + '</div></section>' : '') + '</div>' +
-    '<section class="ng-track"><p>Or pick the chord types you want to work on:</p><div class="ng-pick">' + pick +
+  // four cards side by side (two by two on a phone), Notes, Intervals, Chords and Rhythm, each with its levels going down
+  home.innerHTML = '<div class="lv-grid">' +
+    lvCard('Notes', 'One note at a time on the ' + clefName + '.', '#7b3f9e', notes) +
+    lvCard('Intervals', 'Name the distance between two notes, or play them in.', '#2f6fd6', ints) +
+    lvCard('Chords', 'Name the chord, or play it in.', '#d9771e', chords) +
+    (window.rhReady ? lvCard('Rhythm', 'Hear a measure and name each beat.', '#1f8a5b', rhTiles()) : '') + '</div>' +
+    '<section class="lv-card lv-one" style="--c:#d9771e"><div class="lv-head"><h3><i aria-hidden="true"></i>Your own chord mix</h3><p>Pick two or more chord types to practice together.</p></div><div class="lv-picks">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
 }
 function ngOpen(track, level, custom){
@@ -5051,12 +5087,12 @@ function earRender(){
 function earHome(){
   const tiles = (mode, lvs, what) => lvs.map((g, i) => {
     const best = earBest(mode, i);
-    return '<button type="button" class="ng-tile" data-earmode="' + mode + '" data-earlv="' + i + '" aria-label="Level ' + (i + 1) + ' ' + what + '"><b>Level ' + (i + 1) + ' <small>' + what + '</small></b><span>' + earSylList(g) + '</span>' + (best ? '<em>' + (mode === 'listen' ? 'Best ' + best + ' right' : 'Best ' + best) + '</em>' : '') + '</button>';
+    return lvRow('data-earmode="' + mode + '" data-earlv="' + i + '"', i, what, earSylList(g), best ? (mode === 'listen' ? 'Best ' + best : 'Best ' + best) : '');
   }).join('');
   const opts = HOUSES.map((h, i) => '<option value="' + i + '"' + (i === EAR.scale ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
-  document.getElementById('earHome').innerHTML = '<div class="ng-cols ear-cols">' +
-    '<section class="ng-track"><h3>Listen</h3><p>Hear a pitch over the drone and name it: syllable or number.</p><div class="ng-tiles">' + tiles('listen', EAR_LISTEN, 'Listen') + '</div></section>' +
-    '<section class="ng-track"><h3>Sing</h3><p>See the syllable, sing it. One new pitch joins each time.</p><label class="ear-pick">Scale <select id="earScale">' + opts + '</select></label><div class="ng-tiles">' + tiles('sing', earSingLevels(EAR.scale), 'Sing') + '</div></section></div>';
+  document.getElementById('earHome').innerHTML = '<div class="lv-grid two">' +
+    lvCard('Listen', 'Hear a pitch over the drone and name it by syllable or number.', '#0f8b8d', tiles('listen', EAR_LISTEN, 'Listen')) +
+    lvCard('Sing', 'See the syllable and sing it. One new pitch joins each time.', '#c2410c', tiles('sing', earSingLevels(EAR.scale), 'Sing'), '<label>Scale <select id="earScale">' + opts + '</select></label>') + '</div>';
 }
 function earOpen(mode, level){
   earStop();
@@ -5239,7 +5275,7 @@ window.addEventListener('keydown', e => {
   if (document.getElementById('libNotes').hidden || document.getElementById('rhDrill').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
   const i = '1234'.indexOf(e.key); if (i >= 0) { e.preventDefault(); rhAnswer(RH_KEYS[i]); }
 });
-function rhTiles(){ return RH_LEVELS.map((b, i) => { const best = rhBest(i); return '<button type="button" class="ng-tile" data-rhlv="' + i + '" aria-label="Level ' + (i + 1) + ' Rhythm"><b>Level ' + (i + 1) + ' <small>Rhythm</small></b><span>' + b + '/4, ' + (b === 1 ? 'one beat' : b + ' beats') + '</span>' + (best ? '<em>Best ' + best + '</em>' : '') + '</button>'; }).join(''); }
+function rhTiles(){ return RH_LEVELS.map((b, i) => { const best = rhBest(i); return lvRow('data-rhlv="' + i + '"', i, 'Rhythm', b + '/4, ' + (b === 1 ? 'one beat' : b + ' beats'), best ? 'Best ' + best : ''); }).join(''); }
 window.rhReady = true;
 if (!document.getElementById('libNotes').hidden && window.ngReady) ngRender();
 </script>
