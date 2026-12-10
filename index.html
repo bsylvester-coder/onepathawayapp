@@ -4984,7 +4984,13 @@ function earStart(){
   document.getElementById('earEnd').hidden = true;
   earRender();
   earDroneStart();
-  if (EAR.mode === 'listen') { earListenButtons(); setTimeout(() => { if (EAR.on) earListenNext(); }, EAR.drone ? 1200 : 200); }
+  if (EAR.mode === 'listen') {
+    earListenButtons(); earSlots();
+    document.getElementById('earCount').textContent = 'Question 1 of ' + earRounds();
+    const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = EAR.drone ? 'Hear the drone. The first pitch comes next.' : '';
+    document.querySelectorAll('#earBtns button').forEach(b => { b.disabled = true; });
+    setTimeout(() => { if (EAR.on) earListenNext(); }, EAR.drone ? 1200 : 200);
+  }
   else { document.getElementById('earBtns').hidden = true; earSingStep(); earMicOn(); }
 }
 function earFinish(){
