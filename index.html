@@ -4069,7 +4069,10 @@ function ngSet(kind, v){ try { localStorage.setItem(ngKey(kind), String(v)); } c
 function ngTarget(){ return ngGet('Target', ngIsChord() ? 60 : ngIsInt() ? (NG.mode === 'play' ? 80 : 60) : 40); }
 function ngButtons(){
   const L = document.getElementById('ngLetters');
-  const naming = ngIsInt() && NG.mode === 'name', want = ngIsChord() ? 'chords:' + ngPool().chords.join() : naming ? NG.ask : 'letters';
+  const naming = ngIsInt() && NG.mode === 'name', ints = naming ? ngPool().ints : [];
+  // only the intervals and qualities this level can ask about get a button
+  const quals = Object.keys(NG_QUAL_NAMES).filter(q => ints.some(n => NG_QUALS[n].includes(q)));
+  const want = ngIsChord() ? 'chords:' + ngPool().chords.join() : naming ? NG.ask + ':' + ints.join() : 'letters';
   if (L.dataset.kind !== want && ngIsChord()) {
     // only the chord types in this level, so the choice stays fair
     L.dataset.kind = want;
@@ -4081,10 +4084,12 @@ function ngButtons(){
     L.dataset.kind = want;
     L.classList.toggle('ints', naming && NG.ask === 'dist');
     L.classList.toggle('quals', naming && NG.ask !== 'dist');
-    const dist = Object.keys(NG_INT_NAMES).map(n => '<button type="button" data-int="' + n + '">' + NG_INT_NAMES[n] + '</button>').join('');
-    const qual = Object.keys(NG_QUAL_NAMES).map(q => '<button type="button" data-qual="' + q + '">' + NG_QUAL_NAMES[q] + '</button>').join('');
+    const dist = ints.map(n => '<button type="button" data-int="' + n + '">' + NG_INT_NAMES[n] + '</button>').join('');
+    const qual = quals.map(q => '<button type="button" data-qual="' + q + '">' + NG_QUAL_NAMES[q] + '</button>').join('');
     L.innerHTML = !naming ? NG_LETTERS.map(l => '<button type="button" data-letter="' + l + '">' + l + '</button>').join('')
       : NG.ask === 'dist' ? dist : NG.ask === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
+    // spread the buttons across the row when the level has only a few
+    L.style.gridTemplateColumns = naming && NG.ask === 'dist' ? 'repeat(' + Math.min(4, ints.length) + ',minmax(0,1fr))' : '';
   }
   return L;
 }
