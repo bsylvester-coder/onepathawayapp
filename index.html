@@ -869,15 +869,16 @@ function current(){
 
 // Keyboard diagram: highlights every played key. Bass note is navy with a yellow outline.
 // Label text for a highlighted key. tags[midi] = [line, line]; with no tags, the note name shows.
-const KEY_TEXT_OUTLINE = ' stroke="rgba(20,22,50,0.55)" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"';
+// a solid navy outline, thick enough that white labels read clearly on the lightest key colors
+const KEY_TEXT_OUTLINE = ' stroke="#141632" stroke-width="3" stroke-linejoin="round" paint-order="stroke"';
 function tagText(m, cx, y, size, isBass, tags, onDark){
   const lines = tags && tags[m] ? tags[m] : [NAMES[m % 12]];
   // Labels on highlighted keys are white, with a thin dark outline so they stay readable on light colors
   const color = isBass ? '#f2d54b' : '#ffffff';
-  return lines.map((t, j) => '<text data-m="' + m + '" data-fill="' + color + '" x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="700" fill="' + color + '"' + KEY_TEXT_OUTLINE + '>' + t + '</text>').join('');
+  return lines.map((t, j) => '<text data-m="' + m + '" data-fill="' + color + '" x="' + cx + '" y="' + (y - (lines.length - 1 - j) * (size + 2)) + '" text-anchor="middle" font-size="' + size + '" font-weight="800" fill="' + color + '"' + KEY_TEXT_OUTLINE + '>' + t + '</text>').join('');
 }
 // A plain letter name on a white key that isn't highlighted, so every white key is labeled
-const PLAIN_LABEL = '#5b6080';
+const PLAIN_LABEL = '#2c3050';
 function plainLabel(m, cx, y, size){
   return '<text data-m="' + m + '" data-fill="' + PLAIN_LABEL + '" data-plain="1" x="' + cx + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="600" fill="' + PLAIN_LABEL + '">' + NAMES[m % 12] + '</text>';
 }
@@ -885,7 +886,7 @@ function plainLabel(m, cx, y, size){
 function labelLit(t, lit){
   t.setAttribute('fill', lit ? '#ffffff' : t.dataset.fill);
   if (t.dataset.plain) {
-    if (lit) { t.setAttribute('stroke', 'rgba(20,22,50,0.55)'); t.setAttribute('stroke-width', '2.2'); t.setAttribute('stroke-linejoin', 'round'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('font-weight', '700'); }
+    if (lit) { t.setAttribute('stroke', '#141632'); t.setAttribute('stroke-width', '3'); t.setAttribute('stroke-linejoin', 'round'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('font-weight', '700'); }
     else { ['stroke', 'stroke-width', 'stroke-linejoin', 'paint-order'].forEach(a => t.removeAttribute(a)); t.setAttribute('font-weight', '600'); }
   }
 }
@@ -4316,8 +4317,8 @@ document.getElementById('libNotes').addEventListener('click', e => {
   const ch = e.target.closest('[data-chord]'); if (ch) { ngAnswer({ chord: ch.dataset.chord }); return; }
   const qu = e.target.closest('[data-qual]'); if (qu) { ngAnswer({ qual: qu.dataset.qual }); return; }
   const ak = e.target.closest('[data-ask]'); if (ak) { NG.ask = ak.dataset.ask; ngStop(); ngRender(); return; }
-  if (e.target.closest('#ngLvDown')) { NG.level--; ngStop(); ngRender(); return; }
-  if (e.target.closest('#ngLvUp')) { NG.level++; ngStop(); ngRender(); return; }
+  if (e.target.closest('#ngLvDown')) { NG.level--; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
+  if (e.target.closest('#ngLvUp')) { NG.level++; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngTgDown')) { ngSet('Target', Math.max(10, ngTarget() - 5)); ngRender(); return; }
   if (e.target.closest('#ngTgUp')) { ngSet('Target', Math.min(600, ngTarget() + 5)); ngRender(); return; }
   if (e.target.closest('#ngStart') || e.target.closest('#ngAgain')) { ngStart(); return; }
@@ -4355,6 +4356,7 @@ function ngOpen(track, level, custom){
   document.getElementById('ngDrill').hidden = false;
   document.getElementById('ngEnd').hidden = true;
   ngStop(); ngRender();
+  ngStart(); // the first question comes up straight away
   const dr = document.getElementById('ngDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
 }
 function ngShowHome(){
@@ -4369,7 +4371,7 @@ document.getElementById('libNotes').addEventListener('click', e => {
   if (pc) { const k = pc.dataset.pickchord, set = new Set(NG.pick || []); set.has(k) ? set.delete(k) : set.add(k); NG.pick = Object.keys(NG_CHORDS).filter(x => set.has(x)); ngHome(); return; }
   if (e.target.closest('#ngPickGo')) { if ((NG.pick || []).length >= 2) ngOpen('chords', 0, NG.pick.slice()); return; }
   if (e.target.closest('#ngBack')) { ngShowHome(); return; }
-  const tm = e.target.closest('[data-timed]'); if (tm) { NG.timed = tm.dataset.timed === '1'; ngStop(); document.getElementById('ngEnd').hidden = true; ngRender(); return; }
+  const tm = e.target.closest('[data-timed]'); if (tm) { NG.timed = tm.dataset.timed === '1'; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngPause')) { ngPause(!NG.paused); return; }
   if (e.target.closest('#ngEndRound')) { ngStop(); ngRender(); document.getElementById('ngCount').textContent = 'Round stopped'; document.getElementById('ngFeed').textContent = ''; return; }
 });
@@ -4393,8 +4395,10 @@ function ngPanel(open){
   if (open) ngStop();
 }
 document.getElementById('ngGear').addEventListener('click', () => ngPanel(true));
-document.getElementById('ngDone').addEventListener('click', () => { ngPanel(false); ngRender(); });
-document.getElementById('ngShade').addEventListener('click', () => { ngPanel(false); ngRender(); });
+// closing the settings during a level starts a fresh round with them
+const ngAfterSettings = () => { ngPanel(false); if (!document.getElementById('ngDrill').hidden) { document.getElementById('ngEnd').hidden = true; ngStart(); } else ngRender(); };
+document.getElementById('ngDone').addEventListener('click', ngAfterSettings);
+document.getElementById('ngShade').addEventListener('click', ngAfterSettings);
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('ngPanel').classList.contains('open')) ngPanel(false); });
 // The router runs before this script, so the page opened straight on the game renders here
 window.ngReady = true;
