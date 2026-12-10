@@ -379,6 +379,30 @@ tr.on td{color:var(--tint)}
 .lpill.disc{background:linear-gradient(135deg,#157b82,#3ea6d8)}
 .lpill.path{background:linear-gradient(135deg,#a2482f,#e0a040)}
 .lpill.path:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #a2482f}
+.lpill.ear{background:linear-gradient(135deg,#1f6b4a,#4fb286)}
+.lpill.ear:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #1f6b4a}
+.ear-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ear-pick{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:700 14px Montserrat,system-ui,sans-serif;color:#4a3a5a}
+.ear-pick select{flex:1;min-width:0;font:700 15px Montserrat,system-ui,sans-serif;padding:8px 10px;border-radius:12px;border:0;background:#fff;color:#1b1f4b;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 14px -10px rgba(0,0,0,.25)}
+.ear-stage{display:grid;gap:10px;justify-items:center}
+.ear-slots{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px 0}
+.ear-slot{width:74px;height:74px;border-radius:50%;display:grid;place-content:center;text-align:center;background:linear-gradient(160deg,#f5f0fa,#ebe4f3);font:800 26px Montserrat,system-ui,sans-serif;color:#6a2d7c;line-height:1}
+.ear-slot small{display:block;font-size:14px;font-weight:700;margin-top:3px}
+.ear-slot.now{box-shadow:0 0 0 3px #4fb286}
+.ear-slot.ok{background:linear-gradient(120deg,#1f8a5b,#43c08a);color:#fff}
+.ear-btns button{line-height:1.05;font-size:20px}
+.ear-btns button small{display:block;font-size:14px;font-weight:700;opacity:.8}
+.ear-big{display:flex;align-items:baseline;gap:14px;font:800 54px Montserrat,system-ui,sans-serif;color:#1b1f4b;line-height:1}
+.ear-big small{font-size:28px;color:#c2410c}
+.ear-staff{width:100%;overflow-x:auto}
+.ear-staff svg{display:block;margin:0 auto;height:auto;max-width:100%}
+.ear-meter{width:100%;max-width:360px;height:14px;border-radius:7px;background:linear-gradient(90deg,#f3d6dc,#dff3e9 40%,#dff3e9 60%,#f3d6dc);position:relative}
+.ear-meter i{position:absolute;top:-4px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:#1b1f4b;left:50%;transition:left .08s linear}
+.ear-meter.off i{opacity:.25}
+.ear-clock{width:100%;max-width:360px;height:6px;border-radius:3px;background:#ebe4f3;overflow:hidden}
+.ear-clock i{display:block;height:100%;background:#4fb286;width:100%}
+.ear-heard{font:700 15px Montserrat,system-ui,sans-serif;color:#4a3a5a;min-height:20px}
+@media (max-width:560px){.ear-cols .ng-track h3{font-size:16px}.ear-slot{width:62px;height:62px;font-size:22px}.ear-big{font-size:44px}}
 .lib-pills{flex-wrap:wrap}
 .path-pick{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
 .st-stops{display:flex;flex-wrap:wrap;gap:6px}
@@ -435,7 +459,7 @@ table.houses tbody tr.on td{background:#fff4e6}
   </header>
   <div id="libHome" style="display:grid;gap:18px">
     <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
-    <div class="lib-pills" role="tablist"><a class="lpill" href="#library" aria-current="page">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill" href="#library" aria-current="page">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
     <p class="lib-count" id="libCount"></p>
     <div id="libGrid"></div>
   </div>
@@ -445,7 +469,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     <div class="lrows" id="typeRows"></div>
   </div>
   <div id="libIdent" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc" href="#discovery" aria-current="page">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc" href="#discovery" aria-current="page">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
     <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
     <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
@@ -454,7 +478,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     <div id="midiPlayed" hidden></div>
   </div>
   <div id="libPath" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path" href="#path" aria-current="page">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path" href="#path" aria-current="page">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
     <p class="lib-count">Walk the street first: every scale and chord in the app lives in one town of 12 notes. Below the walk, every house with its chord families, inversions and practice patterns.</p>
     <div class="path-pick">
       <label class="path-field"><span class="field-label">Scale</span><select id="pathScale" aria-label="Scale"></select></label>
@@ -541,7 +565,7 @@ table.houses tbody tr.on td{background:#fff4e6}
   </section>
   </div>
   <div id="libNotes" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes" href="#notes" aria-current="page">Note Reading</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes" href="#notes" aria-current="page">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
     <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, or name chords from the red dots on a keyboard. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
     <div class="ng-bar"><button type="button" class="ng-gear" id="ngGear" aria-label="Settings" aria-expanded="false" aria-controls="ngPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button><span class="ng-summary" id="ngSummary"></span></div>
     <div class="ng-shade" id="ngShade" hidden></div>
@@ -568,6 +592,29 @@ table.houses tbody tr.on td{background:#fff4e6}
       <div class="id-actions"><button type="button" id="ngStart" class="id-main" hidden>Start</button><button type="button" id="ngPause" class="id-plain" hidden>Pause</button><button type="button" id="ngEndRound" class="id-plain" hidden>Stop</button><button type="button" id="ngMidi" class="id-plain">Connect keyboard</button></div>
       <p class="lib-count" id="ngMidiStatus">With a keyboard connected, play the exact note shown, in the right octave.</p>
     </div>
+    </div>
+  </div>
+  <div id="libEar" style="display:grid;gap:18px" hidden>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear" href="#ear" aria-current="page">Ear Training</a></div>
+    <p class="lib-count">A drone holds the key's do under everything. Listen: hear a pitch and name it by its syllable or number. Sing: see the syllable and its note on the staff, sing it, and one new pitch joins the pattern each time.</p>
+    <div class="ng-home" id="earHome"></div>
+    <div class="ng-drill" id="earDrill" hidden>
+      <div class="ng-drill-head"><button type="button" class="ng-gear" id="earBack">&larr; All levels</button><div class="ng-level"><button type="button" id="earLvDown" aria-label="Easier level">&larr;</button><span id="earLevel">Level 1 Listen</span><button type="button" id="earLvUp" aria-label="Harder level">&rarr;</button></div></div>
+      <p class="ng-notes" id="earNotes"></p>
+      <div class="ng-row"><span class="field-label">Key</span><div class="ng-level"><button type="button" id="earKeyDown" aria-label="Previous key">&larr;</button><span id="earKey">C</span><button type="button" id="earKeyUp" aria-label="Next key">&rarr;</button></div></div>
+      <div class="ng-row"><span class="field-label">Drone</span><button type="button" class="ng-chip on" data-eardrone="1">On</button><button type="button" class="ng-chip" data-eardrone="0">Off</button></div>
+      <div class="ng-row" id="earCountRow"><span class="field-label">Pitches</span><button type="button" class="ng-chip on" data-earcount="1">1 at a time</button><button type="button" class="ng-chip" data-earcount="2">2</button><button type="button" class="ng-chip" data-earcount="3">3</button><button type="button" class="ng-chip" data-earcount="4">4</button></div>
+      <div class="ng-row" id="earRoundRow"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-earrounds="10">10</button><button type="button" class="ng-chip" data-earrounds="20">20</button><button type="button" class="ng-chip" data-earrounds="30">30</button></div>
+      <div class="ng-row" id="earVoiceRow" hidden><span class="field-label">Voice</span><button type="button" class="ng-chip on" data-earvoice="high">Higher voice</button><button type="button" class="ng-chip" data-earvoice="low">Lower voice</button></div>
+      <div class="ng-board">
+        <div class="ng-top"><span id="earCount"></span><span>Red notes <b id="earRed" class="ng-red">0</b></span></div>
+        <div class="ear-stage" id="earStage"></div>
+        <div class="ng-feed" id="earFeed" aria-live="polite"></div>
+        <div class="ng-letters ear-btns" id="earBtns"></div>
+        <div class="ng-end" id="earEnd" hidden></div>
+        <div class="id-actions"><button type="button" id="earReplay" class="id-plain">Hear it again</button><button type="button" id="earHearDo" class="id-plain">Hear do</button><button type="button" id="earMic" class="id-main" hidden>Turn on the microphone</button><button type="button" id="earMidi" class="id-plain">Connect keyboard</button></div>
+        <p class="lib-count" id="earTip"></p>
+      </div>
     </div>
   </div>
 </main>
@@ -3673,16 +3720,19 @@ function route(){
   const libIdent = document.getElementById('libIdent'), ident = h === 'discovery' || h === 'identify';
   const libPath = document.getElementById('libPath'), path = h === 'path';
   const libNotes = document.getElementById('libNotes'), notes = h === 'notes';
-  libIdent.hidden = !ident; libPath.hidden = !path; libNotes.hidden = !notes;
+  const libEar = document.getElementById('libEar'), ear = h === 'ear';
+  libIdent.hidden = !ident; libPath.hidden = !path; libNotes.hidden = !notes; libEar.hidden = !ear;
+  if (!ear && window.earReady) earLeave();
   if (!notes && window.ngReady) { ngStop(); ngPanel(false); }
   if (!path) stStop();
   if (practice) { if (typeof sizeBigKb === 'function') sizeBigKb(); }
   else if (ident) { libHome.hidden = true; libType.hidden = true; }
   else if (path) { libHome.hidden = true; libType.hidden = true; renderPath(); }
   else if (notes) { libHome.hidden = true; libType.hidden = true; if (window.ngReady) ngRender(); }
+  else if (ear) { libHome.hidden = true; libType.hidden = true; if (window.earReady) earEnter(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : ident ? libIdent : path ? libPath : notes ? libNotes : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : ident ? libIdent : path ? libPath : notes ? libNotes : ear ? libEar : (libType.hidden ? libHome : libType);
   shown.classList.remove('vin'); void shown.offsetWidth; shown.classList.add('vin');
   window.scrollTo(0, 0);
 }
@@ -3990,7 +4040,7 @@ onMidiMessage = function(e){
     if (!pedalDown) { [...midiState.held].forEach(n => { if (!fingersDown.has(n)) midiState.held.delete(n); }); renderMidi(); }
     return;
   }
-  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); noteRun(note); if (typeof ngMidiNote === 'function') ngMidiNote(note); }
+  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); noteRun(note); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); }
   else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) { fingersDown.delete(note); if (typeof ngMidiOff === 'function') ngMidiOff(note); if (pedalDown) return; }
   midiBase(e);
 };
@@ -4707,6 +4757,319 @@ window.addEventListener('keydown', e => {
   if (ngIsInt() && NG.mode === 'name') { if (NG.ask !== 'qual' && /^[2-8]$/.test(k)) { e.preventDefault(); ngAnswer({ int: Number(k) }); } return; }
   if (k.length === 1 && NG_LETTERS.includes(k)) { e.preventDefault(); ngAnswer({ letter: k }); }
 });
+// ===== Ear Training: a drone holds do; Listen names pitches heard, Sing sings the syllables shown =====
+// Listen levels, in semitones above do (major scale, then fi)
+const EAR_LISTEN = [[0, 4], [0, 4, 7], [0, 2, 4, 7], [0, 2, 4, 7, 9], [0, 2, 4, 7, 9, 11], [0, 2, 4, 5, 7, 9, 11], [0, 2, 4, 5, 6, 7, 9, 11]];
+// Number for each syllable, by semitones above do
+const EAR_NUM = ['1', '♭2', '2', '♭3', '3', '4', '♯4', '5', '♭6', '6', '♭7', '7', '8'];
+const EAR_SYL = s => s === 12 ? 'Do' : SOL[s % 12];
+const EAR = { mode: 'listen', level: 0, key: 0, drone: true, count: 1, voice: 'high', scale: 0, on: false, done: 0, red: 0, clean: 0, target: null, got: 0, missed: false, lock: false, prev: '' };
+function earRounds(){ return ngRounds(); }
+// do sits between G3 and F#4, an octave lower for a lower voice
+function earTonic(){ return (EAR.key <= 6 ? 60 : 48) + EAR.key - (EAR.mode === 'sing' && EAR.voice === 'low' ? 12 : 0); }
+const earHz = m => 440 * Math.pow(2, (m - 69) / 12);
+// Sing levels for a scale: degrees by their place in the scale (0 is do, the last is do an octave up)
+function earSingLevels(i){
+  const sc = HOUSES[i].scale, n = sc.length - 1;
+  const idx = n === 7 ? [[0, 1, 2], [0, 2, 3, 4], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7]]
+    : [...Array(Math.max(1, n - 2)).keys()].map(k => [...Array(k + 3).keys()]).concat([[...Array(n + 1).keys()]]);
+  return idx.map(g => g.map(d => sc[d]));
+}
+function earLevels(){ return EAR.mode === 'listen' ? EAR_LISTEN : earSingLevels(EAR.scale); }
+function earBest(mode, lv){ try { return Number(localStorage.getItem('earBest:' + mode + ':' + (mode === 'sing' ? EAR.scale + ':' : '') + lv)) || 0; } catch (e) { return 0; } }
+function earSetBest(v){ try { localStorage.setItem('earBest:' + EAR.mode + ':' + (EAR.mode === 'sing' ? EAR.scale + ':' : '') + EAR.level, String(v)); } catch (e) {} }
+const earScaleName = i => libParts(HOUSES[i].name).t;
+const earSylList = g => g.map(s => EAR_SYL(s)).join(' ');
+
+// The drone: do in two octaves with sol between, on soft detuned saws through a slowly moving filter
+let earDroneNodes = null;
+function earDroneStart(){
+  earDroneStop();
+  if (!EAR.drone || document.getElementById('libEar').hidden) return;
+  try {
+    const a = audio(), t = a.currentTime, T = earTonic() - (EAR.mode === 'sing' && EAR.voice === 'low' ? 0 : 12);
+    const g = a.createGain(), f = a.createBiquadFilter(), lfo = a.createOscillator(), lg = a.createGain();
+    f.type = 'lowpass'; f.frequency.value = 700; f.Q.value = 0.4;
+    lfo.frequency.value = 0.13; lg.gain.value = 260; lfo.connect(lg).connect(f.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(EAR.mode === 'sing' ? 0.05 : 0.08, t + 1.5);
+    f.connect(g).connect(out);
+    const oscs = [lfo];
+    [[T - 12, 0.32], [T - 5, 0.22], [T, 0.26]].forEach(([m, v]) => [-7, 7].forEach(dt => {
+      const o = a.createOscillator(), og = a.createGain();
+      o.type = 'sawtooth'; o.frequency.value = earHz(m); o.detune.value = dt; og.gain.value = v;
+      o.connect(og).connect(f); o.start(t); oscs.push(o);
+    }));
+    lfo.start(t);
+    earDroneNodes = { g, oscs };
+  } catch (e) { earDroneNodes = null; }
+}
+function earDroneStop(){
+  if (!earDroneNodes) return;
+  const { g, oscs } = earDroneNodes; earDroneNodes = null;
+  try { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); oscs.forEach(o => o.stop(t + 0.5)); } catch (e) {}
+}
+function earPlay(semis, gap){
+  try { const a = audio(), t0 = a.currentTime + 0.15; semis.forEach((s, i) => tone(earTonic() + s, t0 + i * (gap || 0.85), 0.75)); } catch (e) {}
+}
+
+// ----- Listen -----
+function earListenButtons(){
+  const set = EAR_LISTEN[EAR.level], B = document.getElementById('earBtns');
+  B.hidden = false;
+  B.style.gridTemplateColumns = 'repeat(' + Math.min(4, set.length) + ',minmax(0,1fr))';
+  B.innerHTML = set.map(s => '<button type="button" data-earans="' + s + '" aria-label="' + EAR_SYL(s) + ', ' + EAR_NUM[s] + '">' + EAR_SYL(s) + '<small>' + EAR_NUM[s] + '</small></button>').join('');
+}
+function earSlots(){
+  const t = EAR.target || [];
+  document.getElementById('earStage').innerHTML = '<div class="ear-slots">' + t.map((s, i) => i < EAR.got
+    ? '<span class="ear-slot ok">' + EAR_SYL(s) + '<small>' + EAR_NUM[s] + '</small></span>'
+    : '<span class="ear-slot' + (i === EAR.got ? ' now' : '') + '">?</span>').join('') + '</div>';
+}
+function earListenNext(){
+  const set = EAR_LISTEN[EAR.level];
+  let t, tries = 0;
+  do { t = Array.from({ length: EAR.count }, () => set[Math.floor(Math.random() * set.length)]); } while (t.join() === EAR.prev && ++tries < 20);
+  EAR.prev = t.join(); EAR.target = t; EAR.got = 0; EAR.missed = false; EAR.lock = false;
+  earSlots();
+  document.getElementById('earCount').textContent = 'Question ' + (EAR.done + 1) + ' of ' + earRounds();
+  const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = EAR.count === 1 ? 'Which one was it?' : 'Name the ' + EAR.count + ' pitches in order.';
+  document.querySelectorAll('#earBtns button').forEach(b => { b.className = ''; b.disabled = false; });
+  earPlay(t);
+}
+function earAnswer(s){
+  if (!EAR.on || EAR.mode !== 'listen' || EAR.lock || !EAR.target) return;
+  const want = EAR.target[EAR.got], btn = document.querySelector('#earBtns [data-earans="' + s + '"]'), f = document.getElementById('earFeed');
+  if (s === want) {
+    if (btn) { btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 300); }
+    EAR.got++; earSlots();
+    if (EAR.got < EAR.target.length) { f.className = 'ng-feed ok'; f.textContent = EAR_SYL(s) + '. Now pitch ' + (EAR.got + 1) + '.'; return; }
+    EAR.lock = true; EAR.done++; if (!EAR.missed) EAR.clean++;
+    f.className = 'ng-feed ok'; f.textContent = EAR.target.map(x => EAR_SYL(x) + ' ' + EAR_NUM[x]).join(', ');
+    setTimeout(() => { if (!EAR.on) return; if (EAR.done >= earRounds()) earFinish(); else earListenNext(); }, 1100);
+    return;
+  }
+  EAR.red++; EAR.missed = true;
+  document.getElementById('earRed').textContent = EAR.red;
+  if (btn) { btn.classList.add('no'); setTimeout(() => btn.classList.remove('no'), 400); }
+  f.className = 'ng-feed no'; f.textContent = 'Not ' + EAR_SYL(s) + '. Listen again.';
+}
+// A keyboard answers too: the pitch in any octave
+function earMidiNote(m){
+  if (document.getElementById('libEar').hidden || EAR.mode !== 'listen') return;
+  const s = ((m - earTonic()) % 12 + 12) % 12;
+  if (EAR_LISTEN[EAR.level].includes(s)) earAnswer(s);
+  else if (EAR.on && !EAR.lock) { EAR.red++; EAR.missed = true; document.getElementById('earRed').textContent = EAR.red; const f = document.getElementById('earFeed'); f.className = 'ng-feed no'; f.textContent = 'That one is not in this level. Listen again.'; }
+}
+
+// ----- Sing -----
+// The pattern on one staff, spelled in the key: each note with its syllable and number under it
+function earStaffSVG(seq, at){
+  const H = HOUSES[EAR.scale], T = earTonic(), low = EAR.voice === 'low';
+  const spell = scaleSpelling({ H, r1: EAR.key }, H.scale.map(s => T + s));
+  const sp = 10, y0 = 120, base = low ? ngDia(43) : ngDia(64), dx = 46, x0 = 74, W = Math.max(300, x0 + seq.length * dx + 16);
+  const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"';
+  let o = '';
+  for (let i = 0; i < 5; i++) o += '<line x1="6" x2="' + (W - 6) + '" y1="' + (y0 - i * sp) + '" y2="' + (y0 - i * sp) + '" stroke="#1b1f4b" stroke-width="1.1"/>';
+  o += '<text x="12" y="' + (low ? y0 - 3 * sp : y0 - sp) + '" ' + F + ' fill="#1b1f4b">' + (low ? '' : '') + '</text>';
+  seq.forEach((s, i) => {
+    const di = H.scale.indexOf(s), n = spell[di] || { dia: ngDia(T + s), acc: 0 }, x = x0 + i * dx, step = n.dia - base, y = y0 - step * sp / 2;
+    const col = i < at ? '#1f8a5b' : i === at ? '#c2410c' : '#1b1f4b', w = 1.18 * sp;
+    for (let k = -2; k >= step; k -= 2) o += '<line x1="' + (x - 4) + '" x2="' + (x + w + 4) + '" y1="' + (y0 - k * sp / 2) + '" y2="' + (y0 - k * sp / 2) + '" stroke="#1b1f4b" stroke-width="1.4"/>';
+    for (let k = 10; k <= step; k += 2) o += '<line x1="' + (x - 4) + '" x2="' + (x + w + 4) + '" y1="' + (y0 - k * sp / 2) + '" y2="' + (y0 - k * sp / 2) + '" stroke="#1b1f4b" stroke-width="1.4"/>';
+    if (n.acc) o += '<text x="' + (x - 13) + '" y="' + y + '" ' + F + ' fill="' + col + '">' + ({ 1: '', '-1': '', 2: '', '-2': '' }[n.acc] || '') + '</text>';
+    o += '<text x="' + x + '" y="' + y + '" ' + F + ' fill="' + col + '"></text>';
+    const up = step < 4, sx = up ? x + w - 0.6 : x + 0.6, y2 = up ? Math.min(y - 3.5 * sp, y0 - 2 * sp) : Math.max(y + 3.5 * sp, y0 - 2 * sp);
+    o += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="1.2"/>';
+    o += '<text x="' + (x + w / 2) + '" y="176" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="15" fill="' + col + '">' + EAR_SYL(s) + '</text>';
+    o += '<text x="' + (x + w / 2) + '" y="194" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="13" fill="#c2410c">' + EAR_NUM[s] + '</text>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' 202" width="' + W + '" role="img" aria-label="The pattern on the ' + (low ? 'bass' : 'treble') + ' staff: ' + seq.map(EAR_SYL).join(' ') + '">' + o + '</svg>';
+}
+const EAR_SING_LEN = 8, EAR_SING_SECS = 20;
+function earSingDraw(){
+  const seq = EAR.target || [], s = seq[EAR.got];
+  document.getElementById('earStage').innerHTML =
+    '<div class="ear-big" aria-live="polite">' + (s == null ? '' : EAR_SYL(s) + '<small>' + EAR_NUM[s] + '</small>') + '</div>' +
+    '<div class="ear-staff">' + earStaffSVG(seq, EAR.got) + '</div>' +
+    '<div class="ear-clock" aria-hidden="true"><i id="earClock"></i></div>' +
+    '<div class="ear-meter off" id="earMeter" aria-hidden="true"><i></i></div><div class="ear-heard" id="earHeard"></div>';
+}
+function earSingStep(){
+  const lv = earSingLevels(EAR.scale)[EAR.level];
+  if (!EAR.target) EAR.target = [0]; // the pattern starts on do
+  else { let s; do { s = lv[Math.floor(Math.random() * lv.length)]; } while (lv.length > 1 && s === EAR.target[EAR.target.length - 1]); EAR.target.push(s); }
+  EAR.got = 0; EAR.lock = false;
+  document.getElementById('earCount').textContent = 'Pattern of ' + EAR.target.length + ' (to ' + EAR_SING_LEN + ')';
+  const f = document.getElementById('earFeed'); f.className = 'ng-feed';
+  f.textContent = EAR.target.length === 1 ? 'Sing do.' : 'Sing the pattern, one pitch at a time.';
+  earSingDraw(); earPitchClock();
+}
+function earPitchClock(){ EAR.t0 = performance.now(); EAR.hold = 0; }
+// Each pitch sung in tune and held for a moment counts, in any octave
+function earHeard(hz){
+  if (!EAR.on || EAR.mode !== 'sing' || EAR.lock || !EAR.target) return;
+  const left = EAR_SING_SECS - (performance.now() - EAR.t0) / 1000, ck = document.getElementById('earClock');
+  if (ck) ck.style.width = Math.max(0, left / EAR_SING_SECS * 100) + '%';
+  const meter = document.getElementById('earMeter'), heard = document.getElementById('earHeard');
+  if (left <= 0) {
+    const s = EAR.target[EAR.got];
+    EAR.red++; document.getElementById('earRed').textContent = EAR.red;
+    const f = document.getElementById('earFeed'); f.className = 'ng-feed no'; f.textContent = 'Time. Here is ' + EAR_SYL(s) + '. Try it again.';
+    earPlay([s]); earPitchClock(); return;
+  }
+  if (!hz) { EAR.hold = Math.max(0, EAR.hold - 1); if (meter) meter.classList.add('off'); return; }
+  const s = EAR.target[EAR.got], midi = 69 + 12 * Math.log2(hz / 440), rel = midi - (earTonic() + s);
+  const cents = (((rel % 12) + 18) % 12 - 6) * 100; // nearest octave of the target
+  const near = Math.round(midi), sylHeard = EAR_SYL(((near - earTonic()) % 12 + 12) % 12);
+  if (meter) { meter.classList.remove('off'); meter.querySelector('i').style.left = Math.max(0, Math.min(100, 50 + cents / 2)) + '%'; }
+  if (heard) heard.textContent = Math.abs(cents) <= 40 ? 'Right on ' + EAR_SYL(s) : Math.abs(cents) <= 150 ? (cents < 0 ? 'A little low' : 'A little high') : 'Hearing ' + sylHeard;
+  if (Math.abs(cents) <= 40) EAR.hold++; else EAR.hold = Math.max(0, EAR.hold - 1);
+  if (EAR.hold >= 6) {
+    EAR.got++; EAR.hold = 0;
+    if (EAR.got < EAR.target.length) { earSingDraw(); earPitchClock(); const f = document.getElementById('earFeed'); f.className = 'ng-feed ok'; f.textContent = 'Yes. Now ' + EAR_SYL(EAR.target[EAR.got]) + '.'; return; }
+    EAR.lock = true; earSingDraw();
+    const f = document.getElementById('earFeed'); f.className = 'ng-feed ok';
+    if (EAR.target.length >= EAR_SING_LEN) { f.textContent = 'All ' + EAR_SING_LEN + ' pitches sung.'; setTimeout(() => { if (EAR.on) earFinish(); }, 900); return; }
+    f.textContent = 'Nice. Here comes one more pitch.';
+    setTimeout(() => { if (EAR.on && EAR.mode === 'sing') earSingStep(); }, 1200);
+  }
+}
+// The pitch of the voice from the microphone (YIN), in Hz, or 0 when nothing clear is heard
+function earPitch(buf, sr){
+  const n = buf.length, half = n >> 1;
+  let rms = 0; for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
+  if (Math.sqrt(rms / n) < 0.012) return 0;
+  const d = new Float32Array(half);
+  for (let tau = 1; tau < half; tau++) { let s = 0; for (let i = 0; i < half; i++) { const x = buf[i] - buf[i + tau]; s += x * x; } d[tau] = s; }
+  d[0] = 1; let run = 0;
+  for (let tau = 1; tau < half; tau++) { run += d[tau]; d[tau] = run ? d[tau] * tau / run : 1; }
+  const lo = Math.max(2, Math.floor(sr / 1100)), hi = Math.min(half - 2, Math.floor(sr / 65));
+  let tau = -1;
+  for (let t = lo; t < hi; t++) if (d[t] < 0.15) { while (t + 1 < hi && d[t + 1] < d[t]) t++; tau = t; break; }
+  if (tau < 0) return 0;
+  const a = d[tau - 1], b = d[tau], c = d[tau + 1], den = 2 * (2 * b - a - c);
+  return sr / (den ? tau + (c - a) / den : tau);
+}
+let earMicNodes = null;
+async function earMicOn(){
+  const btn = document.getElementById('earMic'), tip = document.getElementById('earTip');
+  if (earMicNodes) return true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { btn.hidden = true; tip.textContent = 'This browser does not let the page use the microphone.'; return false; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+    const a = audio(), src = a.createMediaStreamSource(stream), an = a.createAnalyser();
+    an.fftSize = 2048; src.connect(an);
+    const buf = new Float32Array(an.fftSize);
+    const timer = setInterval(() => { an.getFloatTimeDomainData(buf); earHeard(earPitch(buf, a.sampleRate)); }, 50);
+    earMicNodes = { stream, timer, src };
+    btn.hidden = true; tip.textContent = 'Headphones keep the drone out of the microphone. Any octave counts.';
+    return true;
+  } catch (e) {
+    btn.hidden = false; tip.textContent = 'The microphone is off. Tap Turn on the microphone and allow it to sing along.';
+    return false;
+  }
+}
+function earMicOff(){
+  if (!earMicNodes) return;
+  clearInterval(earMicNodes.timer);
+  try { earMicNodes.src.disconnect(); } catch (e) {}
+  earMicNodes.stream.getTracks().forEach(t => t.stop());
+  earMicNodes = null;
+}
+
+// ----- Rounds -----
+function earStart(){
+  EAR.on = true; EAR.done = 0; EAR.red = 0; EAR.clean = 0; EAR.target = null; EAR.prev = '';
+  document.getElementById('earRed').textContent = '0';
+  document.getElementById('earEnd').hidden = true;
+  earRender();
+  earDroneStart();
+  if (EAR.mode === 'listen') { earListenButtons(); setTimeout(() => { if (EAR.on) earListenNext(); }, EAR.drone ? 1200 : 200); }
+  else { document.getElementById('earBtns').hidden = true; earSingStep(); earMicOn(); }
+}
+function earFinish(){
+  EAR.on = false; EAR.lock = true;
+  const lvs = earLevels(), more = EAR.level < lvs.length - 1, e = document.getElementById('earEnd');
+  const btns = '<div class="id-actions">' + (more ? '<button type="button" class="id-plain" id="earAgain">Again</button><button type="button" class="id-main" id="earUp">Next level</button>' : '<button type="button" class="id-main" id="earAgain">Again</button>') + '</div>';
+  if (EAR.mode === 'listen') {
+    const best = earBest('listen', EAR.level); if (EAR.clean > best) earSetBest(EAR.clean);
+    e.innerHTML = '<span>' + (EAR.clean > best ? 'New best' : 'Round done') + '</span><b>' + EAR.clean + ' of ' + earRounds() + '</b><span>right the first time, ' + EAR.red + ' red</span>' + btns;
+  } else {
+    earMicOff();
+    const best = earBest('sing', EAR.level), score = Math.max(1, 100 - EAR.red * 10); if (score > best) earSetBest(score);
+    e.innerHTML = '<span>' + (score > best ? 'New best' : 'Pattern sung') + '</span><b>' + EAR_SING_LEN + ' pitches</b><span>' + (EAR.red ? EAR.red + ' ran out of time' : 'none ran out of time') + '</span>' + btns;
+  }
+  e.hidden = false;
+  document.getElementById('earCount').textContent = 'Round done';
+}
+function earStop(){ EAR.on = false; EAR.target = null; earDroneStop(); earMicOff(); }
+function earRender(){
+  const lvs = earLevels(), g = lvs[EAR.level], listen = EAR.mode === 'listen';
+  document.getElementById('earLevel').textContent = 'Level ' + (EAR.level + 1) + (listen ? ' Listen' : ' Sing');
+  document.getElementById('earLvDown').disabled = EAR.level === 0;
+  document.getElementById('earLvUp').disabled = EAR.level === lvs.length - 1;
+  document.getElementById('earKey').textContent = NAMES_C[EAR.key];
+  document.getElementById('earNotes').textContent = (listen ? 'Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? '' : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
+  document.querySelectorAll('[data-eardrone]').forEach(b => b.classList.toggle('on', (b.dataset.eardrone === '1') === EAR.drone));
+  document.querySelectorAll('[data-earcount]').forEach(b => b.classList.toggle('on', Number(b.dataset.earcount) === EAR.count));
+  document.querySelectorAll('[data-earrounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.earrounds) === earRounds()));
+  document.querySelectorAll('[data-earvoice]').forEach(b => b.classList.toggle('on', b.dataset.earvoice === EAR.voice));
+  document.getElementById('earCountRow').hidden = !listen;
+  document.getElementById('earRoundRow').hidden = !listen;
+  document.getElementById('earVoiceRow').hidden = listen;
+  document.getElementById('earReplay').hidden = !listen;
+  document.getElementById('earMidi').hidden = !listen;
+  document.getElementById('earMic').hidden = listen || !!earMicNodes;
+  document.getElementById('earTip').textContent = listen ? 'With a keyboard connected, play what you heard, in any octave.' : (earMicNodes ? 'Headphones keep the drone out of the microphone. Any octave counts.' : '');
+}
+function earHome(){
+  const tiles = (mode, lvs, what) => lvs.map((g, i) => {
+    const best = earBest(mode, i);
+    return '<button type="button" class="ng-tile" data-earmode="' + mode + '" data-earlv="' + i + '" aria-label="Level ' + (i + 1) + ' ' + what + '"><b>Level ' + (i + 1) + ' <small>' + what + '</small></b><span>' + earSylList(g) + '</span>' + (best ? '<em>' + (mode === 'listen' ? 'Best ' + best + ' right' : 'Best ' + best) + '</em>' : '') + '</button>';
+  }).join('');
+  const opts = HOUSES.map((h, i) => '<option value="' + i + '"' + (i === EAR.scale ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
+  document.getElementById('earHome').innerHTML = '<div class="ng-cols ear-cols">' +
+    '<section class="ng-track"><h3>Listen</h3><p>Hear a pitch over the drone and name it: syllable or number.</p><div class="ng-tiles">' + tiles('listen', EAR_LISTEN, 'Listen') + '</div></section>' +
+    '<section class="ng-track"><h3>Sing</h3><p>See the syllable, sing it. One new pitch joins each time.</p><label class="ear-pick">Scale <select id="earScale">' + opts + '</select></label><div class="ng-tiles">' + tiles('sing', earSingLevels(EAR.scale), 'Sing') + '</div></section></div>';
+}
+function earOpen(mode, level){
+  earStop();
+  EAR.mode = mode; EAR.level = level;
+  document.getElementById('earHome').hidden = true;
+  document.getElementById('earDrill').hidden = false;
+  earStart();
+  const dr = document.getElementById('earDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
+}
+function earShowHome(){
+  earStop();
+  document.getElementById('earDrill').hidden = true;
+  document.getElementById('earHome').hidden = false;
+  earHome();
+}
+function earEnter(){ if (document.getElementById('earDrill').hidden) earHome(); else if (!EAR.on) earStart(); }
+function earLeave(){ earStop(); }
+document.getElementById('libEar').addEventListener('change', e => { if (e.target.id === 'earScale') { EAR.scale = Number(e.target.value); earHome(); } });
+document.getElementById('libEar').addEventListener('click', e => {
+  const t = e.target.closest('[data-earlv]'); if (t) { earOpen(t.dataset.earmode, Number(t.dataset.earlv)); return; }
+  const an = e.target.closest('[data-earans]'); if (an) { earAnswer(Number(an.dataset.earans)); return; }
+  if (e.target.closest('#earBack')) { earShowHome(); return; }
+  const restart = () => { earStop(); earStart(); };
+  if (e.target.closest('#earLvDown')) { EAR.level--; restart(); return; }
+  if (e.target.closest('#earLvUp') || e.target.closest('#earUp')) { EAR.level++; restart(); return; }
+  if (e.target.closest('#earAgain')) { restart(); return; }
+  if (e.target.closest('#earKeyDown')) { EAR.key = (EAR.key + 11) % 12; restart(); return; }
+  if (e.target.closest('#earKeyUp')) { EAR.key = (EAR.key + 1) % 12; restart(); return; }
+  const dr = e.target.closest('[data-eardrone]'); if (dr) { EAR.drone = dr.dataset.eardrone === '1'; if (EAR.drone) earDroneStart(); else earDroneStop(); earRender(); return; }
+  const ct = e.target.closest('[data-earcount]'); if (ct) { EAR.count = Number(ct.dataset.earcount); restart(); return; }
+  const rd = e.target.closest('[data-earrounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.earrounds); } catch (er) {} restart(); return; }
+  const vc = e.target.closest('[data-earvoice]'); if (vc) { EAR.voice = vc.dataset.earvoice; restart(); return; }
+  if (e.target.closest('#earReplay')) { if (EAR.target && EAR.mode === 'listen') earPlay(EAR.target); return; }
+  if (e.target.closest('#earHearDo')) { earPlay([0]); return; }
+  if (e.target.closest('#earMic')) { earMicOn(); return; }
+  if (e.target.closest('#earMidi')) { if (window.connectKeyboard) window.connectKeyboard(); }
+});
+window.earReady = true;
+if (!document.getElementById('libEar').hidden) earEnter();
 </script>
 
 </body></html>
