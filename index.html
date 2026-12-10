@@ -1210,8 +1210,9 @@ function seqKeyboardSVG(seq){
 }
 const INV_SHORT = ['root position', '1st inversion', '2nd inversion', '3rd inversion'];
 const INV_CHIP = ['Root', '1st inv', '2nd inv', '3rd inv']; // under each chord name in the chord line
-// A chord sequence as sheet music on a grand staff: each chord as it is played, its name above and its numeral below.
-// Notes from middle C up sit on the treble staff, lower ones on the bass staff. Each chord lights up as it plays.
+// A chord sequence as sheet music on the bass staff: each chord as it is played, its name above and its numeral below.
+// A chord that climbs above E4 is written an octave lower under an 8va sign (two octaves under 15ma), so it reads
+// on the staff while it still sounds where the keyboard shows it. Each chord lights up as it plays.
 function chordSymbol(st){
   const n = String(st.name).toLowerCase(), q = n === 'major' ? '' : n === 'minor' ? 'm'
     : n.replace(/^major ?/, 'maj').replace(/^minor ?/, 'm').replace(/^diminished ?/, 'dim').replace(/^augmented ?/, 'aug').replace(/ /g, '');
@@ -1219,55 +1220,63 @@ function chordSymbol(st){
 }
 function seqStaffSVG(seq){
   const sp = 10, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', w = 1.18 * sp;
-  const x0 = 70, dx = 46, W = x0 + seq.length * dx + 4;
-  const staves = [{ y0: 100, base: 30, clef: '', clefY: 90 }, { y0: 180, base: 18, clef: '', clefY: 150 }];
+  const x0 = 60, dx = 46, W = x0 + seq.length * dx + 4, y0 = 120, base = 18;
   const ACC = { 1: ['', 10], '-1': ['', 9], 0: ['', 7], 2: ['', 10], '-2': ['', 16] };
-  let out = '<line x1="10" x2="10" y1="60" y2="180" stroke="' + ink + '" stroke-width="1.4"/>';
-  staves.forEach(st => {
-    for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (st.y0 - i * sp) + '" y2="' + (st.y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
-    out += '<line x1="' + (W - 6) + '" x2="' + (W - 6) + '" y1="' + (st.y0 - 4 * sp) + '" y2="' + st.y0 + '" stroke="' + ink + '" stroke-width="1.4"/>';
-    out += '<text x="16" y="' + st.clefY + '" ' + F + ' fill="' + ink + '">' + st.clef + '</text>';
-  });
-  const held = [{}, {}];
+  const T = 'font-family="Montserrat,system-ui,sans-serif"';
+  let out = '';
+  for (let i = 0; i < 5; i++) out += '<line x1="6" x2="' + (W - 6) + '" y1="' + (y0 - i * sp) + '" y2="' + (y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
+  out += '<line x1="6" x2="6" y1="' + (y0 - 4 * sp) + '" y2="' + y0 + '" stroke="' + ink + '" stroke-width="1.4"/><line x1="' + (W - 6) + '" x2="' + (W - 6) + '" y1="' + (y0 - 4 * sp) + '" y2="' + y0 + '" stroke="' + ink + '" stroke-width="1.4"/>';
+  out += '<text x="12" y="' + (y0 - 3 * sp) + '" ' + F + ' fill="' + ink + '"></text>';
+  // how far each chord is written down: whole octaves, until its top note is E4 or lower
+  const shifts = seq.map(st => { const top = Math.max(st.m, ...st.notes); return top > 64 ? 12 * Math.ceil((top - 64) / 12) : 0; });
+  // the 8va and 15ma brackets over each run of chords written down by the same amount
+  for (let i = 0; i < seq.length; ) {
+    let j = i; while (j + 1 < seq.length && shifts[j + 1] === shifts[i]) j++;
+    if (shifts[i]) {
+      const xa = x0 + i * dx + 4, xb = x0 + j * dx + 10 + w + 4, lab = shifts[i] === 12 ? '8va' : '15ma';
+      out += '<text x="' + xa + '" y="44" ' + T + ' font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">' + lab + '</text>' +
+        '<line x1="' + (xa + (lab === '8va' ? 24 : 32)) + '" x2="' + xb + '" y1="40" y2="40" stroke="' + ink + '" stroke-width="1" stroke-dasharray="4 3"/>' +
+        '<line x1="' + xb + '" x2="' + xb + '" y1="40" y2="48" stroke="' + ink + '" stroke-width="1"/>';
+    }
+    i = j + 1;
+  }
+  const held = {};
   seq.forEach((stp, ci) => {
-    const x = x0 + ci * dx + 10, namer = chordToneNamer(stp.root, stp.name, stp.notes);
-    const all = [...new Set([stp.m].concat(stp.notes))].sort((a, b) => a - b).map(m => {
+    const x = x0 + ci * dx + 10, namer = chordToneNamer(stp.root, stp.name, stp.notes), sh = shifts[ci];
+    const part = [...new Set([stp.m].concat(stp.notes))].sort((a, b) => a - b).map(m => {
       const nm = namer(m), L = LETTERS.indexOf(nm[0]), rest = nm.slice(1);
       const acc = rest.split('#').length - 1 - (rest.split('b').length - 1);
-      return { m, acc, dia: (Math.floor((m - acc) / 12) - 1) * 7 + L };
+      return { m, acc, dia: (Math.floor((m - sh - acc) / 12) - 1) * 7 + L };
     });
     let g = '<g data-i="' + ci + '">';
-    g += '<text x="' + (x + w / 2) + '" y="22" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-weight="800" fill="' + ink + '">' + chordSymbol(stp) + '</text>';
-    g += '<text x="' + (x + w / 2) + '" y="224" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="11" font-weight="700" fill="#6b7280">' + (stp.label || stp.role) + '</text>';
-    staves.forEach((st, si) => {
-      const part = all.filter(n => (n.dia >= 28) === (si === 0)); // 28 is middle C, in letter steps counted from C0
-      if (!part.length) return;
-      const steps = part.map(n => n.dia - st.base), lo = Math.min(...steps), hi = Math.max(...steps), up = (lo + hi) / 2 < 4;
-      // a second between two notes puts one of them on the other side of the stem
-      const shift = part.map(() => 0);
-      if (up) { for (let k = 1; k < part.length; k++) if (steps[k] - steps[k - 1] === 1 && !shift[k - 1]) shift[k] = w; }
-      else { for (let k = part.length - 2; k >= 0; k--) if (steps[k + 1] - steps[k] === 1 && !shift[k + 1]) shift[k] = -w; }
-      const wide = shift.some(v => v > 0) ? w : 0, narrow = shift.some(v => v < 0) ? w : 0;
-      for (let k = -2; k >= lo; k -= 2) g += '<line x1="' + (x - 4 - narrow) + '" x2="' + (x + w + 4 + wide) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
-      for (let k = 10; k <= hi; k += 2) g += '<line x1="' + (x - 4 - narrow) + '" x2="' + (x + w + 4 + wide) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
-      // accidentals, top down, stepping left when two would touch
-      const cols = [];
-      part.map((n, k) => ({ n, k })).reverse().forEach(({ n, k }) => {
-        if ((held[si][n.dia] || 0) === n.acc) return;
-        held[si][n.dia] = n.acc;
-        const glyph = ACC[n.acc] || ACC[0], y = st.y0 - steps[k] * sp / 2;
-        let c = 0; while ((cols[c] || []).some(s2 => Math.abs(s2 - steps[k]) < 6)) c++;
-        (cols[c] = cols[c] || []).push(steps[k]);
-        g += '<text x="' + (x - narrow - 4 - glyph[1] - c * 11) + '" y="' + y + '" ' + F + ' fill="' + ink + '">' + glyph[0] + '</text>';
-      });
-      part.forEach((n, k) => { g += '<text class="nh" x="' + (x + shift[k]) + '" y="' + (st.y0 - steps[k] * sp / 2) + '" ' + F + ' fill="' + ink + '"></text>'; });
-      const yLo = st.y0 - lo * sp / 2, yHi = st.y0 - hi * sp / 2;
-      g += up ? '<line class="st" x1="' + (x + w - 0.6) + '" x2="' + (x + w - 0.6) + '" y1="' + (yLo - 1.7) + '" y2="' + (yHi - 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2"/>'
-              : '<line class="st" x1="' + (x + 0.6) + '" x2="' + (x + 0.6) + '" y1="' + (yHi + 1.7) + '" y2="' + (yLo + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2"/>';
+    g += '<text x="' + (x + w / 2) + '" y="20" text-anchor="middle" ' + T + ' font-size="12" font-weight="800" fill="' + ink + '">' + chordSymbol(stp) + '</text>';
+    g += '<text x="' + (x + w / 2) + '" y="176" text-anchor="middle" ' + T + ' font-size="11" font-weight="700" fill="#6b7280">' + (stp.label || stp.role) + '</text>';
+    const steps = part.map(n => n.dia - base), lo = Math.min(...steps), hi = Math.max(...steps), up = (lo + hi) / 2 < 4;
+    // a second between two notes puts one of them on the other side of the stem
+    const shift = part.map(() => 0);
+    if (up) { for (let k = 1; k < part.length; k++) if (steps[k] - steps[k - 1] === 1 && !shift[k - 1]) shift[k] = w; }
+    else { for (let k = part.length - 2; k >= 0; k--) if (steps[k + 1] - steps[k] === 1 && !shift[k + 1]) shift[k] = -w; }
+    const wide = shift.some(v => v > 0) ? w : 0, narrow = shift.some(v => v < 0) ? w : 0;
+    const ledger = k => '<line x1="' + (x - 4 - narrow) + '" x2="' + (x + w + 4 + wide) + '" y1="' + (y0 - k * sp / 2) + '" y2="' + (y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
+    for (let k = -2; k >= lo; k -= 2) g += ledger(k);
+    for (let k = 10; k <= hi; k += 2) g += ledger(k);
+    // accidentals, top down, stepping left when two would touch
+    const cols = [];
+    part.map((n, k) => ({ n, k })).reverse().forEach(({ n, k }) => {
+      if ((held[n.dia] || 0) === n.acc) return;
+      held[n.dia] = n.acc;
+      const glyph = ACC[n.acc] || ACC[0], y = y0 - steps[k] * sp / 2;
+      let c = 0; while ((cols[c] || []).some(s2 => Math.abs(s2 - steps[k]) < 6)) c++;
+      (cols[c] = cols[c] || []).push(steps[k]);
+      g += '<text x="' + (x - narrow - 4 - glyph[1] - c * 11) + '" y="' + y + '" ' + F + ' fill="' + ink + '">' + glyph[0] + '</text>';
     });
+    part.forEach((n, k) => { g += '<text class="nh" x="' + (x + shift[k]) + '" y="' + (y0 - steps[k] * sp / 2) + '" ' + F + ' fill="' + ink + '"></text>'; });
+    const yLo = y0 - lo * sp / 2, yHi = y0 - hi * sp / 2;
+    g += up ? '<line class="st" x1="' + (x + w - 0.6) + '" x2="' + (x + w - 0.6) + '" y1="' + (yLo - 1.7) + '" y2="' + (yHi - 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2"/>'
+            : '<line class="st" x1="' + (x + 0.6) + '" x2="' + (x + 0.6) + '" y1="' + (yHi + 1.7) + '" y2="' + (yLo + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2"/>';
     out += g + '</g>';
   });
-  return '<svg viewBox="0 0 ' + W + ' 234" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="The chord sequence on a grand staff, with chord names above">' + out + '</svg>';
+  return '<svg viewBox="0 0 ' + W + ' 186" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="The chord sequence on the bass staff, with chord names above; chords marked 8va sound an octave higher than written">' + out + '</svg>';
 }
 function renderSequence(){
   const k = Number(keySel.value);
