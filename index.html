@@ -2947,7 +2947,7 @@ vol.addEventListener('input', () => {
   if (out) out.gain.value = Number(vol.value);
 });
 // Chord patterns: each chord sequence card has its own rhythm, tempo and Play, like the scale player.
-// Each chord is played as an arpeggio, one note per rhythm step, up the sequence and back down, so a repeat loops smoothly.
+// Each chord is played as an arpeggio, one note per rhythm step, up the sequence, the top chord twice, and back down, so a repeat loops smoothly.
 const CHORD_RHYTHMS = [['quarter', 'Quarter notes'], ['eighth', 'Eighth notes'], ['triplets', 'Eighth Note Triplets'], ['sixteenth', 'Sixteenth notes']];
 const CHORD_PER_BEAT = { quarter: 1, eighth: 2, triplets: 3, sixteenth: 4 };
 let chordOut = null, chordNow = null;
@@ -3046,7 +3046,8 @@ function setupChordPlayer(box){
   // the wood block clicks on every beat, and the chord stays lit while its notes play.
   function pass(at){
     const sq = seqFn(Number(keySel.value));
-    const order = upDown(sq.map((_, i) => i));
+    // up the sequence, the top chord once more (Bryant's ask), then back down
+    const ids = sq.map((_, i) => i), order = ids.concat(ids.length > 1 ? [ids[ids.length - 1]] : [], ids.slice(1, -1).reverse());
     const per = CHORD_PER_BEAT[p.rhythm], step = 60 / p.bpm / per, q = 60 / p.bpm, gen = p.gen;
     let t = at;
     intoChordOut(() => {
