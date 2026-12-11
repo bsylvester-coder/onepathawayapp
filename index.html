@@ -658,7 +658,11 @@ tr.on td{color:#f0b86a}
 .ear-tuner .et-read{display:grid;justify-items:center;gap:2px;margin-top:-6px}
 .ear-tuner .et-read b{font:800 30px/1 Montserrat,system-ui,sans-serif}
 .ear-tuner .et-read span{font:600 14px Montserrat,system-ui,sans-serif;color:var(--muted);text-align:center}
-.sk-card{display:grid;gap:14px}
+.sk-box{display:grid;gap:10px;width:100%}
+.sk-toggle{justify-self:start;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:9px 16px;font:700 14px Montserrat,system-ui,sans-serif;background:var(--glass2);color:var(--fg);cursor:pointer}
+.sk-toggle[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #f0a860}
+.sk-body{display:grid;gap:10px}
+.sk-sep{width:8px}
 .sk-strip{display:flex;flex-wrap:wrap;gap:6px}
 .sk-strip span{min-width:38px;padding:8px 6px;border-radius:12px;text-align:center;font:800 15px Montserrat,system-ui,sans-serif;background:var(--glass2);color:var(--fg);transition:background .15s}
 .sk-strip span.now{box-shadow:inset 0 0 0 2px #f0a860}
@@ -940,6 +944,18 @@ tr.on td{color:#f0b86a}
       <button class="play-big" id="playBtn" type="button">&#9654; Play</button>
       <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat each loop</label>
       <span class="label" id="playStatus"></span>
+      <div class="sk-box" id="skCard">
+        <button type="button" class="sk-toggle" id="skToggle" aria-expanded="false" aria-controls="skBody"><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><rect x="1" y="1" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 1v9M11 1v9M16 1v9" stroke="currentColor" stroke-width="1.8"/></svg>Check my playing</button>
+        <div class="sk-body" id="skBody" hidden>
+          <div class="ng-row"><button type="button" class="ng-chip on" data-skin="midi">Keyboard (MIDI)</button><button type="button" class="ng-chip" data-skin="mic">Piano (microphone)</button></div>
+          <div class="ng-row" id="skMidiRow"><button type="button" class="id-main" id="skMidi">Connect keyboard</button><span class="label" id="skMidiStatus"></span></div>
+          <div class="ng-row"><button type="button" class="ng-chip on" data-skhand="rh">Right hand</button><button type="button" class="ng-chip" data-skhand="lh">Left hand</button><span class="sk-sep"></span><button type="button" class="ng-chip on" data-skmode="practice">Practice (no music)</button><button type="button" class="ng-chip" data-skmode="play">Play (with the music)</button></div>
+          <div class="sk-strip" id="skStrip"></div>
+          <div class="ng-feed" id="skFeed" aria-live="polite"></div>
+          <div class="id-actions"><button type="button" class="id-main" id="skGo">Start</button></div>
+          <p class="label" id="skTip" style="margin:0"></p>
+        </div>
+      </div>
     </div>
 
     <div hidden>
@@ -959,18 +975,6 @@ tr.on td{color:#f0b86a}
 
   <section class="card" id="ctlAnchor" hidden></section>
 
-  <section class="card sk-card" id="skCard">
-    <h2>Play it on your piano</h2>
-    <p class="label" style="margin:0">Play this scale and each note is checked as you go. Practice: just you, no music. Play: the music plays and you play along.</p>
-    <div class="ng-row"><span class="field-label">Listen with</span><button type="button" class="ng-chip on" data-skin="midi">Keyboard (MIDI)</button><button type="button" class="ng-chip" data-skin="mic">Piano (microphone)</button></div>
-    <div class="ng-row" id="skMidiRow"><button type="button" class="id-main" id="skMidi">Connect keyboard</button><span class="label" id="skMidiStatus"></span></div>
-    <div class="ng-row"><span class="field-label">Hand</span><button type="button" class="ng-chip on" data-skhand="rh">Right hand</button><button type="button" class="ng-chip" data-skhand="lh">Left hand</button></div>
-    <div class="ng-row"><span class="field-label">Mode</span><button type="button" class="ng-chip on" data-skmode="practice">Practice (no music)</button><button type="button" class="ng-chip" data-skmode="play">Play (with the music)</button></div>
-    <div class="sk-strip" id="skStrip"></div>
-    <div class="ng-feed" id="skFeed" aria-live="polite"></div>
-    <div class="id-actions"><button type="button" class="id-main" id="skGo">Start</button></div>
-    <p class="label" id="skTip" style="margin:0"></p>
-  </section>
 
 
 
@@ -5655,6 +5659,12 @@ function skMicOff(){
 }
 document.getElementById('skCard').addEventListener('click', e => {
   const t = e.target;
+  if (t.closest('#skToggle')) {
+    const body = document.getElementById('skBody'), open = body.hidden;
+    body.hidden = !open; t.closest('#skToggle').setAttribute('aria-expanded', String(open));
+    if (!open && SK.on) skStop();
+    return;
+  }
   if (t.closest('#skMidi')) { if (window.connectKeyboard) window.connectKeyboard(); return; }
   if (t.closest('#skGo')) { if (SK.on) skStop(); else skStart(); return; }
   const a = t.closest('[data-skin]'), b = t.closest('[data-skhand]'), c = t.closest('[data-skmode]');
