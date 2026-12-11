@@ -22,9 +22,9 @@ setTimeout(() => widths.forEach(w => {
       const cs = win.getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return;
       // skip things inside a scroller that is itself on screen
       let p = el.parentElement, inScroll = false; while (p && p !== doc.body) { const ps = win.getComputedStyle(p); if (/(auto|scroll|hidden)/.test(ps.overflowX) && p.getBoundingClientRect().right <= vw + 1) { inScroll = true; break; } p = p.parentElement; }
-      if (!inScroll) bad.push((el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').join('.') : '')) + ' right=' + Math.round(r.right));
+      if (!inScroll && ![...el.children].some(c => c.getBoundingClientRect().right > vw + 1)) bad.push('LEAF ' + (el.getAttribute('class')||'') + ' ' + el.tagName + ' w=' + Math.round(r.width) + ' '); if (!inScroll) bad.push((el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').join('.') : '')) + ' right=' + Math.round(r.right));
     });
-    out.push(w + 'px: page scrollWidth ' + doc.documentElement.scrollWidth + ' vs ' + vw + (bad.length ? '\n  wider than screen: ' + [...new Set(bad)].slice(0, 25).join('\n  ') : '\n  nothing wider than the screen'));
+    out.push(w + 'px: page scrollWidth ' + doc.documentElement.scrollWidth + ' vs ' + vw + (bad.length ? '\n  wider than screen: ' + [...new Set(bad)].sort((a,b)=>(b.startsWith('LEAF')?1:0)-(a.startsWith('LEAF')?1:0)).slice(0, 12).join('\n  ') : '\n  nothing wider than the screen'));
     if (++done === widths.length) document.getElementById('out').textContent = out.join('\n');
   }, 1500);
 }), 2500);
