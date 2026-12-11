@@ -650,6 +650,16 @@ tr.on td{color:#f0b86a}
 .path-next{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;border-radius:24px;background:var(--glass);color:var(--fg);text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .path-next span{color:var(--muted);font-size:14px}.path-next b{font:800 18px Montserrat,system-ui,sans-serif;color:#f6a6c0}
 #libArp section.card>h2{background:linear-gradient(120deg,#8e2f5a,#e0708f)}
+.ear-tuner{width:100%;max-width:320px;display:grid;justify-items:center;gap:2px;color:var(--fg)}
+.ear-tuner svg{width:100%;height:auto;display:block}
+.ear-tuner .et-needle{transition:transform .12s linear}
+.ear-tuner .et-needle line{stroke:#f0a860}.ear-tuner .et-needle circle{fill:#f0a860}
+.ear-tuner.good .et-needle line{stroke:#6fe0b0}.ear-tuner.good .et-needle circle{fill:#6fe0b0}
+.ear-tuner.off .et-needle{opacity:.35}
+.ear-tuner .et-aim{font:600 14px Montserrat,system-ui,sans-serif;color:var(--muted)}.ear-tuner .et-aim b{color:var(--fg);font-weight:800}
+.ear-tuner .et-read{display:grid;justify-items:center;gap:2px;margin-top:-6px}
+.ear-tuner .et-read b{font:800 30px/1 Montserrat,system-ui,sans-serif}
+.ear-tuner .et-read span{font:600 14px Montserrat,system-ui,sans-serif;color:var(--muted);text-align:center}
 </style>
 
 <main id="libView" hidden>
@@ -5240,13 +5250,33 @@ function earStaffSVG(seq, at){
   return '<svg viewBox="0 0 ' + W + ' 202" width="' + W + '" role="img" aria-label="The pattern on the ' + (low ? 'bass' : 'treble') + ' staff: ' + seq.map(EAR_SYL).join(' ') + '">' + o + '</svg>';
 }
 const EAR_SING_LEN = 8, EAR_SING_SECS = 20;
+// Note names for the tuning dial, spelled by the key: flats in flat keys, sharps in sharp keys
+function earNoteName(m){ const pc = ((m % 12) + 12) % 12; return ([1, 3, 5, 8, 10].includes(EAR.key) ? NAMES_FLAT : [2, 4, 7, 9, 11].includes(EAR.key) ? NAMES_SHARP : NAMES_C)[pc].replace('b', '\u266D').replace('#', '\u266F'); }
+// The dial: the needle leans left when the voice is flat of the target and right when sharp (100 cents to a side),
+// and the readout names the note being sung
+function earTunerShow(hz, target){
+  const t = document.getElementById('earTuner'); if (!t) return;
+  const nd = document.getElementById('earNeedle'), sung = document.getElementById('earSung'), ct = document.getElementById('earCents');
+  if (!hz) { t.classList.add('off'); return; }
+  t.classList.remove('off');
+  const midi = 69 + 12 * Math.log2(hz / 440), rel = midi - target;
+  const cents = (((rel % 12) + 18) % 12 - 6) * 100; // to the nearest octave of the target
+  const m = Math.round(midi);
+  nd.style.transform = 'rotate(' + (Math.max(-100, Math.min(100, cents)) * 0.8) + 'deg)';
+  t.classList.toggle('good', Math.abs(cents) <= 50);
+  sung.textContent = earNoteName(m) + (Math.floor(m / 12) - 1);
+  const a = Math.round(Math.abs(cents)), aim = earNoteName(target);
+  ct.textContent = a <= 10 ? 'In tune with ' + aim : a <= 100 ? a + ' cents ' + (cents < 0 ? 'flat' : 'sharp') + ' of ' + aim : (cents < 0 ? 'Too low for ' : 'Too high for ') + aim;
+}
 function earSingDraw(){
   const seq = EAR.target || [], s = seq[EAR.got];
   document.getElementById('earStage').innerHTML =
     '<div class="ear-big" aria-live="polite">' + (s == null ? '' : EAR_SYL(s) + '<small>' + EAR_NUM[s] + '</small>') + '</div>' +
     '<div class="ear-staff">' + earStaffSVG(seq, EAR.got) + '</div>' +
     '<div class="ear-clock" aria-hidden="true"><i id="earClock"></i></div>' +
-    '<div class="ear-meter off" id="earMeter" aria-hidden="true"><i></i></div><div class="ear-heard" id="earHeard"></div>' +
+    '<div class="ear-tuner off" id="earTuner"><div class="et-aim">Aim for <b>' + (s == null ? '' : earNoteName(earTonic() + s) + ' (' + EAR_SYL(s) + ')') + '</b></div>' +
+    '<svg viewBox="0 0 240 128" role="img" aria-label="Tuning dial"><path d="M25.5 101.3A96 96 0 0 1 58.3 44.5" fill="none" stroke="#7a3446" stroke-width="12" stroke-linecap="round"/><path d="M58.3 44.5A96 96 0 0 1 181.7 44.5" fill="none" stroke="#2f8f63" stroke-width="12" stroke-linecap="round"/><path d="M181.7 44.5A96 96 0 0 1 214.5 101.3" fill="none" stroke="#7a3446" stroke-width="12" stroke-linecap="round"/><line x1="39.2" y1="103.8" x2="49.1" y2="105.5" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><line x1="49.0" y1="77.0" x2="53.3" y2="79.5" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><line x1="67.3" y1="55.2" x2="73.7" y2="62.8" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><line x1="92.0" y1="40.9" x2="93.7" y2="45.6" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><line x1="120.0" y1="36.0" x2="120.0" y2="46.0" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><line x1="148.0" y1="40.9" x2="146.3" y2="45.6" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><line x1="172.7" y1="55.2" x2="166.3" y2="62.8" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><line x1="191.0" y1="77.0" x2="186.7" y2="79.5" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><line x1="200.8" y1="103.8" x2="190.9" y2="105.5" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><text x="60.9" y="111.6" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="11" fill="currentColor" fill-opacity=".7">flat</text><text x="120.0" y="62.0" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="11" fill="currentColor" fill-opacity=".7">in tune</text><text x="179.1" y="111.6" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="11" fill="currentColor" fill-opacity=".7">sharp</text><g class="et-needle" id="earNeedle" style="transform-origin:120px 118px"><line x1="120" y1="118" x2="120" y2="26" stroke-width="5" stroke-linecap="round"/><circle cx="120" cy="118" r="8"/></g></svg>' +
+    '<div class="et-read"><b id="earSung">-</b><span id="earCents">Sing to see how close you are</span></div></div><div class="ear-heard" id="earHeard"></div>' +
     '<div class="ear-mic"><span class="ear-lvl" aria-hidden="true"><i id="earLvl"></i></span><span id="earHearNote">' + (earMicNodes ? 'Listening...' : 'Microphone off') + '</span></div>';
 }
 function earSingStep(){
@@ -5265,18 +5295,18 @@ function earHeard(hz){
   if (!EAR.on || EAR.mode !== 'sing' || EAR.lock || !EAR.target) return;
   const left = EAR_SING_SECS - (performance.now() - EAR.t0) / 1000, ck = document.getElementById('earClock');
   if (ck) ck.style.width = Math.max(0, left / EAR_SING_SECS * 100) + '%';
-  const meter = document.getElementById('earMeter'), heard = document.getElementById('earHeard');
+  const heard = document.getElementById('earHeard');
   if (left <= 0) {
     const s = EAR.target[EAR.got];
     EAR.red++; document.getElementById('earRed').textContent = EAR.red;
     const f = document.getElementById('earFeed'); f.className = 'ng-feed no'; f.textContent = 'Time. Here is ' + EAR_SYL(s) + '. Try it again.';
     earPlay([s]); earPitchClock(); return;
   }
-  if (!hz) { EAR.hold = Math.max(0, EAR.hold - 1); if (meter) meter.classList.add('off'); return; }
+  if (!hz) { EAR.hold = Math.max(0, EAR.hold - 1); earTunerShow(0); return; }
   const s = EAR.target[EAR.got], midi = 69 + 12 * Math.log2(hz / 440), rel = midi - (earTonic() + s);
   const cents = (((rel % 12) + 18) % 12 - 6) * 100; // nearest octave of the target
   const near = Math.round(midi), sylHeard = EAR_SYL(((near - earTonic()) % 12 + 12) % 12);
-  if (meter) { meter.classList.remove('off'); meter.querySelector('i').style.left = Math.max(0, Math.min(100, 50 + cents / 2)) + '%'; }
+  earTunerShow(hz, earTonic() + s);
   if (heard) heard.textContent = Math.abs(cents) <= 50 ? 'Right on ' + EAR_SYL(s) : Math.abs(cents) <= 150 ? (cents < 0 ? 'A little low' : 'A little high') : 'Hearing ' + sylHeard;
   if (Math.abs(cents) <= 50) EAR.hold++; else EAR.hold = Math.max(0, EAR.hold - 1);
   if (EAR.hold >= 5) {
