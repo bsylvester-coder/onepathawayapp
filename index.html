@@ -503,6 +503,11 @@ body.home-dark .credit{color:rgba(236,236,241,.7)}
 .hm{display:grid;gap:14px;max-width:640px;width:100%;margin:8px auto 0}
 .hm-row{display:flex;align-items:center;gap:18px;min-height:68px;padding:0 24px;border-radius:34px;background:linear-gradient(120deg,rgba(255,255,255,.085),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),0 10px 26px -18px #000;color:#ececf1;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .2s}
 .hm-row:active{transform:scale(.98);background:rgba(255,255,255,.12)}
+.hm-about{justify-self:center;margin-top:10px;padding:10px 16px;font:600 14px Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.6);text-decoration:none}
+.about{max-width:640px;width:100%;margin:0 auto}
+.about h2,.about h3{margin:0;color:#fff}
+.about h3{font:700 13px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.about p{margin:0;font-size:15px;line-height:1.5;color:var(--fg)}
 .hm-ic{flex:none;width:30px;height:30px;display:grid;place-items:center}
 .hm-ic svg{width:28px;height:28px}
 .hm-lab{flex:1;min-width:0;font:600 18px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase}
@@ -644,7 +649,18 @@ tr.on td{color:#f0b86a}
     <a class="hm-row" href="#path"><span class="hm-ic" style="color:#f0a860"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 24c0-6 16-4 16-10S8 10 8 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="8" cy="4.5" r="2.6" fill="currentColor"/><circle cx="6" cy="24" r="2.6" fill="currentColor"/></svg></span><span class="hm-lab">Understanding the Path</span></a>
     <a class="hm-row" href="#notes"><span class="hm-ic" style="color:#c58cf0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 21V5l11-2v15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="7.5" cy="21" rx="3.8" ry="3" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.8" ry="3" fill="currentColor"/></svg></span><span class="hm-lab">Note Reading</span><span class="hm-gems" data-gems="notes"></span></a>
     <a class="hm-row" href="#ear"><span class="hm-ic" style="color:#7c8cff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="hm-lab">Ear Training</span><span class="hm-gems" data-gems="ear"></span></a>
+    <a class="hm-about" href="#about">About and credits</a>
   </nav>
+  <div id="libAbout" style="display:grid;gap:18px" hidden>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">About</span><span></span></nav>
+    <section class="card about">
+      <h2>One Path Away</h2>
+      <p>Scales, chords, note reading and ear training from Durham Music Academy.</p>
+      <h3>Credits</h3>
+      <p><b>Piano sound:</b> Salamander Grand Piano by Alexander Holm, used under the Creative Commons Attribution 3.0 license.</p>
+      <p><b>Music symbols:</b> a subset of the Bravura font by Steinberg, used under the SIL Open Font License.</p>
+    </section>
+  </div>
   <div id="libHome" style="display:grid;gap:18px">
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Scales</span><span></span></nav>
     <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
@@ -921,7 +937,6 @@ tr.on td{color:#f0b86a}
 
 
 </main>
-<footer class="credit">Piano sound: Salamander Grand Piano by Alexander Holm, used under the Creative Commons Attribution 3.0 license. Music symbols: a subset of the Bravura font by Steinberg, used under the SIL Open Font License.</footer>
 
 <script>
 const NAMES_FLAT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -3932,6 +3947,8 @@ function route(){
   const libNotes = document.getElementById('libNotes'), notes = h === 'notes';
   const libEar = document.getElementById('libEar'), ear = h === 'ear';
   const libMenu = document.getElementById('libMenu'), home = !practice && (h === '' || h === 'home');
+  const libAbout = document.getElementById('libAbout'), about = h === 'about';
+  libAbout.hidden = !about;
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home);
   document.querySelector('#libView .lib-head').hidden = !home;
   libIdent.hidden = !ident; libPath.hidden = !path; libNotes.hidden = !notes; libEar.hidden = !ear;
@@ -3941,13 +3958,14 @@ function route(){
   if (!path) stStop();
   if (practice) { if (typeof sizeBigKb === 'function') sizeBigKb(); }
   else if (home) { libHome.hidden = true; libType.hidden = true; renderMenu(); }
+  else if (about) { libHome.hidden = true; libType.hidden = true; }
   else if (ident) { libHome.hidden = true; libType.hidden = true; }
   else if (path) { libHome.hidden = true; libType.hidden = true; renderPath(); }
   else if (notes) { libHome.hidden = true; libType.hidden = true; if (window.ngReady) ngRender(); }
   else if (ear) { libHome.hidden = true; libType.hidden = true; if (window.earReady) earEnter(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : home ? libMenu : ident ? libIdent : path ? libPath : notes ? libNotes : ear ? libEar : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : home ? libMenu : about ? libAbout : ident ? libIdent : path ? libPath : notes ? libNotes : ear ? libEar : (libType.hidden ? libHome : libType);
   shown.classList.remove('vin'); void shown.offsetWidth; shown.classList.add('vin');
   window.scrollTo(0, 0);
   phoneFit(shown);
