@@ -651,6 +651,26 @@ tr.on td{color:#f0b86a}
 .ear-meter i{background:#fff}
 .ear-clock,.ear-lvl{background:rgba(255,255,255,.1)}
 .ng-letters.rh-btns button{background:#fbfaf6;color:#1b1f4b}
+/* Hear the rhythm: the measure card on top, then Backspace and a grid of big rhythm tiles */
+.rh-card{background:#fbfaf6;border-radius:18px;overflow:hidden;color-scheme:light;box-shadow:0 10px 24px -18px rgba(0,0,0,.6)}
+.rh-card-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 8px;font:700 15px Montserrat,system-ui,sans-serif;color:#5b6478}
+.rh-card-head b{color:#1b1f4b}
+.rh-card .rh-bpm{display:flex;align-items:center;gap:6px;color:#5b6478;font:700 15px Montserrat,system-ui,sans-serif;margin:0}
+.rh-bpm select{font:700 15px Montserrat,system-ui,sans-serif;color:#1b1f4b;background:#efeaf5;border:0;border-radius:10px;padding:6px 8px}
+.rh-prog{height:4px;background:#e2dde9}.rh-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6a2d7c,#b45cb2);transition:width .4s}
+.rh-card .rh-stage{background:transparent;border-radius:0;padding:4px 8px 6px}
+.rh-ask{margin:6px 0 0;text-align:center;font:800 15px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--fg);padding-bottom:10px;box-shadow:inset 0 -1px 0 var(--line)}
+.rh-bksp{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border:0;border-radius:16px;background:linear-gradient(120deg,#6a2d7c,#b45cb2);color:#fff;font:800 18px Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.rh-bksp:disabled{opacity:.4;cursor:default}
+.rh-bksp:not(:disabled):active{transform:scale(.98)}
+.rh-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rh-tiles.many{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rh-tiles button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:104px;padding:8px 6px;border:0;border-radius:18px;background:var(--glass2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);color:var(--fg);cursor:pointer;touch-action:manipulation}
+.rh-tiles.many button{min-height:86px;border-radius:16px}
+.rh-tiles button svg{width:100%;max-width:120px;height:auto}
+.rh-tiles button .rh-word{font:italic 700 13px Montserrat,system-ui,sans-serif;color:#e2b8f0}
+.rh-tiles button:not(:disabled):active,.rh-tiles button.hit{background:rgba(180,92,178,.35)}
+.rh-tiles button:disabled{opacity:.3;cursor:default}
 .path-step{font:800 12px/1 Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--tint);text-align:center;margin:0 0 -6px}
 .path-next{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;border-radius:24px;background:var(--glass);color:var(--fg);text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .path-next span{color:var(--muted);font-size:14px}.path-next b{font:800 18px Montserrat,system-ui,sans-serif;color:#f6a6c0}
@@ -877,15 +897,20 @@ tr.on td{color:#f0b86a}
     <div class="ng-drill" id="rhDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="rhBack">&larr; All levels</button><div class="ng-level"><button type="button" id="rhLvDown" aria-label="Easier level">&larr;</button><span id="rhLevel">Level 1 Rhythm</span><button type="button" id="rhLvUp" aria-label="Harder level">&rarr;</button></div></div>
       <p class="ng-notes" id="rhNotes"></p>
-      <div class="ng-row"><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-rhbpm="60">60</button><button type="button" class="ng-chip on" data-rhbpm="80">80</button><button type="button" class="ng-chip" data-rhbpm="100">100</button></div>
       <div class="ng-row"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rhrounds="10">10</button><button type="button" class="ng-chip" data-rhrounds="20">20</button><button type="button" class="ng-chip" data-rhrounds="30">30</button></div>
       <div class="ng-board">
         <div class="ng-top"><span id="rhCount"></span><span>Red notes <b id="rhRed" class="ng-red">0</b></span></div>
-        <div class="ng-staff rh-stage" id="rhStage"></div>
+        <div class="rh-card">
+          <div class="rh-card-head"><span>Time <b id="rhSig">4/4</b></span><label class="rh-bpm">Tempo <select id="rhBpmSel" aria-label="Tempo"><option value="60">60 bpm</option><option value="80">80 bpm</option><option value="100">100 bpm</option></select></label></div>
+          <div class="rh-prog" aria-hidden="true"><i id="rhProg"></i></div>
+          <div class="rh-stage" id="rhStage"></div>
+        </div>
         <div class="ng-feed" id="rhFeed" aria-live="polite"></div>
-        <div class="ng-letters rh-btns" id="rhBtns"></div>
         <div class="ng-end" id="rhEnd" hidden></div>
         <div class="id-actions"><button type="button" id="rhReplay" class="id-plain">Hear it again</button></div>
+        <h3 class="rh-ask">Tap the notes you hear</h3>
+        <button type="button" class="rh-bksp" id="rhBksp" disabled><svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M8 1h15a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8L1 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m12 5.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Backspace</button>
+        <div class="rh-tiles" id="rhBtns"></div>
       </div>
     </div>
     <div class="ng-drill" id="ctDrill" hidden>
@@ -5850,8 +5875,8 @@ function rhLineW(m, opt){ opt = opt || {}; return (opt.x0 != null ? opt.x0 : opt
 // a label under each note (labOf), and the food word under each rhythm that has one (words)
 function rhLineSVG(notes, m, y, colOf, labOf, opt){
   opt = opt === true ? { sig: true } : (opt || {});
-  const u = rhLineU(m, opt), x0 = opt.x0 != null ? opt.x0 : opt.sig ? 60 : 14, W = rhLineW(m, opt), ink = '#1b1f4b';
-  let o = '<line x1="' + (opt.sig ? 8 : 2) + '" x2="' + (W - (opt.bar === false ? 2 : 8)) + '" y1="' + y + '" y2="' + y + '" stroke="' + ink + '" stroke-width="1.2"/>';
+  const u = rhLineU(m, opt), x0 = opt.x0 != null ? opt.x0 : opt.sig ? 60 : 14, W = rhLineW(m, opt), ink = opt.ink || '#1b1f4b';
+  let o = opt.line === false ? '' : '<line x1="' + (opt.sig ? 8 : 2) + '" x2="' + (W - (opt.bar === false ? 2 : 8)) + '" y1="' + y + '" y2="' + y + '" stroke="' + ink + '" stroke-width="1.2"/>';
   if (opt.sig) {
     o += '<text x="30" y="' + (y - 6) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="26" fill="' + ink + '">' + m.n + '</text>';
     o += '<text x="30" y="' + (y + 22) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="26" fill="' + ink + '">' + m.d + '</text>';
@@ -5917,27 +5942,42 @@ const RH_LEVELS = [
   { b: 4, name: 'Syncopation', keys: ['q', 'e', 'syn', 're', 'ses'], focus: ['syn', 're', 'ses'] },
   { b: 4, name: 'Everything', keys: ['q', 'e', 's', 't', 'ess', 'sse', 'ses', 'ds', 'qr', 're', 'h', 'dqe', 'syn', 'qt', 'dh', 'w'] }
 ];
-const RH = { level: 0, on: false, done: 0, red: 0, clean: 0, target: null, got: 0, missed: false, lock: false, prev: '' };
+const RH = { level: 0, on: false, done: 0, red: 0, clean: 0, target: null, ans: [], marks: [], missed: false, lock: false, prev: '', clk: null };
 function rhBpm(){ try { const v = Number(localStorage.getItem('rhBpm')); return [60, 80, 100].includes(v) ? v : 80; } catch (e) { return 80; } }
 function rhBest(lv){ try { return Number(localStorage.getItem('rhBest:' + lv)) || 0; } catch (e) { return 0; } }
 const RH_M = b => ({ n: b, d: 4, beats: b, beatLen: 12, compound: false });
 function rhSay(k){ return RHY[k].name.toLowerCase() + (RHY[k].word ? ' (' + RHY[k].word + ')' : ''); }
-// one rhythm drawn on its own, for an answer button
+// one rhythm drawn on its own, in light ink, for a tile
 function rhBeatSVG(k){
-  const b = rhySpan(k, RH_M(4)), m = RH_M(b), opt = { x0: 4, bar: false, u: [0, 6, 3.6, 2.7, 2.1][b], words: false, counts: true, countY: 19, countSize: 11 };
+  // half and whole rests need a line to sit on (or hang from), so those tiles keep one
+  const b = rhySpan(k, RH_M(4)), m = RH_M(b), opt = { x0: 4, bar: false, line: RHY[k].p.some(x => /^r(24|36|48)$/.test(String(x))), ink: '#ececf1', u: [0, 6, 3.6, 2.7, 2.1][b], words: false, counts: false };
   const W = rhLineW(m, opt);
-  return '<svg viewBox="0 0 ' + W + ' 84" aria-hidden="true">' + rhLineSVG(rhyNotes([k]), m, 58, () => '#1b1f4b', () => null, opt) + '</svg>';
+  return '<svg viewBox="0 0 ' + W + ' 72" aria-hidden="true">' + rhLineSVG(rhyNotes([k]), m, 58, () => '#ececf1', () => null, opt) + '</svg>';
 }
-// The measure: time signature, then each rhythm written out once it is named, a question mark on each beat until then
-function rhBeatsDone(target, got){ return target.slice(0, got).reduce((a, k) => a + rhySpan(k, RH_M(4)), 0); }
-function rhMeasureSVG(target, got){
+// The measure in the card fills in as the tiles are tapped: what was tapped, then a question mark on each beat still open.
+// After a full measure is checked, each rhythm turns green or red.
+function rhBeatsDone(list, got){ return list.slice(0, got).reduce((a, k) => a + rhySpan(k, RH_M(4)), 0); }
+function rhMeasureSVG(ans, marks){
   const beats = RH_LEVELS[RH.level].b, m = RH_M(beats), opt = { sig: true, u: 7.2, words: true, wordY: 46, counts: true, countY: 28 }, W = rhLineW(m, opt), y = 70;
-  const known = target ? rhyNotes(target.slice(0, got)) : [];
-  let o = rhLineSVG(known, m, y, () => '#1f8a5b', () => null, opt);
-  const done = target ? rhBeatsDone(target, got) : 0;
-  for (let b = done; b < beats; b++) o += '<text x="' + (60 + (b * 12 + 6) * 7.2) + '" y="' + (y - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="30" fill="' + (target && b === done ? '#c2410c' : '#b9aecb') + '">?</text>';
-  const said = target ? target.slice(0, got).map(rhSay).join(', ') : '';
+  ans = ans || []; marks = marks || [];
+  const known = rhyNotes(ans), col = { ok: '#1f8a5b', no: '#c2334d' };
+  let o = rhLineSVG(known, m, y, i => col[marks[known[i].ci]] || '#1b1f4b', () => null, opt);
+  const done = rhBeatsDone(ans, ans.length);
+  for (let b = done; b < beats; b++) o += '<text x="' + (60 + (b * 12 + 6) * 7.2) + '" y="' + (y - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="30" fill="' + (b === done ? '#b45cb2' : '#b9aecb') + '">?</text>';
+  const said = ans.map(rhSay).join(', ');
   return '<svg viewBox="0 0 ' + W + ' 128" role="img" aria-label="A measure in ' + beats + '/4' + (said ? ': ' + said : '') + '">' + o + '</svg>';
+}
+// What a measure sounds like, tick by tick: S a note starts, H a note is held, R silence.
+// Two answers match when they read the same, so two quarter rests match a half rest.
+function rhTimeline(chunks){
+  const n = rhyNotes(chunks); let s = '';
+  n.forEach(x => { s += x.rest ? 'R'.repeat(x.d) : (x.tie ? 'H' : 'S') + 'H'.repeat(x.d - 1); });
+  return s;
+}
+function rhCheckMarks(ans, target){
+  const a = rhTimeline(ans), t = rhTimeline(target), beatOk = b => a.slice(b * 12, b * 12 + 12) === t.slice(b * 12, b * 12 + 12);
+  let at = 0;
+  return ans.map(k => { const s = rhySpan(k, RH_M(4)); let ok = true; for (let b = at; b < at + s; b++) if (!beatOk(b)) ok = false; at += s; return ok ? 'ok' : 'no'; });
 }
 // The Rhythm games play on the same recorded grand piano as the scales. A measure waits for the recording
 // to finish loading (up to 3 seconds, right after the first tap) instead of falling back to the built-in synth.
@@ -5956,68 +5996,123 @@ function rhWhenPiano(fn){
     setTimeout(wait, 50);
   })();
 }
+// The metronome keeps going for the whole round: a count-in, then the rhythm over the click, then the click
+// carries on while the student taps the tiles. Hear it again and the next measure come in on the next downbeat.
+// The click goes soft while the rhythm plays so the piano leads, and stops after two quiet minutes.
+function rhClickStop(){ if (RH.clk) clearInterval(RH.clk.timer); RH.clk = null; }
+function rhClickStart(){
+  if (RH.clk) return RH.clk;
+  const a = audio(), q = 60 / rhBpm(), bar = RH_LEVELS[RH.level].b;
+  const c = RH.clk = { t0: a.currentTime + 0.15, q, bar, next: 0, win: [0, 0], idle: Date.now(), timer: 0 };
+  const tick = () => {
+    if (RH.clk !== c) return;
+    if (Date.now() - c.idle > 120000) { rhClickStop(); const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'The click stopped after two quiet minutes. Tap Hear it again to start it.'; return; }
+    const now = audio().currentTime;
+    while (c.t0 + c.next * q < now + 0.4) {
+      const t = c.t0 + c.next * q, under = t >= c.win[0] - 0.01 && t < c.win[1] - 0.01;
+      woodBlock(t, bar > 1 && c.next % bar === 0, under ? RH_CLICK : 0.8);
+      c.next++;
+    }
+  };
+  tick(); c.timer = setInterval(tick, 100);
+  return c;
+}
 function rhPlay(target){
+  const gen = rhSoundGen;
   rhWhenPiano(() => {
-    const a = audio(), q = 60 / rhBpm(), beats = RH_LEVELS[RH.level].b, count = beats === 3 ? 3 : 4, t0 = a.currentTime + 0.15, start = t0 + count * q;
-    for (let i = 0; i < count; i++) woodBlock(t0 + i * q, i === 0);
-    for (let b = 0; b < beats; b++) woodBlock(start + b * q, b === 0, RH_CLICK);
-    rhySched(rhyNotes(target), start, q / 12, RH_HI);
+    if (gen !== rhSoundGen || !RH.on) return;
+    const first = !RH.clk, c = rhClickStart(), now = audio().currentTime, barLen = c.bar * c.q;
+    c.idle = Date.now();
+    // first time: a count-in of at least four clicks (three in 3/4); later: the next downbeat with a moment to get ready
+    const count = c.bar === 3 ? 3 : 4, earliest = first ? c.t0 + Math.ceil(count / c.bar) * barLen - 0.01 : now + Math.max(0.5, c.q);
+    const start = c.t0 + Math.ceil((earliest - c.t0) / barLen) * barLen;
+    c.win = [start, start + barLen];
+    rhySched(rhyNotes(target), start, c.q / 12, RH_HI);
   });
 }
 function rhButtons(){
-  const B = document.getElementById('rhBtns');
+  const B = document.getElementById('rhBtns'), keys = RH_LEVELS[RH.level].keys;
   if (B.dataset.lv !== String(RH.level)) {
     B.dataset.lv = RH.level;
-    B.innerHTML = RH_LEVELS[RH.level].keys.map(k => '<button type="button" data-rhans="' + k + '" aria-label="' + RHY[k].name + (RHY[k].word ? ', ' + RHY[k].word : '') + '">' + rhBeatSVG(k) + '<span>' + RHY[k].short + '</span>' + (RHY[k].word ? '<b class="rh-word">' + RHY[k].word + '</b>' : '') + '</button>').join('');
+    B.classList.toggle('many', keys.length > 6);
+    B.innerHTML = keys.map(k => '<button type="button" data-rhans="' + k + '" aria-label="' + RHY[k].name + (RHY[k].word ? ', ' + RHY[k].word : '') + '">' + rhBeatSVG(k) + (RHY[k].word ? '<span class="rh-word">' + RHY[k].word + '</span>' : '') + '</button>').join('');
   }
   return B;
+}
+// a tile is open only while its rhythm still fits in the beats left
+function rhPad(){
+  const beats = RH_LEVELS[RH.level].b, left = beats - rhBeatsDone(RH.ans, RH.ans.length), busy = !RH.on || RH.lock || !RH.target;
+  rhButtons().querySelectorAll('button').forEach(b => { b.disabled = busy || rhySpan(b.dataset.rhans, RH_M(4)) > left; });
+  document.getElementById('rhBksp').disabled = busy || !RH.ans.length;
+}
+function rhDraw(){
+  document.getElementById('rhStage').innerHTML = rhMeasureSVG(RH.ans, RH.marks);
+  document.getElementById('rhProg').style.width = (100 * RH.done / ngRounds()) + '%';
+  rhPad();
 }
 function rhNext(){
   const L = RH_LEVELS[RH.level], beats = L.b;
   let t, tries = 0;
   do { t = rhyMeasure(RH_M(beats), L.keys, L.focus); } while (t.join() === RH.prev && ++tries < 20);
-  RH.prev = t.join(); RH.target = t; RH.got = 0; RH.missed = false; RH.lock = false;
-  document.getElementById('rhStage').innerHTML = rhMeasureSVG(t, 0);
+  RH.prev = t.join(); RH.target = t; RH.ans = []; RH.marks = []; RH.missed = false; RH.lock = false;
   document.getElementById('rhCount').textContent = 'Measure ' + (RH.done + 1) + ' of ' + ngRounds();
-  const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Listen after the count-in' + (beats > 1 ? ', then name the rhythms in order.' : '.');
-  rhButtons().querySelectorAll('button').forEach(b => { b.className = ''; b.disabled = false; });
+  const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Listen over the click, then tap ' + (beats > 1 ? 'the rhythms in order.' : 'the rhythm.');
+  rhDraw();
   rhPlay(t);
 }
 function rhAnswer(k){
   if (!RH.on || RH.lock || !RH.target) return;
-  const want = RH.target[RH.got], btn = document.querySelector('#rhBtns [data-rhans="' + k + '"]'), f = document.getElementById('rhFeed');
-  if (k === want) {
-    if (btn) { btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 300); }
-    RH.got++;
-    document.getElementById('rhStage').innerHTML = rhMeasureSVG(RH.target, RH.got);
-    if (RH.got < RH.target.length) { const done = rhBeatsDone(RH.target, RH.got), from = done - rhySpan(k, RH_M(4)) + 1; f.className = 'ng-feed ok'; f.textContent = (from === done ? 'Beat ' + done : 'Beats ' + from + ' to ' + done) + ': ' + rhSay(k) + '. Now beat ' + (done + 1) + '.'; return; }
+  const beats = RH_LEVELS[RH.level].b, btn = document.querySelector('#rhBtns [data-rhans="' + k + '"]'), f = document.getElementById('rhFeed');
+  if (rhBeatsDone(RH.ans, RH.ans.length) + rhySpan(k, RH_M(4)) > beats) return;
+  if (btn) { btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 200); }
+  if (RH.clk) RH.clk.idle = Date.now();
+  RH.ans.push(k); RH.marks.push('');
+  const done = rhBeatsDone(RH.ans, RH.ans.length);
+  if (done < beats) { f.className = 'ng-feed'; f.textContent = rhSay(k).replace(/^./, c => c.toUpperCase()) + '. Now beat ' + (done + 1) + '.'; rhDraw(); return; }
+  // the measure is full: check it
+  RH.marks = rhCheckMarks(RH.ans, RH.target);
+  const bad = RH.marks.filter(x => x === 'no').length;
+  if (!bad) {
     RH.lock = true; RH.done++; if (!RH.missed) RH.clean++;
     f.className = 'ng-feed ok'; f.textContent = RH.target.map(x => RHY[x].short + (RHY[x].word ? ' (' + RHY[x].word + ')' : '')).join('; ');
+    rhDraw();
     setTimeout(() => { if (!RH.on) return; if (RH.done >= ngRounds()) rhFinish(); else rhNext(); }, 1300);
     return;
   }
-  RH.red++; RH.missed = true;
+  RH.red += bad; RH.missed = true;
   document.getElementById('rhRed').textContent = RH.red;
-  if (btn) { btn.classList.add('no'); setTimeout(() => btn.classList.remove('no'), 400); }
-  f.className = 'ng-feed no'; f.textContent = 'Not ' + rhSay(k) + ' on beat ' + (rhBeatsDone(RH.target, RH.got) + 1) + '. Listen again.';
+  let at = 0; const nums = [];
+  RH.ans.forEach((x, i) => { const s = rhySpan(x, RH_M(4)); if (RH.marks[i] === 'no') for (let j = 1; j <= s; j++) nums.push(at + j); at += s; });
+  const list = nums.length > 1 ? 'Beats ' + nums.slice(0, -1).join(', ') + ' and ' + nums[nums.length - 1] + ' are' : 'Beat ' + nums[0] + ' is';
+  f.className = 'ng-feed no'; f.textContent = 'Not quite. ' + list + ' red: backspace to fix ' + (bad > 1 ? 'them' : 'it') + ', or hear it again.';
+  rhDraw();
+}
+function rhBackspace(){
+  if (!RH.on || RH.lock || !RH.target || !RH.ans.length) return;
+  RH.ans.pop(); RH.marks.pop();
+  const f = document.getElementById('rhFeed'), done = rhBeatsDone(RH.ans, RH.ans.length);
+  f.className = 'ng-feed'; f.textContent = 'Beat ' + (done + 1) + ' next.';
+  rhDraw();
 }
 function rhRender(){
   const L = RH_LEVELS[RH.level], beats = L.b;
   document.getElementById('rhLevel').textContent = 'Level ' + (RH.level + 1) + ' Rhythm';
   document.getElementById('rhLvDown').disabled = RH.level === 0;
   document.getElementById('rhLvUp').disabled = RH.level === RH_LEVELS.length - 1;
-  document.getElementById('rhNotes').textContent = beats + '/4' + (L.name ? ', ' + L.name : '') + ': ' + (beats === 1 ? 'one beat' : beats + ' beats') + ' after a count-in. ' + (L.name ? 'The rhythms: ' + L.keys.map(k => RHY[k].short + (RHY[k].word ? ' (' + RHY[k].word + ')' : '')).join('; ') + '.' : 'Each beat is a Beet (quarter), Cherry (two eighths), Pineapple (triplet) or Avocado (four sixteenths).') + ' Best: ' + rhBest(RH.level) + ' right the first time.';
-  document.querySelectorAll('[data-rhbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.rhbpm) === rhBpm()));
+  document.getElementById('rhNotes').textContent = beats + '/4' + (L.name ? ', ' + L.name : '') + ': ' + (beats === 1 ? 'one beat' : beats + ' beats') + '. The click keeps a steady beat the whole time: listen to the rhythm over it, then tap the tiles in order to fill the measure. Backspace takes back the last one. ' + (L.name ? 'The rhythms: ' + L.keys.map(k => RHY[k].short + (RHY[k].word ? ' (' + RHY[k].word + ')' : '')).join('; ') + '.' : 'Each beat is a Beet (quarter), Cherry (two eighths), Pineapple (triplet) or Avocado (four sixteenths).') + ' Best: ' + rhBest(RH.level) + ' right the first time.';
+  document.getElementById('rhSig').textContent = beats + '/4';
+  document.getElementById('rhBpmSel').value = String(rhBpm());
   document.querySelectorAll('[data-rhrounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.rhrounds) === ngRounds()));
 }
 function rhStart(){
+  rhClickStop(); rhSoundGen++;
   RH.on = true; RH.done = 0; RH.red = 0; RH.clean = 0; RH.prev = '';
   document.getElementById('rhRed').textContent = '0';
   document.getElementById('rhEnd').hidden = true;
   rhRender(); rhNext();
 }
 function rhFinish(){
-  RH.on = false; RH.lock = true;
+  RH.on = false; RH.lock = true; rhClickStop(); rhDraw();
   const best = rhBest(RH.level), more = RH.level < RH_LEVELS.length - 1;
   if (RH.clean > best) { try { localStorage.setItem('rhBest:' + RH.level, String(RH.clean)); } catch (e) {} }
   const e = document.getElementById('rhEnd');
@@ -6026,7 +6121,7 @@ function rhFinish(){
   e.hidden = false;
   document.getElementById('rhCount').textContent = 'Round done';
 }
-function rhStop(){ RH.on = false; RH.target = null; rhSoundGen++; }
+function rhStop(){ RH.on = false; RH.target = null; rhSoundGen++; rhClickStop(); }
 function rhOpen(level){
   if (window.ngReady) ngStop();
   RH.level = level;
@@ -6053,17 +6148,21 @@ document.getElementById('libRhythm').addEventListener('click', e => {
   const t = e.target.closest('[data-rhlv]'); if (t) { rhOpen(Number(t.dataset.rhlv)); return; }
   if (document.getElementById('rhDrill').hidden) return;
   const an = e.target.closest('[data-rhans]'); if (an) { rhAnswer(an.dataset.rhans); return; }
+  if (e.target.closest('#rhBksp')) { rhBackspace(); return; }
   if (e.target.closest('#rhBack')) { rhShowHome(); return; }
   if (e.target.closest('#rhLvDown')) { RH.level--; rhStart(); return; }
   if (e.target.closest('#rhLvUp') || e.target.closest('#rhUp')) { RH.level++; rhStart(); return; }
   if (e.target.closest('#rhAgain')) { rhStart(); return; }
-  const bp = e.target.closest('[data-rhbpm]'); if (bp) { try { localStorage.setItem('rhBpm', bp.dataset.rhbpm); } catch (er) {} rhStart(); return; }
   const rd = e.target.closest('[data-rhrounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.rhrounds); } catch (er) {} rhStart(); return; }
   if (e.target.closest('#rhReplay')) { if (RH.target) rhPlay(RH.target); }
 });
-// Typing 1 to 9 picks the answer buttons in order
+// A new tempo plays the same measure again at that speed
+document.getElementById('rhBpmSel').addEventListener('change', e => { try { localStorage.setItem('rhBpm', e.target.value); } catch (er) {} if (RH.on && RH.target && !RH.lock) { rhSoundGen++; rhClickStop(); rhPlay(RH.target); } });
+// Typing 1 to 9 picks the tiles in order; Backspace takes back the last one
 window.addEventListener('keydown', e => {
   if (document.getElementById('libRhythm').hidden || document.getElementById('rhDrill').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === 'Backspace') { e.preventDefault(); rhBackspace(); return; }
   const i = '123456789'.indexOf(e.key), keys = RH_LEVELS[RH.level].keys; if (i >= 0 && i < keys.length) { e.preventDefault(); rhAnswer(keys[i]); }
 });
 function rhTiles(){ return RH_LEVELS.map((L, i) => { const best = rhBest(i); return lvRow('data-rhlv="' + i + '"', i, 'Rhythm', L.b + '/4, ' + (L.name || (L.b === 1 ? 'one beat' : L.b + ' beats')), best ? 'Best ' + best : ''); }).join(''); }
