@@ -10,6 +10,8 @@
 (function () {
   var cap = window.Capacitor;
   if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return;
+  if (window.__opaMidiBridge) return; // the live site and the app's own copy may both load it
+  window.__opaMidiBridge = true;
   var Midi = (cap.Plugins && cap.Plugins.Midi) || (cap.registerPlugin && cap.registerPlugin('Midi'));
   if (!Midi) return;
 

@@ -56,14 +56,23 @@ The live website is not touched. Netlify publishes from `main`, and this work li
 
 ## When the website changes
 
-The app carries its own copy of the page. To bring in the newest version from the live site's `main` branch:
+Nothing to do. The app opens the live site, https://dmaonepathaway.netlify.app, so every change that goes live on Netlify shows up the next time you open the app. If the app was already open, swipe it away and open it again.
+
+With no internet, the app shows the copy of the page it was built with, so it still works offline (it may be older than the live site).
+
+You only need Xcode again when:
+
+- the app itself changes (its name, icon, permissions or the MIDI plugin), or
+- you use a free Apple ID and the 7 days run out (see below).
+
+To refresh the offline copy at the same time, run:
 
 ```
 npm run update-web
 npm run sync
 ```
 
-Then press Play in Xcode again.
+Then press Play in Xcode.
 
 ## Free Apple ID or paid Apple Developer account
 
@@ -72,9 +81,9 @@ Then press Play in Xcode again.
 
 ## How it works (for whoever maintains this)
 
-- `capacitor.config.json`: Capacitor settings. App name One Path Away, id `com.durhammusicacademy.onepathaway`, web files from `www/`.
+- `capacitor.config.json`: Capacitor settings. App name One Path Away, id `com.durhammusicacademy.onepathaway`, web files from `www/`. `server.url` makes the app load the live Netlify site; `server.errorPath` shows the bundled copy in `www/` when the site can't load (offline).
 - `scripts/copy-web.js`: copies `index.html` into `www/` and adds one line, `<script src="capacitor-midi-bridge.js"></script>`, before `</head>`. The page on `main` never needs that line.
-- `web-bridge/capacitor-midi-bridge.js`: in the app only, it supplies `navigator.requestMIDIAccess()` backed by the native plugin. Discovery Mode's existing MIDI code (`access.inputs`, `input.onmidimessage`, `e.data`, `onstatechange`, note on and off, and CC64 for the pedal) runs unchanged. If no keyboard is connected, Connect opens Apple's Bluetooth MIDI picker. In a normal browser the file does nothing.
+- `web-bridge/capacitor-midi-bridge.js` (also served from `main` as `capacitor-midi-bridge.js`, which the live page loads only inside the app): in the app only, it supplies `navigator.requestMIDIAccess()` backed by the native plugin. Discovery Mode's existing MIDI code (`access.inputs`, `input.onmidimessage`, `e.data`, `onstatechange`, note on and off, and CC64 for the pedal) runs unchanged. If no keyboard is connected, Connect opens Apple's Bluetooth MIDI picker. In a normal browser the file does nothing.
 - `plugins/capacitor-midi/`: a small Swift plugin using CoreMIDI. It connects to every MIDI source (USB, Bluetooth and any network session that is on), shows `CABTMIDICentralViewController` for Bluetooth pairing, and sends `midiMessage` events (note on, note off, controllers) and `sourcesChanged` events to the page.
-- `ios/`: the Xcode project made by `npx cap add ios` (Capacitor 9, Swift Package Manager, iOS 16 and up). `Info.plist` has the Bluetooth permission message.
+- `ios/`: the Xcode project made by `npx cap add ios` (Capacitor 9, Swift Package Manager, iOS 16 and up). `Info.plist` has the Bluetooth and microphone permission messages.
 - Capacitor 9's command line tool needs Node 24 or newer.
