@@ -6,7 +6,7 @@
 const q = new URLSearchParams(location.search), h = q.get('h') || 'library', H = Number(q.get('ht') || 844), clicks = (q.get('click') || '').split('||').filter(Boolean);
 const widths = (q.get('w') || '375,390,430').split(',').map(Number), row = document.getElementById('row'), out = [];
 let done = 0;
-widths.forEach(w => {
+setTimeout(() => widths.forEach(w => {
   const d = document.createElement('div'); d.className = 'f';
   d.innerHTML = '<b>' + w + ' px</b>';
   const f = document.createElement('iframe'); f.width = w; f.height = H; f.src = 'index.html?pc=' + Date.now() + '#' + h;
@@ -27,5 +27,5 @@ widths.forEach(w => {
     out.push(w + 'px: page scrollWidth ' + doc.documentElement.scrollWidth + ' vs ' + vw + (bad.length ? '\n  wider than screen: ' + [...new Set(bad)].slice(0, 25).join('\n  ') : '\n  nothing wider than the screen'));
     if (++done === widths.length) document.getElementById('out').textContent = out.join('\n');
   }, 1500);
-});
+}), 2500);
 </script></body></html>
