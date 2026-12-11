@@ -384,6 +384,29 @@ tr.on td{color:var(--tint)}
 .lpill.ear:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #1f6b4a}
 .ear-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Level lists: one clean card per track, each level a row with its number, what it covers and a chevron */
+.lpill.song{background:linear-gradient(135deg,#1f4e9e,#4f8ee8)}
+.lpill.song:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #1f4e9e}
+.song-up-row{display:flex;flex-wrap:wrap;gap:10px;padding:0 14px 14px}
+.song-up-row>.song-file,.song-up-row>button{flex:1 1 160px;min-height:50px;border:0;border-radius:999px;font:700 16px Montserrat,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;padding:0 18px}
+.song-file{position:relative;overflow:hidden;cursor:pointer}
+.song-file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+#songMsg{padding:0 14px 12px;font-size:15px;text-align:left}
+#songMsg:empty{display:none}
+.song-sum{margin-bottom:12px}
+.song-size{padding:0 14px 12px}
+.song-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.song-sec{--sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;background:#fff;border-radius:18px;padding:14px;display:grid;gap:8px;align-content:start;font-family:var(--sys);box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 28px -20px rgba(0,0,0,.3)}
+.song-sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.song-sec-head b{font:700 15px var(--sys);color:#1d1d1f}
+.song-sec-head span{font:500 12px var(--sys);color:#6e6e73}
+.song-scale{font:700 22px/1.2 var(--sys);color:#1f4e9e;letter-spacing:-.01em}
+.song-chords{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 8px}
+.song-chords span{width:100%;font:600 12px var(--sys);color:#6e6e73;text-transform:uppercase;letter-spacing:.06em}
+.song-chords b{font:700 20px var(--sys);color:#c2410c;background:#fff4ec;border-radius:10px;padding:3px 10px}
+.song-chords i{font:500 13px var(--sys);font-style:normal;color:#6e6e73}
+.song-used,.song-alt,.song-rest{margin:0;font:400 13px/1.35 var(--sys);color:#6e6e73}
+.song-btns{display:flex;flex-wrap:wrap;gap:6px}
+.song-btns .id-plain{font-size:13px;padding:8px 12px;min-height:0}
 .lv-grid,.lv-card{--sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif}
 .lv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
 .lv-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -496,7 +519,7 @@ table.houses tbody tr.on td{background:#fff4e6}
   </header>
   <div id="libHome" style="display:grid;gap:18px">
     <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
-    <div class="lib-pills" role="tablist"><a class="lpill" href="#library" aria-current="page">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill" href="#library" aria-current="page">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a><a class="lpill song off" href="#song">Song Analysis</a></div>
     <p class="lib-count" id="libCount"></p>
     <div id="libGrid"></div>
   </div>
@@ -506,7 +529,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     <div class="lrows" id="typeRows"></div>
   </div>
   <div id="libIdent" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc" href="#discovery" aria-current="page">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc" href="#discovery" aria-current="page">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a><a class="lpill song off" href="#song">Song Analysis</a></div>
     <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
     <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
@@ -515,7 +538,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     <div id="midiPlayed" hidden></div>
   </div>
   <div id="libPath" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path" href="#path" aria-current="page">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path" href="#path" aria-current="page">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a><a class="lpill song off" href="#song">Song Analysis</a></div>
     <p class="lib-count">Walk the street first: every scale and chord in the app lives in one town of 12 notes. Below the walk, every house with its chord families, inversions and practice patterns.</p>
     <div class="path-pick">
       <label class="path-field"><span class="field-label">Scale</span><select id="pathScale" aria-label="Scale"></select></label>
@@ -602,7 +625,7 @@ table.houses tbody tr.on td{background:#fff4e6}
   </section>
   </div>
   <div id="libNotes" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes" href="#notes" aria-current="page">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes" href="#notes" aria-current="page">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a><a class="lpill song off" href="#song">Song Analysis</a></div>
     <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, name or play chords, or name the rhythms you hear. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
     <div class="ng-bar"><button type="button" class="ng-gear" id="ngGear" aria-label="Settings" aria-expanded="false" aria-controls="ngPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button><span class="ng-summary" id="ngSummary"></span></div>
     <div class="ng-shade" id="ngShade" hidden></div>
@@ -646,7 +669,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     </div>
   </div>
   <div id="libEar" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear" href="#ear" aria-current="page">Ear Training</a></div>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear" href="#ear" aria-current="page">Ear Training</a><a class="lpill song off" href="#song">Song Analysis</a></div>
     <p class="lib-count">A drone holds the key's do under everything. Listen: hear a pitch and name it by its syllable or number. Sing: see the syllable and its note on the staff, sing it, and one new pitch joins the pattern each time.</p>
     <div class="ng-home" id="earHome"></div>
     <div class="ng-drill" id="earDrill" hidden>
@@ -668,6 +691,16 @@ table.houses tbody tr.on td{background:#fff4e6}
         <p class="lib-count" id="earTip"></p>
       </div>
     </div>
+  </div>
+  <div id="libSong" style="display:grid;gap:18px" hidden>
+    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a><a class="lpill song" href="#song" aria-current="page">Song Analysis</a></div>
+    <p class="lib-count">Add a song and the app splits it into sections of a few measures. For each one it names the scale in the One Path Away system and the two-chord sequence to play over it.</p>
+    <section class="lv-card song-up" style="--c:#2f6fd6">
+      <div class="lv-head"><h3><i aria-hidden="true"></i>Add a song</h3><p>MusicXML (.musicxml, .xml or .mxl), MIDI (.mid) or a recording (.mp3, .m4a or .wav). Have a PDF? Open it in MuseScore (free) with File, Import PDF, then File, Export, MusicXML, and add that file here.</p></div>
+      <div class="song-up-row"><label class="id-main song-file">Choose a file<input type="file" id="songFile" accept=".musicxml,.xml,.mxl,.mid,.midi,.mp3,.m4a,.wav,.aac,.ogg,.flac,audio/*"></label><button type="button" class="id-plain" id="songDemo">Try an example</button></div>
+      <div class="ng-feed" id="songMsg" aria-live="polite"></div>
+    </section>
+    <div id="songOut"></div>
   </div>
 </main>
 
@@ -3773,7 +3806,8 @@ function route(){
   const libPath = document.getElementById('libPath'), path = h === 'path';
   const libNotes = document.getElementById('libNotes'), notes = h === 'notes';
   const libEar = document.getElementById('libEar'), ear = h === 'ear';
-  libIdent.hidden = !ident; libPath.hidden = !path; libNotes.hidden = !notes; libEar.hidden = !ear;
+  const libSong = document.getElementById('libSong'), song = h === 'song';
+  libIdent.hidden = !ident; libPath.hidden = !path; libNotes.hidden = !notes; libEar.hidden = !ear; libSong.hidden = !song;
   if (!ear && window.earReady) earLeave();
   if (!notes && window.ngReady) { ngStop(); ngPanel(false); }
   if (!notes && window.rhReady) rhStop();
@@ -3783,9 +3817,10 @@ function route(){
   else if (path) { libHome.hidden = true; libType.hidden = true; renderPath(); }
   else if (notes) { libHome.hidden = true; libType.hidden = true; if (window.ngReady) ngRender(); }
   else if (ear) { libHome.hidden = true; libType.hidden = true; if (window.earReady) earEnter(); }
+  else if (song) { libHome.hidden = true; libType.hidden = true; }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : ident ? libIdent : path ? libPath : notes ? libNotes : ear ? libEar : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : ident ? libIdent : path ? libPath : notes ? libNotes : ear ? libEar : song ? libSong : (libType.hidden ? libHome : libType);
   shown.classList.remove('vin'); void shown.offsetWidth; shown.classList.add('vin');
   window.scrollTo(0, 0);
 }
@@ -5329,6 +5364,337 @@ window.addEventListener('keydown', e => {
 function rhTiles(){ return RH_LEVELS.map((b, i) => { const best = rhBest(i); return lvRow('data-rhlv="' + i + '"', i, 'Rhythm', b + '/4, ' + (b === 1 ? 'one beat' : b + ' beats'), best ? 'Best ' + best : ''); }).join(''); }
 window.rhReady = true;
 if (!document.getElementById('libNotes').hidden && window.ngReady) ngRender();
+// ===== Song Analysis: read a song (MusicXML, MIDI or a recording), split it into sections, name each section's scale and its two-chord sequence =====
+const SONG = { song: null, size: 2, audio: null };
+const SONG_SUFFIX = { Major: '', minor: 'm', diminished: 'dim', augmented: 'aug', 'dominant 7': '7', 'diminished 7': 'dim7' };
+const songNote = pc => NAMES_C[((pc % 12) + 12) % 12];
+const songEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// --- Reading files ---
+// A compressed MusicXML (.mxl) is a zip: find the score inside it and unpack it
+async function songUnzip(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('This .mxl file could not be opened.');
+  const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+  const files = {};
+  for (let k = 0; k < count; k++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen));
+    files[name] = { method, csize, off };
+    p += 46 + nlen + xlen + clen;
+  }
+  const read = async name => {
+    const f = files[name], start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), data = u8.subarray(start, start + f.csize);
+    if (f.method === 0) return new TextDecoder().decode(data);
+    if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot unpack .mxl files. Export as uncompressed MusicXML (.musicxml) instead.');
+    const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    return new TextDecoder().decode(out);
+  };
+  let root = null;
+  if (files['META-INF/container.xml']) { const m = /full-path="([^"]+)"/.exec(await read('META-INF/container.xml')); if (m && files[m[1]]) root = m[1]; }
+  if (!root) root = Object.keys(files).find(n => !/^META-INF\//.test(n) && /\.(xml|musicxml)$/i.test(n));
+  if (!root) throw new Error('No score was found inside this .mxl file.');
+  return read(root);
+}
+const SONG_STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function songFromMusicXML(text, fileName){
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('This file is not readable MusicXML.');
+  const root = doc.documentElement;
+  if (root.nodeName === 'score-timewise') throw new Error('This MusicXML is in the rare "timewise" layout. Export it again as standard MusicXML.');
+  if (root.nodeName !== 'score-partwise') throw new Error('This file is not a MusicXML score.');
+  const kid = (el, name) => { for (const c of el.children) if (c.nodeName === name) return c; return null; };
+  const txt = (el, name) => { const c = el && kid(el, name); return c ? c.textContent.trim() : ''; };
+  const title = (root.querySelector('work > work-title') || root.querySelector('movement-title') || { textContent: '' }).textContent.trim() || fileName.replace(/\.[^.]+$/, '');
+  const notes = [], lens = [];
+  let fifths = null, timeSig = null, bpm = null;
+  for (const part of root.querySelectorAll(':scope > part')) {
+    let div = 1, beats = 4, beatType = 4;
+    [...part.children].filter(m => m.nodeName === 'measure').forEach((meas, mi) => {
+      let cur = 0, lastStart = 0, maxCur = 0;
+      for (const el of meas.children) {
+        if (el.nodeName === 'attributes') {
+          const d = txt(el, 'divisions'); if (d) div = Number(d) || 1;
+          const t = kid(el, 'time'); if (t && txt(t, 'beats')) { beats = Number(txt(t, 'beats')) || 4; beatType = Number(txt(t, 'beat-type')) || 4; if (!timeSig) timeSig = beats + '/' + beatType; }
+          const k = kid(el, 'key'); if (k && fifths == null && txt(k, 'fifths') !== '') fifths = Number(txt(k, 'fifths'));
+        } else if (el.nodeName === 'sound' || el.nodeName === 'direction') {
+          const snd = el.nodeName === 'sound' ? el : el.querySelector('sound'); if (snd && snd.getAttribute('tempo') && !bpm) bpm = Number(snd.getAttribute('tempo'));
+        } else if (el.nodeName === 'backup') cur -= Number(txt(el, 'duration')) || 0;
+        else if (el.nodeName === 'forward') cur += Number(txt(el, 'duration')) || 0;
+        else if (el.nodeName === 'note') {
+          if (kid(el, 'grace')) continue;
+          const dur = Number(txt(el, 'duration')) || 0, chord = !!kid(el, 'chord'), start = chord ? lastStart : cur;
+          const pt = kid(el, 'pitch');
+          if (pt && !kid(el, 'rest')) {
+            const m = (Number(txt(pt, 'octave')) + 1) * 12 + SONG_STEP[txt(pt, 'step')] + (Number(txt(pt, 'alter')) || 0);
+            if (isFinite(m)) notes.push({ m: Math.round(m), off: start / div, d: dur / div, meas: mi });
+          }
+          if (!chord) { lastStart = cur; cur += dur; }
+        }
+        maxCur = Math.max(maxCur, cur);
+      }
+      // a pickup or a short last bar keeps its real length; parts are lined up measure by measure
+      const full = beats * 4 / beatType, len = meas.getAttribute('implicit') === 'yes' && maxCur > 0 ? maxCur / div : Math.max(full, maxCur / div);
+      lens[mi] = Math.max(lens[mi] || 0, len);
+    });
+  }
+  if (!lens.length) throw new Error('No measures were found in this file.');
+  const starts = []; let at = 0; lens.forEach((l, i) => { starts[i] = at; at += l; });
+  notes.forEach(n => { n.t = starts[n.meas] + n.off; });
+  return songMake(title, lens, notes, { fifths, timeSig: timeSig || '4/4', bpm: bpm || 90, kind: 'MusicXML' });
+}
+function songMake(title, lens, notes, info){
+  const starts = []; let s = 0; lens.forEach((l, i) => { starts[i] = s; s += l; });
+  return Object.assign({ title, lens, starts, total: s, notes: notes.filter(n => n.d > 0).sort((a, b) => a.t - b.t) }, info);
+}
+function songFromMidi(buf, fileName){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  const str = (p, n) => String.fromCharCode(...u8.subarray(p, p + n));
+  if (str(0, 4) !== 'MThd') throw new Error('This is not a MIDI file.');
+  const ntr = dv.getUint16(10), tpq = dv.getUint16(12);
+  if (tpq & 0x8000) throw new Error('This MIDI file uses a timing format the app does not read.');
+  let p = 8 + dv.getUint32(4), num = null, den = 4, tempo = null, title = '';
+  const notes = [];
+  for (let t = 0; t < ntr && p < u8.length; t++) {
+    if (str(p, 4) !== 'MTrk') break;
+    const end = p + 8 + dv.getUint32(p + 4); p += 8;
+    let tick = 0, run = 0; const on = {};
+    const vlq = () => { let v = 0, b; do { b = u8[p++]; v = (v << 7) | (b & 0x7f); } while (b & 0x80 && p < end); return v; };
+    while (p < end) {
+      tick += vlq();
+      let st = u8[p];
+      if (st & 0x80) p++; else st = run;
+      if (st === 0xff) { const type = u8[p++], len = vlq();
+        if (type === 0x58 && num == null) { num = u8[p]; den = Math.pow(2, u8[p + 1]); }
+        if (type === 0x51 && tempo == null) tempo = (u8[p] << 16) | (u8[p + 1] << 8) | u8[p + 2];
+        if (type === 0x03 && !title) title = new TextDecoder().decode(u8.subarray(p, p + len)).trim();
+        p += len; continue; }
+      if (st === 0xf0 || st === 0xf7) { p += vlq(); continue; }
+      run = st;
+      const cmd = st & 0xf0, ch = st & 0x0f, a = u8[p++], b = (cmd === 0xc0 || cmd === 0xd0) ? 0 : u8[p++];
+      if (ch === 9) continue; // drums
+      const key = ch * 128 + a;
+      if (cmd === 0x90 && b > 0) (on[key] = on[key] || []).push(tick);
+      else if (cmd === 0x80 || (cmd === 0x90 && b === 0)) { const s = on[key] && on[key].shift(); if (s != null) notes.push({ m: a, t: s / tpq, d: (tick - s) / tpq }); }
+    }
+    p = end;
+  }
+  if (!notes.length) throw new Error('No notes were found in this MIDI file.');
+  const ml = (num || 4) * 4 / den, last = Math.max(...notes.map(n => n.t + n.d)), count = Math.max(1, Math.ceil(last / ml - 1e-6));
+  return songMake(title || fileName.replace(/\.[^.]+$/, ''), Array(count).fill(ml), notes, { fifths: null, timeSig: (num || 4) + '/' + den, bpm: tempo ? Math.round(60000000 / tempo) : 100, kind: 'MIDI' });
+}
+// --- Analysis ---
+// The pitches a stretch of the song uses, weighted by how long each one sounds, and its lowest note
+function songWeights(song, t0, t1){
+  const w = Array(12).fill(0); let low = null;
+  song.notes.forEach(n => { const o = Math.min(t1, n.t + n.d) - Math.max(t0, n.t); if (o > 1e-6) { w[n.m % 12] += o; if (low == null || n.m < low) low = n.m; } });
+  return { w, bass: low == null ? null : low % 12 };
+}
+// Scores every scale in the app, in all 12 keys, against those weights
+function songMatch(w, bass, keyTonic){
+  const total = w.reduce((a, b) => a + b, 0), mx = Math.max(...w);
+  if (!total) return [];
+  const out = [];
+  HOUSES.forEach((H, i) => {
+    const body = H.scale.slice(0, -1);
+    for (let r = 0; r < 12; r++) {
+      const pcs = body.map(x => (r + x) % 12);
+      let inW = 0, unused = 0;
+      pcs.forEach(pc => { inW += w[pc]; if (w[pc] < total * 0.02) unused++; });
+      let score = inW / total - 0.05 * unused + 0.06 * (w[r] / mx) + (bass === r ? 0.06 : 0);
+      if (keyTonic != null && ((i === 0 && r === keyTonic) || (i === 5 && r === (keyTonic + 9) % 12))) score += 0.03;
+      out.push({ i, r, score, fit: inW / total });
+    }
+  });
+  return out.sort((a, b) => b.score - a.score);
+}
+function songAnalyze(song, size){
+  const keyTonic = song.fifths == null ? null : ((song.fifths * 7) % 12 + 12) % 12, out = [];
+  for (let a = 0; a < song.lens.length; a += size) {
+    const b = Math.min(song.lens.length, a + size), t0 = song.starts[a], t1 = b < song.lens.length ? song.starts[b] : song.total;
+    const { w, bass } = song.weightsAt ? song.weightsAt(t0, t1) : songWeights(song, t0, t1);
+    const ranked = songMatch(w, bass, keyTonic), best = ranked[0];
+    const second = best && ranked.find(x => x !== best && x.score > best.score - 0.05 && !(x.i === best.i && x.r === best.r));
+    out.push({ from: a + 1, to: b, t0, t1, w, best, second });
+  }
+  return out;
+}
+function songChords(i, r){
+  const H = HOUSES[i], one = f => { const root = (r + f.off) % 12; return { root, name: f.name, sym: songNote(root) + (SONG_SUFFIX[f.name] != null ? SONG_SUFFIX[f.name] : ' ' + f.name), base: f.base }; };
+  return [one(H.f1), one(H.f2)];
+}
+// --- Sound ---
+function songPlaySection(sec){
+  const song = SONG.song;
+  try {
+    const a = audio();
+    if (song.kind === 'Recording' && SONG.audio) {
+      if (SONG.src) { try { SONG.src.stop(); } catch (e) {} }
+      const s = a.createBufferSource(); s.buffer = SONG.audio; s.connect(out); s.start(a.currentTime + 0.05, sec.t0 + (song.offset || 0), Math.max(0.1, sec.t1 - sec.t0)); SONG.src = s; return;
+    }
+    const q = 60 / (song.bpm || 90), t0 = a.currentTime + 0.1;
+    song.notes.forEach(n => { if (n.t >= sec.t0 - 1e-6 && n.t < sec.t1 - 1e-6) tone(n.m, t0 + (n.t - sec.t0) * q, Math.max(0.12, Math.min(n.d, sec.t1 - n.t) * q)); });
+  } catch (e) {}
+}
+function songPlayChords(sec){
+  try {
+    const a = audio(), t0 = a.currentTime + 0.1;
+    songChords(sec.best.i, sec.best.r).forEach((c, k) => { const base = 48 + c.root + (c.root < 5 ? 12 : 0); c.base.forEach(x => tone(base + x, t0 + k * 1.1, 1.0)); });
+  } catch (e) {}
+}
+// --- Page ---
+function songRender(){
+  const box = document.getElementById('songOut'), song = SONG.song;
+  if (!song) { box.innerHTML = ''; return; }
+  const secs = SONG.secs = songAnalyze(song, SONG.size);
+  const keyName = song.fifths == null ? '' : songNote((song.fifths * 7 % 12 + 12) % 12) + ' major or ' + songNote(((song.fifths * 7 + 9) % 12 + 12) % 12) + ' minor key signature';
+  const sizes = [1, 2, 3, 4].map(n => '<button type="button" class="ng-chip' + (n === SONG.size ? ' on' : '') + '" data-songsize="' + n + '">' + n + '</button>').join('');
+  const rows = secs.map((s, k) => {
+    const head = s.from === s.to ? 'Measure ' + s.from : 'Measures ' + s.from + ' to ' + s.to;
+    if (!s.best) return '<section class="song-sec"><div class="song-sec-head"><b>' + head + '</b></div><p class="song-rest">Rest, nothing to analyze.</p></section>';
+    const used = s.w.map((v, pc) => [pc, v]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => songNote(x[0]));
+    const H = HOUSES[s.best.i], name = songNote(s.best.r) + ' ' + libParts(H.name).t, [c1, c2] = songChords(s.best.i, s.best.r);
+    const alt = s.second ? '<p class="song-alt">Also close: ' + songNote(s.second.r) + ' ' + libParts(HOUSES[s.second.i].name).t + '</p>' : '';
+    return '<section class="song-sec"><div class="song-sec-head"><b>' + head + '</b><span>Fits ' + Math.round(s.best.fit * 100) + '% of the notes</span></div>' +
+      '<div class="song-scale">' + songEsc(name) + '</div>' +
+      '<div class="song-chords"><span>Two-chord sequence</span><b>' + c1.sym + '</b><i aria-hidden="true">and</i><b>' + c2.sym + '</b></div>' +
+      '<p class="song-used">Notes heard, most used first: ' + used.join(' ') + '</p>' + alt +
+      '<div class="song-btns"><button type="button" class="id-plain" data-songplay="' + k + '">Play section</button><button type="button" class="id-plain" data-songchords="' + k + '">Hear the chords</button><button type="button" class="id-plain" data-songopen="' + k + '">Open the scale</button></div></section>';
+  }).join('');
+  box.innerHTML = '<section class="lv-card song-sum" style="--c:#2f6fd6"><div class="lv-head"><h3><i aria-hidden="true"></i>' + songEsc(song.title) + '</h3><p>' +
+    [song.kind === 'Recording' ? 'Recording, read by ear: a best guess' : song.kind, song.lens.length + ' measures', song.timeSig, keyName].filter(Boolean).join(' · ') + '</p></div>' +
+    '<div class="ng-row song-size"><span class="field-label">Section</span>' + sizes + '<span class="ng-notes">measures each</span></div>' +
+    (song.kind === 'Recording' ? '<div class="ng-row song-size"><span class="field-label">Tempo</span><div class="ng-level"><button type="button" data-songtempo="-1" aria-label="Slower">&minus;</button><span>' + song.bpm + '</span><button type="button" data-songtempo="1" aria-label="Faster">+</button></div><span class="ng-notes">beats a minute, as heard. Set it to the song\'s real tempo if the measures look off.</span></div>' : '') + '</section>' +
+    '<div class="song-secs">' + rows + '</div>';
+}
+function songShowError(msg){ const e = document.getElementById('songMsg'); e.textContent = msg; e.className = 'ng-feed no'; }
+function songShowNote(msg){ const e = document.getElementById('songMsg'); e.textContent = msg; e.className = 'ng-feed'; }
+async function songLoad(file){
+  songShowNote('Reading ' + file.name + '...');
+  try {
+    const name = file.name.toLowerCase(), buf = await file.arrayBuffer();
+    if (/\.pdf$/.test(name) || file.type === 'application/pdf') { songShowError('PDFs cannot be read here yet. Open the PDF in MuseScore (free), choose File, Import PDF, then File, Export, MusicXML, and upload that file.'); return; }
+    let song;
+    if (/\.mxl$/.test(name)) song = songFromMusicXML(await songUnzip(buf), file.name);
+    else if (/\.(musicxml|xml)$/.test(name)) song = songFromMusicXML(new TextDecoder().decode(buf), file.name);
+    else if (/\.(mid|midi)$/.test(name)) song = songFromMidi(buf, file.name);
+    else if (/^audio\//.test(file.type) || /\.(mp3|m4a|wav|aac|ogg|flac)$/.test(name)) song = await songFromAudio(buf, file.name);
+    else { songShowError('That file type is not one the app reads. Use MusicXML (.musicxml, .xml, .mxl), MIDI (.mid) or a recording (.mp3, .m4a, .wav).'); return; }
+    SONG.song = song; songShowNote(''); songRender();
+  } catch (e) { songShowError(e && e.message ? e.message : 'This file could not be read.'); }
+}
+// A short original example: four two-measure phrases in four different scales over the same white keys
+function songDemo(){
+  const ph = (bass, mel) => [bass, mel];
+  const parts = [ph(48, [60, 62, 64, 65, 67, 69, 71, 72]), ph(45, [69, 72, 76, 74, 72, 71, 69, 65]), ph(41, [65, 67, 69, 71, 72, 71, 69, 67]), ph(43, [67, 69, 71, 74, 77, 76, 74, 67])];
+  const notes = [];
+  parts.forEach(([bass, mel], k) => {
+    const t0 = k * 8;
+    notes.push({ m: bass, t: t0, d: 4 }, { m: bass + 7, t: t0 + 4, d: 4 });
+    mel.forEach((m, j) => notes.push({ m, t: t0 + j, d: 1 }));
+  });
+  SONG.song = songMake('Example: Four Rooms', Array(8).fill(4), notes, { fifths: 0, timeSig: '4/4', bpm: 96, kind: 'Example' });
+  songShowNote(''); songRender();
+}
+// --- Recordings: no notes to read, so the app listens for which pitch classes ring (a chromagram), section by section ---
+function songFFT(re, im){
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const a = i + k, b = a + len / 2, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
+// The recording as one channel at about 11 kHz, which keeps every pitch a piano or voice sings and makes the listening quick
+function songMono(ab){
+  const sr = ab.sampleRate, k = Math.max(1, Math.round(sr / 11025)), len = Math.floor(ab.length / k), out = new Float32Array(len), chs = [];
+  for (let c = 0; c < ab.numberOfChannels; c++) chs.push(ab.getChannelData(c));
+  for (let i = 0; i < len; i++) { let s = 0; for (let j = 0; j < k; j++) for (const ch of chs) s += ch[i * k + j]; out[i] = s / (k * chs.length); }
+  return { x: out, sr: sr / k };
+}
+// Frames every ~93 ms: a 12-slot chroma (all pitches), and a bass chroma from the low notes only
+async function songChroma(x, sr){
+  const N = 2048, hop = 1024, frames = [], win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+  const binPc = new Int8Array(N / 2).fill(-1), binLow = new Uint8Array(N / 2);
+  for (let b = 1; b < N / 2; b++) { const f = b * sr / N; if (f >= 55 && f <= 2100) { binPc[b] = ((Math.round(12 * Math.log2(f / 440)) + 69) % 12 + 12) % 12; binLow[b] = f < 260 ? 1 : 0; } }
+  const re = new Float32Array(N), im = new Float32Array(N), mag = new Float32Array(N / 2);
+  for (let s = 0, n = 0; s + N <= x.length; s += hop, n++) {
+    for (let i = 0; i < N; i++) { re[i] = x[s + i] * win[i]; im[i] = 0; }
+    songFFT(re, im);
+    let e = 0;
+    for (let b = 0; b < N / 2; b++) { mag[b] = Math.hypot(re[b], im[b]); e += mag[b]; }
+    const c = new Float32Array(12), lo = new Float32Array(12);
+    for (let b = 2; b < N / 2 - 1; b++) {
+      if (binPc[b] < 0 || mag[b] < mag[b - 1] || mag[b] < mag[b + 1]) continue; // spectral peaks only
+      c[binPc[b]] += mag[b]; if (binLow[b]) lo[binPc[b]] += mag[b];
+    }
+    frames.push({ t: (s + N / 2) / sr, c, lo, e });
+    if (n % 300 === 299) await new Promise(r => setTimeout(r, 0)); // keep the page responsive on long songs
+  }
+  return frames;
+}
+// The beat: where the loudness jumps, and the spacing between jumps that repeats most (60 to 180 beats a minute)
+function songTempo(x, sr){
+  const hop = 256, env = [];
+  for (let s = 0; s + hop <= x.length; s += hop) { let e = 0; for (let i = 0; i < hop; i++) e += x[s + i] * x[s + i]; env.push(Math.sqrt(e / hop)); }
+  const on = env.map((v, i) => Math.max(0, v - (env[i - 1] || 0))), fps = sr / hop;
+  let best = 0, bpm = 100;
+  for (let b = 60; b <= 180; b++) {
+    const lag = fps * 60 / b, L = Math.floor(lag), fr = lag - L; let sc = 0;
+    for (let i = 0; i + L + 1 < on.length; i++) sc += on[i] * (on[i + L] * (1 - fr) + on[i + L + 1] * fr);
+    sc *= 1 + 0.15 * Math.exp(-Math.pow((b - 110) / 40, 2)); // a gentle lean toward everyday tempos
+    if (sc > best) { best = sc; bpm = b; }
+  }
+  const mx = Math.max(...env), first = env.findIndex(v => v > mx * 0.1);
+  return { bpm, start: Math.max(0, first) / fps };
+}
+function songAudioSong(name, frames, dur, bpm, start){
+  const ml = 4 * 60 / bpm, count = Math.max(1, Math.ceil((dur - start) / ml - 0.4)); // a last sliver of ringing is not a measure
+  const song = songMake(name, Array(count).fill(ml), [], { fifths: null, timeSig: '4/4', bpm, kind: 'Recording', offset: start });
+  song.frames = frames; song.dur = dur;
+  song.weightsAt = (t0, t1) => {
+    const w = Array(12).fill(0), lo = Array(12).fill(0);
+    frames.forEach(f => { if (f.t >= t0 + start && f.t < t1 + start) for (let k = 0; k < 12; k++) { w[k] += f.c[k]; lo[k] += f.lo[k]; } });
+    const total = w.reduce((a, b) => a + b, 0), mx = Math.max(...w);
+    // quiet pitch classes are mostly overtones and noise: drop them before matching
+    const clean = w.map(v => (total && v >= mx * 0.18) ? v : 0), lmx = Math.max(...lo);
+    return { w: clean, bass: lmx > 0 ? lo.indexOf(lmx) : null };
+  };
+  return song;
+}
+async function songFromAudio(buf, fileName){
+  const a = audio();
+  songShowNote('Listening to the recording. Long songs take a few seconds...');
+  const ab = await new Promise((ok, no) => { const p = a.decodeAudioData(buf.slice(0), ok, no); if (p && p.then) p.then(ok, no); });
+  SONG.audio = ab;
+  const { x, sr } = songMono(ab), { bpm, start } = songTempo(x, sr), frames = await songChroma(x, sr);
+  return songAudioSong(fileName.replace(/\.[^.]+$/, ''), frames, ab.duration, bpm, start);
+}
+function songSetTempo(bpm){
+  const s = SONG.song; if (!s || s.kind !== 'Recording') return;
+  const ns = songAudioSong(s.title, s.frames, s.dur, Math.max(40, Math.min(220, bpm)), s.offset);
+  SONG.song = ns; songRender();
+}
+document.getElementById('libSong').addEventListener('change', e => { if (e.target.id === 'songFile' && e.target.files[0]) { songLoad(e.target.files[0]); e.target.value = ''; } });
+document.getElementById('libSong').addEventListener('click', e => {
+  if (e.target.closest('#songDemo')) { SONG.audio = null; songDemo(); return; }
+  const sz = e.target.closest('[data-songsize]'); if (sz) { SONG.size = Number(sz.dataset.songsize); songRender(); return; }
+  const tp = e.target.closest('[data-songtempo]'); if (tp) { songSetTempo(SONG.song.bpm + Number(tp.dataset.songtempo)); return; }
+  const pl = e.target.closest('[data-songplay]'); if (pl) { songPlaySection(SONG.secs[Number(pl.dataset.songplay)]); return; }
+  const ch = e.target.closest('[data-songchords]'); if (ch) { songPlayChords(SONG.secs[Number(ch.dataset.songchords)]); return; }
+  const op = e.target.closest('[data-songopen]');
+  if (op) { const b = SONG.secs[Number(op.dataset.songopen)].best; scaleSel.value = String(b.i); scaleSel.dispatchEvent(new Event('change')); keySel.value = String(b.r); keySel.dispatchEvent(new Event('change')); location.hash = 'practice'; }
+});
+window.songReady = true;
 </script>
 
 </body></html>
