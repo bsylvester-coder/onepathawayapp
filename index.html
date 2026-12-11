@@ -6303,9 +6303,13 @@ function tpOpen(level){
 }
 // taps register on touch-down for the best timing (pointer events where the browser has them, touches otherwise)
 document.getElementById('libRhythm').addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', e => {
-  const p = e.target.closest && e.target.closest('[data-tppad]'); if (!p) return;
+  if (!e.target.closest) return;
+  const p = e.target.closest('[data-tppad]');
+  // with one hand, a tap on the music counts too while a try is running
+  const onMusic = !p && TP.on && TP.hands === 1 && e.target.closest('#tpStage');
+  if (!p && !onMusic) return;
   if (e.cancelable) e.preventDefault();
-  tpTap(Number(p.dataset.tppad));
+  tpTap(p ? Number(p.dataset.tppad) : 0);
 }, { passive: false });
 document.getElementById('libRhythm').addEventListener('click', e => {
   const t = e.target.closest('[data-tplv]'); if (t) { tpOpen(Number(t.dataset.tplv)); return; }
