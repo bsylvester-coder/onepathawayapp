@@ -13,11 +13,12 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     // The piano, drums and metronome are web audio. An app's default sound setting goes quiet when the
-    // ring/silent switch is on, so the app uses the playback setting, like any music app.
-    // Ear Training's microphone still works: the web view switches to record-and-play while it listens.
+    // ring/silent switch is on. Play-and-record plays through the silent switch too, and unlike the
+    // playback setting it leaves the microphone open for Ear Training's singing. Sound goes to the
+    // speaker (not the earpiece) and to Bluetooth headphones.
     static func playSound() {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .default, options: [])
+        try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
         try? session.setActive(true)
     }
 
