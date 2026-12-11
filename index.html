@@ -6225,7 +6225,8 @@ function tpDraw(){
     if (two) o += '<text x="10" y="' + (y - 34) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="12" fill="#6b6b78">' + (li ? 'Left thumb' : 'Right thumb') + '</text>';
   });
   document.getElementById('tpStage').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (two ? 290 : 162) + '" role="img" aria-label="The rhythm to tap">' + o + '</svg>';
-  document.getElementById('tpPads').innerHTML = two
+  const padsEl = document.getElementById('tpPads');
+  if (padsEl.children.length !== (two ? 2 : 1)) padsEl.innerHTML = two
     ? '<button type="button" class="tp-pad" data-tppad="1">Left thumb</button><button type="button" class="tp-pad" data-tppad="0">Right thumb</button>'
     : '<button type="button" class="tp-pad" data-tppad="0">Tap</button>';
   document.getElementById('tpPads').classList.toggle('two', two);
@@ -6235,37 +6236,58 @@ function tpRender(){
   document.getElementById('tpLevel').textContent = m.n + '/' + m.d;
   document.getElementById('tpLvDown').disabled = TP.level === 0;
   document.getElementById('tpLvUp').disabled = TP.level === TP_LEVELS.length - 1;
-  document.getElementById('tpNotes').textContent = 'Press Start: a measure of clicks counts you in, then tap each note as the beat keeps clicking. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
+  document.getElementById('tpNotes').textContent = 'Press Start and the click keeps a steady beat. Listen as long as you like, then tap the rhythm whenever you are ready: your first tap starts the measure. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
   document.querySelectorAll('[data-tphands]').forEach(b => b.classList.toggle('on', Number(b.dataset.tphands) === TP.hands));
   document.querySelectorAll('[data-tpbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.tpbpm) === rhBpm()));
   document.getElementById('tpCount').textContent = TP.tries ? 'Try ' + TP.tries : '';
 }
 function tpReset(){ tpStop(); tpNewLines(); tpRender(); tpDraw(); tpFeed('Press Start when you are ready.'); }
 function tpFeed(t, cls){ const f = document.getElementById('tpFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-function tpStop(){ TP.on = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Start'; g.className = 'id-main'; } }
+function tpStop(){ TP.on = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); clearInterval(TP.metro); TP.metro = null; TP.waiting = false; const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Start'; g.className = 'id-main'; } }
+// Start runs a steady click that keeps going. The player listens as long as they like, then starts tapping
+// whenever they are ready: the first tap sets where the measure begins, snapped to the nearest click, and the
+// measure is judged from there. After the result the click carries on, and the next tap starts a new try.
 function tpGo(){
   tpStop(); TP.res = null; tpDraw();
-  const a = audio(), m = tpMeter(), beat = tpBeatSec(), s16 = beat / m.beatLen, t0 = a.currentTime + 0.2, start = t0 + m.beats * beat;
-  for (let b = 0; b < m.beats * 2; b++) woodBlock(t0 + b * beat, b % m.beats === 0, b < m.beats ? 1 : 0.6);
-  TP.on = true; TP.t0 = start; TP.taps = TP.lines.map(() => []); TP.tries++;
-  const gen = TP.gen;
-  tpFeed('Count in: ' + Array.from({ length: m.beats }, (_, b) => b + 1).join(' ') + '...');
-  setTimeout(() => { if (TP.on && TP.gen === gen) tpFeed('Tap!'); }, (start - a.currentTime) * 1000 - 60);
+  const a = audio(), beat = tpBeatSec(), gen = TP.gen;
+  TP.on = true; TP.waiting = true; TP.clickT0 = a.currentTime + 0.15; TP.nextBeat = 0; TP.idle = Date.now();
+  TP.taps = TP.lines.map(() => []);
+  const tick = () => {
+    if (TP.gen !== gen || !TP.on) return;
+    if (TP.waiting && Date.now() - TP.idle > 120000) { tpStop(); tpFeed('The click stopped after two quiet minutes. Press Start when you are ready.'); return; }
+    const now = audio().currentTime;
+    while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) { woodBlock(TP.clickT0 + TP.nextBeat * beat, false, 0.8); TP.nextBeat++; }
+  };
+  tick(); TP.metro = setInterval(tick, 100);
+  tpFeed('Feel the click. Start tapping whenever you are ready.');
   const g = document.getElementById('tpGo'); g.textContent = 'Stop'; g.className = 'id-plain';
-  TP.timer = setTimeout(() => { if (TP.gen === gen) tpScore(); }, (start + m.beats * beat - a.currentTime + TP_NEAR + 0.15) * 1000);
   tpRender();
+}
+// the first struck note of the measure, in seconds from its start (a measure can open with a rest)
+function tpFirstNote(){
+  const tick = tpBeatSec() / tpMeter().beatLen;
+  return Math.min(...TP.lines.map(l => { const n = l.find(rhyHit); return n ? n.at : 1e9; })) * tick;
 }
 function tpTap(li){
   const pad = document.querySelector('[data-tppad="' + li + '"]');
   if (pad) { pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 90); }
   if (!TP.on) return;
   try { rhKey(li ? RH_LO : RH_HI, audio().currentTime, 0.25); } catch (e) {}
-  const a = audio(), lag = (a.outputLatency || 0) + (a.baseLatency || 0);
-  TP.taps[li].push(a.currentTime - lag - TP.t0);
+  const a = audio(), lag = (Number(a.outputLatency) || 0) + (Number(a.baseLatency) || 0), t = a.currentTime - lag;
+  if (TP.waiting) {
+    // the measure begins on the click nearest to where this first tap says it does
+    const m = tpMeter(), beat = tpBeatSec(), gen = TP.gen;
+    const k = Math.round((t - tpFirstNote() - TP.clickT0) / beat);
+    TP.t0 = TP.clickT0 + k * beat; TP.waiting = false; TP.idle = Date.now();
+    TP.taps = TP.lines.map(() => []); TP.res = null; TP.tries++;
+    tpDraw(); tpRender(); tpFeed('Keep going…');
+    TP.timer = setTimeout(() => { if (TP.gen === gen && TP.on) tpScore(); }, (TP.t0 + m.beats * beat - a.currentTime + TP_NEAR + 0.15) * 1000);
+  }
+  TP.taps[li].push(t - TP.t0);
 }
 // each note takes the nearest tap not already used; leftover taps are extra
 function tpScore(){
-  TP.on = false;
+  TP.waiting = true; TP.idle = Date.now();
   const m = tpMeter(), s16 = tpBeatSec() / m.beatLen;
   let ok = 0, all = 0, extra = 0, early = 0, late = 0, taps = 0;
   TP.lines.forEach((l, li) => { taps += TP.taps[li].length; });
@@ -6289,9 +6311,8 @@ function tpScore(){
   const pct = Math.round(ok / all * 100), best = tpBest(TP.level);
   if (pct > best) { try { localStorage.setItem('tpBest:' + TP.level, String(pct)); } catch (e) {} }
   document.getElementById('tpScore').textContent = pct + '% on time' + (pct > best ? ' (new best)' : '');
-  if (!taps) { tpFeed('No taps came in. After the count-in, tap the big pad (or the space bar) on each note.', 'no'); }
-  else tpFeed(ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '') + '. ' + (pct === 100 ? 'Try a new rhythm.' : 'Press Start to try it again.'), pct >= 80 ? 'ok' : 'no');
-  const g = document.getElementById('tpGo'); g.textContent = 'Start'; g.className = 'id-main';
+  if (!taps) { tpFeed('No taps came in. Tap the big pad (or the space bar) on each note.', 'no'); }
+  else tpFeed(ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '') + '. ' + (pct === 100 ? 'The click keeps going: tap it again, or press New rhythm.' : 'The click keeps going: tap it again whenever you are ready.'), pct >= 80 ? 'ok' : 'no');
 }
 function tpHear(){
   rhWhenPiano(() => {
