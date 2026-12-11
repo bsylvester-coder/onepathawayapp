@@ -487,6 +487,24 @@ table.houses tbody tr.on td{background:#fff4e6}
 @media (prefers-reduced-motion:reduce){.vin{animation:none}button:active{transform:none}.pop{animation:none}}
 .drum-vol .label{white-space:nowrap;margin-right:6px}
 .credit{max-width:1080px;margin:28px auto 8px;text-align:center;font-size:12px;opacity:.6}
+/* iPhone fit: nothing wider than the screen, one column of level cards, tab pills in one sideways row, compact steppers */
+#libNotes,#libEar,#libIdent,#libPath,#controlCard,.ng-board{grid-template-columns:minmax(0,1fr)}
+#libNotes>*,#libEar>*,#libIdent>*,#libPath>*,#controlCard>*,.ng-board>*{min-width:0}
+.fam-row{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.nav-back{white-space:nowrap}
+.lib-pills{position:relative}
+@media (max-width:560px){
+  .lv-grid,.lv-grid.two{grid-template-columns:minmax(0,1fr)}
+  .lib-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 2px 10px;margin-bottom:-6px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .lib-pills::-webkit-scrollbar{display:none}
+  .lpill{flex:none;padding:8px 16px;font-size:15px;white-space:nowrap}
+  .tiles-params{grid-template-columns:minmax(0,1fr);gap:10px}
+  .tile-step{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head arrows" "val arrows";align-items:center;column-gap:12px;row-gap:2px;padding:12px 14px}
+  .tile-step .tile-head{grid-area:head;justify-content:flex-start;gap:8px}
+  .tile-step .tile-val{grid-area:val;text-align:left;font-size:17px}
+  .tile-step .tile-arrows{grid-area:arrows;gap:8px}
+  .tile-step .tile-arrows button{flex:none;width:52px;min-height:44px}
+}
 </style>
 
 <main id="libView" hidden>
@@ -1021,9 +1039,14 @@ function keyboardSVG(midis, bass, tags, colors, plain, o){
   const opt = o || {};
   const on = new Set(plain ? [] : midis);
   // o.lo / o.hi widen the keyboard past the lit keys (a chord line whose lower notes sit under the melody)
-  const lo = Math.floor(Math.min(...midis, opt.lo != null ? opt.lo : Infinity) / 12) * 12;
+  let lo = Math.floor(Math.min(...midis, opt.lo != null ? opt.lo : Infinity) / 12) * 12;
   let hi = Math.ceil((Math.max(...midis, opt.hi != null ? opt.hi : -Infinity) + 1) / 12) * 12;
   if (hi - lo < 24) hi = lo + 24;
+  // o.tight (phones): only the keys the scale uses, starting and ending on a white key, so each key is drawn big enough to read
+  if (opt.tight) {
+    lo = Math.min(...midis); if (!WHITE_PCS.includes(lo % 12)) lo--;
+    const top = Math.max(...midis); hi = top + (WHITE_PCS.includes(top % 12) ? 1 : 2);
+  }
   const W = opt.W || 24, H = opt.H || 120, BW = opt.BW || 15, BH = opt.BH || 74;
   const FS = opt.FS || 13, BFS = opt.BFS || 12;
   const whites = [];
@@ -2552,8 +2575,8 @@ function renderRhythmKb(){
   bigWasNarrow = bigKbNarrow();
   document.getElementById('bothStaff').innerHTML = scaleStaffSVG(s, m);
   document.getElementById('bothKb').innerHTML = bigWasNarrow
-    ? '<div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, BIG_KB) +
-      '<div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, BIG_KB)
+    ? '<div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, { ...BIG_KB, tight: true }) +
+      '<div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, { ...BIG_KB, tight: true })
     : keyboardSVG(m.all, -1, m.tags, m.colors, false, BIG_KB);
   sizeBigKb();
   // The heading already names the key and scale, so no caption under it
@@ -3788,6 +3811,19 @@ function route(){
   const shown = practice ? pracView : ident ? libIdent : path ? libPath : notes ? libNotes : ear ? libEar : (libType.hidden ? libHome : libType);
   shown.classList.remove('vin'); void shown.offsetWidth; shown.classList.add('vin');
   window.scrollTo(0, 0);
+  phoneFit(shown);
+}
+// On a phone the tab pills scroll sideways in one row: bring the open tab into view.
+// Discovery Mode's keyboard scrolls too: start it with middle C in the middle.
+function phoneFit(shown){
+  requestAnimationFrame(() => {
+    shown.querySelectorAll('.lib-pills').forEach(r => {
+      const a = r.querySelector('[aria-current]');
+      if (a && r.scrollWidth > r.clientWidth) r.scrollLeft = Math.max(0, a.offsetLeft - (r.clientWidth - a.offsetWidth) / 2);
+    });
+    const kb = document.getElementById('midiKb');
+    if (kb && shown.contains(kb) && kb.scrollWidth > kb.clientWidth) kb.scrollLeft = (kb.scrollWidth - kb.clientWidth) / 2;
+  });
 }
 function go(h){ if (location.hash.slice(1) === h) route(); else location.hash = h; }
 function openScale(i, k){
