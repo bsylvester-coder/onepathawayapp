@@ -310,7 +310,8 @@ tr.on td{color:var(--tint)}
 .lpill.notes{background:linear-gradient(135deg,#6a2d7c,#b45cb2)}
 .lpill.notes:not(.off){box-shadow:0 0 0 2px var(--hi),0 10px 20px -12px #6a2d7c}
 .lib-pills{flex-wrap:wrap}
-#libNotes{padding:18px;border-radius:32px;background:linear-gradient(160deg,#f3e6f7 0%,#e8e6fb 100%);box-shadow:inset 0 0 0 1px rgba(106,45,124,.14)}
+#libNotes,
+#libRhythm{padding:18px;border-radius:32px;background:linear-gradient(160deg,#f3e6f7 0%,#e8e6fb 100%);box-shadow:inset 0 0 0 1px rgba(106,45,124,.14)}
 .ng-opts{display:grid;gap:12px}
 .ng-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ng-home{display:grid;gap:18px}
@@ -385,7 +386,8 @@ tr.on td{color:var(--tint)}
 .ear-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Level lists: one clean card per track, each level a row with its number, what it covers and a chevron */
 .lv-grid,.lv-card{--sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif}
-.lv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.lv-grid.one{grid-template-columns:minmax(0,1fr);max-width:420px}
+.lv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
 .lv-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:860px){.lv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:380px){.lv-grid,.lv-grid.two{grid-template-columns:1fr}}
@@ -491,13 +493,16 @@ table.houses tbody tr.on td{background:#fff4e6}
 .drum-vol .label{white-space:nowrap;margin-right:6px}
 .credit{max-width:1080px;margin:28px auto 8px;text-align:center;font-size:12px;opacity:.6}
 /* iPhone fit: nothing wider than the screen, one column of level cards, tab pills in one sideways row, compact steppers */
-#libNotes,#libEar,#libIdent,#libPath,#libArp,#controlCard,.ng-board{grid-template-columns:minmax(0,1fr)}
-#libNotes>*,#libEar>*,#libIdent>*,#libPath>*,#libArp>*,#controlCard>*,.ng-board>*{min-width:0}
+#libNotes, compact steppers */
+#libRhythm,#libEar,#libIdent,#libPath,#libArp,#controlCard,.ng-board{grid-template-columns:minmax(0,1fr)}
+#libNotes>*,
+#libRhythm>*,#libEar>*,#libIdent>*,#libPath>*,#libArp>*,#controlCard>*,.ng-board>*{min-width:0}
 .fam-row{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
 .nav-back{white-space:nowrap}
 a.nav-back{text-decoration:none}
 /* once a game is open, its page's opening paragraph steps aside so the game fits on the screen */
-#libNotes:has(#ngDrill:not([hidden])) > .lib-count,#libNotes:has(#rhDrill:not([hidden])) > .lib-count,#libEar:has(#earDrill:not([hidden])) > .lib-count{display:none}
+#libNotes:has(#ngDrill:not([hidden])) > .lib-count, its page's opening paragraph steps aside so the game fits on the screen */
+#libRhythm:has(#ngDrill:not([hidden])) > .lib-count,#libNotes:has(#rhDrill:not([hidden])) > .lib-count,#libRhythm:has(#rhDrill:not([hidden])) > .lib-count,#libEar:has(#earDrill:not([hidden])) > .lib-count{display:none}
 /* Home: the sections as rows on a dark page */
 body.home-dark{background:radial-gradient(90% 55% at 0% 100%,#24235e 0%,rgba(36,35,94,0) 70%),radial-gradient(70% 45% at 100% 0%,#2a2346 0%,rgba(42,35,70,0) 70%),#111219;min-height:100vh;color:#ececf1}
 body.home-dark .lib-eyebrow{color:rgba(236,236,241,.55)}
@@ -535,8 +540,10 @@ html.home-still #libView{gap:14px}
   .ng-letters{gap:6px}
   .ng-letters:not(.rh-btns):not(.ear-btns) button{font-size:19px}
   .ng-board{padding:12px 10px 14px}
-  #libNotes .ng-drill .ng-chip,#libEar .ng-drill .ng-chip{padding:7px 11px;font-size:13px}
-  #libNotes,#libEar,#libIdent{padding:14px}
+  #libNotes .ng-drill .ng-chip,
+  #libRhythm .ng-drill .ng-chip,#libEar .ng-drill .ng-chip{padding:7px 11px;font-size:13px}
+  #libNotes,
+  #libRhythm,#libEar,#libIdent{padding:14px}
   #practiceView section.card{padding:16px;border-radius:22px}
   #practiceView .play-panel{padding:14px}
   #libPath section.card,
@@ -589,7 +596,7 @@ tr.on td{color:#f0b86a}
 .lrow:active{background:rgba(255,255,255,.1)}
 .lrow .larr{color:rgba(236,236,241,.35)}
 /* discovery */
-#libIdent,#libNotes,#libEar{background:transparent;box-shadow:none;padding:0}
+#libIdent,#libNotes,#libRhythm,#libEar{background:transparent;box-shadow:none;padding:0}
 .name-kb{background:var(--glass);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
 .ble-card{background:#1d1d27;color:var(--fg)}
 .ble-card p{color:var(--muted)}
@@ -669,6 +676,14 @@ tr.on td{color:#f0b86a}
 .sk-strip span.ok{background:#1f6b4a;color:#fff}
 .sk-strip span.no{background:#8a2b3e;color:#fff}
 .ng-feed.ok{color:#6fe0b0}.ng-feed.no{color:#ff8fa3}
+.ct-stage svg{max-width:720px;width:100%;height:auto}
+.ct-pad{display:flex;flex-wrap:wrap;gap:8px}
+.ct-beat{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04)}
+.ct-pad button{min-width:40px;min-height:46px;border:0;border-radius:11px;background:var(--glass2);color:var(--fg);font:800 18px Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.ct-pad button.ct-num{background:rgba(157,140,255,.28)}
+.ct-pad button.ok{background:linear-gradient(120deg,#1f8a5b,#43c08a);color:#fff}
+.ct-pad button.no{background:linear-gradient(120deg,#c2334d,#e86a7e);color:#fff}
+#libRhythm:has(#ctDrill:not([hidden])) > .lib-count{display:none}
 </style>
 
 <main id="libView" hidden>
@@ -682,6 +697,7 @@ tr.on td{color:#f0b86a}
     <a class="hm-row" href="#discovery"><span class="hm-ic" style="color:#62b8f0"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="7" width="22" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9.5 7v9M14 7v9M18.5 7v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="hm-lab">Discovery Mode</span></a>
     <a class="hm-row" href="#path"><span class="hm-ic" style="color:#f0a860"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 24c0-6 16-4 16-10S8 10 8 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="8" cy="4.5" r="2.6" fill="currentColor"/><circle cx="6" cy="24" r="2.6" fill="currentColor"/></svg></span><span class="hm-lab">Understanding the Path</span></a>
     <a class="hm-row" href="#notes"><span class="hm-ic" style="color:#c58cf0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 21V5l11-2v15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="7.5" cy="21" rx="3.8" ry="3" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.8" ry="3" fill="currentColor"/></svg></span><span class="hm-lab">Note Reading</span><span class="hm-gems" data-gems="notes"></span></a>
+    <a class="hm-row" href="#rhythm"><span class="hm-ic" style="color:#5fd0d8"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 3h8l5 21H5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M8.5 17h11" stroke="currentColor" stroke-width="2.3"/><path d="M14 17 21 6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="20" cy="7.5" r="2" fill="currentColor"/></svg></span><span class="hm-lab">Rhythm</span><span class="hm-gems" data-gems="rhythm"></span></a>
     <a class="hm-row" href="#ear"><span class="hm-ic" style="color:#7c8cff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="hm-lab">Ear Training</span><span class="hm-gems" data-gems="ear"></span></a>
     <a class="hm-about" href="#about">About and credits</a>
   </nav>
@@ -819,7 +835,7 @@ tr.on td{color:#f0b86a}
   </div>
   <div id="libNotes" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Note Reading</span><span></span></nav>
-    <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, name or play chords, or name the rhythms you hear. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
+    <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, name or play chords. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
     <div class="ng-bar"><button type="button" class="ng-gear" id="ngGear" aria-label="Settings" aria-expanded="false" aria-controls="ngPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button><span class="ng-summary" id="ngSummary"></span></div>
     <div class="ng-shade" id="ngShade" hidden></div>
     <div class="ng-opts ng-panel" id="ngPanel" role="dialog" aria-label="Note Reading settings" aria-hidden="true">
@@ -846,6 +862,11 @@ tr.on td{color:#f0b86a}
       <p class="lib-count" id="ngMidiStatus">With a keyboard connected, play the exact note shown, in the right octave.</p>
     </div>
     </div>
+  </div>
+  <div id="libRhythm" style="display:grid;gap:18px" hidden>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Rhythm</span><span></span></nav>
+    <p class="lib-count">Two ways to work on rhythm. Hear the rhythm: listen to a measure and name each beat. Write the counts: see a measure in 2/4 up to 12/8 and give the count under each note.</p>
+    <div class="ng-home" id="rhHome"></div>
     <div class="ng-drill" id="rhDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="rhBack">&larr; All levels</button><div class="ng-level"><button type="button" id="rhLvDown" aria-label="Easier level">&larr;</button><span id="rhLevel">Level 1 Rhythm</span><button type="button" id="rhLvUp" aria-label="Harder level">&rarr;</button></div></div>
       <p class="ng-notes" id="rhNotes"></p>
@@ -858,6 +879,18 @@ tr.on td{color:#f0b86a}
         <div class="ng-letters rh-btns" id="rhBtns"></div>
         <div class="ng-end" id="rhEnd" hidden></div>
         <div class="id-actions"><button type="button" id="rhReplay" class="id-plain">Hear it again</button></div>
+      </div>
+    </div>
+    <div class="ng-drill" id="ctDrill" hidden>
+      <div class="ng-drill-head"><button type="button" class="ng-gear" id="ctBack">&larr; All levels</button><div class="ng-level"><button type="button" id="ctLvDown" aria-label="Easier level">&larr;</button><span id="ctLevel">2/4</span><button type="button" id="ctLvUp" aria-label="Harder level">&rarr;</button></div></div>
+      <p class="ng-notes" id="ctNotes"></p>
+      <div class="ng-board">
+        <div class="ng-top"><span id="ctCount"></span><span>Red notes <b id="ctRed" class="ng-red">0</b></span></div>
+        <div class="ng-staff rh-stage ct-stage" id="ctStage"></div>
+        <div class="ng-feed" id="ctFeed" aria-live="polite"></div>
+        <div class="ct-pad" id="ctPad"></div>
+        <div class="ng-end" id="ctEnd" hidden></div>
+        <div class="id-actions"><button type="button" id="ctHear" class="id-plain">Hear it</button></div>
       </div>
     </div>
   </div>
@@ -4036,16 +4069,17 @@ function route(){
   const libPath = document.getElementById('libPath'), path = h === 'path';
   const libArp = document.getElementById('libArp'), arp = h === 'arpeggios';
   const libNotes = document.getElementById('libNotes'), notes = h === 'notes';
+  const libRhythm = document.getElementById('libRhythm'), rhythm = h === 'rhythm';
   const libEar = document.getElementById('libEar'), ear = h === 'ear';
   const libMenu = document.getElementById('libMenu'), home = !practice && (h === '' || h === 'home');
   const libAbout = document.getElementById('libAbout'), about = h === 'about';
   libAbout.hidden = !about;
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home); document.documentElement.classList.toggle('home-still', home);
   document.querySelector('#libView .lib-head').hidden = !home;
-  libIdent.hidden = !ident; libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libEar.hidden = !ear;
+  libIdent.hidden = !ident; libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libRhythm.hidden = !rhythm; libEar.hidden = !ear;
   if (!ear && window.earReady) earLeave();
   if (!notes && window.ngReady) { ngStop(); ngPanel(false); }
-  if (!notes && window.rhReady) rhStop();
+  if (!rhythm && window.rhReady) rhStop();
   if (!path) stStop();
   if (practice) { if (typeof sizeBigKb === 'function') sizeBigKb(); }
   else if (home) { libHome.hidden = true; libType.hidden = true; renderMenu(); }
@@ -4054,12 +4088,13 @@ function route(){
   else if (path) { libHome.hidden = true; libType.hidden = true; renderPath(); }
   else if (arp) { libHome.hidden = true; libType.hidden = true; renderArp(); }
   else if (notes) { libHome.hidden = true; libType.hidden = true; if (window.ngReady) ngRender(); }
+  else if (rhythm) { libHome.hidden = true; libType.hidden = true; if (window.rhReady) rhEnter(); }
   else if (ear) { libHome.hidden = true; libType.hidden = true; if (window.earReady) earEnter(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : home ? libMenu : about ? libAbout : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : ear ? libEar : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : home ? libMenu : about ? libAbout : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : (libType.hidden ? libHome : libType);
   // Leaving a section stops every sound in it: the scale player, chord players, drums, metronome, drones and the microphone
-  if (window.lastShown && window.lastShown !== shown) stopAllSound();
+  if (window.lastShown && window.lastShown !== shown) { stopAllSound(); if (ear && window.earReady) earEnter(); if (rhythm && window.rhReady) rhEnter(); }
   window.lastShown = shown;
   shown.classList.remove('vin'); void shown.offsetWidth; shown.classList.add('vin');
   window.scrollTo(0, 0);
@@ -4070,20 +4105,21 @@ function route(){
 // none lit before any, one once a level is done, two at half of them, three when every level has one
 function homeGems(done, total){ return done ? (done >= total ? 3 : done * 2 >= total ? 2 : 1) : 0; }
 function renderMenu(){
-  const notes = new Set(), ear = new Set();
+  const notes = new Set(), ear = new Set(), rhythm = new Set();
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i), lv = k.split(':').pop();
       if (!/^\d+$/.test(lv) || !(Number(localStorage.getItem(k)) > 0)) continue;
       if (k.startsWith('ngBest:')) notes.add((k.startsWith('ngBest:chords:') ? 'c' : k.includes(':intervals:') ? 'i' : 'n') + lv);
-      else if (k.startsWith('rhBest:')) notes.add('r' + lv);
+      else if (k.startsWith('rhBest:')) rhythm.add(lv);
+      else if (k.startsWith('ctBest:')) rhythm.add('c' + lv);
       else if (k.startsWith('earBest:')) ear.add(k.split(':')[1] + lv);
     }
   } catch (e) {}
   // the first route runs before the level lists further down are set up, so fall back to their sizes then
   let rh = 4, listen = 7;
   try { rh = RH_LEVELS.length; listen = EAR_LISTEN.length; } catch (e) {}
-  const lit = { notes: homeGems(notes.size, 18 + rh), ear: homeGems(ear.size, listen + 6) };
+  const lit = { notes: homeGems(notes.size, 18), rhythm: homeGems(rhythm.size, rh + 6), ear: homeGems(ear.size, listen + 6) };
   document.querySelectorAll('#libMenu [data-gems]').forEach(g => {
     const n = lit[g.dataset.gems] || 0;
     g.setAttribute('aria-label', n + ' of 3');
@@ -5058,12 +5094,11 @@ function ngHome(){
   const picked = new Set(NG.pick || []);
   const pick = Object.keys(NG_CHORDS).map(k => '<button type="button" class="ng-chip' + (picked.has(k) ? ' on' : '') + '" data-pickchord="' + k + '" aria-pressed="' + picked.has(k) + '">' + NG_CHORDS[k].name + '</button>').join('');
   const clefName = { treble: 'treble staff (C4 to C6)', bass: 'bass staff (C2 to C4)', grand: 'grand staff (C2 to C6)' }[NG.clef];
-  // four cards side by side (two by two on a phone), Notes, Intervals, Chords and Rhythm, each with its levels going down
+  // three cards side by side, Notes, Intervals and Chords, each with its levels going down (Rhythm has its own page)
   home.innerHTML = '<div class="lv-grid">' +
     lvCard('Notes', 'One note at a time on the ' + clefName + '.', '#7b3f9e', notes) +
     lvCard('Intervals', 'Name the distance between two notes, or play them in.', '#2f6fd6', ints) +
-    lvCard('Chords', 'Name the chord, or play it in.', '#d9771e', chords) +
-    (window.rhReady ? lvCard('Rhythm', 'Hear a measure and name each beat.', '#1f8a5b', rhTiles()) : '') + '</div>' +
+    lvCard('Chords', 'Name the chord, or play it in.', '#d9771e', chords) + '</div>' +
     '<section class="lv-card lv-one" style="--c:#d9771e"><div class="lv-head"><h3><i aria-hidden="true"></i>Your own chord mix</h3><p>Pick two or more chord types to practice together.</p></div><div class="lv-picks">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
 }
@@ -5793,8 +5828,8 @@ function rhStop(){ RH.on = false; RH.target = null; }
 function rhOpen(level){
   if (window.ngReady) ngStop();
   RH.level = level;
-  document.getElementById('ngHome').hidden = true;
-  document.getElementById('ngDrill').hidden = true;
+  document.getElementById('rhHome').hidden = true;
+  document.getElementById('ctDrill').hidden = true; CT.on = false;
   document.getElementById('rhDrill').hidden = false;
   rhStart();
   const dr = document.getElementById('rhDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
@@ -5802,10 +5837,15 @@ function rhOpen(level){
 function rhShowHome(){
   rhStop();
   document.getElementById('rhDrill').hidden = true;
-  document.getElementById('ngHome').hidden = false;
-  ngRender();
+  rhHome();
 }
-document.getElementById('libNotes').addEventListener('click', e => {
+function rhHome(){
+  const home = document.getElementById('rhHome'); home.hidden = false;
+  home.innerHTML = '<div class="lv-grid two">' + lvCard('Hear the rhythm', 'Hear a measure and name each beat.', '#1f8a5b', rhTiles()) +
+    lvCard('Write the counts', 'See a measure and give the count under each note.', '#0e7490', ctTiles()) + '</div>';
+}
+function rhEnter(){ if (!document.getElementById('ctDrill').hidden) { if (!CT.on) ctStart(); return; } if (document.getElementById('rhDrill').hidden) rhHome(); else if (!RH.on) rhStart(); }
+document.getElementById('libRhythm').addEventListener('click', e => {
   const t = e.target.closest('[data-rhlv]'); if (t) { rhOpen(Number(t.dataset.rhlv)); return; }
   if (document.getElementById('rhDrill').hidden) return;
   const an = e.target.closest('[data-rhans]'); if (an) { rhAnswer(an.dataset.rhans); return; }
@@ -5819,12 +5859,165 @@ document.getElementById('libNotes').addEventListener('click', e => {
 });
 // Typing 1 to 4 names the beat too: 1 quarter, 2 eighths, 3 triplet, 4 sixteenths
 window.addEventListener('keydown', e => {
-  if (document.getElementById('libNotes').hidden || document.getElementById('rhDrill').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (document.getElementById('libRhythm').hidden || document.getElementById('rhDrill').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
   const i = '1234'.indexOf(e.key); if (i >= 0) { e.preventDefault(); rhAnswer(RH_KEYS[i]); }
 });
 function rhTiles(){ return RH_LEVELS.map((b, i) => { const best = rhBest(i); return lvRow('data-rhlv="' + i + '"', i, 'Rhythm', b + '/4, ' + (b === 1 ? 'one beat' : b + ' beats'), best ? 'Best ' + best : ''); }).join(''); }
+
+// ===== Write the counts: a measure in a time signature, and the count under each note =====
+// Simple meters count 1 e & a on each quarter-note beat; compound meters count 1 & a on each dotted-quarter beat.
+const CT_LEVELS = [[2, 4], [3, 4], [4, 4], [6, 8], [9, 8], [12, 8]];
+const CT = { level: 0, on: false, done: 0, red: 0, clean: 0, notes: null, at: 0, missed: false, lock: false, prev: '' };
+function ctBest(lv){ try { return Number(localStorage.getItem('ctBest:' + lv)) || 0; } catch (e) { return 0; } }
+function ctMeter(){ const [n, d] = CT_LEVELS[CT.level]; return d === 4 ? { n, d, beats: n, beatLen: 4, compound: false } : { n, d, beats: n / 3, beatLen: 6, compound: true }; }
+// one measure: note lengths in sixteenths, each beat filled by a pattern (a half note can take two beats in simple meters)
+function ctMeasure(){
+  const m = ctMeter(), out = [];
+  const simple = [[4], [2, 2], [1, 1, 1, 1], [2, 1, 1], [1, 1, 2]], compound = [[6], [2, 2, 2], [4, 2], [2, 4]];
+  for (let b = 0; b < m.beats; b++) {
+    if (!m.compound && b + 1 < m.beats && Math.random() < 0.15) { out.push(8); b++; continue; }
+    const pool = m.compound ? compound : simple;
+    pool[Math.floor(Math.random() * pool.length)].forEach(d => out.push(d));
+  }
+  let at = 0;
+  return out.map(d => { const n = { d, at }; at += d; return n; });
+}
+function ctCountOf(at){
+  const m = ctMeter(), b = Math.floor(at / m.beatLen) + 1, s = at % m.beatLen;
+  return m.compound ? String(b) + ['', '', '&', '', 'a', ''][s] : String(b) + ['', 'e', '&', 'a'][s];
+}
+function ctSay(c){ return c.replace(/^(\d+)(.)$/, '$1 $2'); }
+function ctTiles(){ return CT_LEVELS.map(([n, d], i) => { const best = ctBest(i); return lvRow('data-ctlv="' + i + '"', i, 'Counts', n + '/' + d + (d === 8 ? ', counted 1 & a' : ', counted 1 e & a'), best ? 'Best ' + best : ''); }).join(''); }
+// the measure, written out: beamed eighths and sixteenths inside each beat, flags on a lone one, dots on dotted notes,
+// and a slot under each note for its count
+function ctSVG(){
+  const m = ctMeter(), notes = CT.notes, total = m.beats * m.beatLen, u = m.compound ? 15 : 19, x0 = 60, W = x0 + total * u + 24, y = 86, ink = '#1b1f4b';
+  let o = '<line x1="8" x2="' + (W - 8) + '" y1="' + y + '" y2="' + y + '" stroke="' + ink + '" stroke-width="1.2"/>';
+  o += '<text x="30" y="' + (y - 6) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="26" fill="' + ink + '">' + m.n + '</text>';
+  o += '<text x="30" y="' + (y + 22) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="26" fill="' + ink + '">' + m.d + '</text>';
+  o += '<line x1="' + (W - 8) + '" x2="' + (W - 8) + '" y1="' + (y - 24) + '" y2="' + (y + 24) + '" stroke="' + ink + '" stroke-width="2.2"/>';
+  const X = n => x0 + n.at * u + 6, top = y - 40;
+  // which notes share a beam: the short ones (shorter than a beat's main note) inside one beat
+  const short = n => m.compound ? n.d === 2 : n.d < 4;
+  const groups = []; let g = [];
+  notes.forEach((n, i) => {
+    const beat = Math.floor(n.at / m.beatLen);
+    if (short(n) && g.length && Math.floor(notes[g[0]].at / m.beatLen) === beat && g[g.length - 1] === i - 1) g.push(i);
+    else { if (g.length) groups.push(g); g = short(n) ? [i] : []; }
+  });
+  if (g.length) groups.push(g);
+  const inBeam = new Set(groups.filter(gr => gr.length > 1).flat());
+  notes.forEach((n, i) => {
+    const x = X(n), col = i < CT.at ? '#1f8a5b' : i === CT.at && CT.on ? '#c2410c' : ink, hollow = n.d === 8;
+    o += '<ellipse cx="' + x + '" cy="' + y + '" rx="7" ry="5" transform="rotate(-20 ' + x + ' ' + y + ')" fill="' + (hollow ? 'none' : col) + '" stroke="' + col + '" stroke-width="' + (hollow ? 2.2 : 1) + '"/>';
+    o += '<line x1="' + (x + 6.2) + '" x2="' + (x + 6.2) + '" y1="' + (y - 2) + '" y2="' + top + '" stroke="' + col + '" stroke-width="1.6"/>';
+    if (n.d === 6 || n.d === 3) o += '<circle cx="' + (x + 13) + '" cy="' + (y - 3) + '" r="2.2" fill="' + col + '"/>';
+    if (short(n) && !inBeam.has(i)) {
+      const flags = n.d === 1 ? 2 : 1;
+      for (let f = 0; f < flags; f++) o += '<path d="M' + (x + 6.2) + ' ' + (top + f * 7) + 'c2 7 11 9 9 20c3-9-4-13-9-15z" fill="' + col + '"/>';
+    }
+    o += '<text x="' + x + '" y="' + (y + 40) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="16" fill="' + (i < CT.at ? '#1f8a5b' : i === CT.at && CT.on ? '#c2410c' : '#b9aecb') + '">' + (i < CT.at ? ctSay(ctCountOf(n.at)) : '?') + '</text>';
+  });
+  groups.filter(gr => gr.length > 1).forEach(gr => {
+    const a = X(notes[gr[0]]) + 6.2, b = X(notes[gr[gr.length - 1]]) + 6.2;
+    o += '<rect x="' + a + '" y="' + top + '" width="' + (b - a) + '" height="5" fill="' + ink + '"/>';
+    // second beam between neighboring sixteenths, and a short stub for a sixteenth next to an eighth
+    for (let k = 0; k < gr.length; k++) {
+      const n = notes[gr[k]]; if (n.d !== 1) continue;
+      const xn = X(n) + 6.2, nxt = gr[k + 1] != null && notes[gr[k + 1]].d === 1, prv = gr[k - 1] != null && notes[gr[k - 1]].d === 1;
+      if (nxt) o += '<rect x="' + xn + '" y="' + (top + 8) + '" width="' + (X(notes[gr[k + 1]]) - X(n)) + '" height="5" fill="' + ink + '"/>';
+      else if (!prv) o += '<rect x="' + (k ? xn - 9 : xn) + '" y="' + (top + 8) + '" width="9" height="5" fill="' + ink + '"/>';
+    }
+  });
+  return '<svg viewBox="0 0 ' + W + ' 140" role="img" aria-label="A measure in ' + m.n + '/' + m.d + ' with ' + notes.length + ' notes">' + o + '</svg>';
+}
+function ctPad(){
+  const m = ctMeter(), subs = m.compound ? [0, 2, 4] : [0, 1, 2, 3];
+  let o = '';
+  for (let b = 0; b < m.beats; b++) o += '<div class="ct-beat">' + subs.map(s => { const c = ctCountOf(b * m.beatLen + s); return '<button type="button" data-ct="' + c + '"' + (s ? '' : ' class="ct-num"') + '>' + (s ? c.slice(-1) : c) + '</button>'; }).join('') + '</div>';
+  document.getElementById('ctPad').innerHTML = o;
+}
+function ctDraw(){ document.getElementById('ctStage').innerHTML = ctSVG(); }
+function ctNext(){
+  let n, tries = 0;
+  do { n = ctMeasure(); } while (n.map(x => x.d).join() === CT.prev && ++tries < 20);
+  CT.prev = n.map(x => x.d).join(); CT.notes = n; CT.at = 0; CT.missed = false; CT.lock = false;
+  ctDraw();
+  document.getElementById('ctCount').textContent = 'Measure ' + (CT.done + 1) + ' of ' + ngRounds();
+  const f = document.getElementById('ctFeed'); f.className = 'ng-feed'; f.textContent = 'Tap the count for the orange note.';
+}
+function ctAnswer(c){
+  if (!CT.on || CT.lock || !CT.notes) return;
+  const want = ctCountOf(CT.notes[CT.at].at), f = document.getElementById('ctFeed'), btn = document.querySelector('#ctPad [data-ct="' + c + '"]');
+  if (c === want) {
+    if (btn) { btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 300); }
+    CT.at++; ctDraw();
+    if (CT.at < CT.notes.length) { f.className = 'ng-feed ok'; f.textContent = 'Yes, ' + ctSay(c) + '. Next note.'; return; }
+    CT.lock = true; CT.done++; if (!CT.missed) CT.clean++;
+    f.className = 'ng-feed ok'; f.textContent = 'Counted: ' + CT.notes.map(n => ctSay(ctCountOf(n.at))).join(', ');
+    setTimeout(() => { if (!CT.on) return; if (CT.done >= ngRounds()) ctFinish(); else ctNext(); }, 1400);
+    return;
+  }
+  CT.red++; CT.missed = true; document.getElementById('ctRed').textContent = CT.red;
+  if (btn) { btn.classList.add('no'); setTimeout(() => btn.classList.remove('no'), 400); }
+  f.className = 'ng-feed no'; f.textContent = 'Not ' + ctSay(c) + '. Count from the start of the measure.';
+}
+// Hear it: the beats clicked, the notes on a tone, at the Hear the rhythm tempo (in 6/8, 9/8 and 12/8 the dotted quarter takes the beat)
+function ctPlay(){
+  if (!CT.notes) return;
+  try {
+    const a = audio(), m = ctMeter(), beat = 60 / rhBpm(), s16 = beat / m.beatLen, t0 = a.currentTime + 0.15;
+    for (let b = 0; b < m.beats; b++) woodBlock(t0 + b * beat, b === 0);
+    CT.notes.forEach(n => tone(76, t0 + n.at * s16, Math.min(0.5, n.d * s16 * 0.85)));
+  } catch (e) {}
+}
+function ctRender(){
+  const m = ctMeter();
+  document.getElementById('ctLevel').textContent = m.n + '/' + m.d;
+  document.getElementById('ctLvDown').disabled = CT.level === 0;
+  document.getElementById('ctLvUp').disabled = CT.level === CT_LEVELS.length - 1;
+  document.getElementById('ctNotes').textContent = m.compound
+    ? m.n + '/' + m.d + ': ' + m.beats + ' beats of three eighth notes, counted ' + Array.from({ length: m.beats }, (_, b) => (b + 1) + ' & a').join(' ') + '.'
+    : m.n + '/' + m.d + ': ' + m.beats + ' beats, counted ' + Array.from({ length: m.beats }, (_, b) => (b + 1) + ' e & a').join(' ') + '.';
+  ctPad();
+}
+function ctStart(){
+  CT.on = true; CT.done = 0; CT.red = 0; CT.clean = 0; CT.prev = '';
+  document.getElementById('ctRed').textContent = '0';
+  document.getElementById('ctEnd').hidden = true;
+  ctRender(); ctNext();
+}
+function ctFinish(){
+  CT.on = false; CT.lock = true;
+  const best = ctBest(CT.level), more = CT.level < CT_LEVELS.length - 1;
+  if (CT.clean > best) { try { localStorage.setItem('ctBest:' + CT.level, String(CT.clean)); } catch (e) {} }
+  const e = document.getElementById('ctEnd');
+  e.innerHTML = '<span>' + (CT.clean > best ? 'New best' : 'Round done') + '</span><b>' + CT.clean + ' of ' + ngRounds() + '</b><span>counted right the first time, ' + CT.red + ' red</span><div class="id-actions">' +
+    (more ? '<button type="button" class="id-plain" id="ctAgain">Again</button><button type="button" class="id-main" id="ctUp">Next level</button>' : '<button type="button" class="id-main" id="ctAgain">Again</button>') + '</div>';
+  e.hidden = false;
+  document.getElementById('ctCount').textContent = 'Round done';
+}
+function ctOpen(level){
+  rhStop(); CT.level = level;
+  document.getElementById('rhHome').hidden = true;
+  document.getElementById('rhDrill').hidden = true;
+  document.getElementById('ctDrill').hidden = false;
+  ctStart();
+  const dr = document.getElementById('ctDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
+}
+document.getElementById('libRhythm').addEventListener('click', e => {
+  const t = e.target.closest('[data-ctlv]'); if (t) { ctOpen(Number(t.dataset.ctlv)); return; }
+  if (document.getElementById('ctDrill').hidden) return;
+  const an = e.target.closest('[data-ct]'); if (an) { ctAnswer(an.dataset.ct); return; }
+  if (e.target.closest('#ctBack')) { CT.on = false; document.getElementById('ctDrill').hidden = true; rhHome(); return; }
+  if (e.target.closest('#ctLvDown')) { CT.level--; ctStart(); return; }
+  if (e.target.closest('#ctLvUp') || e.target.closest('#ctUp')) { CT.level++; ctStart(); return; }
+  if (e.target.closest('#ctAgain')) { ctStart(); return; }
+  if (e.target.closest('#ctHear')) ctPlay();
+});
 window.rhReady = true;
 if (!document.getElementById('libNotes').hidden && window.ngReady) ngRender();
+if (!document.getElementById('libRhythm').hidden) rhEnter();
 </script>
 
 </body></html>
