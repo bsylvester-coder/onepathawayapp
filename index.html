@@ -5881,7 +5881,8 @@ function rhLineSVG(notes, m, y, colOf, labOf, opt){
       }
       if (n.tie && i > 0) { const px = X(notes[i - 1]); o += '<path d="M' + (px + 4) + ' ' + (y + 7) + 'Q' + ((px + x) / 2) + ' ' + (y + 18) + ' ' + (x - 4) + ' ' + (y + 7) + '" fill="none" stroke="' + col + '" stroke-width="1.8"/>'; }
     }
-    const lb = labOf(i); if (lb) o += '<text x="' + x + '" y="' + (y + 40) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="' + (lb[2] || 16) + '" fill="' + lb[1] + '">' + lb[0] + '</text>';
+    if (opt.counts && rhyHit(n)) o += '<text x="' + x + '" y="' + (y + (opt.countY || 26)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="' + (opt.countSize || 12) + '" fill="#5b6478">' + ctCountOf(n.at, m).replace(/^\d+(?=\D)/, '') + '</text>';
+    const lb = labOf(i); if (lb) o += '<text x="' + x + '" y="' + (y + (opt.labY || 40)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="' + (lb[2] || 16) + '" fill="' + lb[1] + '">' + lb[0] + '</text>';
     if (opt.words && n.first && RHY[n.ck] && RHY[n.ck].word) o += '<text x="' + (x - 6) + '" y="' + (y + (opt.wordY || 58)) + '" font-family="Montserrat,system-ui,sans-serif" font-style="italic" font-weight="700" font-size="12" fill="#8a5cf6">' + RHY[n.ck].word + '</text>';
   });
   groups.filter(gr => gr.length > 1).forEach(gr => {
@@ -5922,20 +5923,20 @@ const RH_M = b => ({ n: b, d: 4, beats: b, beatLen: 12, compound: false });
 function rhSay(k){ return RHY[k].name.toLowerCase() + (RHY[k].word ? ' (' + RHY[k].word + ')' : ''); }
 // one rhythm drawn on its own, for an answer button
 function rhBeatSVG(k){
-  const b = rhySpan(k, RH_M(4)), m = RH_M(b), opt = { x0: 4, bar: false, u: [0, 6, 3.6, 2.7, 2.1][b], words: false };
+  const b = rhySpan(k, RH_M(4)), m = RH_M(b), opt = { x0: 4, bar: false, u: [0, 6, 3.6, 2.7, 2.1][b], words: false, counts: true, countY: 20, countSize: 11 };
   const W = rhLineW(m, opt);
-  return '<svg viewBox="0 0 ' + W + ' 66" aria-hidden="true">' + rhLineSVG(rhyNotes([k]), m, 54, () => '#1b1f4b', () => null, opt) + '</svg>';
+  return '<svg viewBox="0 0 ' + W + ' 78" aria-hidden="true">' + rhLineSVG(rhyNotes([k]), m, 52, () => '#1b1f4b', () => null, opt) + '</svg>';
 }
 // The measure: time signature, then each rhythm written out once it is named, a question mark on each beat until then
 function rhBeatsDone(target, got){ return target.slice(0, got).reduce((a, k) => a + rhySpan(k, RH_M(4)), 0); }
 function rhMeasureSVG(target, got){
-  const beats = RH_LEVELS[RH.level].b, m = RH_M(beats), opt = { sig: true, u: 7.2, words: true, wordY: 34 }, W = rhLineW(m, opt), y = 70;
+  const beats = RH_LEVELS[RH.level].b, m = RH_M(beats), opt = { sig: true, u: 7.2, words: true, wordY: 46, counts: true, countY: 28 }, W = rhLineW(m, opt), y = 70;
   const known = target ? rhyNotes(target.slice(0, got)) : [];
   let o = rhLineSVG(known, m, y, () => '#1f8a5b', () => null, opt);
   const done = target ? rhBeatsDone(target, got) : 0;
   for (let b = done; b < beats; b++) o += '<text x="' + (60 + (b * 12 + 6) * 7.2) + '" y="' + (y - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="30" fill="' + (target && b === done ? '#c2410c' : '#b9aecb') + '">?</text>';
   const said = target ? target.slice(0, got).map(rhSay).join(', ') : '';
-  return '<svg viewBox="0 0 ' + W + ' 116" role="img" aria-label="A measure in ' + beats + '/4' + (said ? ': ' + said : '') + '">' + o + '</svg>';
+  return '<svg viewBox="0 0 ' + W + ' 128" role="img" aria-label="A measure in ' + beats + '/4' + (said ? ': ' + said : '') + '">' + o + '</svg>';
 }
 // The Rhythm games play on the same recorded grand piano as the scales. A measure waits for the recording
 // to finish loading (up to 3 seconds, right after the first tap) instead of falling back to the built-in synth.
@@ -6203,18 +6204,18 @@ function tpNewLines(){
   TP.res = null;
 }
 // the labels under the notes: blank before a try, then on time, early, late or missed
-const TP_MARK = { ok: ['on time', '#1f8a5b'], early: ['early', '#b45309'], late: ['late', '#b45309'], miss: ['missed', '#c2334d'] };
+const TP_MARK = { ok: ['✓', '#1f8a5b'], early: ['E', '#b45309'], late: ['L', '#b45309'], miss: ['✗', '#c2334d'] };
 function tpDraw(){
-  const m = tpMeter(), opt = { sig: true, words: true, wordY: 56 }, W = rhLineW(m, opt), two = TP.lines.length === 2;
+  const m = tpMeter(), opt = { sig: true, words: true, counts: true, countY: 26, labY: 45, wordY: 64 }, W = rhLineW(m, opt), two = TP.lines.length === 2;
   let o = '';
   TP.lines.forEach((notes, li) => {
-    const r = TP.res && TP.res[li], y = two ? 70 + li * 110 : 86;
+    const r = TP.res && TP.res[li], y = two ? 70 + li * 130 : 86;
     const col = i => !r || !r[i] ? '#1b1f4b' : r[i] === 'ok' ? '#1f8a5b' : r[i] === 'miss' ? '#c2334d' : '#b45309';
-    const lab = i => r && r[i] ? [TP_MARK[r[i]][0], TP_MARK[r[i]][1], 11] : null;
+    const lab = i => r && r[i] ? [TP_MARK[r[i]][0], TP_MARK[r[i]][1], 15] : null;
     o += rhLineSVG(notes, m, y, col, lab, opt);
     if (two) o += '<text x="10" y="' + (y - 34) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="12" fill="#6b6b78">' + (li ? 'Left thumb' : 'Right thumb') + '</text>';
   });
-  document.getElementById('tpStage').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (two ? 256 : 152) + '" role="img" aria-label="The rhythm to tap">' + o + '</svg>';
+  document.getElementById('tpStage').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (two ? 290 : 162) + '" role="img" aria-label="The rhythm to tap">' + o + '</svg>';
   document.getElementById('tpPads').innerHTML = two
     ? '<button type="button" class="tp-pad" data-tppad="1">Left thumb</button><button type="button" class="tp-pad" data-tppad="0">Right thumb</button>'
     : '<button type="button" class="tp-pad" data-tppad="0">Tap</button>';
@@ -6250,13 +6251,15 @@ function tpTap(li){
   if (pad) { pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 90); }
   if (!TP.on) return;
   try { rhKey(li ? RH_LO : RH_HI, audio().currentTime, 0.25); } catch (e) {}
-  TP.taps[li].push(audio().currentTime - TP.t0);
+  const a = audio(), lag = (a.outputLatency || 0) + (a.baseLatency || 0);
+  TP.taps[li].push(a.currentTime - lag - TP.t0);
 }
 // each note takes the nearest tap not already used; leftover taps are extra
 function tpScore(){
   TP.on = false;
   const m = tpMeter(), s16 = tpBeatSec() / m.beatLen;
-  let ok = 0, all = 0, extra = 0;
+  let ok = 0, all = 0, extra = 0, early = 0, late = 0, taps = 0;
+  TP.lines.forEach((l, li) => { taps += TP.taps[li].length; });
   TP.res = TP.lines.map((notes, li) => {
     const taps = TP.taps[li].slice(), used = new Set();
     const r = notes.map(n => {
@@ -6267,7 +6270,8 @@ function tpScore(){
       if (best < 0 || bd > TP_NEAR) return 'miss';
       used.add(best);
       if (bd <= TP_ON) { ok++; return 'ok'; }
-      return taps[best] < want ? 'early' : 'late';
+      if (taps[best] < want) { early++; return 'early'; }
+      late++; return 'late';
     });
     extra += taps.length - used.size;
     return r;
@@ -6276,7 +6280,8 @@ function tpScore(){
   const pct = Math.round(ok / all * 100), best = tpBest(TP.level);
   if (pct > best) { try { localStorage.setItem('tpBest:' + TP.level, String(pct)); } catch (e) {} }
   document.getElementById('tpScore').textContent = pct + '% on time' + (pct > best ? ' (new best)' : '');
-  tpFeed(ok + ' of ' + all + ' notes on time' + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '') + '. ' + (pct === 100 ? 'Try a new rhythm.' : 'Press Start to try it again.'), pct >= 80 ? 'ok' : 'no');
+  if (!taps) { tpFeed('No taps came in. After the count-in, tap the big pad (or the space bar) on each note.', 'no'); }
+  else tpFeed(ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '') + '. ' + (pct === 100 ? 'Try a new rhythm.' : 'Press Start to try it again.'), pct >= 80 ? 'ok' : 'no');
   const g = document.getElementById('tpGo'); g.textContent = 'Start'; g.className = 'id-main';
 }
 function tpHear(){
@@ -6295,11 +6300,12 @@ function tpOpen(level){
   tpReset();
   const dr = document.getElementById('tpDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
 }
-// taps register on touch-down for the best timing; the click that follows is ignored
-document.getElementById('libRhythm').addEventListener('pointerdown', e => {
-  const p = e.target.closest('[data-tppad]'); if (!p) return;
-  e.preventDefault(); tpTap(Number(p.dataset.tppad));
-});
+// taps register on touch-down for the best timing (pointer events where the browser has them, touches otherwise)
+document.getElementById('libRhythm').addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', e => {
+  const p = e.target.closest && e.target.closest('[data-tppad]'); if (!p) return;
+  if (e.cancelable) e.preventDefault();
+  tpTap(Number(p.dataset.tppad));
+}, { passive: false });
 document.getElementById('libRhythm').addEventListener('click', e => {
   const t = e.target.closest('[data-tplv]'); if (t) { tpOpen(Number(t.dataset.tplv)); return; }
   if (document.getElementById('tpDrill').hidden) return;
