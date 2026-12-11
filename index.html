@@ -5100,7 +5100,7 @@ const EAR_LISTEN = [[0, 4], [0, 4, 7], [0, 2, 4, 7], [0, 2, 4, 7, 9], [0, 2, 4, 
 // Number for each syllable, by semitones above do
 const EAR_NUM = ['1', '♭2', '2', '♭3', '3', '4', '♯4', '5', '♭6', '6', '♭7', '7', '8'];
 const EAR_SYL = s => s === 12 ? 'Do' : SOL[s % 12];
-const EAR = { mode: 'listen', level: 0, key: 0, drone: true, count: 1, voice: 'high', scale: 0, on: false, done: 0, red: 0, clean: 0, target: null, got: 0, missed: false, lock: false, prev: '' };
+const EAR = { mode: 'listen', level: 0, key: 0, drone: true, count: 1, voice: 'high', scale: 0, lscale: 0, on: false, done: 0, red: 0, clean: 0, target: null, got: 0, missed: false, lock: false, prev: '' };
 function earRounds(){ return ngRounds(); }
 // do sits between G3 and F#4, an octave lower for a lower voice
 function earTonic(){ return (EAR.key <= 6 ? 60 : 48) + EAR.key - (EAR.mode === 'sing' && EAR.voice === 'low' ? 12 : 0); }
@@ -5112,9 +5112,15 @@ function earSingLevels(i){
     : [...Array(Math.max(1, n - 2)).keys()].map(k => [...Array(k + 3).keys()]).concat([[...Array(n + 1).keys()]]);
   return idx.map(g => g.map(d => sc[d]));
 }
-function earLevels(){ return EAR.mode === 'listen' ? EAR_LISTEN : earSingLevels(EAR.scale); }
-function earBest(mode, lv){ try { return Number(localStorage.getItem('earBest:' + mode + ':' + (mode === 'sing' ? EAR.scale + ':' : '') + lv)) || 0; } catch (e) { return 0; } }
-function earSetBest(v){ try { localStorage.setItem('earBest:' + EAR.mode + ':' + (EAR.mode === 'sing' ? EAR.scale + ':' : '') + EAR.level, String(v)); } catch (e) {} }
+// Listen levels for the picked scale: Major keeps its own steps (ending with fi); any other scale grows by its degrees
+function earListenSets(i){
+  if (i == null) i = EAR.lscale;
+  return i ? earSingLevels(i).map(g => [...new Set(g.map(s => s % 12))]).filter((g, k, all) => k === 0 || g.join() !== all[k - 1].join()) : EAR_LISTEN;
+}
+function earLevels(){ return EAR.mode === 'listen' ? earListenSets() : earSingLevels(EAR.scale); }
+function earBestKey(mode, lv){ return 'earBest:' + mode + ':' + (mode === 'sing' ? EAR.scale + ':' : EAR.lscale ? EAR.lscale + ':' : '') + lv; }
+function earBest(mode, lv){ try { return Number(localStorage.getItem(earBestKey(mode, lv))) || 0; } catch (e) { return 0; } }
+function earSetBest(v){ try { localStorage.setItem(earBestKey(EAR.mode, EAR.level), String(v)); } catch (e) {} }
 const earScaleName = i => libParts(HOUSES[i].name).t;
 const earSylList = g => g.map(s => EAR_SYL(s)).join(' ');
 
@@ -5160,7 +5166,7 @@ function earRandOctave(s){
 
 // ----- Listen -----
 function earListenButtons(){
-  const set = EAR_LISTEN[EAR.level], B = document.getElementById('earBtns');
+  const set = earListenSets()[EAR.level], B = document.getElementById('earBtns');
   B.hidden = false;
   B.style.gridTemplateColumns = 'repeat(' + Math.min(4, set.length) + ',minmax(0,1fr))';
   B.innerHTML = set.map(s => '<button type="button" data-earans="' + s + '" aria-label="' + EAR_SYL(s) + ', ' + EAR_NUM[s] + '">' + EAR_SYL(s) + '<small>' + EAR_NUM[s] + '</small></button>').join('');
@@ -5172,7 +5178,7 @@ function earSlots(){
     : '<span class="ear-slot' + (i === EAR.got ? ' now' : '') + '">?</span>').join('') + '</div>';
 }
 function earListenNext(){
-  const set = EAR_LISTEN[EAR.level];
+  const set = earListenSets()[EAR.level];
   let t, tries = 0;
   do { t = Array.from({ length: EAR.count }, () => set[Math.floor(Math.random() * set.length)]); } while (t.join() === EAR.prev && ++tries < 20);
   EAR.prev = t.join(); EAR.target = t; EAR.got = 0; EAR.missed = false; EAR.lock = false;
@@ -5205,7 +5211,7 @@ function earAnswer(s){
 function earMidiNote(m){
   if (document.getElementById('libEar').hidden || EAR.mode !== 'listen') return;
   const s = ((m - earTonic()) % 12 + 12) % 12;
-  if (EAR_LISTEN[EAR.level].includes(s)) earAnswer(s);
+  if (earListenSets()[EAR.level].includes(s)) earAnswer(s);
   else if (EAR.on && !EAR.lock) { EAR.red++; EAR.missed = true; document.getElementById('earRed').textContent = EAR.red; const f = document.getElementById('earFeed'); f.className = 'ng-feed no'; f.textContent = 'That one is not in this level. Listen again.'; }
 }
 
@@ -5300,14 +5306,26 @@ function earPitch(buf, sr){
   const a = d[tau - 1], b = d[tau], c = d[tau + 1], den = 2 * (2 * b - a - c);
   return sr / (den ? tau + (c - a) / den : tau);
 }
-let earMicNodes = null;
+let earMicNodes = null, earMicAsking = false;
+function earSessionPlayback(){ try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
 async function earMicOn(){
   const btn = document.getElementById('earMic'), tip = document.getElementById('earTip');
   if (earMicNodes) return true;
+  if (earMicAsking) return false; // a tap while the first ask is still open does not start a second one
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { btn.hidden = true; tip.textContent = 'This browser does not let the page use the microphone.'; return false; }
   const a = audio(); // start the sound on this tap, before the permission question
+  earMicAsking = true;
+  tip.textContent = 'Starting the microphone...';
+  // iPhone: the "playback" sound setting keeps the microphone shut, so listening switches to play-and-record
+  try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
+    // If the phone never answers, say so instead of waiting forever
+    const stream = await Promise.race([
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } }),
+      new Promise((ok, no) => setTimeout(() => no({ name: 'Timeout' }), 12000))
+    ]);
+    earMicAsking = false;
+    if (!EAR.on || EAR.mode !== 'sing' || document.getElementById('libEar').hidden) { stream.getTracks().forEach(t => t.stop()); earSessionPlayback(); return false; }
     // Asking for the microphone can pause the sound (Safari and iPhone): start it again before listening
     if (a.state !== 'running') { try { await a.resume(); } catch (e) {} }
     // On an iPhone a sound context made before the microphone was opened can hear only silence from it
@@ -5350,8 +5368,10 @@ async function earMicOn(){
     const h = document.getElementById('earHearNote'); if (h) h.textContent = 'Listening...';
     return true;
   } catch (e) {
+    earMicAsking = false; earSessionPlayback();
     btn.hidden = false;
-    tip.textContent = e && e.name === 'NotAllowedError' ? 'The microphone is blocked. On an iPhone: Settings, then this app (or Safari), then turn on Microphone. In a browser: allow it for this site (the icon by the address). Then tap Turn on the microphone.'
+    tip.textContent = e && e.name === 'Timeout' ? 'The microphone did not answer. Close the app fully (swipe it away), open it again, and tap Turn on the microphone.'
+      : e && e.name === 'NotAllowedError' ? 'The microphone is blocked. On an iPhone: Settings, then this app (or Safari), then turn on Microphone. In a browser: allow it for this site (the icon by the address). Then tap Turn on the microphone.'
       : e && e.name === 'NotFoundError' ? 'No microphone was found. Plug one in or pick one in your computer settings, then tap Turn on the microphone.'
       : 'The microphone did not start. Tap Turn on the microphone to try again.';
     return false;
@@ -5374,6 +5394,7 @@ function earMicOff(){
   if (earMicNodes.ctx && earMicNodes.ctx !== audio()) { try { earMicNodes.ctx.close(); } catch (e) {} }
   earMicNodes.stream.getTracks().forEach(t => t.stop());
   earMicNodes = null;
+  earSessionPlayback();
 }
 
 // ----- Rounds -----
@@ -5415,7 +5436,7 @@ function earRender(){
   document.getElementById('earLvDown').disabled = EAR.level === 0;
   document.getElementById('earLvUp').disabled = EAR.level === lvs.length - 1;
   document.getElementById('earKey').textContent = NAMES_C[EAR.key];
-  document.getElementById('earNotes').textContent = (listen ? 'Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? ' ' + EAR_RANGES[earRange() - 1][1] + ': ' + (earRange() === 1 ? 'every pitch in do\'s own octave.' : 'each pitch in a random octave, across ' + earRange() + ' octaves.') : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
+  document.getElementById('earNotes').textContent = (listen ? earScaleName(EAR.lscale) + ' scale. Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? ' ' + EAR_RANGES[earRange() - 1][1] + ': ' + (earRange() === 1 ? 'every pitch in do\'s own octave.' : 'each pitch in a random octave, across ' + earRange() + ' octaves.') : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
   document.querySelectorAll('[data-eardrone]').forEach(b => b.classList.toggle('on', (b.dataset.eardrone === '1') === EAR.drone));
   document.querySelectorAll('[data-earcount]').forEach(b => b.classList.toggle('on', Number(b.dataset.earcount) === EAR.count));
   document.querySelectorAll('[data-earrounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.earrounds) === earRounds()));
@@ -5435,10 +5456,10 @@ function earHome(){
     const best = earBest(mode, i);
     return lvRow('data-earmode="' + mode + '" data-earlv="' + i + '"', i, what, earSylList(g), best ? (mode === 'listen' ? 'Best ' + best : 'Best ' + best) : '');
   }).join('');
-  const opts = HOUSES.map((h, i) => '<option value="' + i + '"' + (i === EAR.scale ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
+  const opts = pick => HOUSES.map((h, i) => '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
   document.getElementById('earHome').innerHTML = '<div class="lv-grid two">' +
-    lvCard('Listen', 'Hear a pitch over the drone and name it by syllable or number.', '#0f8b8d', tiles('listen', EAR_LISTEN, 'Listen')) +
-    lvCard('Sing', 'See the syllable and sing it. One new pitch joins each time.', '#c2410c', tiles('sing', earSingLevels(EAR.scale), 'Sing'), '<label>Scale <select id="earScale">' + opts + '</select></label>') + '</div>';
+    lvCard('Listen', 'Hear a pitch over the drone and name it by syllable or number.', '#0f8b8d', tiles('listen', earListenSets(), 'Listen'), '<label>Scale <select id="earLScale">' + opts(EAR.lscale) + '</select></label>') +
+    lvCard('Sing', 'See the syllable and sing it. One new pitch joins each time.', '#c2410c', tiles('sing', earSingLevels(EAR.scale), 'Sing'), '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>') + '</div>';
 }
 function earOpen(mode, level){
   earStop();
@@ -5456,7 +5477,7 @@ function earShowHome(){
 }
 function earEnter(){ if (document.getElementById('earDrill').hidden) earHome(); else if (!EAR.on) earStart(); }
 function earLeave(){ earStop(); }
-document.getElementById('libEar').addEventListener('change', e => { if (e.target.id === 'earScale') { EAR.scale = Number(e.target.value); earHome(); } });
+document.getElementById('libEar').addEventListener('change', e => { if (e.target.id === 'earScale') { EAR.scale = Number(e.target.value); earHome(); } if (e.target.id === 'earLScale') { EAR.lscale = Number(e.target.value); earHome(); } });
 document.getElementById('libEar').addEventListener('click', e => {
   const t = e.target.closest('[data-earlv]'); if (t) { earOpen(t.dataset.earmode, Number(t.dataset.earlv)); return; }
   const an = e.target.closest('[data-earans]'); if (an) { earAnswer(Number(an.dataset.earans)); return; }
