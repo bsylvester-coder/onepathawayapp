@@ -5949,7 +5949,8 @@ const RH_M = b => ({ n: b, d: 4, beats: b, beatLen: 12, compound: false });
 function rhSay(k){ return RHY[k].name.toLowerCase() + (RHY[k].word ? ' (' + RHY[k].word + ')' : ''); }
 // one rhythm drawn on its own, in light ink, for a tile
 function rhBeatSVG(k){
-  const b = rhySpan(k, RH_M(4)), m = RH_M(b), opt = { x0: 4, bar: false, line: false, ink: '#ececf1', u: [0, 6, 3.6, 2.7, 2.1][b], words: false, counts: false };
+  // half and whole rests need a line to sit on (or hang from), so those tiles keep one
+  const b = rhySpan(k, RH_M(4)), m = RH_M(b), opt = { x0: 4, bar: false, line: RHY[k].p.some(x => /^r(24|36|48)$/.test(String(x))), ink: '#ececf1', u: [0, 6, 3.6, 2.7, 2.1][b], words: false, counts: false };
   const W = rhLineW(m, opt);
   return '<svg viewBox="0 0 ' + W + ' 72" aria-hidden="true">' + rhLineSVG(rhyNotes([k]), m, 58, () => '#ececf1', () => null, opt) + '</svg>';
 }
