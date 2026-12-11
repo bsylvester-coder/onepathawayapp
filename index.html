@@ -6101,10 +6101,10 @@ function ctSubs(){
 }
 // the measure, written out, with a slot under each struck note for its count and the food word under each rhythm
 function ctSVG(){
-  const m = ctMeter(), notes = CT.notes, opt = { sig: true, words: true }, W = rhLineW(m, opt);
+  const m = ctMeter(), notes = CT.notes, opt = { sig: true, words: true, u: m.compound ? 6 : 8 }, W = rhLineW(m, opt);
   const pos = i => { let k = i; while (k > 0 && notes[k].tie) k--; return CT.hit.indexOf(k); };
   const col = i => { if (notes[i].rest) return '#1b1f4b'; const p = pos(i); return p >= 0 && p < CT.at ? '#1f8a5b' : p === CT.at && CT.on ? '#c2410c' : '#1b1f4b'; };
-  const lab = i => { const p = CT.hit.indexOf(i); if (p < 0) return null; return [p < CT.at ? ctSay(rhyCount(notes[i])) : '?', p < CT.at ? '#1f8a5b' : p === CT.at && CT.on ? '#c2410c' : '#b9aecb']; };
+  const lab = i => { const p = CT.hit.indexOf(i); if (p < 0) return null; return [p < CT.at ? rhyCount(notes[i]).replace(/^\d+(?=\D)/, '') : '?', p < CT.at ? '#1f8a5b' : p === CT.at && CT.on ? '#c2410c' : '#b9aecb', 15]; };
   return '<svg viewBox="0 0 ' + W + ' 156" role="img" aria-label="A measure in ' + m.n + '/' + m.d + ' with ' + CT.hit.length + ' notes to count">' + rhLineSVG(notes, m, 86, col, lab, opt) + '</svg>';
 }
 function ctPad(){
