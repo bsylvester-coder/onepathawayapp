@@ -487,6 +487,58 @@ table.houses tbody tr.on td{background:#fff4e6}
 @media (prefers-reduced-motion:reduce){.vin{animation:none}button:active{transform:none}.pop{animation:none}}
 .drum-vol .label{white-space:nowrap;margin-right:6px}
 .credit{max-width:1080px;margin:28px auto 8px;text-align:center;font-size:12px;opacity:.6}
+/* iPhone fit: nothing wider than the screen, one column of level cards, tab pills in one sideways row, compact steppers */
+#libNotes,#libEar,#libIdent,#libPath,#controlCard,.ng-board{grid-template-columns:minmax(0,1fr)}
+#libNotes>*,#libEar>*,#libIdent>*,#libPath>*,#controlCard>*,.ng-board>*{min-width:0}
+.fam-row{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.nav-back{white-space:nowrap}
+a.nav-back{text-decoration:none}
+/* once a game is open, its page's opening paragraph steps aside so the game fits on the screen */
+#libNotes:has(#ngDrill:not([hidden])) > .lib-count,#libNotes:has(#rhDrill:not([hidden])) > .lib-count,#libEar:has(#earDrill:not([hidden])) > .lib-count{display:none}
+/* Home: the sections as rows on a dark page */
+body.home-dark{background:radial-gradient(90% 55% at 0% 100%,#24235e 0%,rgba(36,35,94,0) 70%),radial-gradient(70% 45% at 100% 0%,#2a2346 0%,rgba(42,35,70,0) 70%),#111219;min-height:100vh;color:#ececf1}
+body.home-dark .lib-eyebrow{color:rgba(236,236,241,.55)}
+body.home-dark .lib-title{color:#fff}
+body.home-dark .credit{color:rgba(236,236,241,.7)}
+.hm{display:grid;gap:14px;max-width:640px;width:100%;margin:8px auto 0}
+.hm-row{display:flex;align-items:center;gap:18px;min-height:68px;padding:0 24px;border-radius:34px;background:linear-gradient(120deg,rgba(255,255,255,.085),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),0 10px 26px -18px #000;color:#ececf1;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .2s}
+.hm-row:active{transform:scale(.98);background:rgba(255,255,255,.12)}
+.hm-ic{flex:none;width:30px;height:30px;display:grid;place-items:center}
+.hm-ic svg{width:28px;height:28px}
+.hm-lab{flex:1;min-width:0;font:600 18px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.hm-gems{flex:none;display:flex;gap:6px}
+.hm-gems svg{width:15px;height:21px;fill:#6b6b78}
+.hm-gems svg .gf{fill:#8a8a96}
+.hm-gems svg.on{fill:#2f7cf0}
+.hm-gems svg.on .gf{fill:#7fb6ff}
+@media (max-width:400px){.hm-row{padding:0 18px;gap:14px}.hm-lab{font-size:16px}}
+@media (max-width:560px){
+  .lv-grid,.lv-grid.two{grid-template-columns:minmax(0,1fr)}
+  .tiles-params{grid-template-columns:minmax(0,1fr);gap:10px}
+  .tile-step{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head arrows" "val arrows";align-items:center;column-gap:12px;row-gap:2px;padding:12px 14px}
+  .tile-step .tile-head{grid-area:head;justify-content:flex-start;gap:8px}
+  .tile-step .tile-val{grid-area:val;text-align:left;font-size:17px}
+  .tile-step .tile-arrows{grid-area:arrows;gap:8px}
+  .tile-step .tile-arrows button{flex:none;width:52px;min-height:44px}
+  .ng-letters{gap:6px}
+  .ng-letters:not(.rh-btns):not(.ear-btns) button{font-size:19px}
+  .ng-board{padding:12px 10px 14px}
+  #libNotes .ng-drill .ng-chip,#libEar .ng-drill .ng-chip{padding:7px 11px;font-size:13px}
+  #libNotes,#libEar,#libIdent{padding:14px}
+  #practiceView section.card{padding:16px;border-radius:22px}
+  #practiceView .play-panel{padding:14px}
+  #libPath section.card{padding:16px}
+  .pick-row{grid-template-columns:minmax(0,1fr)}
+  .hand-pick{align-items:stretch;text-align:center}
+  #controlCard .pick-box{padding:14px}
+}
+.ng-letters{grid-template-columns:repeat(7,minmax(0,1fr))}
+.ng-letters.ints{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ng-letters.quals{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ng-letters.chords{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ng-letters button{padding:0;min-width:0}
+.ng-letters.rh-btns{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ng-letters.rh-btns button{padding:6px 2px}
 </style>
 
 <main id="libView" hidden>
@@ -494,9 +546,16 @@ table.houses tbody tr.on td{background:#fff4e6}
     <p class="lib-eyebrow">The Rehearsal Ready Pianist</p>
     <h1 class="lib-title">One Path Away</h1>
   </header>
+  <nav id="libMenu" class="hm" aria-label="Sections" hidden>
+    <a class="hm-row" href="#library"><span class="hm-ic" style="color:#6fe0b0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 23h5v-5h5v-5h5V8h5V4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="hm-lab">Scales</span></a>
+    <a class="hm-row" href="#discovery"><span class="hm-ic" style="color:#62b8f0"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="7" width="22" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9.5 7v9M14 7v9M18.5 7v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="hm-lab">Discovery Mode</span></a>
+    <a class="hm-row" href="#path"><span class="hm-ic" style="color:#f0a860"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 24c0-6 16-4 16-10S8 10 8 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="8" cy="4.5" r="2.6" fill="currentColor"/><circle cx="6" cy="24" r="2.6" fill="currentColor"/></svg></span><span class="hm-lab">Understanding the Path</span></a>
+    <a class="hm-row" href="#notes"><span class="hm-ic" style="color:#c58cf0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 21V5l11-2v15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="7.5" cy="21" rx="3.8" ry="3" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.8" ry="3" fill="currentColor"/></svg></span><span class="hm-lab">Note Reading</span><span class="hm-gems" data-gems="notes"></span></a>
+    <a class="hm-row" href="#ear"><span class="hm-ic" style="color:#7c8cff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="hm-lab">Ear Training</span><span class="hm-gems" data-gems="ear"></span></a>
+  </nav>
   <div id="libHome" style="display:grid;gap:18px">
     <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
-    <div class="lib-pills" role="tablist"><a class="lpill" href="#library" aria-current="page">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Scales</span><span></span></nav>
     <p class="lib-count" id="libCount"></p>
     <div id="libGrid"></div>
   </div>
@@ -506,7 +565,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     <div class="lrows" id="typeRows"></div>
   </div>
   <div id="libIdent" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc" href="#discovery" aria-current="page">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Discovery Mode</span><span></span></nav>
     <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
     <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
@@ -515,7 +574,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     <div id="midiPlayed" hidden></div>
   </div>
   <div id="libPath" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path" href="#path" aria-current="page">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Understanding the Path</span><span></span></nav>
     <p class="lib-count">Walk the street first: every scale and chord in the app lives in one town of 12 notes. Below the walk, every house with its chord families, inversions and practice patterns.</p>
     <div class="path-pick">
       <label class="path-field"><span class="field-label">Scale</span><select id="pathScale" aria-label="Scale"></select></label>
@@ -602,7 +661,7 @@ table.houses tbody tr.on td{background:#fff4e6}
   </section>
   </div>
   <div id="libNotes" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes" href="#notes" aria-current="page">Note Reading</a><a class="lpill ear off" href="#ear">Ear Training</a></div>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Note Reading</span><span></span></nav>
     <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, name or play chords, or name the rhythms you hear. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
     <div class="ng-bar"><button type="button" class="ng-gear" id="ngGear" aria-label="Settings" aria-expanded="false" aria-controls="ngPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button><span class="ng-summary" id="ngSummary"></span></div>
     <div class="ng-shade" id="ngShade" hidden></div>
@@ -646,7 +705,7 @@ table.houses tbody tr.on td{background:#fff4e6}
     </div>
   </div>
   <div id="libEar" style="display:grid;gap:18px" hidden>
-    <div class="lib-pills" role="tablist"><a class="lpill off" href="#library">Scales</a><a class="lpill disc off" href="#discovery">Discovery Mode</a><a class="lpill path off" href="#path">Understanding the Path</a><a class="lpill notes off" href="#notes">Note Reading</a><a class="lpill ear" href="#ear" aria-current="page">Ear Training</a></div>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Ear Training</span><span></span></nav>
     <p class="lib-count">A drone holds the key's do under everything. Listen: hear a pitch and name it by its syllable or number. Sing: see the syllable and its note on the staff, sing it, and one new pitch joins the pattern each time.</p>
     <div class="ng-home" id="earHome"></div>
     <div class="ng-drill" id="earDrill" hidden>
@@ -1021,9 +1080,14 @@ function keyboardSVG(midis, bass, tags, colors, plain, o){
   const opt = o || {};
   const on = new Set(plain ? [] : midis);
   // o.lo / o.hi widen the keyboard past the lit keys (a chord line whose lower notes sit under the melody)
-  const lo = Math.floor(Math.min(...midis, opt.lo != null ? opt.lo : Infinity) / 12) * 12;
+  let lo = Math.floor(Math.min(...midis, opt.lo != null ? opt.lo : Infinity) / 12) * 12;
   let hi = Math.ceil((Math.max(...midis, opt.hi != null ? opt.hi : -Infinity) + 1) / 12) * 12;
   if (hi - lo < 24) hi = lo + 24;
+  // o.tight (phones): only the keys the scale uses, starting and ending on a white key, so each key is drawn big enough to read
+  if (opt.tight) {
+    lo = Math.min(...midis); if (!WHITE_PCS.includes(lo % 12)) lo--;
+    const top = Math.max(...midis); hi = top + (WHITE_PCS.includes(top % 12) ? 1 : 2);
+  }
   const W = opt.W || 24, H = opt.H || 120, BW = opt.BW || 15, BH = opt.BH || 74;
   const FS = opt.FS || 13, BFS = opt.BFS || 12;
   const whites = [];
@@ -1906,6 +1970,8 @@ function drawWheel(){
 // Main keyboard: large keys, drawn at one fixed scale so a short rhythm pattern is not blown up
 const BIG_KB = { W: 28, H: 180, BW: 17, BH: 112, FS: 18, BFS: 16 };
 const BIG_KB_PX = 1.2;
+// Phones: the two hands drawn one above the other, a little shorter with smaller labels, so both fit on the screen with the staff
+const BIG_KB_PHONE = { W: 28, H: 150, BW: 17, BH: 90, FS: 14, BFS: 13, tight: true };
 // On a phone the two hands are drawn as two keyboards, one above the other, each filling the width, so the keys stay big enough to read
 const BIG_KB_NARROW = 640;
 let bigWasNarrow = null;
@@ -2552,8 +2618,8 @@ function renderRhythmKb(){
   bigWasNarrow = bigKbNarrow();
   document.getElementById('bothStaff').innerHTML = scaleStaffSVG(s, m);
   document.getElementById('bothKb').innerHTML = bigWasNarrow
-    ? '<div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, BIG_KB) +
-      '<div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, BIG_KB)
+    ? '<div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, BIG_KB_PHONE) +
+      '<div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, BIG_KB_PHONE)
     : keyboardSVG(m.all, -1, m.tags, m.colors, false, BIG_KB);
   sizeBigKb();
   // The heading already names the key and scale, so no caption under it
@@ -3773,21 +3839,57 @@ function route(){
   const libPath = document.getElementById('libPath'), path = h === 'path';
   const libNotes = document.getElementById('libNotes'), notes = h === 'notes';
   const libEar = document.getElementById('libEar'), ear = h === 'ear';
+  const libMenu = document.getElementById('libMenu'), home = !practice && (h === '' || h === 'home');
+  libMenu.hidden = !home; document.body.classList.toggle('home-dark', home);
+  document.querySelector('#libView .lib-head').hidden = !home;
   libIdent.hidden = !ident; libPath.hidden = !path; libNotes.hidden = !notes; libEar.hidden = !ear;
   if (!ear && window.earReady) earLeave();
   if (!notes && window.ngReady) { ngStop(); ngPanel(false); }
   if (!notes && window.rhReady) rhStop();
   if (!path) stStop();
   if (practice) { if (typeof sizeBigKb === 'function') sizeBigKb(); }
+  else if (home) { libHome.hidden = true; libType.hidden = true; renderMenu(); }
   else if (ident) { libHome.hidden = true; libType.hidden = true; }
   else if (path) { libHome.hidden = true; libType.hidden = true; renderPath(); }
   else if (notes) { libHome.hidden = true; libType.hidden = true; if (window.ngReady) ngRender(); }
   else if (ear) { libHome.hidden = true; libType.hidden = true; if (window.earReady) earEnter(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : ident ? libIdent : path ? libPath : notes ? libNotes : ear ? libEar : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : home ? libMenu : ident ? libIdent : path ? libPath : notes ? libNotes : ear ? libEar : (libType.hidden ? libHome : libType);
   shown.classList.remove('vin'); void shown.offsetWidth; shown.classList.add('vin');
   window.scrollTo(0, 0);
+  phoneFit(shown);
+}
+// On a phone Discovery Mode's keyboard scrolls sideways: start it with middle C in the middle.
+// Home: three gems on Note Reading and Ear Training show how many of their levels have a best score:
+// none lit before any, one once a level is done, two at half of them, three when every level has one
+function homeGems(done, total){ return done ? (done >= total ? 3 : done * 2 >= total ? 2 : 1) : 0; }
+function renderMenu(){
+  const notes = new Set(), ear = new Set();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), lv = k.split(':').pop();
+      if (!/^\d+$/.test(lv) || !(Number(localStorage.getItem(k)) > 0)) continue;
+      if (k.startsWith('ngBest:')) notes.add((k.startsWith('ngBest:chords:') ? 'c' : k.includes(':intervals:') ? 'i' : 'n') + lv);
+      else if (k.startsWith('rhBest:')) notes.add('r' + lv);
+      else if (k.startsWith('earBest:')) ear.add(k.split(':')[1] + lv);
+    }
+  } catch (e) {}
+  // the first route runs before the level lists further down are set up, so fall back to their sizes then
+  let rh = 4, listen = 7;
+  try { rh = RH_LEVELS.length; listen = EAR_LISTEN.length; } catch (e) {}
+  const lit = { notes: homeGems(notes.size, 18 + rh), ear: homeGems(ear.size, listen + 6) };
+  document.querySelectorAll('#libMenu [data-gems]').forEach(g => {
+    const n = lit[g.dataset.gems] || 0;
+    g.setAttribute('aria-label', n + ' of 3');
+    g.innerHTML = [0, 1, 2].map(i => '<svg viewBox="0 0 16 22" class="' + (i < n ? 'on' : '') + '" aria-hidden="true"><path d="M8 1 15 9 8 21 1 9Z"/><path d="M8 1 11 9 8 21 5 9Z" class="gf"/></svg>').join('');
+  });
+}
+function phoneFit(shown){
+  requestAnimationFrame(() => {
+    const kb = document.getElementById('midiKb');
+    if (kb && shown.contains(kb) && kb.scrollWidth > kb.clientWidth) kb.scrollLeft = (kb.scrollWidth - kb.clientWidth) / 2;
+  });
 }
 function go(h){ if (location.hash.slice(1) === h) route(); else location.hash = h; }
 function openScale(i, k){
