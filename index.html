@@ -3983,6 +3983,17 @@ document.getElementById('streetCard').addEventListener('click', e => {
   if (e.target.closest('#stNext') && ST.step < ST_TITLES.length - 1) { stStop(); ST.step++; renderStreet(); document.getElementById('streetCard').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
 });
 // Views live in the address: #library (or nothing), #type-N for one scale type, #practice for the keyboard, #path for the theory tab
+function stopAllSound(){
+  try {
+    if (playing) stopPlayback();
+    else if (ctx) { clearTimeout(countTimer); loopInfo = null; out.disconnect(); out = ctx.createGain(); out.gain.value = Number(vol.value); out.connect(masterOut()); }
+  } catch (e) {}
+  try { stopChordPlayer(); } catch (e) {}
+  try { stStop(); } catch (e) {}
+  try { if (window.earReady) earLeave(); } catch (e) {}
+  try { if (window.ngReady) ngStop(); } catch (e) {}
+  try { if (window.rhReady) rhStop(); } catch (e) {}
+}
 function route(){
   const h = location.hash.slice(1);
   const m = /^type-(\d+)$/.exec(h);
@@ -4014,6 +4025,9 @@ function route(){
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { libHome.hidden = false; libType.hidden = true; renderHome(); }
   const shown = practice ? pracView : home ? libMenu : about ? libAbout : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : ear ? libEar : (libType.hidden ? libHome : libType);
+  // Leaving a section stops every sound in it: the scale player, chord players, drums, metronome, drones and the microphone
+  if (window.lastShown && window.lastShown !== shown) stopAllSound();
+  window.lastShown = shown;
   shown.classList.remove('vin'); void shown.offsetWidth; shown.classList.add('vin');
   window.scrollTo(0, 0);
   phoneFit(shown);
