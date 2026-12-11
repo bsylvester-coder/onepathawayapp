@@ -5924,7 +5924,7 @@ function rhSay(k){ return RHY[k].name.toLowerCase() + (RHY[k].word ? ' (' + RHY[
 function rhBeatSVG(k){
   const b = rhySpan(k, RH_M(4)), m = RH_M(b), opt = { x0: 4, bar: false, u: [0, 6, 3.6, 2.7, 2.1][b], words: false };
   const W = rhLineW(m, opt);
-  return '<svg viewBox="0 0 ' + W + ' 62" aria-hidden="true">' + rhLineSVG(rhyNotes([k]), m, 48, () => '#1b1f4b', () => null, opt) + '</svg>';
+  return '<svg viewBox="0 0 ' + W + ' 66" aria-hidden="true">' + rhLineSVG(rhyNotes([k]), m, 54, () => '#1b1f4b', () => null, opt) + '</svg>';
 }
 // The measure: time signature, then each rhythm written out once it is named, a question mark on each beat until then
 function rhBeatsDone(target, got){ return target.slice(0, got).reduce((a, k) => a + rhySpan(k, RH_M(4)), 0); }
@@ -5988,7 +5988,7 @@ function rhAnswer(k){
     document.getElementById('rhStage').innerHTML = rhMeasureSVG(RH.target, RH.got);
     if (RH.got < RH.target.length) { const done = rhBeatsDone(RH.target, RH.got), from = done - rhySpan(k, RH_M(4)) + 1; f.className = 'ng-feed ok'; f.textContent = (from === done ? 'Beat ' + done : 'Beats ' + from + ' to ' + done) + ': ' + rhSay(k) + '. Now beat ' + (done + 1) + '.'; return; }
     RH.lock = true; RH.done++; if (!RH.missed) RH.clean++;
-    f.className = 'ng-feed ok'; f.textContent = RH.target.map(x => RHY[x].short + (RHY[x].word ? ' (' + RHY[x].word + ')' : '')).join(', ');
+    f.className = 'ng-feed ok'; f.textContent = RH.target.map(x => RHY[x].short + (RHY[x].word ? ' (' + RHY[x].word + ')' : '')).join('; ');
     setTimeout(() => { if (!RH.on) return; if (RH.done >= ngRounds()) rhFinish(); else rhNext(); }, 1300);
     return;
   }
@@ -6002,7 +6002,7 @@ function rhRender(){
   document.getElementById('rhLevel').textContent = 'Level ' + (RH.level + 1) + ' Rhythm';
   document.getElementById('rhLvDown').disabled = RH.level === 0;
   document.getElementById('rhLvUp').disabled = RH.level === RH_LEVELS.length - 1;
-  document.getElementById('rhNotes').textContent = beats + '/4' + (L.name ? ', ' + L.name : '') + ': ' + (beats === 1 ? 'one beat' : beats + ' beats') + ' after a count-in. ' + (L.name ? 'The rhythms: ' + L.keys.map(k => RHY[k].short + (RHY[k].word ? ' (' + RHY[k].word + ')' : '')).join(', ') + '.' : 'Each beat is a Beet (quarter), Cherry (two eighths), Pineapple (triplet) or Avocado (four sixteenths).') + ' Best: ' + rhBest(RH.level) + ' right the first time.';
+  document.getElementById('rhNotes').textContent = beats + '/4' + (L.name ? ', ' + L.name : '') + ': ' + (beats === 1 ? 'one beat' : beats + ' beats') + ' after a count-in. ' + (L.name ? 'The rhythms: ' + L.keys.map(k => RHY[k].short + (RHY[k].word ? ' (' + RHY[k].word + ')' : '')).join('; ') + '.' : 'Each beat is a Beet (quarter), Cherry (two eighths), Pineapple (triplet) or Avocado (four sixteenths).') + ' Best: ' + rhBest(RH.level) + ' right the first time.';
   document.querySelectorAll('[data-rhbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.rhbpm) === rhBpm()));
   document.querySelectorAll('[data-rhrounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.rhrounds) === ngRounds()));
 }
@@ -6040,7 +6040,7 @@ function rhShowHome(){
 }
 function rhHome(){
   const home = document.getElementById('rhHome'); home.hidden = false;
-  home.innerHTML = '<div class="lv-grid two">' + lvCard('Hear the rhythm', 'Hear a measure and name each beat.', '#1f8a5b', rhTiles()) +
+  home.innerHTML = '<div class="lv-grid two">' + lvCard('Hear the rhythm', 'Hear a measure and name each rhythm.', '#1f8a5b', rhTiles()) +
     lvCard('Write the counts', 'See a measure and give the count under each note.', '#0e7490', ctTiles()) +
     lvCard('Tap the rhythm', 'Tap the measure in time, one hand or two thumbs.', '#b45309', tpTiles()) + '</div>';
 }
