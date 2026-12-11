@@ -2733,9 +2733,9 @@ whatSel.value = 'pat-quarter'; syncPicks();
 function TEMPO_Q_(){ return 60 / bpm; } // seconds per quarter note
 // The metronome is a wood block: it clicks every beat while the scale plays on the piano
 // A short wood-block click: two resonant partials with a fast decay; accented clicks are higher and louder
-function woodBlock(when, accent){
-  const a = audio();
-  [[accent ? 1700 : 1400, 0.3], [accent ? 3400 : 2800, 0.12]].forEach(([f, v]) => {
+function woodBlock(when, accent, level){
+  const a = audio(), lv = level == null ? 1 : level;
+  [[accent ? 1700 : 1400, 0.3 * lv], [accent ? 3400 : 2800, 0.12 * lv]].forEach(([f, v]) => {
     const o = a.createOscillator(), g = a.createGain();
     o.type = 'sine';
     o.frequency.value = f;
@@ -5825,7 +5825,7 @@ function rhySched(notes, t0, tick, pitch){
   notes.forEach((n, i) => {
     if (!rhyHit(n)) return;
     let d = n.d; for (let j = i + 1; j < notes.length && notes[j].tie; j++) d += notes[j].d;
-    rhKey(pitch, t0 + n.at * tick, d * tick * 0.9);
+    rhKey(pitch, t0 + n.at * tick, d * tick * 0.97);
   });
 }
 function meterOf(n, d){ return d === 4 ? { n, d, beats: n, beatLen: 12, compound: false } : { n, d, beats: n / 3, beatLen: 18, compound: true }; }
@@ -5941,16 +5941,18 @@ function rhMeasureSVG(target, got){
 }
 // The Rhythm games play on the same recorded grand piano as the scales. A measure waits for the recording
 // to finish loading (up to 3 seconds, right after the first tap) instead of falling back to the built-in synth.
-const RH_HI = 72, RH_LO = 60; // C5 for the rhythm (and the right thumb), C4 for the left thumb
+// Middle C carries the rhythm (and the right thumb), the C below it the left thumb: the warm middle of the piano.
+// The click under a measure is soft so the piano leads; the count-in click stays full.
+const RH_HI = 60, RH_LO = 48, RH_CLICK = 0.35;
 let rhSoundGen = 0;
 function pianoHas(m){ let near = PIANO.notes[0]; PIANO.notes.forEach(n => { if (Math.abs(n - m) < Math.abs(near - m)) near = n; }); return !!PIANO.bufs[near]; }
-function rhKey(m, when, dur){ if (!pianoTone(m, when, Math.max(0.12, dur))) synthTone(m, when, Math.max(0.12, dur)); }
+function rhKey(m, when, dur){ const d = Math.max(0.3, dur); if (!pianoTone(m, when, d)) synthTone(m, when, d); }
 function rhWhenPiano(fn){
   const gen = rhSoundGen, start = Date.now();
   try { audio(); pianoLoad(); } catch (e) {}
   (function wait(){
     if (gen !== rhSoundGen) return;
-    if ((pianoHas(RH_HI) && pianoHas(RH_LO)) || Date.now() - start > 3000) { try { fn(); } catch (e) {} return; }
+    if ((pianoHas(RH_HI) && pianoHas(RH_LO)) || Date.now() - start > 8000) { try { fn(); } catch (e) {} return; }
     setTimeout(wait, 50);
   })();
 }
@@ -5958,7 +5960,7 @@ function rhPlay(target){
   rhWhenPiano(() => {
     const a = audio(), q = 60 / rhBpm(), beats = RH_LEVELS[RH.level].b, count = beats === 3 ? 3 : 4, t0 = a.currentTime + 0.15, start = t0 + count * q;
     for (let i = 0; i < count; i++) woodBlock(t0 + i * q, i === 0);
-    for (let b = 0; b < beats; b++) woodBlock(start + b * q, b === 0);
+    for (let b = 0; b < beats; b++) woodBlock(start + b * q, b === 0, RH_CLICK);
     rhySched(rhyNotes(target), start, q / 12, RH_HI);
   });
 }
@@ -6141,7 +6143,7 @@ function ctPlay(){
   if (!CT.notes) return;
   rhWhenPiano(() => {
     const a = audio(), m = ctMeter(), beat = 60 / rhBpm(), t0 = a.currentTime + 0.15;
-    for (let b = 0; b < m.beats; b++) woodBlock(t0 + b * beat, b === 0);
+    for (let b = 0; b < m.beats; b++) woodBlock(t0 + b * beat, b === 0, RH_CLICK);
     rhySched(CT.notes, t0, beat / m.beatLen, RH_HI);
   });
 }
@@ -6244,7 +6246,7 @@ function tpStop(){ TP.on = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer)
 function tpGo(){
   tpStop(); TP.res = null; tpDraw();
   const a = audio(), m = tpMeter(), beat = tpBeatSec(), s16 = beat / m.beatLen, t0 = a.currentTime + 0.2, start = t0 + m.beats * beat;
-  for (let b = 0; b < m.beats * 2; b++) woodBlock(t0 + b * beat, b % m.beats === 0);
+  for (let b = 0; b < m.beats * 2; b++) woodBlock(t0 + b * beat, b % m.beats === 0, b < m.beats ? 1 : 0.6);
   TP.on = true; TP.t0 = start; TP.taps = TP.lines.map(() => []); TP.tries++;
   const gen = TP.gen;
   tpFeed('Count in: ' + Array.from({ length: m.beats }, (_, b) => b + 1).join(' ') + '...');
@@ -6294,7 +6296,7 @@ function tpScore(){
 function tpHear(){
   rhWhenPiano(() => {
     const a = audio(), m = tpMeter(), beat = tpBeatSec(), s16 = beat / m.beatLen, t0 = a.currentTime + 0.15;
-    for (let b = 0; b < m.beats; b++) woodBlock(t0 + b * beat, b === 0);
+    for (let b = 0; b < m.beats; b++) woodBlock(t0 + b * beat, b === 0, RH_CLICK);
     TP.lines.forEach((notes, li) => rhySched(notes, t0, s16, li ? RH_LO : RH_HI));
   });
 }
