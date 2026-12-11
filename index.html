@@ -504,7 +504,15 @@ table.houses tbody tr.on td{background:#fff4e6}
   .tile-step .tile-val{grid-area:val;text-align:left;font-size:17px}
   .tile-step .tile-arrows{grid-area:arrows;gap:8px}
   .tile-step .tile-arrows button{flex:none;width:52px;min-height:44px}
+  .ng-letters{gap:6px}
+  .ng-letters button{font-size:19px}
+  .ng-board{padding:12px 10px 14px}
 }
+.ng-letters{grid-template-columns:repeat(7,minmax(0,1fr))}
+.ng-letters.ints{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ng-letters.quals{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ng-letters.chords{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ng-letters button{padding:0;min-width:0}
 </style>
 
 <main id="libView" hidden>
@@ -1929,6 +1937,8 @@ function drawWheel(){
 // Main keyboard: large keys, drawn at one fixed scale so a short rhythm pattern is not blown up
 const BIG_KB = { W: 28, H: 180, BW: 17, BH: 112, FS: 18, BFS: 16 };
 const BIG_KB_PX = 1.2;
+// Phones: the two hands drawn one above the other, a little shorter with smaller labels, so both fit on the screen with the staff
+const BIG_KB_PHONE = { W: 28, H: 150, BW: 17, BH: 90, FS: 14, BFS: 13, tight: true };
 // On a phone the two hands are drawn as two keyboards, one above the other, each filling the width, so the keys stay big enough to read
 const BIG_KB_NARROW = 640;
 let bigWasNarrow = null;
@@ -2575,8 +2585,8 @@ function renderRhythmKb(){
   bigWasNarrow = bigKbNarrow();
   document.getElementById('bothStaff').innerHTML = scaleStaffSVG(s, m);
   document.getElementById('bothKb').innerHTML = bigWasNarrow
-    ? '<div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, { ...BIG_KB, tight: true }) +
-      '<div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, { ...BIG_KB, tight: true })
+    ? '<div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, BIG_KB_PHONE) +
+      '<div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, BIG_KB_PHONE)
     : keyboardSVG(m.all, -1, m.tags, m.colors, false, BIG_KB);
   sizeBigKb();
   // The heading already names the key and scale, so no caption under it
