@@ -660,6 +660,13 @@ tr.on td{color:#f0b86a}
 .ear-tuner .et-read{display:grid;justify-items:center;gap:2px;margin-top:-6px}
 .ear-tuner .et-read b{font:800 30px/1 Montserrat,system-ui,sans-serif}
 .ear-tuner .et-read span{font:600 14px Montserrat,system-ui,sans-serif;color:var(--muted);text-align:center}
+.sk-card{display:grid;gap:14px}
+.sk-strip{display:flex;flex-wrap:wrap;gap:6px}
+.sk-strip span{min-width:38px;padding:8px 6px;border-radius:12px;text-align:center;font:800 15px Montserrat,system-ui,sans-serif;background:var(--glass2);color:var(--fg);transition:background .15s}
+.sk-strip span.now{box-shadow:inset 0 0 0 2px #f0a860}
+.sk-strip span.ok{background:#1f6b4a;color:#fff}
+.sk-strip span.no{background:#8a2b3e;color:#fff}
+.ng-feed.ok{color:#6fe0b0}.ng-feed.no{color:#ff8fa3}
 </style>
 
 <main id="libView" hidden>
@@ -953,6 +960,19 @@ tr.on td{color:#f0b86a}
   </section>
 
   <section class="card" id="ctlAnchor" hidden></section>
+
+  <section class="card sk-card" id="skCard">
+    <h2>Play it on your piano</h2>
+    <p class="label" style="margin:0">Play this scale and each note is checked as you go. Practice: just you, no music. Play: the music plays and you play along.</p>
+    <div class="ng-row"><span class="field-label">Listen with</span><button type="button" class="ng-chip on" data-skin="midi">Keyboard (MIDI)</button><button type="button" class="ng-chip" data-skin="mic">Piano (microphone)</button></div>
+    <div class="ng-row" id="skMidiRow"><button type="button" class="id-main" id="skMidi">Connect keyboard</button><span class="label" id="skMidiStatus"></span></div>
+    <div class="ng-row"><span class="field-label">Hand</span><button type="button" class="ng-chip on" data-skhand="rh">Right hand</button><button type="button" class="ng-chip" data-skhand="lh">Left hand</button></div>
+    <div class="ng-row"><span class="field-label">Mode</span><button type="button" class="ng-chip on" data-skmode="practice">Practice (no music)</button><button type="button" class="ng-chip" data-skmode="play">Play (with the music)</button></div>
+    <div class="sk-strip" id="skStrip"></div>
+    <div class="ng-feed" id="skFeed" aria-live="polite"></div>
+    <div class="id-actions"><button type="button" class="id-main" id="skGo">Start</button></div>
+    <p class="label" id="skTip" style="margin:0"></p>
+  </section>
 
 
 
@@ -4003,6 +4023,7 @@ function stopAllSound(){
   try { if (window.earReady) earLeave(); } catch (e) {}
   try { if (window.ngReady) ngStop(); } catch (e) {}
   try { if (window.rhReady) rhStop(); } catch (e) {}
+  try { if (window.skReady) skStop(); } catch (e) {}
 }
 function route(){
   const h = location.hash.slice(1);
@@ -4378,7 +4399,7 @@ onMidiMessage = function(e){
     if (!pedalDown) { [...midiState.held].forEach(n => { if (!fingersDown.has(n)) midiState.held.delete(n); }); renderMidi(); }
     return;
   }
-  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); noteRun(note); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); }
+  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); noteRun(note); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); if (typeof skMidiNote === 'function') skMidiNote(note); }
   else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) { fingersDown.delete(note); if (typeof ngMidiOff === 'function') ngMidiOff(note); if (pedalDown) return; }
   midiBase(e);
 };
@@ -4401,12 +4422,14 @@ function parseBleMidi(dv, emit){
   }
 }
 const kbConn = { kind: null, dev: null };
-const kbStatus = t => { document.getElementById('midiStatus').textContent = t; const g = document.getElementById('ngMidiStatus'); if (g) g.textContent = t; };
+const kbStatus = t => { document.getElementById('midiStatus').textContent = t; const g = document.getElementById('ngMidiStatus'); if (g) g.textContent = t; const k = document.getElementById('skMidiStatus'); if (k) k.textContent = t; };
 function setConnected(kind, dev){
   kbConn.kind = kind; kbConn.dev = dev || null;
+  window.kbConnected = !!kind;
   const btn = document.getElementById('midiBtn');
   btn.textContent = kind ? 'Disconnect' : 'Connect keyboard';
   const ngb = document.getElementById('ngMidi'); if (ngb) ngb.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard';
+  const skb = document.getElementById('skMidi'); if (skb) { skb.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard'; skb.className = kind ? 'id-plain' : 'id-main'; }
   btn.className = kind ? 'id-plain' : 'id-main';
 }
 function releaseAll(){
@@ -5529,6 +5552,124 @@ document.getElementById('libEar').addEventListener('click', e => {
   if (e.target.closest('#earMidi')) { if (window.connectKeyboard) window.connectKeyboard(); }
 });
 window.earReady = true;
+// ===== Play it on your piano: each note of the scale is checked as it is played, by MIDI or by the microphone =====
+const SK = { input: 'midi', hand: 'rh', mode: 'practice', on: false, seq: [], at: 0, wrong: 0, passes: 0, mic: null, last: null, same: 0, quiet: 0 };
+// The order the music plays: the right hand up the octave and back down; the left hand starts at its top and goes down first
+function skSeq(){
+  const s = current(), m = handMap(s, 1), deg = upDown(m.midis.rh.map((_, k) => k)), top = m.midis.lh.length - 1;
+  const seq = SK.hand === 'rh' ? deg.map(k => m.midis.rh[k]) : deg.map(k => m.midis.lh[top - k]);
+  return seq.concat([seq[0]]); // and home again, ending where it began
+}
+function skName(m){ return NAMES[((m % 12) + 12) % 12]; }
+function skDraw(){
+  if (!SK.on) SK.seq = skSeq();
+  document.getElementById('skStrip').innerHTML = SK.seq.map((m, i) => '<span class="' + (SK.on ? (i < SK.at ? 'ok' : i === SK.at ? 'now' : '') : '') + '" data-i="' + i + '">' + skName(m) + '</span>').join('');
+  document.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('on', b.dataset.skin === SK.input));
+  document.querySelectorAll('[data-skhand]').forEach(b => b.classList.toggle('on', b.dataset.skhand === SK.hand));
+  document.querySelectorAll('[data-skmode]').forEach(b => b.classList.toggle('on', b.dataset.skmode === SK.mode));
+  document.getElementById('skMidiRow').hidden = SK.input !== 'midi';
+  document.getElementById('skGo').textContent = SK.on ? 'Stop' : 'Start';
+  document.getElementById('skGo').className = SK.on ? 'id-plain' : 'id-main';
+  document.getElementById('skTip').textContent = SK.input === 'mic'
+    ? 'Play one note at a time, close to the phone or computer.' + (SK.mode === 'play' ? ' With the music on, use headphones so the microphone hears only your piano.' : '')
+    : 'Any octave counts.';
+}
+function skFeed(t, cls){ const f = document.getElementById('skFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
+async function skStart(){
+  SK.seq = skSeq(); SK.at = 0; SK.wrong = 0; SK.passes = 0; SK.on = true; SK.last = null; SK.same = 0;
+  skDraw();
+  if (SK.input === 'midi' && !window.kbConnected) skFeed('Connect your keyboard first, then press Start.', 'no');
+  else skFeed('Play ' + skName(SK.seq[0]) + '.');
+  if (SK.input === 'mic' && !(await skMicOn())) { skStop(); return; }
+  if (SK.mode === 'play' && !playing) playBtn.click();
+}
+function skStop(){
+  SK.on = false; skMicOff();
+  if (SK.mode === 'play' && playing) stopPlayback();
+  skDraw();
+}
+function skNote(m){
+  if (!SK.on || document.getElementById('practiceView').hidden) return;
+  const want = SK.seq[SK.at], cell = document.querySelector('#skStrip [data-i="' + SK.at + '"]');
+  if (((m - want) % 12 + 12) % 12 === 0) {
+    SK.at++;
+    if (SK.at >= SK.seq.length) {
+      SK.passes++;
+      // with the music, the next pass picks up right after the note just played; on your own, start again from the top
+      skFeed('All ' + SK.seq.length + ' notes. ' + (SK.wrong ? SK.wrong + ' wrong ' + (SK.wrong === 1 ? 'note' : 'notes') + ' along the way.' : 'No wrong notes!') + (SK.mode === 'play' ? ' Keep going with the music.' : ' Go again from ' + skName(SK.seq[0]) + '.'), 'ok');
+      SK.at = SK.mode === 'play' ? 1 : 0; SK.wrong = 0;
+    } else skFeed('Right, ' + skName(want) + '. Next: ' + skName(SK.seq[SK.at]) + '.', 'ok');
+    skDraw();
+    return;
+  }
+  SK.wrong++;
+  if (cell) { cell.classList.add('no'); setTimeout(() => cell.classList.remove('no'), 450); }
+  skFeed('That was ' + skName(m) + '. Play ' + skName(want) + '.', 'no');
+}
+function skMidiNote(m){ if (SK.input === 'midi') skNote(m); }
+// The microphone: a note counts once its pitch holds steady for a moment, and a new note is a different pitch
+async function skMicOn(){
+  if (SK.mic) return true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { skFeed('This browser does not let the page use the microphone.', 'no'); return false; }
+  skFeed('Starting the microphone...');
+  try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+  try {
+    const stream = await Promise.race([
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }),
+      new Promise((ok, no) => setTimeout(() => no({ name: 'Timeout' }), 12000))
+    ]);
+    if (!SK.on) { stream.getTracks().forEach(t => t.stop()); return false; }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    let c = null; try { c = new Ctx(); if (c.state !== 'running') await c.resume(); } catch (e) { c = null; }
+    if (!c || c.state !== 'running') c = audio();
+    const src = c.createMediaStreamSource(stream), an = c.createAnalyser(), sink = c.createGain();
+    an.fftSize = 2048; sink.gain.value = 0; src.connect(an); an.connect(sink); sink.connect(c.destination);
+    const buf = new Float32Array(an.fftSize);
+    const timer = setInterval(() => {
+      an.getFloatTimeDomainData(buf);
+      let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length);
+      if (rms < 0.006) { if (++SK.quiet >= 4) SK.last = null; SK.same = 0; return; }
+      SK.quiet = 0;
+      const hz = earPitch(buf, c.sampleRate); if (!hz) { SK.same = 0; return; }
+      const m = Math.round(69 + 12 * Math.log2(hz / 440));
+      if (m === SK.cand) SK.same++; else { SK.cand = m; SK.same = 1; }
+      if (SK.same === 3 && m !== SK.last) { SK.last = m; skNote(m); }
+    }, 40);
+    SK.mic = { stream, c, src, an, sink, timer };
+    skFeed('Listening. Play ' + skName(SK.seq[SK.at]) + '.');
+    return true;
+  } catch (e) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (er) {}
+    skFeed(e && e.name === 'NotAllowedError' ? 'The microphone is blocked. On an iPhone: Settings, then this app (or Safari), then turn on Microphone.'
+      : e && e.name === 'Timeout' ? 'The microphone did not answer. Close the app fully, open it again, and press Start.'
+      : 'The microphone did not start. Press Start to try again.', 'no');
+    return false;
+  }
+}
+function skMicOff(){
+  if (!SK.mic) return;
+  const k = SK.mic; SK.mic = null;
+  clearInterval(k.timer);
+  try { k.src.disconnect(); k.an.disconnect(); k.sink.disconnect(); } catch (e) {}
+  if (k.c !== audio()) { try { k.c.close(); } catch (e) {} }
+  k.stream.getTracks().forEach(t => t.stop());
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+}
+document.getElementById('skCard').addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('#skMidi')) { if (window.connectKeyboard) window.connectKeyboard(); return; }
+  if (t.closest('#skGo')) { if (SK.on) skStop(); else skStart(); return; }
+  const a = t.closest('[data-skin]'), b = t.closest('[data-skhand]'), c = t.closest('[data-skmode]');
+  if (!a && !b && !c) return;
+  const was = SK.on; if (was) skStop();
+  if (a) SK.input = a.dataset.skin; if (b) SK.hand = b.dataset.skhand; if (c) SK.mode = c.dataset.skmode;
+  skDraw(); skFeed('');
+});
+// A new key or scale changes the notes to play
+[scaleSel, keySel].forEach(sel => sel.addEventListener('change', () => { if (SK.on) skStop(); skDraw(); }));
+window.skReady = true;
+skDraw();
+
 if (!document.getElementById('libEar').hidden) earEnter();
 // ===== Rhythm: hear a measure over the click and name the rhythm in each beat =====
 const RH_TYPES = { q: { n: 1, name: 'Quarter note', short: 'Quarter' }, e: { n: 2, name: 'Eighth notes', short: '2 eighths' }, t: { n: 3, name: 'Eighth-note triplet', short: 'Triplet' }, s: { n: 4, name: 'Sixteenth notes', short: '4 sixteenths' } };
