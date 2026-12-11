@@ -5815,7 +5815,7 @@ function rhyNotes(chunks){
   let at = 0; const out = [];
   chunks.forEach((k, ci) => RHY[k].p.forEach((x, j) => {
     const s = String(x), d = Number(s.replace(/\D/g, ''));
-    out.push({ at, d, rest: s[0] === 'r', tie: s[0] === 't', ck: k, ci, first: j === 0 }); at += d;
+    out.push({ at, d, rest: s[0] === 'r', tie: s[0] === 't', ck: k, ci, j, first: j === 0 }); at += d;
   }));
   return out;
 }
@@ -5882,7 +5882,7 @@ function rhLineSVG(notes, m, y, colOf, labOf, opt){
       }
       if (n.tie && i > 0) { const px = X(notes[i - 1]); o += '<path d="M' + (px + 4) + ' ' + (y + 7) + 'Q' + ((px + x) / 2) + ' ' + (y + 18) + ' ' + (x - 4) + ' ' + (y + 7) + '" fill="none" stroke="' + col + '" stroke-width="1.8"/>'; }
     }
-    if (opt.counts && rhyHit(n)) o += '<text x="' + x + '" y="' + (y + (opt.countY || 26)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="' + (opt.countSize || 12) + '" fill="#5b6478">' + ctCountOf(n.at, m).replace(/^\d+(?=\D)/, '') + '</text>';
+    if (opt.counts && rhyHit(n)) o += '<text x="' + x + '" y="' + (y + (opt.countY || 26)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="' + (opt.countSize || 12) + '" fill="#5b6478">' + rhyCount(n, m).replace(/^\d+(?=\D)/, '') + '</text>';
     const lb = labOf(i); if (lb) o += '<text x="' + x + '" y="' + (y + (opt.labY || 40)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="' + (lb[2] || 16) + '" fill="' + lb[1] + '">' + lb[0] + '</text>';
     if (opt.words && n.first && RHY[n.ck] && RHY[n.ck].word) o += '<text x="' + (x - 6) + '" y="' + (y + (opt.wordY || 58)) + '" font-family="Montserrat,system-ui,sans-serif" font-style="italic" font-weight="700" font-size="12" fill="#8a5cf6">' + RHY[n.ck].word + '</text>';
   });
@@ -6081,6 +6081,12 @@ function ctCountOf(at, m){
   m = m || ctMeter(); const b = Math.floor(at / m.beatLen) + 1, s = at % m.beatLen;
   return String(b) + (m.compound ? { 0: '', 6: '&', 12: 'a' }[s] || '' : { 0: '', 3: 'e', 4: 'trip', 6: '&', 8: 'let', 9: 'a' }[s] || '');
 }
+// the count of one note; a quarter-note triplet is counted 1 trip let across its two beats
+function rhyCount(n, m){
+  m = m || ctMeter();
+  if (n.d === 8) { const start = n.at - n.j * 8; return String(Math.floor(start / m.beatLen) + 1) + ['', 'trip', 'let'][n.j]; }
+  return ctCountOf(n.at, m);
+}
 function ctSay(c){ return c.replace(/^(\d+)(\D+)$/, '$1 $2'); }
 function ctTiles(){ return CT_LEVELS.map((L, i) => { const best = ctBest(i); return lvRow('data-ctlv="' + i + '"', i, 'Counts', RHY_SETS[L.set].name ? rhyLevelName(L) : L.n + '/' + L.d + (L.d === 8 ? ', counted 1 & a' : ', counted 1 e & a'), best ? 'Best ' + best : ''); }).join(''); }
 // the counts on the pad for each beat
@@ -6096,7 +6102,7 @@ function ctSVG(){
   const m = ctMeter(), notes = CT.notes, opt = { sig: true, words: true }, W = rhLineW(m, opt);
   const pos = i => { let k = i; while (k > 0 && notes[k].tie) k--; return CT.hit.indexOf(k); };
   const col = i => { if (notes[i].rest) return '#1b1f4b'; const p = pos(i); return p >= 0 && p < CT.at ? '#1f8a5b' : p === CT.at && CT.on ? '#c2410c' : '#1b1f4b'; };
-  const lab = i => { const p = CT.hit.indexOf(i); if (p < 0) return null; return [p < CT.at ? ctSay(ctCountOf(notes[i].at)) : '?', p < CT.at ? '#1f8a5b' : p === CT.at && CT.on ? '#c2410c' : '#b9aecb']; };
+  const lab = i => { const p = CT.hit.indexOf(i); if (p < 0) return null; return [p < CT.at ? ctSay(rhyCount(notes[i])) : '?', p < CT.at ? '#1f8a5b' : p === CT.at && CT.on ? '#c2410c' : '#b9aecb']; };
   return '<svg viewBox="0 0 ' + W + ' 156" role="img" aria-label="A measure in ' + m.n + '/' + m.d + ' with ' + CT.hit.length + ' notes to count">' + rhLineSVG(notes, m, 86, col, lab, opt) + '</svg>';
 }
 function ctPad(){
@@ -6116,13 +6122,13 @@ function ctNext(){
 }
 function ctAnswer(c){
   if (!CT.on || CT.lock || !CT.notes) return;
-  const want = ctCountOf(CT.notes[CT.hit[CT.at]].at), f = document.getElementById('ctFeed'), btn = document.querySelector('#ctPad [data-ct="' + c + '"]');
+  const want = rhyCount(CT.notes[CT.hit[CT.at]]), f = document.getElementById('ctFeed'), btn = document.querySelector('#ctPad [data-ct="' + c + '"]');
   if (c === want) {
     if (btn) { btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 300); }
     CT.at++; ctDraw();
     if (CT.at < CT.hit.length) { f.className = 'ng-feed ok'; f.textContent = 'Yes, ' + ctSay(c) + '. Next note.'; return; }
     CT.lock = true; CT.done++; if (!CT.missed) CT.clean++;
-    f.className = 'ng-feed ok'; f.textContent = 'Counted: ' + CT.hit.map(i => ctSay(ctCountOf(CT.notes[i].at))).join(', ');
+    f.className = 'ng-feed ok'; f.textContent = 'Counted: ' + CT.hit.map(i => ctSay(rhyCount(CT.notes[i]))).join(', ');
     setTimeout(() => { if (!CT.on) return; if (CT.done >= ngRounds()) ctFinish(); else ctNext(); }, 1400);
     return;
   }
