@@ -843,6 +843,7 @@ tr.on td{color:#f0b86a}
       <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="pgSlower" aria-label="Slower">&larr;</button><span id="pgBpm">80</span><button type="button" id="pgFaster" aria-label="Faster">&rarr;</button></div></div>
     </div>
     <div class="ng-row pg-style" id="pgStyleRow"><span class="field-label">Play as</span><button type="button" class="ng-chip" data-style="mel">Melodic (arpeggio)</button><button type="button" class="ng-chip on" data-style="harm">Harmonic (chords)</button></div>
+    <div class="ng-row pg-style" id="pgInvRow" hidden><span class="field-label">Position</span><button type="button" class="ng-chip on" data-inv="0">Root</button><button type="button" class="ng-chip" data-inv="1">1st</button><button type="button" class="ng-chip" data-inv="2">2nd</button><button type="button" class="ng-chip" data-inv="3">3rd</button></div>
     <section class="card path-sec pg-card" id="pgCard">
       <h2 id="pgTitle"></h2>
       <p class="pg-roman" id="pgRoman"></p>
@@ -6604,7 +6605,7 @@ const PG_LIST = [
 ];
 const PG_PROGS = PG_LIST.filter(P => !P.seq && !P.oneRoot).length, PG_QUALS = PG_LIST.filter(P => P.oneRoot).length;
 const PG_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], PG_MIN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
-const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], style: (() => { try { return localStorage.getItem('pgStyle') === 'mel' ? 'mel' : 'harm'; } catch (e) { return 'harm'; } })() };
+const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], inv: 0, style: (() => { try { return localStorage.getItem('pgStyle') === 'mel' ? 'mel' : 'harm'; } catch (e) { return 'harm'; } })() };
 function pgBpmSaved(){ try { const v = Number(localStorage.getItem('pgBpm')); return v >= 40 && v <= 160 ? v : 80; } catch (e) { return 80; } }
 function pgKeyName(k, minor){ return (minor ? PG_MIN : PG_MAJ)[k] + (minor ? ' minor' : ' major'); }
 // A chord's root spelled from the key: the right letter for its scale step, then the sharp or flat it needs
@@ -6654,11 +6655,14 @@ function pgChords(pi, k){
       return { inv, notes };
     });
     const dist = (a, b) => a.reduce((s, x) => s + Math.min(...b.map(y => Math.abs(x - y))), 0) + b.reduce((s, y) => s + Math.min(...a.map(x => Math.abs(x - y))), 0);
-    const pick = P.oneRoot ? cands[0] : prev ? cands.reduce((best, c) => dist(c.notes, prev) < dist(best.notes, prev) ? c : best) : cands[0];
+    // chord qualities: every chord in the position picked (root, 1st, 2nd, or 3rd for sevenths)
+    const pick = P.oneRoot ? cands[PG.inv < cands.length ? PG.inv : 0] : prev ? cands.reduce((best, c) => dist(c.notes, prev) < dist(best.notes, prev) ? c : best) : cands[0];
     prev = pick.notes;
-    const bass = 43 + ((r.pc - 43) % 12 + 12) % 12;
-    const sym = r.name.replace('b', '♭').replace('#', '♯') + T.sym;
-    return { id, rn, type, qual: P.oneRoot ? T.name : '', root: r.name, pc: r.pc, sym, rh: pick.notes, bass, keys: [bass].concat(pick.notes), map: spellChordTones(r.name, r.pc, T.s, T.name) || {} };
+    // an inversion drill puts the inversion's lowest note in the left hand too, written as a slash chord (C/E)
+    const lowPc = pick.notes[0] % 12, bass = 43 + (((P.oneRoot ? lowPc : r.pc) - 43) % 12 + 12) % 12;
+    const nm = x => x[0] + x.slice(1).replace(/b/g, '♭').replace(/#/g, '♯'), tones = spellChordTones(r.name, r.pc, T.s, T.name) || {};
+    const sym = nm(r.name) + T.sym + (P.oneRoot && pick.inv ? '/' + nm(tones[lowPc] || NG_PC[lowPc]) : '');
+    return { id, rn, type, qual: P.oneRoot ? T.name : '', inv: P.oneRoot ? INV_SHORT[pick.inv] : '', root: r.name, pc: r.pc, sym, rh: pick.notes, bass, keys: [bass].concat(pick.notes), map: spellChordTones(r.name, r.pc, T.s, T.name) || {} };
   });
 }
 // The progression as sheet music: a grand staff, one chord to a bar as whole notes, the chord symbol over each bar
@@ -6731,14 +6735,21 @@ function pgShow(i){
   PG.cur = c ? i : -1;
   document.querySelectorAll('#pgStaff .pg-bar').forEach(r => r.classList.toggle('on', Number(r.dataset.i) === PG.cur));
   document.getElementById('pgKb').innerHTML = ngKeysSVG(c ? c.keys : null, 36, 84, 'pg');
-  if (c) document.getElementById('pgNow').textContent = c.qual ? c.sym + ', ' + c.root.replace('b', '♭').replace('#', '♯') + ' ' + c.qual : c.sym + ', the ' + c.rn + ' chord' + (c.inv ? ', ' + c.inv : '');
+  if (c) document.getElementById('pgNow').textContent = c.qual ? c.sym + ', ' + c.root.replace('b', '♭').replace('#', '♯') + ' ' + c.qual + ', ' + c.inv : c.sym + ', the ' + c.rn + ' chord' + (c.inv ? ', ' + c.inv : '');
 }
 function pgRender(){
   const P = PG_LIST[PG.prog], ch = pgChords(PG.prog, PG.key);
   document.getElementById('pgKey').textContent = (P.minor ? PG_MIN : PG_MAJ)[PG.key] + (P.minor ? 'm' : '');
   document.getElementById('pgBpm').textContent = PG.bpm;
-  document.getElementById('pgTitle').textContent = (PG.prog + 1) + '. ' + P.name + (P.oneRoot ? ' on ' + PG_MAJ[PG.key].replace('b', '♭') : ' in ' + pgKeyName(PG.key, P.minor));
-  document.getElementById('pgRoman').textContent = P.note + ': ' + ch.map(c => c.rn).join(' – ');
+  document.getElementById('pgTitle').textContent = (PG.prog + 1) + '. ' + P.name + (P.oneRoot ? ' on ' + PG_MAJ[PG.key].replace('b', '♭') + (PG.inv && PG.inv < 4 && !(PG.inv === 3 && !/Seventh/.test(P.name)) ? ', ' + ['', '1st', '2nd', '3rd'][PG.inv] + ' inversion' : '') : ' in ' + pgKeyName(PG.key, P.minor));
+  // the Position row shows only on the chord quality drills; 3rd inversion only where the chords have four notes
+  const invRow = document.getElementById('pgInvRow'), four = P.oneRoot && ch.every(c => c.rh.length >= 4);
+  invRow.hidden = !P.oneRoot;
+  if (P.oneRoot && PG.inv === 3 && !four) PG.inv = 0;
+  invRow.querySelector('[data-inv="3"]').hidden = !four;
+  invRow.querySelectorAll('[data-inv]').forEach(b => b.classList.toggle('on', Number(b.dataset.inv) === PG.inv));
+  // the chord quality drills show just their name (Bryant: "too many words"); the music carries the chord symbols
+  const rom = document.getElementById('pgRoman'); rom.hidden = !!P.oneRoot; rom.textContent = P.oneRoot ? '' : P.note + ': ' + ch.map(c => c.rn).join(' – ');
   document.getElementById('pgStaff').innerHTML = pgStaffSVG(ch, PG.cur, PG.style === 'mel');
   document.querySelectorAll('#pgStyleRow [data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === PG.style));
   document.getElementById('pgKb').innerHTML = ngKeysSVG(PG.cur >= 0 && ch[PG.cur] ? ch[PG.cur].keys : null, 36, 84, 'pg');
@@ -6802,6 +6813,10 @@ function pgEnter(){ try { pianoLoad(); } catch (e) {} if (DRUM.on) drumLoad(); p
   const tempo = d => { PG.bpm = Math.max(40, Math.min(160, PG.bpm + d)); try { localStorage.setItem('pgBpm', String(PG.bpm)); } catch (e) {} restart(); };
   document.getElementById('pgSlower').addEventListener('click', () => tempo(-5));
   document.getElementById('pgFaster').addEventListener('click', () => tempo(5));
+  document.getElementById('pgInvRow').addEventListener('click', e => {
+    const b = e.target.closest('[data-inv]'); if (!b) return;
+    PG.inv = Number(b.dataset.inv); restart();
+  });
   document.getElementById('pgStyleRow').addEventListener('click', e => {
     const b = e.target.closest('[data-style]'); if (!b) return;
     PG.style = b.dataset.style; try { localStorage.setItem('pgStyle', PG.style); } catch (er) {}
