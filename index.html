@@ -6538,11 +6538,11 @@ function pgChords(pi, k){
   return P.c.split(' ').map(id => {
     const [step, semis, type, rn] = PG_CH[id], T = PG_TYPE[type], r = pgSpell(tonic, step, semis);
     const pcs = T.s.map(x => (r.pc + x) % 12);
-    // every inversion, with its lowest note from middle C up to the B above
+    // every inversion, with its lowest note from the A below middle C up to the G sharp above
     const cands = pcs.map((_, inv) => {
       // stacked upward from the lowest note, each note the next one of its letter above the one before
       const order = pcs.slice(inv).concat(pcs.slice(0, inv)), notes = [];
-      order.forEach((pc, i) => { let x = i ? notes[i - 1] + ((pc - notes[i - 1]) % 12 + 12) % 12 : 60 + ((pc - 60) % 12 + 12) % 12; if (i && x === notes[i - 1]) x += 12; notes.push(x); });
+      order.forEach((pc, i) => { let x = i ? notes[i - 1] + ((pc - notes[i - 1]) % 12 + 12) % 12 : 57 + ((pc - 57) % 12 + 12) % 12; if (i && x === notes[i - 1]) x += 12; notes.push(x); });
       return { inv, notes };
     });
     const dist = (a, b) => a.reduce((s, x) => s + Math.min(...b.map(y => Math.abs(x - y))), 0) + b.reduce((s, y) => s + Math.min(...a.map(x => Math.abs(x - y))), 0);
@@ -6557,11 +6557,11 @@ function pgChords(pi, k){
 // and its Roman numeral under it. Five bars or fewer fit on one line; longer ones wrap four bars to a line.
 function pgStaffSVG(ch, cur){
   const sp = 9, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.69 * sp, W = 420, X0 = 50;
-  const per = ch.length <= 5 ? ch.length : 4, rows = Math.ceil(ch.length / per), RH = 186, bw = (W - 8 - X0) / per;
+  const per = ch.length <= 5 ? ch.length : 4, rows = Math.ceil(ch.length / per), RH = 200, bw = (W - 8 - X0) / per;
   const ACC = { 1: ['', 11], '-1': ['', 10], 0: ['', 8], 2: ['', 11], '-2': ['', 16] };
   let out = '';
   for (let r = 0; r < rows; r++) {
-    const oy = r * RH, ST = [{ y0: oy + 82, base: 30, clef: '', clefY: oy + 82 - sp }, { y0: oy + 152, base: 18, clef: '', clefY: oy + 152 - 3 * sp }];
+    const oy = r * RH, ST = [{ y0: oy + 96, base: 30, clef: '', clefY: oy + 96 - sp }, { y0: oy + 166, base: 18, clef: '', clefY: oy + 166 - 3 * sp }];
     const n = Math.min(per, ch.length - r * per), right = X0 + n * bw;
     for (let b = 0; b < n; b++) { const i = r * per + b; out += '<rect class="pg-bar' + (i === cur ? ' on' : '') + '" data-i="' + i + '" x="' + (X0 + b * bw) + '" y="' + (oy + 4) + '" width="' + bw + '" height="' + (RH - 8) + '" rx="8"/>'; }
     ST.forEach(st => {
@@ -6573,7 +6573,7 @@ function pgStaffSVG(ch, cur){
     for (let b = 1; b <= n; b++) { const x = X0 + b * bw, last = r === rows - 1 && b === n; out += '<line x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + bot + '" stroke="' + ink + '" stroke-width="' + (last ? 3 : 1.2) + '" pointer-events="none"/>'; }
     for (let b = 0; b < n; b++) {
       const c = ch[r * per + b], x = X0 + b * bw + bw / 2 - hw / 2 + 4;
-      out += '<text x="' + (X0 + b * bw + 8) + '" y="' + (oy + 26) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="19" fill="' + ink + '" pointer-events="none">' + c.sym + '</text>';
+      out += '<text x="' + (X0 + b * bw + 8) + '" y="' + (oy + 22) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="19" fill="' + ink + '" pointer-events="none">' + c.sym + '</text>';
       out += '<text x="' + (X0 + b * bw + bw / 2) + '" y="' + (oy + RH - 10) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="15" fill="#6a2d7c" pointer-events="none">' + c.rn + '</text>';
       [0, 1].forEach(si => {
         const st = ST[si], cols = [];
