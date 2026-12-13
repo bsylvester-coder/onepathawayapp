@@ -680,6 +680,8 @@ tr.on td{color:#f0b86a}
 .pg-staff .pg-bar.on{fill:rgba(180,92,178,.16)}
 .pg-now{margin:0;text-align:center;font:700 17px Montserrat,system-ui,sans-serif;color:var(--fg)}
 .pg-kb svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto}
+#libArp .chord-tempo{display:none}
+.arp-now{margin:6px 0}
 .path-step{font:800 12px/1 Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--tint);text-align:center;margin:0 0 -6px}
 .path-next{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;border-radius:24px;background:var(--glass);color:var(--fg);text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .path-next span{color:var(--muted);font-size:14px}.path-next b{font:800 18px Montserrat,system-ui,sans-serif;color:#f6a6c0}
@@ -853,23 +855,24 @@ tr.on td{color:#f0b86a}
   </div>
   <div id="libArp" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Arpeggios</span><span></span></nav>
-    <p class="lib-count">Play your house's chords one note at a time, with the sheet music and the drum track. Pick a scale and a key, then press play on any card.</p>
+    <p class="lib-count">Play your house's chords one note at a time, with the sheet music and the drum track. Pick a scale, a key and a tempo, then press Play on a card and play along.</p>
     <div class="path-pick">
       <label class="path-field"><span class="field-label">Scale</span><select id="arpScale" aria-label="Scale"></select></label>
       <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="arpKeyDown" aria-label="Previous key">&larr;</button><span id="arpKey">C</span><button type="button" id="arpKeyUp" aria-label="Next key">&rarr;</button></div></div>
+      <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="arpSlower" aria-label="Slower">&larr;</button><span id="arpBpm">120</span><button type="button" id="arpFaster" aria-label="Faster">&rarr;</button></div></div>
     </div>
   <section class="card path-sec" id="invPracCard">
     <h2 id="invPracTitle">Practice the inversions</h2>
     <p class="label" style="margin:0" id="invPracNote"></p>
     <div class="group-title">Chord</div>
     <div class="tiles prac-pick" id="invPracPick"></div>
-    <div class="kbox"><div class="kb-staff seq-staff" id="invPracStaff"></div><div class="kb" id="invPracKb"></div><div class="seq-strip" id="invPracStrip"></div></div>
+    <div class="kbox"><div class="kb-staff seq-staff" id="invPracStaff"></div><p class="pg-now arp-now">Press Play to hear it.</p><div class="kb" id="invPracKb"></div><div class="seq-strip" id="invPracStrip"></div></div>
     <div class="chord-ctrl" data-play="invPlay"></div>
   </section>
   <section class="card path-sec" id="pairPracCard">
     <h2 id="pairPracTitle">Practice the two chords</h2>
     <p class="label" style="margin:0" id="pairPracNote"></p>
-    <div class="kbox"><div class="kb-staff seq-staff" id="pairPracStaff"></div><div class="kb" id="pairPracKb"></div><div class="seq-strip" id="pairPracStrip"></div></div>
+    <div class="kbox"><div class="kb-staff seq-staff" id="pairPracStaff"></div><p class="pg-now arp-now">Press Play to hear it.</p><div class="kb" id="pairPracKb"></div><div class="seq-strip" id="pairPracStrip"></div></div>
     <div class="chord-ctrl" data-play="pairPlay"></div>
   </section>
   <section class="card path-sec">
@@ -3026,6 +3029,7 @@ function stopChordPlayer(){
   clearTimeout(p.timer); p.gen++;
   if (chordOut) { chordOut.disconnect(); chordOut = null; }
   chordUnlight(p.card);
+  const nw = p.card.querySelector('.arp-now'); if (nw) nw.textContent = 'Press Play to hear it.';
   p.btn.innerHTML = '&#9654; Play';
 }
 // While a chord plays, its top (melody) note lights on the keyboard with the chord's name and inversion under it,
@@ -3068,6 +3072,7 @@ function chordLight(p, gen, i, st, when, dur){
       try { fill = JSON.parse(svg.dataset.roles || '{}')[st.role]; } catch (e) {}
       new Set([st.m].concat(st.notes || [])).forEach(n => chordKeyLit(svg, n, fill || svg.dataset.now));
     }
+    const nw = p.card.querySelector('.arp-now'); if (nw) nw.textContent = NAMES[st.root] + ' ' + st.name + ', ' + INV_SHORT[st.inv] + (st.label ? ' (' + st.label + ')' : '');
     if (key && tag) {
       const x = Number(key.dataset.cx); // centered right under the lit key
       tag.querySelector('.t1').textContent = NAMES[st.root] + ' ' + st.name;
@@ -3084,11 +3089,13 @@ function setupChordPlayer(box){
     CHORD_RHYTHMS.map(([k, t], i) => '<button class="tile' + (i ? '' : ' on') + '" type="button" data-rhythm="' + k + '">' + t + '</button>').join('') + '</div>' +
     '<div class="chord-opts"><div class="chord-tempo">Tempo <button type="button" data-tempo="-5" aria-label="Slower">&larr;</button><span>120</span><button type="button" data-tempo="5" aria-label="Faster">&rarr;</button></div>' +
     '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat</label>' +
+    (box.closest('#libArp') ? '<label class="check"><input type="checkbox" class="chord-allkeys"> Move through all 12 keys</label>' : '') +
     '<label class="check"><input type="checkbox" class="chord-drums" checked> Gospel funk drums</label></div>' +
     '<button class="play-big" id="' + box.dataset.play + '" type="button">&#9654; Play</button>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
   card.dataset.rhythm = p.rhythm;
   const tempoShow = box.querySelector('.chord-tempo span');
+  box.opaPlayer = p; box.opaTempoShow = tempoShow;
   box.querySelectorAll('[data-rhythm]').forEach(b => b.addEventListener('click', () => {
     p.rhythm = b.dataset.rhythm; card.dataset.rhythm = p.rhythm;
     // the sheet music is written in the rhythm picked, so it is redrawn with it
@@ -3128,7 +3135,13 @@ function setupChordPlayer(box){
     const len = pass(at), next = at + len, gen = p.gen;
     p.timer = setTimeout(() => {
       if (chordNow !== p || p.gen !== gen) return;
-      if (box.querySelector('.chord-repeat').checked) loop(next);
+      const all = box.querySelector('.chord-allkeys');
+      if (all && all.checked) {
+        // around the circle of fourths: C, F, B flat, E flat and on through all twelve keys, like Chord Progressions
+        keySel.value = String((Number(keySel.value) + 5) % 12); keySel.dispatchEvent(new Event('change'));
+        setTimeout(() => { if (chordNow === p && p.gen === gen) renderArp(); }, Math.max(0, (next - audio().currentTime) * 1000 - 30));
+        loop(next);
+      } else if (box.querySelector('.chord-repeat').checked) loop(next);
       else setTimeout(() => { if (chordNow === p && p.gen === gen) stopChordPlayer(); }, 300);
     }, Math.max(0, (next - audio().currentTime) * 1000 - 250));
   }
@@ -3211,6 +3224,16 @@ addEventListener('hashchange', () => { if (chordNow && chordNow.card.closest('#l
 window.pracReady = true;
 renderPathPractice();
 document.querySelectorAll('.chord-ctrl').forEach(setupChordPlayer);
+// One tempo for the Arpeggios page, at the top like Chord Progressions, kept between visits
+function arpTempo(v){
+  v = Math.max(40, Math.min(200, v));
+  document.getElementById('arpBpm').textContent = v;
+  document.querySelectorAll('#libArp .chord-ctrl').forEach(b => { if (b.opaPlayer) { b.opaPlayer.bpm = v; if (b.opaTempoShow) b.opaTempoShow.textContent = v; } });
+  try { localStorage.setItem('arpBpm', String(v)); } catch (e) {}
+}
+arpTempo((() => { try { return Number(localStorage.getItem('arpBpm')) || 120; } catch (e) { return 120; } })());
+document.getElementById('arpSlower').addEventListener('click', () => arpTempo(Number(document.getElementById('arpBpm').textContent) - 5));
+document.getElementById('arpFaster').addEventListener('click', () => arpTempo(Number(document.getElementById('arpBpm').textContent) + 5));
 // One drum switch for the whole page: the scale player's buttons and each chord player's box stay in step
 function setDrums(on){
   DRUM.on = !!on;
