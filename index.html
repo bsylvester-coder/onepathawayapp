@@ -1068,6 +1068,7 @@ tr.on td{color:#f0b86a}
         </div>
       <button class="play-big" id="playBtn" type="button">&#9654; Play</button>
       <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat each loop</label>
+      <label class="check"><input type="checkbox" id="allKeysChk"> Move through all 12 keys</label>
       <span class="label" id="playStatus"></span>
       <div class="sk-box" id="skCard">
         <button type="button" class="sk-toggle" id="skToggle" aria-expanded="false" aria-controls="skBody"><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><rect x="1" y="1" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 1v9M11 1v9M16 1v9" stroke="currentColor" stroke-width="1.8"/></svg>Check my playing</button>
@@ -2697,11 +2698,11 @@ const playBtn = document.getElementById('playBtn');
 let playing = false, endAt = 0, remainMs = 0;
 function setPlaying(on){ playing = on; playBtn.innerHTML = on ? '&#9632; Stop' : '&#9654; Play'; if (!on) clearRhythmLit(); }
 function setEnd(sec){ endAt = Date.now() + sec * 1000; remainMs = 0; }
-const repeatChk = document.getElementById('repeatChk');
+const repeatChk = document.getElementById('repeatChk'), allKeysChk = document.getElementById('allKeysChk');
 // When a loop finishes: start it again if Repeat is checked, otherwise go back to Play
 function repeatNow(){ paused = false; lastWhat = whatSel.value; return playSelected(); }
 function finishPlayback(){
-  if (repeatChk.checked && repeatNow()) return;
+  if ((repeatChk.checked || allKeysChk.checked) && repeatNow()) return;
   setPlaying(false); lastWhat = null;
 }
 // Repeat: the sounds are scheduled a little ahead, so the loop never stops or restarts
@@ -2711,9 +2712,18 @@ setInterval(() => {
   if (!playing) return;
   if (loopInfo) {
     const now = audio().currentTime;
-    if (repeatChk.checked) {
+    if (repeatChk.checked || allKeysChk.checked) {
       if (loopInfo.nextAt < now - 0.1) loopInfo.nextAt = now + 0.05; // never schedule into the past
-      while (loopInfo.nextAt - now < 0.6) loopInfo.nextAt += Math.max(0.1, loopInfo.run(loopInfo.nextAt));
+      while (loopInfo.nextAt - now < 0.6) {
+        // Move through all 12 keys (Bryant's ask, like Progressions): each pass goes up a fourth, C, F, B flat, E flat
+        // and on around the circle; the page shows the new key as that pass begins
+        if (allKeysChk.checked) {
+          keySel.value = String((Number(keySel.value) + 5) % 12);
+          const at = loopInfo.nextAt;
+          setTimeout(() => { if (playing) keySel.dispatchEvent(new Event('change')); }, Math.max(0, (at - now) * 1000));
+        }
+        loopInfo.nextAt += Math.max(0.1, loopInfo.run(loopInfo.nextAt));
+      }
       endAt = Infinity;
     } else {
       endAt = Date.now() + Math.max(0, loopInfo.nextAt - now) * 1000; // finish after the pass already scheduled
@@ -3104,7 +3114,7 @@ function setupChordPlayer(box){
     CHORD_RHYTHMS.map(([k, t], i) => '<button class="tile' + (i ? '' : ' on') + '" type="button" data-rhythm="' + k + '">' + t + '</button>').join('') + '</div>' +
     '<div class="chord-opts"><div class="chord-tempo">Tempo <button type="button" data-tempo="-5" aria-label="Slower">&larr;</button><span>120</span><button type="button" data-tempo="5" aria-label="Faster">&rarr;</button></div>' +
     '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat</label>' +
-    (box.closest('#libArp') ? '<label class="check"><input type="checkbox" class="chord-allkeys"> Move through all 12 keys</label>' : '') +
+    '<label class="check"><input type="checkbox" class="chord-allkeys"> Move through all 12 keys</label>' +
     '<label class="check"><input type="checkbox" class="chord-drums" checked> Gospel funk drums</label></div>' +
     '<button class="play-big" id="' + box.dataset.play + '" type="button">&#9654; Play</button>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
@@ -3154,7 +3164,7 @@ function setupChordPlayer(box){
       if (all && all.checked) {
         // around the circle of fourths: C, F, B flat, E flat and on through all twelve keys, like Chord Progressions
         keySel.value = String((Number(keySel.value) + 5) % 12); keySel.dispatchEvent(new Event('change'));
-        setTimeout(() => { if (chordNow === p && p.gen === gen) renderArp(); }, Math.max(0, (next - audio().currentTime) * 1000 - 30));
+        if (box.closest('#libArp')) setTimeout(() => { if (chordNow === p && p.gen === gen) renderArp(); }, Math.max(0, (next - audio().currentTime) * 1000 - 30));
         loop(next);
       } else if (box.querySelector('.chord-repeat').checked) loop(next);
       else setTimeout(() => { if (chordNow === p && p.gen === gen) stopChordPlayer(); }, 300);
