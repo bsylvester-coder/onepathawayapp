@@ -6738,7 +6738,8 @@ function pgRender(){
   document.getElementById('pgKey').textContent = (P.minor ? PG_MIN : PG_MAJ)[PG.key] + (P.minor ? 'm' : '');
   document.getElementById('pgBpm').textContent = PG.bpm;
   document.getElementById('pgTitle').textContent = (PG.prog + 1) + '. ' + P.name + (P.oneRoot ? ' on ' + PG_MAJ[PG.key].replace('b', '♭') : ' in ' + pgKeyName(PG.key, P.minor));
-  document.getElementById('pgRoman').textContent = P.note + ': ' + ch.map(c => c.rn).join(' – ');
+  // the chord quality drills show just their name (Bryant: "too many words"); the music carries the chord symbols
+  const rom = document.getElementById('pgRoman'); rom.hidden = !!P.oneRoot; rom.textContent = P.oneRoot ? '' : P.note + ': ' + ch.map(c => c.rn).join(' – ');
   document.getElementById('pgStaff').innerHTML = pgStaffSVG(ch, PG.cur, PG.style === 'mel');
   document.querySelectorAll('#pgStyleRow [data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === PG.style));
   document.getElementById('pgKb').innerHTML = ngKeysSVG(PG.cur >= 0 && ch[PG.cur] ? ch[PG.cur].keys : null, 36, 84, 'pg');
