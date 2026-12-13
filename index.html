@@ -855,10 +855,17 @@ tr.on td{color:#f0b86a}
   </div>
   <div id="libArp" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Arpeggios</span><span></span></nav>
-    <p class="lib-count">Play your house's chords one note at a time, with the sheet music and the drum track. Pick a scale, a key and a tempo, then press Play on a card and play along.</p>
+    <p class="lib-count">Play your house's chords one note at a time, with the sheet music and the drum track. Pick a scale, a key, a sequence and a tempo, then press Play and play along.</p>
     <div class="path-pick">
       <label class="path-field"><span class="field-label">Scale</span><select id="arpScale" aria-label="Scale"></select></label>
       <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="arpKeyDown" aria-label="Previous key">&larr;</button><span id="arpKey">C</span><button type="button" id="arpKeyUp" aria-label="Next key">&rarr;</button></div></div>
+      <label class="path-field"><span class="field-label">Sequence</span><select id="arpPick" aria-label="Sequence">
+        <option value="pairPracCard">Two chords back and forth (I ii I ii, V I)</option>
+        <option value="arpSeqCard">Up the scale: I ii V I</option>
+        <option value="arpFifthCard">One five one: I V I</option>
+        <option value="arpFourCard">One four one: I IV I</option>
+        <option value="invPracCard">Inversions of one chord</option>
+      </select></label>
       <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="arpSlower" aria-label="Slower">&larr;</button><span id="arpBpm">120</span><button type="button" id="arpFaster" aria-label="Faster">&rarr;</button></div></div>
     </div>
   <section class="card path-sec" id="invPracCard">
@@ -875,19 +882,25 @@ tr.on td{color:#f0b86a}
     <div class="kbox"><div class="kb-staff seq-staff" id="pairPracStaff"></div><p class="pg-now arp-now">Press Play to hear it.</p><div class="kb" id="pairPracKb"></div><div class="seq-strip" id="pairPracStrip"></div></div>
     <div class="chord-ctrl" data-play="pairPlay"></div>
   </section>
-  <section class="card path-sec">
+  <section class="card path-sec" id="arpSeqCard">
     <h2 id="seqPathTitle">The scale with its chords</h2>
     <p class="label" style="margin:0" id="seqNote">Every note of the scale gets its own chord, with that note on top. Hear the whole pattern played on your scale page; here is each chord, one at a time.</p>
+    <div class="kbox"><div class="kb-staff seq-staff" id="arpSeqStaff"></div><p class="pg-now arp-now">Press Play to hear it.</p><div class="kb" id="arpSeqKb"></div><div class="seq-strip" id="arpSeqStrip"></div></div>
+    <div class="chord-ctrl" data-play="arpSeqPlay"></div>
     <div class="seq-grid" id="seqGrid"></div>
   </section>
-  <section class="card path-sec">
+  <section class="card path-sec" id="arpFifthCard">
     <h2 id="fifthPathTitle">Tonic to dominant</h2>
     <p class="label" style="margin:0" id="fifthNote">The 1-5 pattern: each melody note sits on top of its chord.</p>
+    <div class="kbox"><div class="kb-staff seq-staff" id="arpFifthStaff"></div><p class="pg-now arp-now">Press Play to hear it.</p><div class="kb" id="arpFifthKb"></div><div class="seq-strip" id="arpFifthStrip"></div></div>
+    <div class="chord-ctrl" data-play="arpFifthPlay"></div>
     <div class="seq-grid" id="fifthGrid"></div>
   </section>
-  <section class="card path-sec">
+  <section class="card path-sec" id="arpFourCard">
     <h2 id="fourPathTitle">Tonic to subdominant</h2>
     <p class="label" style="margin:0" id="fourNote">The 1-4 pattern: each melody note sits on top of its chord.</p>
+    <div class="kbox"><div class="kb-staff seq-staff" id="arpFourStaff"></div><p class="pg-now arp-now">Press Play to hear it.</p><div class="kb" id="arpFourKb"></div><div class="seq-strip" id="arpFourStrip"></div></div>
+    <div class="chord-ctrl" data-play="arpFourPlay"></div>
     <div class="seq-grid" id="fourGrid"></div>
   </section>
   </div>
@@ -3084,7 +3097,7 @@ function chordLight(p, gen, i, st, when, dur){
   setTimeout(() => { if (p.gen === gen) chordUnlight(p.card); }, delay + dur * 1000);
 }
 function setupChordPlayer(box){
-  const card = box.closest('.card'), seqFn = { seqPlay: scaleSequence, fifthPlay: fifthSequence, fourPlay: fourSequence, invPlay: invPracSequence, pairPlay: pairPracSequence }[box.dataset.play];
+  const card = box.closest('.card'), seqFn = { seqPlay: scaleSequence, fifthPlay: fifthSequence, fourPlay: fourSequence, invPlay: invPracSequence, pairPlay: pairPracSequence, arpSeqPlay: scaleSequence, arpFifthPlay: fifthSequence, arpFourPlay: fourSequence }[box.dataset.play];
   box.innerHTML = '<div class="group-title">Select rhythm</div><div class="tiles">' +
     CHORD_RHYTHMS.map(([k, t], i) => '<button class="tile' + (i ? '' : ' on') + '" type="button" data-rhythm="' + k + '">' + t + '</button>').join('') + '</div>' +
     '<div class="chord-opts"><div class="chord-tempo">Tempo <button type="button" data-tempo="-5" aria-label="Slower">&larr;</button><span>120</span><button type="button" data-tempo="5" aria-label="Faster">&rarr;</button></div>' +
@@ -3187,7 +3200,13 @@ function invPracSequence(k){ const c = pracChords()[PRAC.pick]; return pracWalk(
 function pairPracSequence(k){
   const C = pracChords(), base = pracBase(k), n = Math.max(C.f1.iv.length, C.f2.iv.length), out = [];
   for (let i = 0; i <= n; i++) [C.f1, C.f2].forEach(c => out.push(i === n ? pracVoice(c, base + 12, 0) : pracVoice(c, base, Math.min(i, c.iv.length - 1))));
-  return out;
+  // Bryant's ask: the two families take turns, and right before the last tonic chord comes the V chord with its 3rd
+  // (the leading tone) on top, just under the tonic it resolves to: G Major as D G B, then C Major an octave up.
+  // The walk ends on that tonic, so the family 2 chord an octave up is dropped.
+  const last = out[2 * n], v = C.v, top = last.notes[0] - 1;
+  const notes = v.iv.map((x, i) => { if (i === 1) return top; let m = top - ((((top - (v.root + x)) % 12) + 12) % 12); return m === top ? m - 12 : m; }).sort((a, b) => a - b);
+  out[2 * n - 1] = { m: top, role: v.role, label: v.label, short: v.label, root: v.root, name: v.name, notes, inv: 2 };
+  return out.slice(0, 2 * n + 1);
 }
 function pracStrip(seq){
   return seq.map((st, i) => (i ? '<span class="arrow">&rarr;</span>' : '') +
@@ -3206,10 +3225,18 @@ function renderPathPractice(){
   document.getElementById('invPracStrip').innerHTML = pracStrip(inv);
   const pair = pairPracSequence(k);
   document.getElementById('pairPracTitle').textContent = 'Practice the two chords: ' + cn(C.f1) + ' and ' + cn(C.f2);
-  document.getElementById('pairPracNote').textContent = 'The house\'s two families take turns, moving up together: both in root position, then both in 1st inversion, and so on to root position an octave up, then back down.';
+  document.getElementById('pairPracNote').textContent = 'The house\'s two families take turns, moving up together: both in root position, then both in 1st inversion, and so on. Right before the last ' + cn(C.f1) + ' comes ' + cn(C.v) + ' with ' + NAMES[(C.v.root + C.v.iv[1]) % 12] + ' on top, leading into ' + cn(C.f1) + ' an octave up, then back down.';
   document.getElementById('pairPracStaff').innerHTML = seqStaffSVG(pair, staffRhythm('pairPracStaff'));
   document.getElementById('pairPracKb').innerHTML = seqKeyboardSVG(pair);
   document.getElementById('pairPracStrip').innerHTML = pracStrip(pair);
+  // The other Arpeggios sequences, each with its own player, sheet music and chord line, like the two chords above
+  [['arpSeq', scaleSequence], ['arpFifth', fifthSequence], ['arpFour', fourSequence]].forEach(([id, fn]) => {
+    const sq = fn(k);
+    document.getElementById(id + 'Staff').innerHTML = seqStaffSVG(sq, staffRhythm(id + 'Staff'));
+    document.getElementById(id + 'Kb').innerHTML = seqKeyboardSVG(sq);
+    document.getElementById(id + 'Strip').innerHTML = sq.map((st, i) => (i ? '<span class="arrow">&rarr;</span>' : '') +
+      '<span class="chip-col"><span class="chip" style="background:' + cssFill(SEQ_COLORS[st.role]) + (darkFill(SEQ_COLORS[st.role]) ? ';color:#fff' : '') + '">' + NAMES[st.root] + ' ' + st.name + '<small>' + INV_CHIP[st.inv] + '</small></span><span class="roman">' + (st.label || st.role) + '</span></span>').join('');
+  });
 }
 document.getElementById('invPracPick').addEventListener('click', e => {
   const b = e.target.closest('[data-prac]'); if (!b) return;
@@ -3232,6 +3259,19 @@ function arpTempo(v){
   try { localStorage.setItem('arpBpm', String(v)); } catch (e) {}
 }
 arpTempo((() => { try { return Number(localStorage.getItem('arpBpm')) || 120; } catch (e) { return 120; } })());
+// Arpeggios shows one sequence at a time, picked from the list like Chord Progressions; the pick is kept between visits
+const arpPick = document.getElementById('arpPick');
+function arpShow(id){
+  if (!document.getElementById(id)) id = 'pairPracCard';
+  arpPick.value = id;
+  [...arpPick.options].forEach(o => { document.getElementById(o.value).hidden = o.value !== id; });
+  try { localStorage.setItem('arpPick', id); } catch (e) {}
+}
+arpShow((() => { try { return localStorage.getItem('arpPick') || 'pairPracCard'; } catch (e) { return 'pairPracCard'; } })());
+arpPick.addEventListener('change', () => {
+  if (chordNow && chordNow.card.closest('#libArp')) stopChordPlayer();
+  arpShow(arpPick.value);
+});
 document.getElementById('arpSlower').addEventListener('click', () => arpTempo(Number(document.getElementById('arpBpm').textContent) - 5));
 document.getElementById('arpFaster').addEventListener('click', () => arpTempo(Number(document.getElementById('arpBpm').textContent) + 5));
 // One drum switch for the whole page: the scale player's buttons and each chord player's box stay in step
