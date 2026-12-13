@@ -6681,6 +6681,39 @@ function pgEnter(){ try { pianoLoad(); } catch (e) {} if (DRUM.on) drumLoad(); p
   window.pgReady = true;
   if (!document.getElementById('libProg').hidden) pgEnter();
 })();
+// Leaving the app and coming back: an exercise does not pick up where it was left. The student comes back to that
+// section's overview, where they choose what to practice (Bryant's ask), with every sound stopped. A scale page goes
+// back to the scales list. A glance away of under a second and a half (a notification pulled down) changes nothing.
+// This runs on the web and in the iPhone app, which reports going to the background as the page being hidden.
+let opaAwayAt = 0;
+function opaAway(){ if (!opaAwayAt) opaAwayAt = Date.now(); }
+function opaBack(){
+  if (!opaAwayAt) return;
+  const gone = Date.now() - opaAwayAt; opaAwayAt = 0;
+  if (gone >= 1500) opaToOverview();
+}
+function opaToOverview(){
+  try { stopAllSound(); } catch (e) {}
+  const h = location.hash.slice(1);
+  try {
+    if (h === 'practice') { go('library'); return; }
+    if (h === 'notes' && window.ngReady) { ngPanel(false); if (!document.getElementById('ngDrill').hidden) ngShowHome(); }
+    if (h === 'rhythm' && window.rhReady) {
+      rhStop(); tpStop(); CT.on = false;
+      ['rhDrill', 'ctDrill', 'tpDrill'].forEach(id => { document.getElementById(id).hidden = true; });
+      rhHome();
+    }
+    if (h === 'ear' && window.earReady && !document.getElementById('earDrill').hidden) earShowHome();
+    if (h === 'progressions' && window.pgReady) { PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = 'Tap a chord on the music to hear it.'; }
+  } catch (e) {}
+  window.scrollTo(0, 0);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) opaAway(); else opaBack(); });
+addEventListener('pagehide', opaAway);
+addEventListener('pageshow', e => { if (e.persisted) opaBack(); });
+// the iPhone app's own signals for going to the background and coming back
+document.addEventListener('pause', opaAway);
+document.addEventListener('resume', opaBack);
 
 </script>
 
