@@ -878,6 +878,7 @@ tr.on td{color:#f0b86a}
     <div class="ng-drill-head"><button type="button" class="ng-gear" id="ngBack">&larr; All levels</button><div class="ng-level"><button type="button" id="ngLvDown" aria-label="Easier level">&larr;</button><span id="ngLevel">Level 1 Notes</span><button type="button" id="ngLvUp" aria-label="Harder level">&rarr;</button></div></div>
     <p class="ng-notes" id="ngNotes"></p>
     <div class="ng-row" id="ngTimedRow"><button type="button" class="ng-chip on" data-timed="0">Practice: no timer</button><button type="button" class="ng-chip" data-timed="1">Play: timed and scored</button></div>
+    <div class="ng-row" id="ngViewRow"><span class="field-label">Show on</span><button type="button" class="ng-chip on" data-view="staff">Staff</button><button type="button" class="ng-chip" data-view="piano">Piano</button><button type="button" class="ng-chip" data-view="both">Both</button></div>
     <div class="ng-row" id="ngRoundRow"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rounds="10">10</button><button type="button" class="ng-chip" data-rounds="20">20</button><button type="button" class="ng-chip" data-rounds="30">30</button></div>
     <div class="ng-board" id="ngBoardWrap">
       <div class="ng-top"><span id="ngTimeBox">Time <b id="ngTime">0.0</b> s</span><span id="ngCount"></span><span>Red notes <b id="ngRed" class="ng-red">0</b></span></div>
@@ -4658,18 +4659,18 @@ const NG_CHORD_LEVELS = [['maj', 'min'], ['maj', 'min', 'aug', 'dim'], ['sus2', 
   ['maj7', 'm7', 'dom7'], ['m7b5', 'dim7', 'mM7'], Object.keys(NG_CHORDS)];
 const NG_PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 // Two octaves of keys from C3, drawn in piano proportions, with a red dot on each key of the chord
-function ngKeysSVG(keys){
+function ngKeysSVG(keys, from, to){
   // Two octaves from C3 drawn like a real piano: a dark case with a red felt strip, white keys with a front lip,
   // black keys with a lit top and a dark front, a soft shadow under each black key, and C3, C4 marked on the keys
-  const lo = 48, W = 228 / 14, H = W * 6.2, BW = W * 0.58, BH = H * 0.62, X = 6, Y = 12, on = new Set(keys || []);
+  const lo = from == null ? 48 : from, span = (to == null ? lo + 24 : to) - lo, W = 228 / 14, H = W * 6.2, BW = W * 0.58, BH = H * 0.62, X = 6, Y = 12, on = new Set(keys || []);
   const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
   // black keys sit off centre the way they do on a piano: C# and F# lean left, D# and A# lean right
   const lean = { 1: -0.14, 3: 0.14, 6: -0.18, 8: 0, 10: 0.18 };
   const wx = [], whites = [], shades = [], blacks = [];
   let i = 0;
-  for (let m = lo; m < lo + 24; m++) if (!isBlack(m)) wx[m] = X + (i++) * W;
-  wx[lo + 24] = X + i * W; // the top C closes the keyboard
-  const nW = 15, K = n => wx[n];
+  for (let m = lo; m < lo + span; m++) if (!isBlack(m)) wx[m] = X + (i++) * W;
+  wx[lo + span] = X + i * W; // the top C closes the keyboard
+  const nW = i + 1, K = n => wx[n];
   let out = '<defs><linearGradient id="ngWk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e9ee"/><stop offset=".08" stop-color="#fdfdfe"/><stop offset=".9" stop-color="#f4f4f7"/><stop offset="1" stop-color="#dcdce4"/></linearGradient>' +
     '<linearGradient id="ngBk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c1d2a"/><stop offset=".5" stop-color="#2f3246"/><stop offset="1" stop-color="#15161f"/></linearGradient>' +
     '<linearGradient id="ngBkTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e68"/><stop offset="1" stop-color="#25273a"/></linearGradient>' +
@@ -4677,7 +4678,7 @@ function ngKeysSVG(keys){
     '<radialGradient id="ngDot" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#ff6b80"/><stop offset="1" stop-color="#d1183a"/></radialGradient></defs>';
   out += '<rect x="' + (X - 4) + '" y="' + (Y - 9) + '" width="' + (nW * W + 8) + '" height="' + (H + 13) + '" rx="7" fill="url(#ngCase)"/>';
   out += '<rect x="' + X + '" y="' + (Y - 2.5) + '" width="' + (nW * W) + '" height="2.5" fill="#9e1f3b"/>';
-  for (let m = lo; m <= lo + 24; m++) {
+  for (let m = lo; m <= lo + span; m++) {
     if (isBlack(m)) continue;
     const x = K(m);
     whites.push('<rect x="' + (x + 0.5).toFixed(2) + '" y="' + Y + '" width="' + (W - 1).toFixed(2) + '" height="' + H.toFixed(2) + '" rx="2.6" fill="url(#ngWk)" stroke="#a9aabb" stroke-width=".5"/>' +
@@ -4685,7 +4686,7 @@ function ngKeysSVG(keys){
     if (m % 12 === 0) whites.push('<text x="' + (x + W / 2).toFixed(2) + '" y="' + (Y + H - 7).toFixed(2) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="6.5" font-weight="700" fill="#8a8fa6">C' + (Math.floor(m / 12) - 1) + '</text>');
     if (on.has(m)) whites.push('<circle cx="' + (x + W / 2).toFixed(2) + '" cy="' + (Y + H - W * 1.05).toFixed(2) + '" r="' + (W * 0.32).toFixed(2) + '" fill="url(#ngDot)" stroke="#fff" stroke-width="1.2"/>');
   }
-  for (let m = lo; m < lo + 24; m++) {
+  for (let m = lo; m < lo + span; m++) {
     if (!isBlack(m)) continue;
     const cx = K(m - 1) + W + lean[m % 12] * BW, x = cx - BW / 2;
     shades.push('<rect x="' + (x + 1.2).toFixed(2) + '" y="' + Y + '" width="' + BW.toFixed(2) + '" height="' + (BH + 2.5).toFixed(2) + '" rx="2" fill="#000" opacity=".16"/>');
@@ -4695,7 +4696,7 @@ function ngKeysSVG(keys){
     if (on.has(m)) blacks.push('<circle cx="' + cx.toFixed(2) + '" cy="' + (Y + BH * 0.7).toFixed(2) + '" r="' + (BW * 0.38).toFixed(2) + '" fill="url(#ngDot)" stroke="#fff" stroke-width="1.2"/>');
   }
   out += whites.join('') + shades.join('') + blacks.join('') + '<rect x="' + X + '" y="' + Y + '" width="' + (nW * W) + '" height="3" fill="#000" opacity=".28"/>';
-  const label = on.size ? 'A piano keyboard with red dots on ' + on.size + ' keys' : 'An empty piano keyboard';
+  const label = on.size === 1 ? 'A piano keyboard with a red dot on one key' : on.size ? 'A piano keyboard with red dots on ' + on.size + ' keys' : 'An empty piano keyboard';
   return '<svg viewBox="0 0 ' + Math.ceil(nW * W + 12) + ' ' + Math.ceil(Y + H + 8) + '" role="img" aria-label="' + label + '">' + out + '</svg>';
 }
 // The chord in the chords game as sheet music: a grand staff with the chord written as whole notes,
@@ -4817,6 +4818,16 @@ function ngStaffSVG(clef, notes, value){
   const label = !notes || !notes.length ? 'Empty ' + where : notes.length === 1 ? 'A ' + value + ' note on the ' + where : 'Two ' + value + ' notes on the ' + where + ', low then high';
   return '<svg viewBox="0 0 240 ' + (grand ? 236 : 190) + '" role="img" aria-label="' + label + '">' + out + '</svg>';
 }
+// Notes and Intervals can show the question on the staff, on a piano keyboard, or both.
+// The keyboard covers the clef's whole range (C4 to C6 treble, C2 to C4 bass, C2 to C6 grand staff) with C marked on each octave.
+function ngView(){ try { const v = localStorage.getItem('ngView'); return ['staff', 'piano', 'both'].includes(v) ? v : 'staff'; } catch (e) { return 'staff'; } }
+function ngShowSVG(notes){
+  if (ngIsChord()) return ngChordStaffSVG(NG.target) + ngKeysSVG(NG.target ? NG.target.keys : null);
+  const v = ngView(), [lo, hi] = NG_RANGE[NG.clef];
+  const staff = v !== 'piano' ? ngStaffSVG(NG.clef, notes, NG.value) : '';
+  const keys = v !== 'staff' ? ngKeysSVG((notes || []).map(n => n.m), lo, hi) : '';
+  return staff + keys;
+}
 function ngKey(kind, level){ const lv = level == null ? (NG.custom ? 'mine' : NG.level) : level;
   return 'ng' + kind + ':' + (ngIsChord() ? '' : NG.clef + ':') + NG.pat + (ngIsInt() ? ':' + NG.mode + ':' + NG.ask : '') + (kind === 'Best' ? ':' + lv : ''); }
 function ngGet(kind, dflt, level){ try { const v = Number(localStorage.getItem(ngKey(kind, level))); return v || dflt; } catch (e) { return dflt; } }
@@ -4869,6 +4880,8 @@ function ngRender(){
     : ngIsInt() ? 'With a keyboard connected, play the two notes in the octave written, low and high in either order.' : 'With a keyboard connected, play the exact note shown, in the right octave.';
   document.getElementById('ngMidi').hidden = false;
   document.querySelectorAll('#libNotes [data-ask]').forEach(b => b.classList.toggle('on', b.dataset.ask === NG.ask));
+  document.getElementById('ngViewRow').hidden = ngIsChord();
+  document.querySelectorAll('#libNotes [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === ngView()));
   const n = ngLevelCount();
   const track = ngIsChord() ? 'Chords' : ngIsInt() ? 'Intervals' : 'Notes';
   document.getElementById('ngLevel').textContent = NG.custom ? 'My chords' : 'Level ' + (NG.level + 1) + ' ' + track;
@@ -4887,7 +4900,8 @@ function ngRender(){
     : (NG.level === pool.lv.length - 1 ? 'Every note from ' + ngName(pool.notes[0]) + ' to ' + ngName(pool.notes[pool.notes.length - 1]) + '. ' : 'New in this level: ' + pool.lv[NG.level].map(ngName).join(', ') + '. Notes in play: ' + pool.notes.length + '. ') + 'Best score: ' + ngGet('Best', 0) + '.';
   const L = ngButtons();
   if (!NG.on) {
-    document.getElementById('ngStaff').innerHTML = ngIsChord() ? ngChordStaffSVG(null) + ngKeysSVG(null) : ngStaffSVG(NG.clef, null);
+    NG.notes = null;
+    document.getElementById('ngStaff').innerHTML = ngIsChord() ? ngChordStaffSVG(null) + ngKeysSVG(null) : ngShowSVG(null);
     L.querySelectorAll('button').forEach(b => { b.disabled = true; b.className = ''; });
   }
 }
@@ -4955,7 +4969,8 @@ function ngNext(){
   }
   NG.lock = false; NG.missed = false;
   NG_HELD.clear(); NG.chordMissed = false;
-  document.getElementById('ngStaff').innerHTML = ngIsChord() ? ngChordStaffSVG(NG.target) + ngKeysSVG(NG.target.keys) : ngStaffSVG(NG.clef, notes, NG.value);
+  NG.notes = notes || null;
+  document.getElementById('ngStaff').innerHTML = ngShowSVG(notes);
   document.getElementById('ngCount').textContent = (ngIsChord() ? 'Chord ' : ngIsInt() ? 'Interval ' : 'Note ') + (NG.done + 1) + ' of ' + ngRounds();
   const f = document.getElementById('ngFeed'); f.className = 'ng-feed';
   f.textContent = ngIsInt() && NG.mode === 'play' ? 'Play the low note, then the high note.' : ngIsInt() && /^Disconnect/.test(document.getElementById('ngMidi').textContent) ? 'Name it, or play the low note, then the high note.' : '';
@@ -5172,6 +5187,7 @@ document.getElementById('libNotes').addEventListener('click', e => {
   if (e.target.closest('#ngPickGo')) { if ((NG.pick || []).length >= 2) ngOpen('chords', 0, NG.pick.slice()); return; }
   if (e.target.closest('#ngBack')) { ngShowHome(); return; }
   const rd = e.target.closest('[data-rounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.rounds); } catch (er) {} document.getElementById('ngEnd').hidden = true; ngStart(); return; }
+  const vw = e.target.closest('[data-view]'); if (vw) { try { localStorage.setItem('ngView', vw.dataset.view); } catch (er) {} document.querySelectorAll('#libNotes [data-view]').forEach(b => b.classList.toggle('on', b === vw)); document.getElementById('ngStaff').innerHTML = ngShowSVG(NG.on ? NG.notes : null); return; }
   const tm = e.target.closest('[data-timed]'); if (tm) { NG.timed = tm.dataset.timed === '1'; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngPause')) { ngPause(!NG.paused); return; }
   if (e.target.closest('#ngEndRound')) { ngStop(); ngRender(); document.getElementById('ngCount').textContent = 'Round stopped'; document.getElementById('ngFeed').textContent = ''; return; }
