@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>/* Inside the One Path Away iPhone app only: load the bridge that lets the page hear MIDI keyboards through the app */if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&!window.__opaMidiBridge)document.write('<script src="capacitor-midi-bridge.js"><\/script>');</script>
 </head><body>
 <style>
@@ -426,6 +427,9 @@ tr.on td{color:var(--tint)}
 .ear-slot small{display:block;font-size:14px;font-weight:700;margin-top:3px}
 .ear-slot.now{box-shadow:0 0 0 3px #4fb286}
 .ear-slot.ok{background:linear-gradient(120deg,#1f8a5b,#43c08a);color:#fff}
+.acct-card{display:grid;gap:12px}.acct-field{display:grid;gap:6px}.acct-field input{font:600 17px var(--sys,system-ui);padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.06);color:inherit}
+.acct-list{display:grid;gap:8px}.acct-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}.acct-row small{grid-column:1/-1;opacity:.7}
+.hm-acct{font-weight:700}
 .ear-btns button{line-height:1.05;font-size:20px}
 .ear-btns button small{display:block;font-size:14px;font-weight:700;opacity:.8}
 .ear-big{display:flex;align-items:baseline;gap:14px;font:800 54px Montserrat,system-ui,sans-serif;color:#1b1f4b;line-height:1}
@@ -737,8 +741,29 @@ tr.on td{color:#f0b86a}
     <a class="hm-row" href="#notes"><span class="hm-ic" style="color:#c58cf0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 21V5l11-2v15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="7.5" cy="21" rx="3.8" ry="3" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.8" ry="3" fill="currentColor"/></svg></span><span class="hm-lab">Note Reading</span><span class="hm-gems" data-gems="notes"></span></a>
     <a class="hm-row" href="#rhythm"><span class="hm-ic" style="color:#5fd0d8"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 3h8l5 21H5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M8.5 17h11" stroke="currentColor" stroke-width="2.3"/><path d="M14 17 21 6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="20" cy="7.5" r="2" fill="currentColor"/></svg></span><span class="hm-lab">Rhythm</span><span class="hm-gems" data-gems="rhythm"></span></a>
     <a class="hm-row" href="#ear"><span class="hm-ic" style="color:#7c8cff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="hm-lab">Ear Training</span><span class="hm-gems" data-gems="ear"></span></a>
+    <a class="hm-about hm-acct" id="hmAcct" href="#account">Sign in to save your scores</a>
     <a class="hm-about" href="#about">About and credits</a>
   </nav>
+  <div id="libAccount" style="display:grid;gap:18px" hidden>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">My practice</span><span></span></nav>
+    <section class="card path-sec acct-card" id="acctOut">
+      <h2>Sign in to save your scores</h2>
+      <p class="label" style="margin:0">Use the email from your Durham Music Academy Membership.io account. We'll email you a 6-digit code, with no password to remember.</p>
+      <label class="acct-field"><span class="field-label">Email</span><input type="email" id="acctEmail" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
+      <button type="button" class="id-main" id="acctSend">Email me a code</button>
+      <div id="acctCodeBox" hidden>
+        <label class="acct-field"><span class="field-label">Code from the email</span><input type="text" id="acctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>
+        <button type="button" class="id-main" id="acctVerify">Sign in</button>
+      </div>
+      <p class="ng-feed" id="acctFeed" aria-live="polite"></p>
+    </section>
+    <section class="card path-sec acct-card" id="acctIn" hidden>
+      <h2 id="acctHello">Your practice</h2>
+      <p class="label" style="margin:0" id="acctWho"></p>
+      <div class="acct-list" id="acctList"></div>
+      <button type="button" class="id-plain" id="acctOutBtn">Sign out</button>
+    </section>
+  </div>
   <div id="libAbout" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">About</span><span></span></nav>
     <section class="card about">
@@ -4226,6 +4251,8 @@ function route(){
   const libMenu = document.getElementById('libMenu'), home = !practice && (h === '' || h === 'home');
   const libAbout = document.getElementById('libAbout'), about = h === 'about';
   libAbout.hidden = !about;
+  const libAccount = document.getElementById('libAccount'), account = h === 'account';
+  libAccount.hidden = !account;
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home); document.documentElement.classList.toggle('home-still', home);
   document.querySelector('#libView .lib-head').hidden = !home;
   libIdent.hidden = !ident; libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libRhythm.hidden = !rhythm; libEar.hidden = !ear; libProg.hidden = !prog;
@@ -4236,6 +4263,7 @@ function route(){
   if (practice) { if (typeof sizeBigKb === 'function') sizeBigKb(); }
   else if (home) { libHome.hidden = true; libType.hidden = true; renderMenu(); }
   else if (about) { libHome.hidden = true; libType.hidden = true; }
+  else if (account) { libHome.hidden = true; libType.hidden = true; if (typeof opaAcctRender === 'function') { opaClient(); opaAcctRender(); } }
   else if (ident) { libHome.hidden = true; libType.hidden = true; }
   else if (path) { libHome.hidden = true; libType.hidden = true; renderPath(); }
   else if (arp) { libHome.hidden = true; libType.hidden = true; renderArp(); }
@@ -4245,7 +4273,7 @@ function route(){
   else if (prog) { libHome.hidden = true; libType.hidden = true; if (window.pgReady) pgEnter(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : home ? libMenu : about ? libAbout : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : home ? libMenu : about ? libAbout : account ? libAccount : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : (libType.hidden ? libHome : libType);
   // Leaving a section stops every sound in it: the scale player, chord players, drums, metronome, drones and the microphone
   if (window.lastShown && window.lastShown !== shown) { stopAllSound(); if (ear && window.earReady) earEnter(); if (rhythm && window.rhReady) rhEnter(); }
   window.lastShown = shown;
@@ -5173,6 +5201,7 @@ function ngFinish(){
   const target = ngTarget(), secs = NG.time, score = ngPracticeScore(secs, NG.red, target);
   const best = ngGet('Best', 0), isBest = score > best;
   if (isBest) ngSet('Best', score);
+  if (typeof opaRecord === 'function') opaRecord('notes', (NG.custom ? 'custom' : NG.pat) + ' level ' + (NG.level + 1), score, 100, { red: NG.red, secs: +secs.toFixed(1) });
   const e = document.getElementById('ngEnd');
   e.innerHTML = '<span>' + (isBest ? 'New best score' : 'Score') + '</span><b>' + score + ' / 100</b>' +
     '<div class="ng-stats"><div><b>' + score + '</b><span>Score</span></div><div><b class="ng-red">' + NG.red + '</b><span>Red notes</span></div>' +
@@ -5680,10 +5709,12 @@ function earFinish(){
   const btns = '<div class="id-actions">' + (more ? '<button type="button" class="id-plain" id="earAgain">Again</button><button type="button" class="id-main" id="earUp">Next level</button>' : '<button type="button" class="id-main" id="earAgain">Again</button>') + '</div>';
   if (EAR.mode === 'listen') {
     const best = earBest('listen', EAR.level); if (EAR.clean > best) earSetBest(EAR.clean);
+    if (typeof opaRecord === 'function') opaRecord('ear-listen', 'level ' + (EAR.level + 1), EAR.clean, earRounds(), { red: EAR.red });
     e.innerHTML = '<span>' + (EAR.clean > best ? 'New best' : 'Round done') + '</span><b>' + EAR.clean + ' of ' + earRounds() + '</b><span>right the first time, ' + EAR.red + ' red</span>' + btns;
   } else {
     earMicOff();
     const best = earBest('sing', EAR.level), score = Math.max(1, 100 - EAR.red * 10); if (score > best) earSetBest(score);
+    if (typeof opaRecord === 'function') opaRecord('ear-sing', 'level ' + (EAR.level + 1), score, 100, { red: EAR.red });
     e.innerHTML = '<span>' + (score > best ? 'New best' : 'Pattern sung') + '</span><b>' + EAR_SING_LEN + ' pitches</b><span>' + (EAR.red ? EAR.red + ' ran out of time' : 'none ran out of time') + '</span>' + btns;
   }
   e.hidden = false;
@@ -6237,6 +6268,7 @@ function rhFinish(){
   RH.on = false; RH.lock = true; rhClickStop(); rhDraw();
   const best = rhBest(RH.level), more = RH.level < RH_LEVELS.length - 1;
   if (RH.clean > best) { try { localStorage.setItem('rhBest:' + RH.level, String(RH.clean)); } catch (e) {} }
+  if (typeof opaRecord === 'function') opaRecord('rhythm-hear', 'level ' + (RH.level + 1), RH.clean, ngRounds(), { red: RH.red });
   const e = document.getElementById('rhEnd');
   e.innerHTML = '<span>' + (RH.clean > best ? 'New best' : 'Round done') + '</span><b>' + RH.clean + ' of ' + ngRounds() + '</b><span>right the first time, ' + RH.red + ' red</span><div class="id-actions">' +
     (more ? '<button type="button" class="id-plain" id="rhAgain">Again</button><button type="button" class="id-main" id="rhUp">Next level</button>' : '<button type="button" class="id-main" id="rhAgain">Again</button>') + '</div>';
@@ -6388,6 +6420,7 @@ function ctFinish(){
   CT.on = false; CT.lock = true;
   const best = ctBest(CT.level), more = CT.level < CT_LEVELS.length - 1;
   if (CT.clean > best) { try { localStorage.setItem('ctBest:' + CT.level, String(CT.clean)); } catch (e) {} }
+  if (typeof opaRecord === 'function') opaRecord('rhythm-count', 'level ' + (CT.level + 1), CT.clean, ngRounds(), { red: CT.red });
   const e = document.getElementById('ctEnd');
   e.innerHTML = '<span>' + (CT.clean > best ? 'New best' : 'Round done') + '</span><b>' + CT.clean + ' of ' + ngRounds() + '</b><span>counted right the first time, ' + CT.red + ' red</span><div class="id-actions">' +
     (more ? '<button type="button" class="id-plain" id="ctAgain">Again</button><button type="button" class="id-main" id="ctUp">Next level</button>' : '<button type="button" class="id-main" id="ctAgain">Again</button>') + '</div>';
@@ -6509,6 +6542,7 @@ function tpScore(){
   tpDraw();
   const pct = Math.round(ok / all * 100), best = tpBest(TP.level);
   if (pct > best) { try { localStorage.setItem('tpBest:' + TP.level, String(pct)); } catch (e) {} }
+  if (typeof opaRecord === 'function') opaRecord('rhythm-tap', 'level ' + (TP.level + 1), pct, 100);
   document.getElementById('tpScore').textContent = pct + '% on time' + (pct > best ? ' (new best)' : '');
   if (!taps) { tpFeed('No taps came in. After the count-in, tap the big pad (or the space bar) on each note.', 'no'); }
   else tpFeed(ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '') + '. ' + (pct === 100 ? 'Try a new rhythm.' : 'Press Start to try it again.'), pct >= 80 ? 'ok' : 'no');
@@ -6868,6 +6902,69 @@ addEventListener('pageshow', e => { if (e.persisted) opaBack(); });
 document.addEventListener('pause', opaAway);
 document.addEventListener('resume', opaBack);
 
+// ===== Student sign-in and saved scores (Bryant: one login with Membership.io, and a record of every score) =====
+// Membership.io has no shared login for other apps, so a student signs in here with the same email as their
+// Membership.io account and a one-time code sent to it. The member list comes from Membership.io's webhooks.
+// Scores are saved only for a signed-in member; signed out, the app works exactly as before.
+// The publishable key below is meant to be public: the database's row rules keep each student to their own scores.
+const OPA_DB = { url: 'https://uatwdodpvxfxutzzkkfz.supabase.co', key: 'sb_publishable_C4Tdvf2VBGBrRZ43LLHiIw_ZhtEJUzI' };
+let opaSb = null, opaUser = null;
+function opaClient(){
+  if (opaSb) return opaSb;
+  if (!window.supabase || !window.supabase.createClient) return null;
+  opaSb = window.supabase.createClient(OPA_DB.url, OPA_DB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  opaSb.auth.onAuthStateChange((ev, session) => { opaUser = session ? session.user : null; opaAcctRender(); opaMenuBadge(); });
+  opaSb.auth.getSession().then(r => { opaUser = r.data && r.data.session ? r.data.session.user : null; opaAcctRender(); opaMenuBadge(); });
+  return opaSb;
+}
+// A finished round: saved for a signed-in member, quietly skipped otherwise
+function opaRecord(section, level, score, outOf, detail){
+  const sb = opaClient(); if (!sb || !opaUser) return;
+  sb.from('practice_results').insert({ user_id: opaUser.id, email: opaUser.email, section, level: String(level), score: Math.round(score), out_of: outOf || null, detail: detail || {} })
+    .then(r => { if (r.error) console.warn('score not saved', r.error.message); });
+}
+function opaFeed(t, cls){ const f = document.getElementById('acctFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
+const OPA_SECTION = { notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back' };
+function opaAcctRender(){
+  const out = document.getElementById('acctOut'), inn = document.getElementById('acctIn');
+  if (!out) return;
+  out.hidden = !!opaUser; inn.hidden = !opaUser;
+  if (!opaUser) return;
+  document.getElementById('acctWho').textContent = 'Signed in as ' + opaUser.email + '. Every round you finish is saved here.';
+  const list = document.getElementById('acctList');
+  list.textContent = 'Loading your scores...';
+  opaClient().from('practice_results').select('section,level,score,out_of,created_at').order('created_at', { ascending: false }).limit(50).then(r => {
+    if (r.error) { list.textContent = 'Your scores could not be loaded just now.'; return; }
+    if (!r.data.length) { list.textContent = 'No rounds saved yet. Finish a round in Note Reading, Rhythm or Ear Training and it shows up here.'; return; }
+    list.innerHTML = r.data.map(x => {
+      const d = new Date(x.created_at);
+      return '<div class="acct-row"><b>' + (OPA_SECTION[x.section] || x.section) + ', ' + x.level + '</b><span>' + x.score + (x.out_of ? ' of ' + x.out_of : '') + '</span><small>' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</small></div>';
+    }).join('');
+  });
+}
+function opaMenuBadge(){ const a = document.getElementById('hmAcct'); if (a) a.textContent = opaUser ? 'My practice: ' + opaUser.email : 'Sign in to save your scores'; }
+document.getElementById('acctSend').addEventListener('click', async () => {
+  const sb = opaClient(), email = document.getElementById('acctEmail').value.trim().toLowerCase();
+  if (!sb) { opaFeed('Sign-in could not load. Check your internet connection and try again.', 'no'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { opaFeed('Type the email you use for Membership.io.', 'no'); return; }
+  opaFeed('Sending...');
+  // the server checks the member list and sends the code only to a member; it answers the same either way,
+  // so nobody can use this box to find out who is a member
+  const r = await sb.functions.invoke('send-code', { body: { email } });
+  if (r.error || !r.data || !r.data.ok) { opaFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
+  document.getElementById('acctCodeBox').hidden = false;
+  opaFeed('If ' + email + ' is on the Durham Music Academy member list, a code is on its way. Type it below. No email? Use the one from your Membership.io account.', 'ok');
+  document.getElementById('acctCode').focus();
+});
+document.getElementById('acctVerify').addEventListener('click', async () => {
+  const sb = opaClient(), email = document.getElementById('acctEmail').value.trim().toLowerCase(), token = document.getElementById('acctCode').value.replace(/\D/g, '');
+  if (!sb || !token) return;
+  const r = await sb.auth.verifyOtp({ email, token, type: 'email' });
+  if (r.error) { opaFeed('That code did not work. Check the newest email and try again.', 'no'); return; }
+  opaFeed(''); document.getElementById('acctCode').value = ''; document.getElementById('acctCodeBox').hidden = true;
+});
+document.getElementById('acctOutBtn').addEventListener('click', () => { const sb = opaClient(); if (sb) sb.auth.signOut(); });
+if (document.readyState === 'complete') opaClient(); else addEventListener('load', opaClient);
 </script>
 
 </body></html>
