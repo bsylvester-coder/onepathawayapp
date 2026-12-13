@@ -5461,33 +5461,109 @@ function earMidiNote(m){
 
 // ----- Play it back (Bryant's ask): 20 levels of five short song patterns, four or five notes each.
 // Hear the pattern, play it back on the keyboard, then play it in every key, around the circle of fourths.
-// Each pattern is written in semitones from the key's do (or the tonic of a minor tune).
+// Each pattern is written in semitones from the key's do (or the tonic of a minor tune), with each note's length in beats.
+// Checked against hymnals, ABC tunes and scores (Dec 13). The song's name stays hidden until it has been played back.
 const EAR_SONGS = [
-  ['Hot Cross Buns', [4, 2, 0, 4, 2]], ['Mary Had a Little Lamb', [4, 2, 0, 2, 4]], ['Frère Jacques', [0, 2, 4, 0]], ['Go Tell Aunt Rhody', [4, 4, 2, 0, 0]],
-  ['Jolly Old Saint Nicholas', [4, 4, 4, 4, 2]], ['Row, Row, Row Your Boat', [0, 0, 0, 2, 4]], ['Ode to Joy', [4, 4, 5, 7, 7]], ['Good King Wenceslas', [0, 0, 0, 2, 0]],
-  ['Yankee Doodle', [0, 0, 2, 4, 0]], ['Pop Goes the Weasel', [0, 0, 2, 2, 4]], ['Alouette', [0, 2, 4, 4, 2]], ['Deck the Halls', [7, 5, 4, 2, 0]],
-  ['Joy to the World', [12, 11, 9, 7, 5]], ['London Bridge', [7, 9, 7, 5, 4]], ["For He's a Jolly Good Fellow", [0, 4, 4, 4, 2]], ['Doxology (Old Hundredth)', [0, 0, -1, -3, -5]],
-  ['Canon in D (Pachelbel)', [4, 2, 0, -1, -3]], ['Morning Mood (Grieg)', [7, 4, 2, 0, 2]], ['Three Blind Mice', [7, 5, 5, 4]], ['Silent Night', [7, 9, 7, 4]],
-  ["Brahms' Lullaby", [4, 4, 7, 4, 4]], ['When the Saints Go Marching In', [0, 4, 5, 7]], ['Oh! Susanna', [0, 2, 4, 7, 7]], ['Camptown Races', [7, 7, 4, 7, 9]],
-  ['This Old Man', [7, 4, 7, 7, 4]], ['Ring Around the Rosie', [7, 7, 4, 9, 7]], ['Holy, Holy, Holy', [0, 0, 4, 4, 7]], ['The Blue Danube', [0, 0, 4, 7, 7]],
-  ['Kumbaya', [0, 4, 7, 7, 7]], ['Michael, Row the Boat Ashore', [0, 4, 7, 4, 7]], ['Angels We Have Heard on High', [4, 4, 4, 7, 7]], ['America the Beautiful', [7, 7, 4, 4, 7]],
-  ['Battle Hymn of the Republic', [7, 7, 7, 7, 5]], ["Goin' Home (New World Symphony)", [4, 7, 7, 4, 2]], ["Jesu, Joy of Man's Desiring", [0, 2, 4, 7, 5]], ['Can-Can', [0, 2, 5, 4, 2]],
-  ['Jingle Bells', [4, 4, 4, 4]], ['Jingle Bells (jingle all the way)', [4, 7, 0, 2, 4]], ['The Star-Spangled Banner', [7, 4, 0, 4, 7]], ['Happy Birthday', [-5, -5, -3, -5, 0]],
-  ['Here Comes the Bride', [-5, 0, 0, 0]], ['Amazing Grace', [-5, 0, 4, 0, 4]], ['O Come, All Ye Faithful', [0, 0, -5, 0, 2]], ['Away in a Manger', [-5, 0, 0, 2, 4]],
-  ['The Itsy Bitsy Spider', [-5, 0, 0, 0, 2]], ['Auld Lang Syne', [-5, 0, 0, 0, 4]], ['Home on the Range', [-5, -5, 0, 2, 4]], ['We Wish You a Merry Christmas', [-5, 0, 0, 2, 0]],
-  ['Hark! The Herald Angels Sing', [-5, 0, 0, -1, 0]], ['Old MacDonald', [0, 0, 0, -5, -3]], ['Clementine', [0, 0, 0, -5, 4]], ['Bingo', [-5, 0, 0, -5, -5]],
-  ['La Cucaracha', [-5, -5, -5, 0, 4]], ['Simple Gifts', [-5, -5, 0, 0, 2]], ['Taps', [-5, -5, 0, -5, 0]], ['Eine kleine Nachtmusik (Mozart)', [0, -5, 0, -5, 0]],
-  ["My Country, 'Tis of Thee", [0, 0, 2, -1, 0]], ['Be Thou My Vision', [0, 0, 2, 0, -3]], ['Minuet in G', [7, 0, 2, 4, 5]], ['My Bonnie Lies Over the Ocean', [-5, 4, 2, 0, 2]],
-  ['Take Me Out to the Ball Game', [0, 12, 9, 7, 4]], ['Twinkle, Twinkle, Little Star', [0, 0, 7, 7, 9]], ['O Little Town of Bethlehem', [4, 4, 4, 3, 4]], ['Für Elise (Beethoven)', [7, 6, 7, 6, 7]],
-  ['Symphony No. 5 (Beethoven)', [7, 7, 7, 3]], ['In the Hall of the Mountain King', [0, 2, 3, 5, 7]], ['Greensleeves', [0, 3, 5, 7, 8]], ['Scarborough Fair', [0, 0, 7, 7, 2]],
-  ['God Rest Ye Merry, Gentlemen', [0, 0, 7, 7, 5]], ['Rondo alla Turca (Mozart)', [2, 0, -1, 0, 3]], ['Funeral March (Chopin)', [0, 0, 0, 0, 3]], ['Sakura', [0, 0, 2, 0, 0]],
-  ['Shave and a Haircut', [0, -5, -5, -3, -5]], ['Westminster Chimes', [4, 0, 2, -5]], ['Toccata in D minor (Bach)', [7, 5, 7, 5, 3]], ['Symphony No. 40 (Mozart)', [8, 7, 7, 8, 7]],
-  ['Red River Valley', [-5, 0, 4, 4, 4]], ["She'll Be Coming Round the Mountain", [-5, -3, 0, 0, 0]], ['Lightly Row', [7, 4, 4, 5, 2]], ['Jesus Loves Me', [7, 4, 4, 2, 4]],
-  ['Up on the Housetop', [7, 7, 9, 7, 4]], ['Ding Dong Merrily on High', [7, 7, 9, 7, 5]], ['The Farmer in the Dell', [-5, 0, 0, 0, 0]], ['The Twelve Days of Christmas', [-5, -5, -5, 0, 0]],
-  ['Daisy Bell (Bicycle Built for Two)', [7, 4, 0, -5]], ['The Entertainer (Joplin)', [2, 3, 4, 12, 4]], ['Prelude in C (Bach)', [0, 4, 7, 12, 16]], ['Habanera (Carmen)', [0, -1, -2, -3, -4]],
-  ['Korobeiniki', [7, 2, 3, 5, 3]], ["If You're Happy and You Know It", [-5, -5, 0, 0, 0]], ['Here We Go Round the Mulberry Bush', [0, 0, 0, 0, 4]], ['Invention No. 1 (Bach)', [0, 2, 4, 5, 2]],
-  ['Sonata in C, K. 545 (Mozart)', [0, 4, 7, -1, 0]], ['Sonatina in C (Clementi)', [0, 4, 0, -5, -5]], ['We Three Kings', [7, 5, 3, 0, 2]], ['O Come, O Come, Emmanuel', [0, 3, 7, 7, 7]],
-  ['Carol of the Bells', [3, 2, 3, 0]], ['Moonlight Sonata (Beethoven)', [-5, 0, 3, -5, 0]], ['Gymnopédie No. 1 (Satie)', [4, 7, 5, 4, -1]], ['Glorious Things (Haydn)', [0, 2, 4, 2, 5]]
+  ["Hot Cross Buns", [4,2,0,4,2], [1,1,2,1,1]],
+  ["Mary Had a Little Lamb", [4,2,0,2,4], [1,1,1,1,1]],
+  ["Frère Jacques", [0,2,4,0], [1,1,1,1]],
+  ["Go Tell Aunt Rhody", [4,4,2,0,0], [1,0.5,0.5,1,1]],
+  ["Jolly Old Saint Nicholas", [4,4,4,4,2], [1,1,1,1,1]],
+  ["Row, Row, Row Your Boat", [0,0,0,2,4], [1.5,1.5,1,0.5,1.5]],
+  ["Ode to Joy", [4,4,5,7,7], [1,1,1,1,1]],
+  ["Good King Wenceslas", [0,0,0,2,0], [1,1,1,1,1]],
+  ["Yankee Doodle", [0,0,2,4,0], [1,1,1,1,1]],
+  ["Pop Goes the Weasel", [0,0,2,2,4], [1,0.5,1,0.5,0.5]],
+  ["Alouette", [0,2,4,4], [1.5,0.5,1,1]],
+  ["Deck the Halls", [7,5,4,2,0], [1.5,0.5,1,1,1]],
+  ["Joy to the World", [12,11,9,7,5], [1,0.75,0.25,1.5,0.5]],
+  ["London Bridge", [7,9,7,5,4], [1.5,0.5,1,1,1]],
+  ["For He's a Jolly Good Fellow", [0,4,4,4,2], [0.5,1,0.5,1,0.5]],
+  ["Doxology (Old Hundredth)", [0,0,-1,-3,-5], [1,1,1,1,1]],
+  ["Canon in D (Pachelbel)", [4,2,0,-1,-3], [1,1,1,1,1]],
+  ["Morning Mood (Grieg)", [7,4,2,0,2], [0.5,0.5,0.5,0.5,0.5]],
+  ["Three Blind Mice", [7,5,5,4], [1.5,1,0.5,3]],
+  ["Silent Night", [7,9,7,4], [0.75,0.25,0.5,1.5]],
+  ["Brahms' Lullaby", [4,4,7,4,4], [0.5,0.5,1.5,0.5,1]],
+  ["When the Saints Go Marching In", [0,4,5,7], [1,1,1,4]],
+  ["Oh! Susanna", [0,2,4,7,7], [0.5,0.5,1,1,1]],
+  ["Camptown Races", [7,7,4,7,9], [1,1,1,1,1]],
+  ["This Old Man", [7,4,7,7,4], [1,1,2,1,1]],
+  ["Ring Around the Rosie", [7,7,4,9,7], [1,0.5,1,0.5,1]],
+  ["Holy, Holy, Holy", [0,0,4,4,7], [1,1,1,1,2]],
+  ["The Blue Danube", [0,0,4,7,7], [1,1,1,1,2]],
+  ["Kumbaya", [0,4,7,7,7], [1,1,3,1,2]],
+  ["Michael, Row the Boat Ashore", [0,4,7,4,7], [1,1,1.5,0.5,1]],
+  ["Angels We Have Heard on High", [4,4,4,7,7], [1,1,1,1,1.5]],
+  ["America the Beautiful", [7,7,4,4,7], [1,1.5,0.5,1,1]],
+  ["Battle Hymn of the Republic", [7,7,7,7,5], [0.75,0.25,1,0.75,0.25]],
+  ["Goin' Home (New World Symphony)", [4,7,7,4,2], [1.5,0.5,2,1.5,0.5]],
+  ["Jesu, Joy of Man's Desiring", [0,2,4,7,5], [0.5,0.5,0.5,0.5,0.5]],
+  ["Can-Can", [0,2,5,4,2], [2,0.5,0.5,0.5,0.5]],
+  ["Jingle Bells", [-5,4,2,0,-5], [1,1,1,1,3]],
+  ["Jingle Bells (chorus)", [4,7,0,2,4], [1,1,1.5,0.5,4]],
+  ["The Star-Spangled Banner", [7,4,0,4,7], [0.75,0.25,1,1,1]],
+  ["Happy Birthday", [-5,-5,-3,-5,0], [0.75,0.25,1,1,1]],
+  ["Here Comes the Bride", [-5,0,0,0], [1,0.75,0.25,2]],
+  ["Amazing Grace", [-5,0,4,0,4], [1,2,0.5,0.5,2]],
+  ["O Come, All Ye Faithful", [0,0,-5,0,2], [1,2,1,1,2]],
+  ["Away in a Manger", [-5,0,0,2,4], [1,1,1,0.5,0.5]],
+  ["The Itsy Bitsy Spider", [-5,0,0,0,2], [0.5,1,0.5,1,0.5]],
+  ["Auld Lang Syne", [-5,0,0,0,4], [1,1.5,0.5,1,1]],
+  ["Home on the Range", [-5,-5,0,2,4], [1,1,1,1,3]],
+  ["We Wish You a Merry Christmas", [-5,0,0,2,0], [1,1,0.5,0.5,0.5]],
+  ["Hark! The Herald Angels Sing", [-5,0,0,-1,0], [1,1,1.5,0.5,1]],
+  ["Old MacDonald", [0,0,0,-5,-3], [1,1,1,1,1]],
+  ["Clementine", [0,0,0,-5,4], [0.75,0.25,1,1,0.75]],
+  ["Bingo", [-5,0,0,-5,-5], [0.5,0.5,0.5,0.5,0.5]],
+  ["La Cucaracha", [-5,-5,-5,0,4], [0.5,0.5,0.5,1.5,1.5]],
+  ["Simple Gifts", [-5,-5,0,0,2], [0.5,0.5,1,0.5,0.5]],
+  ["Taps", [-5,-5,0,-5,0], [0.75,0.25,3,0.75,0.25]],
+  ["Eine kleine Nachtmusik (Mozart)", [0,-5,0,-5,0], [1.5,0.5,1.5,0.5,0.5]],
+  ["My Country, 'Tis of Thee", [0,0,2,-1,0], [1,1,1,1.5,0.5]],
+  ["Be Thou My Vision", [0,0,2,0,-3], [1,1,0.5,0.5,1]],
+  ["Minuet in G", [7,0,2,4,5], [1,0.5,0.5,0.5,0.5]],
+  ["My Bonnie Lies Over the Ocean", [-5,4,2,0,2], [1,1,1,1,1]],
+  ["Take Me Out to the Ball Game", [0,12,9,7,4], [2,1,1,1,1]],
+  ["Twinkle, Twinkle, Little Star", [0,0,7,7,9], [1,1,1,1,1]],
+  ["O Little Town of Bethlehem", [4,4,4,3,4], [1,1,1,1,1]],
+  ["Für Elise (Beethoven)", [7,6,7,6,7], [0.25,0.25,0.25,0.25,0.25]],
+  ["Symphony No. 5 (Beethoven)", [7,7,7,3], [0.5,0.5,0.5,2]],
+  ["In the Hall of the Mountain King", [0,2,3,5,7], [0.5,0.5,0.5,0.5,0.5]],
+  ["Greensleeves", [0,3,5,7,8], [1,2,1,1.5,0.5]],
+  ["Scarborough Fair", [0,0,7,7,2], [2,1,2,1,1]],
+  ["God Rest Ye Merry, Gentlemen", [0,0,7,7,5], [1,1,1,1,1]],
+  ["Rondo alla Turca (Mozart)", [2,0,-1,0,3], [0.25,0.25,0.25,0.25,1]],
+  ["Funeral March (Chopin)", [0,0,0,0,3], [1,0.75,0.25,2,0.75]],
+  ["Sakura", [0,0,2,0,0], [1,1,2,1,1]],
+  ["Shave and a Haircut", [0,-5,-5,-3,-5], [1,0.5,0.5,1,2]],
+  ["Westminster Chimes", [4,2,0,-5], [1,1,1,3]],
+  ["Toccata in D minor (Bach)", [7,5,7,5,3], [0.125,0.125,1.75,0.25,0.25]],
+  ["Symphony No. 40 (Mozart)", [8,7,7,8,7], [0.5,0.5,1,0.5,0.5]],
+  ["Red River Valley", [-5,0,4,4,4], [1,1,2,1,1]],
+  ["She'll Be Coming Round the Mountain", [-5,-3,0,0,0], [1,1,1,1,1]],
+  ["Lightly Row", [7,4,4,5,2], [1,1,2,1,1]],
+  ["Jesus Loves Me", [7,4,4,2,4], [1,1,1,1,1]],
+  ["Up on the Housetop", [7,7,9,7,4], [1,0.5,0.5,1,1]],
+  ["Ding Dong Merrily on High", [0,0,2,0,-1], [1,1,0.5,0.5,0.5]],
+  ["The Farmer in the Dell", [-5,0,0,0,0], [0.5,1,0.5,1,0.5]],
+  ["The Twelve Days of Christmas", [-5,-5,-5,0,0], [0.5,0.5,1,0.5,0.5]],
+  ["Daisy Bell (Bicycle Built for Two)", [7,4,0,-5], [3,3,3,3]],
+  ["The Entertainer (Joplin)", [2,3,4,12,4], [0.25,0.25,0.25,0.5,0.25]],
+  ["Prelude in C (Bach)", [0,4,7,12,16], [0.25,0.25,0.25,0.25,0.25]],
+  ["Habanera (Carmen)", [0,-1,-2,-3,-4], [1,0.75,0.25,0.333,0.333]],
+  ["Korobeiniki", [7,2,3,5,3], [1,0.5,0.5,1,0.5]],
+  ["If You're Happy and You Know It", [-5,-5,0,0,0], [0.5,0.5,1,0.5,0.5]],
+  ["Here We Go Round the Mulberry Bush", [0,0,0,0,4], [1,0.5,1,0.5,1]],
+  ["Invention No. 1 (Bach)", [0,2,4,5,2], [0.25,0.25,0.25,0.25,0.25]],
+  ["Sonata in C, K. 545 (Mozart)", [0,4,7,-1,0], [2,1,1,1.5,0.25]],
+  ["Sonatina in C (Clementi)", [0,4,0,-5,-5], [1,0.5,0.5,1,1]],
+  ["We Three Kings", [7,5,3,0,2], [1,0.5,1,0.5,0.5]],
+  ["O Come, O Come, Emmanuel", [0,3,7,7,7], [1,1,1,1,1]],
+  ["Carol of the Bells", [3,2,3,0], [1,0.5,0.5,1]],
+  ["Moonlight Sonata (Beethoven)", [-5,0,3,-5,0], [0.333,0.333,0.333,0.333,0.333]],
+  ["Gymnopédie No. 1 (Satie)", [4,7,5,4,-1], [1,1,1,1,1]],
+  ["Glorious Things (Haydn)", [0,2,4,2,5], [1.5,0.5,1,1,1]]
 ];
 const EAR_MAJ = [0, 2, 4, 5, 7, 9, 11];
 function earSongScore(p){
@@ -5497,7 +5573,7 @@ function earSongScore(p){
 }
 // easiest first: a small range, small steps, no notes outside the major scale, starting on do
 const EAR_PLAY = (() => {
-  const o = EAR_SONGS.map((s, i) => [earSongScore(s[1]), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => ({ name: x[2][0], p: x[2][1] }));
+  const o = EAR_SONGS.map((s, i) => [earSongScore(s[1]), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => ({ name: x[2][0], p: x[2][1], b: x[2][2] }));
   return Array.from({ length: 20 }, (_, l) => o.slice(l * 5, l * 5 + 5));
 })();
 function earAllKeys(){ try { return localStorage.getItem('earAllKeys') !== '0'; } catch (e) { return true; } }
@@ -5517,9 +5593,16 @@ function earPlayKbSVG(lit){
   return '<svg class="ear-kb" viewBox="-1 -1 ' + (x + 1) + ' ' + (H + 2) + '" role="img" aria-label="A piano keyboard to play the pattern back on">' + wh + bl + '</svg>';
 }
 function earPlaySong(){ return EAR_PLAY[EAR.level][EAR.song]; }
+// the pattern in its own rhythm, a beat at 100 a minute, each note ringing to the next
+function earPlayTune(song){
+  const beat = 0.6, T = earTonic();
+  EAR.quietUntil = performance.now() + 600 + song.b.reduce((a, x) => a + x, 0) * beat * 1000;
+  try { const a = audio(); let t = a.currentTime + 0.15; song.p.forEach((s, i) => { const d = song.b[i] * beat; tone(T + s, t, Math.max(0.25, Math.min(d, 1.6)) - 0.03); t += d; }); } catch (e) {}
+}
 function earPlaySlots(){
   const t = EAR.target || [];
-  document.getElementById('earStage').innerHTML = '<p class="ear-song">' + earPlaySong().name + '<small>Key of ' + earNoteName(earTonic()) + (earAllKeys() ? ', key ' + (EAR.kdone + 1) + ' of 12' : '') + '</small></p>' +
+  const shown = EAR.target && EAR.got >= EAR.target.length;
+  document.getElementById('earStage').innerHTML = '<p class="ear-song">' + (shown ? earPlaySong().name : 'Song ' + (EAR.song + 1) + ': what is it?') + '<small>Key of ' + earNoteName(earTonic()) + (earAllKeys() ? ', key ' + (EAR.kdone + 1) + ' of 12' : '') + '</small></p>' +
     '<div class="ear-slots">' + t.map((s, i) => i < EAR.got
       ? '<span class="ear-slot ok">' + earNoteName(earTonic() + s) + '</span>'
       : '<span class="ear-slot' + (i === EAR.got ? ' now' : '') + '">?</span>').join('') + '</div>' + earPlayKbSVG(EAR.lit);
@@ -5530,7 +5613,7 @@ function earPlayNext(){
   earRender(); earPlaySlots();
   document.getElementById('earCount').textContent = 'Song ' + (EAR.song + 1) + ' of 5';
   const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = 'Listen, then play it back.';
-  earPlay(song.p, 0.5);
+  earPlayTune(song);
 }
 function earPlayKey(m, sound){
   if (!EAR.on || EAR.mode !== 'play' || EAR.lock || !EAR.target) return;
@@ -5542,7 +5625,7 @@ function earPlayKey(m, sound){
     EAR.lock = true; EAR.done++; if (!EAR.missed) EAR.clean++;
     const last = !earAllKeys() || EAR.kdone >= 11, gen = EAR.gen;
     f.className = 'ng-feed ok';
-    f.textContent = last ? (EAR.song < 4 ? 'You played ' + earPlaySong().name + '. Next song.' : 'You played ' + earPlaySong().name + '.') : 'Now in the key of ' + earNoteName(earTonic() + 5) + '.';
+    f.textContent = 'That was ' + earPlaySong().name + '. ' + (last ? (EAR.song < 4 ? 'Next song.' : '') : 'Now in the key of ' + earNoteName(earTonic() + 5) + '.');
     setTimeout(() => {
       if (!EAR.on || EAR.gen !== gen) return;
       if (!last) { EAR.kdone++; EAR.key = (EAR.key + 5) % 12; earDroneStart(); earPlayNext(); return; }
@@ -5788,7 +5871,7 @@ function earFinish(){
   const btns = '<div class="id-actions">' + (more ? '<button type="button" class="id-plain" id="earAgain">Again</button><button type="button" class="id-main" id="earUp">Next level</button>' : '<button type="button" class="id-main" id="earAgain">Again</button>') + '</div>';
   if (EAR.mode === 'play') {
     const best = earBest('play', EAR.level); if (EAR.clean > best) earSetBest(EAR.clean);
-    e.innerHTML = '<span>' + (EAR.clean > best ? 'New best' : 'Level done') + '</span><b>' + EAR.clean + ' of ' + earRounds() + '</b><span>played right the first time, ' + EAR.red + ' red</span>' + btns;
+    e.innerHTML = '<span>' + (EAR.clean > best ? 'New best' : 'Level done') + '</span><b>' + EAR.clean + ' of ' + earRounds() + '</b><span>played right the first time, ' + EAR.red + ' red</span><span>' + EAR_PLAY[EAR.level].map(x => x.name).join(', ') + '</span>' + btns;
   } else if (EAR.mode === 'listen') {
     const best = earBest('listen', EAR.level); if (EAR.clean > best) earSetBest(EAR.clean);
     e.innerHTML = '<span>' + (EAR.clean > best ? 'New best' : 'Round done') + '</span><b>' + EAR.clean + ' of ' + earRounds() + '</b><span>right the first time, ' + EAR.red + ' red</span>' + btns;
@@ -5807,7 +5890,7 @@ function earRender(){
   document.getElementById('earLvDown').disabled = EAR.level === 0;
   document.getElementById('earLvUp').disabled = EAR.level === lvs.length - 1;
   document.getElementById('earKey').textContent = NAMES_C[EAR.key];
-  document.getElementById('earNotes').textContent = play ? 'Songs: ' + g.map(x => x.name).join(', ') + '. Hear each one and play it back' + (earAllKeys() ? ', then play it in all 12 keys.' : '.') : (listen ? earScaleName(EAR.lscale) + ' scale. Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? ' ' + EAR_RANGES[earRange() - 1][1] + ': ' + (earRange() === 1 ? 'every pitch in do\'s own octave.' : 'each pitch in a random octave, across ' + earRange() + ' octaves.') : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
+  document.getElementById('earNotes').textContent = play ? 'Five songs, four or five notes each. Hear each one and play it back by ear' + (earAllKeys() ? ', then play it in all 12 keys.' : '.') + ' The song\'s name shows once you\'ve played it.' : (listen ? earScaleName(EAR.lscale) + ' scale. Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? ' ' + EAR_RANGES[earRange() - 1][1] + ': ' + (earRange() === 1 ? 'every pitch in do\'s own octave.' : 'each pitch in a random octave, across ' + earRange() + ' octaves.') : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
   document.querySelectorAll('[data-eardrone]').forEach(b => b.classList.toggle('on', (b.dataset.eardrone === '1') === EAR.drone));
   document.querySelectorAll('[data-earcount]').forEach(b => b.classList.toggle('on', Number(b.dataset.earcount) === EAR.count));
   document.querySelectorAll('[data-earrounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.earrounds) === earRounds()));
@@ -5835,7 +5918,7 @@ function earHome(){
     lvCard('Sing', 'See the syllable and sing it. One new pitch joins each time.', '#c2410c', tiles('sing', earSingLevels(EAR.scale), 'Sing'), '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>') + '</div>' +
     '<div class="lv-grid one">' + lvCard('Play it back', 'Hear a short pattern from a song, play it back, then play it in every key.', '#7556dc', EAR_PLAY.map((lv, i) => {
       const best = earBest('play', i);
-      return lvRow('data-earmode="play" data-earlv="' + i + '"', i, 'Play it back', lv.map(x => x.name).join(', '), best ? 'Best ' + best : '');
+      return lvRow('data-earmode="play" data-earlv="' + i + '"', i, 'Play it back', 'Five songs by ear', best ? 'Best ' + best : '');
     }).join('')) + '</div>';
 }
 function earOpen(mode, level){
@@ -5872,7 +5955,7 @@ document.getElementById('libEar').addEventListener('click', e => {
   const vc = e.target.closest('[data-earvoice]'); if (vc) { EAR.voice = vc.dataset.earvoice; restart(); return; }
   const ek = e.target.closest('[data-ep]'); if (ek) { earPlayKey(Number(ek.dataset.ep), true); return; }
   const ks = e.target.closest('[data-earkeys]'); if (ks) { try { localStorage.setItem('earAllKeys', ks.dataset.earkeys === '12' ? '1' : '0'); } catch (er) {} restart(); return; }
-  if (e.target.closest('#earReplay') && EAR.mode === 'play') { if (EAR.target) earPlay(EAR.target, 0.5); return; }
+  if (e.target.closest('#earReplay') && EAR.mode === 'play') { if (EAR.target) earPlayTune(earPlaySong()); return; }
   if (e.target.closest('#earReplay')) { if (EAR.target && EAR.mode === 'listen') earPlayMidi(EAR.midis || EAR.target.map(x => earTonic() + x)); return; }
   if (e.target.closest('#earHearDo')) { earPlay([0]); return; }
   if (e.target.closest('#earMic')) { earMicOn(); return; }
