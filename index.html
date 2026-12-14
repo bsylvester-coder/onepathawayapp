@@ -5004,15 +5004,26 @@ function ngStaffSVG(clef, notes, value){
     out += '<text x="12" y="' + (st.c === 'treble' ? st.y0 - s : st.y0 - 3 * s) + '" ' + F + '>' + (st.c === 'treble' ? '' : '') + '</text>';
   });
   if (grand) out += '<line x1="6" x2="6" y1="70" y2="200" stroke="#1b1f4b" stroke-width="1.6"/><line x1="234" x2="234" y1="70" y2="200" stroke="#1b1f4b" stroke-width="1.1"/>';
-  (notes || []).forEach(({ m, x, dia, acc }) => {
-    const d = dia != null ? dia : ngDia(m), st = staves.length === 1 || d >= ngDia(60) ? staves[0] : staves[1];
-    const y0 = st.y0, mid = y0 - 2 * s, step = d - st.base, y = y0 - step * s / 2, x0 = x;
-    if (acc) out += '<text x="' + (x0 - (acc > 0 ? 13 : 12)) + '" y="' + y + '" ' + F + '>' + (acc > 0 ? '' : '') + '</text>';
-    const whole = value === 'whole', w = (whole ? 1.688 : 1.18) * s;
+  const stOf = d => staves.length === 1 || d >= ngDia(60) ? staves[0] : staves[1];
+  const whole = value === 'whole', w = (whole ? 1.688 : 1.18) * s;
+  // Harmonic: both notes stacked at one x with one stem (when they sit on the same staff).
+  // In a second the upper note moves to the right of the stem, and its accidental goes left of the pair.
+  let harm = null;
+  if (notes && notes.harm && notes.length === 2) {
+    const ds = notes.map(n => n.dia != null ? n.dia : ngDia(n.m));
+    harm = { same: stOf(ds[0]) === stOf(ds[1]), second: Math.abs(ds[1] - ds[0]) === 1, x: notes[0].x };
+  }
+  const harmStems = [];
+  (notes || []).forEach(({ m, x, dia, acc }, ni) => {
+    const d = dia != null ? dia : ngDia(m), st = stOf(d);
+    const y0 = st.y0, mid = y0 - 2 * s, step = d - st.base, y = y0 - step * s / 2;
+    const moved = harm && harm.second && harm.same && ni === 1, x0 = moved ? harm.x + w - 1.2 : x, ax = moved ? harm.x : x0;
+    if (acc) out += '<text x="' + (ax - (acc > 0 ? 13 : 12)) + '" y="' + y + '" ' + F + '>' + (acc > 0 ? '' : '') + '</text>';
     const ledger = k => { out += '<line x1="' + (x0 - 4) + '" x2="' + (x0 + w + 4) + '" y1="' + (y0 - k * s / 2) + '" y2="' + (y0 - k * s / 2) + '" stroke="#1b1f4b" stroke-width="1.4"/>'; };
     for (let k = -2; k >= step; k -= 2) ledger(k);
     for (let k = 10; k <= step; k += 2) ledger(k);
     out += '<text x="' + x0 + '" y="' + y + '" ' + F + '>' + (whole ? '' : value === 'half' ? '' : '') + '</text>';
+    if (harm && harm.same) { harmStems.push({ y, step, mid }); return; }
     if (!whole) {
       const up = step < 4, sx = up ? x0 + w - 0.6 : x0 + 0.6;
       const y1 = up ? y - 1.7 : y + 1.7, y2 = up ? Math.min(y - 3.5 * s, mid) : Math.max(y + 3.5 * s, mid);
@@ -5021,8 +5032,18 @@ function ngStaffSVG(clef, notes, value){
       if (flag) out += '<text x="' + (sx - 0.6) + '" y="' + y2 + '" ' + F + '>' + flag + '</text>';
     }
   });
+  if (harm && harm.same && !whole && harmStems.length === 2) {
+    // one stem through both notes, pointing away from the note farther from the middle line
+    const [a, b] = harmStems, mid = a.mid, up = (a.step + b.step) / 2 < 4;
+    const sx = harm.second || up ? harm.x + w - 0.6 : harm.x + 0.6;
+    const top = Math.min(a.y, b.y), bot = Math.max(a.y, b.y);
+    const y1 = up ? bot - 1.7 : top + 1.7, y2 = up ? Math.min(top - 3.5 * s, mid) : Math.max(bot + 3.5 * s, mid);
+    out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + y1 + '" y2="' + y2 + '" stroke="#1b1f4b" stroke-width="1.2"/>';
+    const flag = value === 'eighth' ? (up ? '' : '') : value === 'sixteenth' ? (up ? '' : '') : '';
+    if (flag) out += '<text x="' + (sx - 0.6) + '" y="' + y2 + '" ' + F + '>' + flag + '</text>';
+  }
   const where = grand ? 'grand staff' : clef + ' staff';
-  const label = !notes || !notes.length ? 'Empty ' + where : notes.length === 1 ? 'A ' + value + ' note on the ' + where : 'Two ' + value + ' notes on the ' + where + ', low then high';
+  const label = !notes || !notes.length ? 'Empty ' + where : notes.length === 1 ? 'A ' + value + ' note on the ' + where : 'Two ' + value + ' notes on the ' + where + (notes.harm ? ', stacked together' : ', low then high');
   return '<svg viewBox="0 0 240 ' + (grand ? 236 : 190) + '" role="img" aria-label="' + label + '">' + out + '</svg>';
 }
 // Notes and Intervals can show the question on the staff, on a piano keyboard, or both.
@@ -5193,7 +5214,12 @@ function ngNext(){
       key = lo + ':' + (hiNat + acc);
     } while ((key === NG.prev || NG.target == null) && ++tries < 50);
     NG.prev = key; NG.got = 0; NG.gotSet = new Set(); NG.pickQ = null; NG.pickN = null;
-    notes = [{ m: NG.target.lo, x: 104 }, { m: NG.target.hi, dia: NG.target.hiDia, acc: NG.target.acc, x: 168 }];
+    // half the intervals are written harmonically (stacked, played together), half melodically (low then high)
+    NG.target.harm = Math.random() < 0.5;
+    notes = NG.target.harm
+      ? [{ m: NG.target.lo, x: 132 }, { m: NG.target.hi, dia: NG.target.hiDia, acc: NG.target.acc, x: 132 }]
+      : [{ m: NG.target.lo, x: 104 }, { m: NG.target.hi, dia: NG.target.hiDia, acc: NG.target.acc, x: 168 }];
+    notes.harm = NG.target.harm;
   } else {
     let m;
     do { m = pool.notes[Math.floor(Math.random() * pool.notes.length)]; } while (pool.notes.length > 1 && m === NG.prev);
@@ -5206,7 +5232,8 @@ function ngNext(){
   document.getElementById('ngStaff').innerHTML = ngShowSVG(notes);
   document.getElementById('ngCount').textContent = (ngIsChord() ? 'Chord ' : ngIsInt() ? 'Interval ' : 'Note ') + (NG.done + 1) + ' of ' + ngRounds();
   const f = document.getElementById('ngFeed'); f.className = 'ng-feed';
-  f.textContent = ngIsInt() && NG.mode === 'play' ? 'Play the low note, then the high note.' : ngIsInt() && /^Disconnect/.test(document.getElementById('ngMidi').textContent) ? 'Name it, or play the low note, then the high note.' : '';
+  const playHow = ngIsInt() && NG.target.harm ? 'play both notes together' : 'play the low note, then the high note';
+  f.textContent = ngIsInt() && NG.mode === 'play' ? playHow.charAt(0).toUpperCase() + playHow.slice(1) + '.' : ngIsInt() && /^Disconnect/.test(document.getElementById('ngMidi').textContent) ? 'Name it, or ' + playHow + '.' : '';
   ngButtons().querySelectorAll('button').forEach(b => { b.disabled = false; b.className = ''; });
   NG.t0 = performance.now();
 }
@@ -5221,7 +5248,7 @@ function ngRight(msg, sound){
   NG.time += (performance.now() - NG.t0) / 1000; NG.done++; if (!NG.missed) NG.clean++;
   ngTick();
   const f = document.getElementById('ngFeed'); f.className = 'ng-feed ok'; f.textContent = msg;
-  if (sound) { try { const a = audio(), gap = ngIsChord() ? 0 : 0.35; sound.forEach((m, i) => tone(m, a.currentTime + 0.02 + i * gap, ngIsChord() ? 1.1 : 0.6)); } catch (e) {} }
+  if (sound) { try { const a = audio(), gap = ngIsChord() || (ngIsInt() && NG.target && NG.target.harm) ? 0 : 0.35; sound.forEach((m, i) => tone(m, a.currentTime + 0.02 + i * gap, ngIsChord() ? 1.1 : 0.6)); } catch (e) {} }
   setTimeout(() => { if (!NG.on) return; if (NG.done >= ngRounds()) ngFinish(); else ngNext(); }, 700);
 }
 // An answer: a letter (tapped or typed), an interval number (tapped) or a key played (midi, with its letter)
