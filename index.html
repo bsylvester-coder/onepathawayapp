@@ -173,8 +173,10 @@ tr.on td{color:var(--accent);font-weight:600}
 .kb-staff text.lit{fill:#d9254a}
 .seq-staff{margin-bottom:6px}
 .play-pin{position:sticky;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);z-index:15;margin:0;box-shadow:0 10px 24px -12px rgba(0,0,0,.45)}
-.seq-staff g.now text.nh{fill:#d9254a}
-.seq-staff g.now line.st{stroke:#d9254a}
+.seq-staff g.now text.nh{fill:#e993a6}
+.seq-staff g.now line.st{stroke:#e993a6}
+.seq-staff g.now g.sn.on text.nh{fill:#d9254a}
+.seq-staff g.now g.sn.on line.st{stroke:#d9254a;stroke-width:1.8}
 .kb-hero{display:grid;gap:10px;justify-items:center;text-align:center;grid-template-columns:minmax(0,1fr);min-width:0}
 #bothKb{width:100%;overflow-x:auto;padding:6px 0}
 #bothKb svg{display:block;margin:0 auto;height:auto}
@@ -682,6 +684,7 @@ tr.on td{color:#f0b86a}
 .pg-staff svg{display:block;width:100%;height:auto}
 .pg-staff .pg-bar{fill:transparent;cursor:pointer}
 .pg-staff .pg-bar.on{fill:rgba(180,92,178,.16)}
+.pg-staff .pgn.on{fill:#d9254a;stroke:#d9254a}
 .pg-now{margin:0;text-align:center;font:700 17px Montserrat,system-ui,sans-serif;color:var(--fg)}
 .pg-kb svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto}
 #libArp .chord-tempo{display:none}
@@ -1733,7 +1736,7 @@ function seqStaffSVG(seq, rhythm){
     // the whole chord goes on the staff where it needs the fewest ledger lines
     const ledgers = s => parts.reduce((n, p) => { const k = p.dia - ST[s].base; return n + Math.max(0, -k) + Math.max(0, k - 8); }, 0);
     const lt = ledgers(0), lb = ledgers(1), s = lt < lb || (lt === lb && ms[0] >= 60) ? 0 : 1;
-    parts.forEach((p, k) => notes.push(Object.assign(p, { ci, s, first: k === 0, step: p.dia - ST[s].base })));
+    parts.forEach((p, k) => notes.push(Object.assign(p, { ci, k, s, first: k === 0, step: p.dia - ST[s].base })));
   });
   // place the notes: a bar line every four beats, and room for an accidental before its note
   const held = {};
@@ -1792,7 +1795,8 @@ function seqStaffSVG(seq, rhythm){
       g += '<text x="' + n.x + '" y="16" ' + T + ' font-size="12" font-weight="800" fill="' + ink + '">' + chordSymbol(stp) + '</text>';
       g += '<text x="' + n.x + '" y="258" ' + T + ' font-size="11" font-weight="700" fill="#6b7280">' + (stp.label || stp.role) + '</text>';
     }
-    groups[n.ci] += g;
+    // each note in a group of its own, so the note that is sounding can light on its own (Bryant's ask)
+    groups[n.ci] += '<g class="sn" data-k="' + n.k + '">' + g + '</g>';
   });
   out += groups.map((g, ci) => '<g data-i="' + ci + '" data-x="' + notes.find(n => n.ci === ci).x + '">' + g + '</g>').join('') + beams;
   const rname = { 1: 'quarter notes', 2: 'eighth notes', 3: 'eighth-note triplets', 4: 'sixteenth notes' }[per];
@@ -3090,6 +3094,7 @@ function chordKeyLit(svg, m, fill){
 }
 function chordUnlight(card){
   card.querySelectorAll('.seq-strip .now, .seq-staff .now').forEach(e => e.classList.remove('now'));
+  card.querySelectorAll('.seq-staff g.sn.on, .pg-staff .pgn.on').forEach(e => e.classList.remove('on'));
   card.querySelectorAll('.kbox .kb rect[data-base]').forEach(r => {
     r.setAttribute('fill', r.dataset.base);
     if (r.dataset.sw != null) { r.setAttribute('stroke-width', r.dataset.sw); r.setAttribute('stroke', r.dataset.stroke); }
@@ -3174,6 +3179,11 @@ function setupChordPlayer(box){
         const notes = [...new Set([sq[i].m].concat(sq[i].notes || []))].sort((x, y) => x - y), len = notes.length * step;
         notes.forEach((m, k) => tone(m, t + k * step, len - k * step - 0.04)); // the chord sounds on the piano, note by note
         chordLight(p, gen, i, sq[i], t, len - 0.04);
+        notes.forEach((_, k) => setTimeout(() => {
+          if (p.gen !== gen) return;
+          p.card.querySelectorAll('.seq-staff g.sn.on').forEach(e => e.classList.remove('on'));
+          const sn = p.card.querySelector('.seq-staff g[data-i="' + i + '"] g.sn[data-k="' + k + '"]'); if (sn) sn.classList.add('on');
+        }, Math.max(0, (t + k * step - audio().currentTime) * 1000)));
         t += len;
       });
       // the click keeps a steady beat from the first pass, whatever the chords are doing
@@ -7041,9 +7051,10 @@ function pgStaffSVG(ch, cur, mel){
             for (let k = 10; k <= step; k += 2) out += '<line x1="' + (qx - 3) + '" x2="' + (qx + qw + 3) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3" pointer-events="none"/>';
             if ((held[step] || 0) !== acc) { const g = ACC[acc] || ACC[0]; out += '<text x="' + (qx - g[1] - 1) + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">' + g[0] + '</text>'; }
             held[step] = acc;
-            out += '<text x="' + qx + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">\ue0a4</text>';
+            const pid = (r * per + b) + '-' + j; // bar and note, so the note that is sounding can light
+            out += '<text class="pgn" data-n="' + pid + '" x="' + qx + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">\ue0a4</text>';
             const sx = up ? qx + qw - 0.6 : qx + 0.6;
-            out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + (up ? y - 3.5 * sp : y + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2" pointer-events="none"/>';
+            out += '<line class="pgn" data-n="' + pid + '" x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + (up ? y - 3.5 * sp : y + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2" pointer-events="none"/>';
           });
           return;
         }
@@ -7110,6 +7121,12 @@ function pgPass(at, key){
     grooveSchedule(PG.t0, at, at + ch.length * bar, q);
   });
   ch.forEach((_, i) => PG.ui.push(setTimeout(() => { if (PG.gen === gen && chordNow === PG) pgShow(i); }, Math.max(0, (at + i * bar - a.currentTime) * 1000))));
+  // Melodic: each note of the arpeggio lights on the music as it sounds
+  if (PG.style === 'mel') ch.forEach((c, i) => pgArp(c).forEach((_, j) => PG.ui.push(setTimeout(() => {
+    if (PG.gen !== gen || chordNow !== PG) return;
+    document.querySelectorAll('#pgStaff .pgn.on').forEach(e => e.classList.remove('on'));
+    document.querySelectorAll('#pgStaff .pgn[data-n="' + i + '-' + j + '"]').forEach(e => e.classList.add('on'));
+  }, Math.max(0, (at + i * bar + j * q - a.currentTime) * 1000)))));
   return ch.length * bar;
 }
 function pgLoop(at){
