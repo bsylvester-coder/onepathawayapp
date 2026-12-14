@@ -2597,20 +2597,22 @@ function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, du
 
 // The drums: Bryant's "Loud Beat Drum Groove" (his Addictive Drums 2 kit, sent Dec 14), four bars of 4/4 at
 // 72 BPM: kick on 1, snare on 2 and 4, eighth-note hi-hat, with a short fill at the end of bar 4. It is made punchier
-// (more kick thump and snare crack, compressed so each hit's attack comes through) because he wanted the drums loud.
+// (more kick thump and snare crack, compressed so each hit's attack comes through) because he wanted the drums loud
+// and the bass drum to stand out.
 // The loop is cut at every drum hit, and each hit is played whole and unstretched at its place in the beat, scaled to
 // the tempo (like a beat-sliced loop). So it stays in time at any tempo with every hit sounding exactly as recorded.
 // It plays under the scale and chord players and Progressions, and beat by beat it is the metronome everywhere else.
 // (Earlier loops are still in drums/ or in the history.)
 const DRUM = {
-  file: 'drums/loud-beat-groove-72.mp3', bpm: 72, bars: 4,
+  file: 'drums/loud-beat-groove-72-kick.mp3', bpm: 72, bars: 4,
   // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio, 56 hits; flams
   // and very soft ghost taps stay inside the hit before them)
   hits: [0.0010, 0.4184, 0.6263, 0.8309, 1.2551, 1.4613, 1.6727, 1.8712, 1.9791, 2.0877, 2.5008, 2.7095, 2.9233, 3.1301, 3.2325, 3.3353, 3.7585, 4.1674, 4.5868, 4.7895, 5.0061, 5.2084, 5.3134, 5.4251, 5.8309, 6.0411, 6.2169, 6.4582, 6.5445, 6.6678, 6.8407, 7.0865, 7.4972, 7.9234, 8.3401, 8.5382, 8.6456, 8.7572, 9.1675, 9.3521, 9.5865, 9.7871, 9.8923, 9.9996, 10.4220, 10.6332, 10.8309, 11.2515, 11.4556, 11.6718, 11.8866, 12.1060, 12.3046, 12.5060, 12.7224, 12.9327],
   raw: null, buf: null, start: 0, started: false,
   on: true, vol: 0.45,
-  // loud and punchy, as Bryant asked; the master limiter keeps piano and drums together from distorting
-  trim: 1.8
+  // loud and punchy, as Bryant asked, with the bass drum pushed up most (the file has a big low-end boost and is
+  // limited so it sits about 5 dB hotter); the master limiter keeps piano and drums together from distorting
+  trim: 1.5
 };
 function drumLoad(){
   if (DRUM.started || typeof fetch !== 'function') return;
@@ -2682,7 +2684,7 @@ function grooveSchedule(t0, from, to, q, lvl){
 // The metronome everywhere is the drum loop played one beat at a time: beat idx of the count plays that beat of the
 // loop (beat 1 of a bar is the loop's beat 1), scaled to q seconds a beat, so each click lands on the beat with the
 // loop's own hits around it. Until the loop has loaded (the first moment after opening), a wood-block click stands in.
-const METRO_DRUM = 0.5;
+const METRO_DRUM = 0.35; // the louder drum file would make the click jump; this keeps it about 2 dB up
 function beatDrum(when, idx, q, lv){
   drumLoad();
   if (!DRUM.buf && ctx && DRUM.raw) drumDecode();
