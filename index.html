@@ -2964,13 +2964,16 @@ function scaleSpelling(s, notes){
 function scaleStaffSVG(s, hm){
   const sp = 10, F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', ink = '#1b1f4b';
   const n = Math.max(hm.midis.rh.length, hm.midis.lh.length), x0 = 70, dx = 36, W = x0 + n * dx + 6;
-  const staves = [{ hand: 'rh', y0: 100, base: 30, clef: '\uE050', clefY: 90 }, { hand: 'lh', y0: 180, base: 18, clef: '\uE062', clefY: 150 }];
+  const staves = [{ hand: 'rh', y0: 100, base: 30, clef: '', clefY: 90 }, { hand: 'lh', y0: 180, base: 18, clef: '', clefY: 150 }];
   let out = '<line x1="10" x2="10" y1="60" y2="180" stroke="' + ink + '" stroke-width="1.4"/>';
+  let top = 0, bottom = 238;
   staves.forEach(st => {
     for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (st.y0 - i * sp) + '" y2="' + (st.y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
     out += '<line x1="' + (W - 6) + '" x2="' + (W - 6) + '" y1="' + (st.y0 - 4 * sp) + '" y2="' + st.y0 + '" stroke="' + ink + '" stroke-width="1.4"/>';
     out += '<text x="16" y="' + st.clefY + '" ' + F + ' fill="' + ink + '">' + st.clef + '</text>';
-    const held = {};
+    const held = {}, xs = [];
+    // the highest and lowest ink on this staff (stems, noteheads, ledger lines, accidentals), so the fingers can sit clear of all of it
+    let hi = st.y0 - 4 * sp, lo = st.y0;
     // contrary motion, as the player plays it: the right hand climbs from the tonic, the left hand comes down from the top
     let notes = scaleSpelling(s, hm.midis[st.hand]), fing = hm.fing[st.hand].slice();
     if (st.hand === 'lh') { notes = notes.reverse(); fing = fing.reverse(); }
@@ -2980,19 +2983,28 @@ function scaleStaffSVG(s, hm){
       for (let k = 10; k <= step; k += 2) out += '<line x1="' + (x - 4) + '" x2="' + (x + w + 4) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
       // write the sign when it changes what the letter would read as
       if ((held[nt.dia] || 0) !== nt.acc) {
-        const g = { 1: ['\uE262', 12], '-1': ['\uE260', 11], 0: ['\uE261', 9], 2: ['\uE263', 12], '-2': ['\uE264', 18] }[nt.acc];
+        const g = { 1: ['', 12], '-1': ['', 11], 0: ['', 9], 2: ['', 12], '-2': ['', 18] }[nt.acc];
         out += '<text x="' + (x - g[1]) + '" y="' + y + '" ' + F + ' fill="' + ink + '">' + g[0] + '</text>';
+        hi = Math.min(hi, y - 1.6 * sp); lo = Math.max(lo, y + 1.6 * sp);
       }
       held[nt.dia] = nt.acc;
-      out += '<text data-m="' + nt.m + '" x="' + x + '" y="' + y + '" ' + F + ' fill="' + ink + '">\uE0A4</text>';
+      out += '<text data-m="' + nt.m + '" x="' + x + '" y="' + y + '" ' + F + ' fill="' + ink + '"></text>';
       const up = step < 4, sx = up ? x + w - 0.6 : x + 0.6;
-      out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + (up ? y - 3.5 * sp : y + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2"/>';
-      // the finger sits right above its own note (over the stem when the stem points up), bold and haloed so it stands out
-      const fy = (up ? y - 3.5 * sp : y - 0.6 * sp) - 5, fx = up ? sx : x + w / 2;
+      const tip = up ? y - 3.5 * sp : y + 3.5 * sp;
+      out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + tip + '" stroke="' + ink + '" stroke-width="1.2"/>';
+      hi = Math.min(hi, up ? tip : y - 0.7 * sp); lo = Math.max(lo, up ? y + 0.7 * sp : tip);
+      xs.push(x + w / 2);
+    });
+    // fingers sit in one even row, centered over each notehead and clear of every stem:
+    // right hand above the treble staff, left hand below the bass staff
+    const fy = st.hand === 'rh' ? hi - 9 : lo + 9 + 12;
+    if (st.hand === 'rh') top = Math.min(top, fy - 16); else bottom = Math.max(bottom, fy + 6);
+    xs.forEach((fx, i) => {
       out += '<text class="fg" x="' + fx + '" y="' + fy + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="#c2410c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + fing[i] + '</text>';
     });
   });
-  return '<svg viewBox="0 0 ' + W + ' 238" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="The scale on a grand staff in contrary motion: right hand going up on the treble staff, left hand coming down on the bass staff, with fingers">' + out + '</svg>';
+  const H = bottom - top;
+  return '<svg viewBox="0 ' + top + ' ' + W + ' ' + H + '" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="The scale on a grand staff in contrary motion: right hand going up on the treble staff with fingers above it, left hand coming down on the bass staff with fingers below it">' + out + '</svg>';
 }
 function renderRhythmKb(){
   const s = current();
