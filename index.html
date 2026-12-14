@@ -2595,22 +2595,22 @@ function pianoTone(m, when, dur){
 }
 function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, dur); }
 
-// The drums: Bryant's AD2 MIDI groove "Hip Hop and Gospel Fill L-4 75" (Addictive Drums 2 pack, sent Dec 14), two
-// bars of 4/4 at 75 BPM: bar 1 is the beat (kick, sidestick, floor tom, ghost snares, crash on beat 1) and the second
-// half of bar 2 is a tom fill, so the fill comes round every two bars. The MIDI holds only the notes, so the loop
-// file is those notes played on drum sounds made for the app, kept punchy as he asked. The loop is cut at every drum
-// hit, and each hit is played whole and unstretched at its place in the beat, scaled to the tempo (like a
-// beat-sliced loop). So it stays in time at any tempo. It plays under the scale and chord players and Progressions,
-// and beat by beat it is the metronome everywhere else. (Earlier loops are still in drums/.)
+// The drums: Bryant's "Loud Beat Drum Groove" (his Addictive Drums 2 kit, sent Dec 14), four bars of 4/4 at
+// 72 BPM: kick on 1, snare on 2 and 4, eighth-note hi-hat, with a short fill at the end of bar 4. It is made punchier
+// (more kick thump and snare crack, compressed so each hit's attack comes through) because he wanted the drums loud.
+// The loop is cut at every drum hit, and each hit is played whole and unstretched at its place in the beat, scaled to
+// the tempo (like a beat-sliced loop). So it stays in time at any tempo with every hit sounding exactly as recorded.
+// It plays under the scale and chord players and Progressions, and beat by beat it is the metronome everywhere else.
+// (Earlier loops are still in drums/ or in the history.)
 const DRUM = {
-  file: 'drums/ad2-beat-fill-75.mp3', bpm: 75, bars: 2,
-  // where each drum hit starts, in seconds after beat 1 (straight from the MIDI note times; notes a few
-  // milliseconds apart count as one hit)
-  hits: [0.0000, 0.3992, 0.5967, 0.9983, 1.1967, 1.4000, 1.5975, 1.7983, 1.9992, 2.1992, 2.4017, 2.6033, 2.8017, 3.0025, 3.2025, 3.4042, 3.6025, 3.8025, 4.2033, 4.4000, 4.5983, 4.7950, 4.9983, 5.1975, 5.3967, 5.5933, 5.7925, 5.9900, 6.1925],
+  file: 'drums/loud-beat-groove-72.mp3', bpm: 72, bars: 4,
+  // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio, 56 hits; flams
+  // and very soft ghost taps stay inside the hit before them)
+  hits: [0.0010, 0.4184, 0.6263, 0.8309, 1.2551, 1.4613, 1.6727, 1.8712, 1.9791, 2.0877, 2.5008, 2.7095, 2.9233, 3.1301, 3.2325, 3.3353, 3.7585, 4.1674, 4.5868, 4.7895, 5.0061, 5.2084, 5.3134, 5.4251, 5.8309, 6.0411, 6.2169, 6.4582, 6.5445, 6.6678, 6.8407, 7.0865, 7.4972, 7.9234, 8.3401, 8.5382, 8.6456, 8.7572, 9.1675, 9.3521, 9.5865, 9.7871, 9.8923, 9.9996, 10.4220, 10.6332, 10.8309, 11.2515, 11.4556, 11.6718, 11.8866, 12.1060, 12.3046, 12.5060, 12.7224, 12.9327],
   raw: null, buf: null, start: 0, started: false,
   on: true, vol: 0.45,
-  // loud and punchy (Bryant asked for that Dec 14) but under the piano; the master limiter keeps it from distorting
-  trim: 0.7
+  // loud and punchy, as Bryant asked; the master limiter keeps piano and drums together from distorting
+  trim: 1.8
 };
 function drumLoad(){
   if (DRUM.started || typeof fetch !== 'function') return;
