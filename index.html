@@ -2778,8 +2778,10 @@ setInterval(() => {
   if (loopInfo) {
     const now = audio().currentTime;
     if (repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked) {
-      if (loopInfo.nextAt < now - 0.1) loopInfo.nextAt = now + 0.05; // never schedule into the past
-      while (loopInfo.nextAt - now < 0.6) {
+      // never schedule into the past: if the page ever falls behind (a busy phone, a hidden tab), pick up again at the
+      // drums' next bar line, so the piano and the groove stay together
+      if (loopInfo.nextAt < now - 0.1) { const br = 4 * TEMPO_Q_(); loopInfo.nextAt = grooveT0 + Math.ceil((now + 0.05 - grooveT0) / br) * br; }
+      while (loopInfo.nextAt - now < 1.5) {
         // Move through all 12 keys (Bryant's ask, like Progressions): each pass goes up a fourth, C, F, B flat, E flat
         // and on around the circle; the page shows the new key as that pass begins
         // Move through all the rhythms (Bryant's ask): quarter, eighth, triplets, sixteenths, then back to quarter.
@@ -3078,8 +3080,14 @@ function playPattern(kind, at){
   // Bryant's fix: play the bottom note once more before the new pattern starts. The 15th triplet fills the beat exactly,
   // so the sixteenths start on the beat on that same note. 14 sixteenths (3 1/2 beats) get it too, held to the beat.
   const changing = lastInKey || (allRhythmsChk.checked && ALL_PATS.indexOf('pat-' + kind) >= 0);
-  const offBeat = n => { const b = n * step / q; return Math.abs(b - Math.round(b)) > 1e-6; };
-  if (changing && offBeat(deg.length) && deg[deg.length - 1] !== 0) deg = deg.concat([0]);
+  // the drums keep one steady groove from the first pass (beat 1 of bar 1 is where that pass started)
+  if (at === undefined) grooveT0 = t;
+  // Bryant (Dec 14): once the scales got to the sixteenths the drums and piano were no longer together. The beats lined
+  // up, but the sixteenths began on beat 3 of the drum bar and every pass after them stayed half a bar off the groove.
+  // So when the rhythm or key is about to change, the scale finishes on its bottom note and that note rings to the end
+  // of the bar: every rhythm and every key starts on beat 1 of a drum bar, on that same note (his ask to play it again).
+  const bar = 4 * q, offBar = n => { const e = (t + n * step - grooveT0) / bar; return Math.abs(e - Math.round(e)) > 1e-6; };
+  if (changing && offBar(deg.length) && deg[deg.length - 1] !== 0) deg = deg.concat([0]);
   const top = m.midis.lh.length - 1;
   const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
@@ -3087,12 +3095,12 @@ function playPattern(kind, at){
   // (14 triplets or 14 sixteenths don't fill whole beats, so the old way held the last note and the scale seemed to stop)
   let sec = rh.length * step;
   // with Repeat off there is no next pass, so the last note rings to the end of the beat;
-  // before a change of rhythm or key the last note is held to the beat, so the next pattern starts on it
-  const fill = repeatChk.checked && !changing ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
+  // before a change of rhythm or key it rings to the next bar line of the drums
+  let fill = changing ? grooveT0 + Math.ceil((t + sec - grooveT0) / bar - 1e-6) * bar - (t + sec)
+    : repeatChk.checked ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
+  if (fill < 1e-6) fill = 0;
   rh.forEach((_, i) => hitBoth([rh[i], lh[i]], t + i * step, i === rh.length - 1 && fill > 0 ? fill + step - 0.05 : dur));
   sec += fill;
-  // the metronome and drums keep their own steady beat from the first pass, whatever the scale is doing
-  if (at === undefined) grooveT0 = t;
   if (!DRUM.on) for (let b = Math.ceil((t - grooveT0) / q - 1e-6); grooveT0 + b * q < t + sec - 1e-6; b++) woodBlock(grooveT0 + b * q, b % 4 === 0);
   grooveSchedule(grooveT0, t, t + sec, q);
   setEnd(lead + sec + 1);
@@ -3258,14 +3266,14 @@ function setupChordPlayer(box){
         }, Math.max(0, (t + k * step - audio().currentTime) * 1000)));
         t += len;
       });
-      // Like the scales (Bryant, Dec 14): when the next pass changes rhythm or key and this one doesn't end on a beat
-      // (15 triads in eighths are 22 1/2 beats), the first chord's bottom note plays once more and is held to the beat,
-      // so the next pattern starts on the beat on that same note
+      // Like the scales (Bryant, Dec 14): when the next pass changes rhythm or key and this one doesn't end on a bar line
+      // of the drums (15 triads in eighths are 22 1/2 beats), the first chord's bottom note plays once more and rings to
+      // the end of the bar, so every rhythm and key starts on beat 1 of a drum bar, on that same note
       const allK = box.querySelector('.chord-allkeys'), allR = box.querySelector('.chord-allrhythms');
-      const beats = (t - at) / q;
-      if (((allK && allK.checked) || (allR && allR.checked)) && Math.abs(beats - Math.round(beats)) > 1e-6) {
+      const bar = 4 * q, bars = (t - p.t0) / bar;
+      if (((allK && allK.checked) || (allR && allR.checked)) && Math.abs(bars - Math.round(bars)) > 1e-6) {
         const st = sq[0], m0 = Math.min(...[st.m].concat(st.notes || []));
-        const end = at + Math.ceil((t + step - at) / q - 1e-6) * q, len = end - t;
+        const end = p.t0 + Math.ceil((t + step - p.t0) / bar - 1e-6) * bar, len = end - t;
         tone(m0, t, len - 0.04);
         chordLight(p, gen, 0, st, t, len - 0.04);
         setTimeout(() => {
@@ -3307,7 +3315,7 @@ function setupChordPlayer(box){
         loop(next);
       } else if (box.querySelector('.chord-repeat').checked) loop(next);
       else setTimeout(() => { if (chordNow === p && p.gen === gen) stopChordPlayer(); }, 300);
-    }, Math.max(0, (next - audio().currentTime) * 1000 - 250));
+    }, Math.max(0, (next - audio().currentTime) * 1000 - 1000)); // a second ahead, so a busy phone can't make it late
   }
   function start(withCount){
     if (playing) stopPlayback();
