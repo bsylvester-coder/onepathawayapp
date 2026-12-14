@@ -172,6 +172,7 @@ tr.on td{color:var(--accent);font-weight:600}
 .kb-staff svg{display:block;margin:0 auto;width:100%;height:auto}
 .kb-staff text.lit{fill:#d9254a}
 .seq-staff{margin-bottom:6px}
+.play-pin{position:sticky;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);z-index:15;margin:0;box-shadow:0 10px 24px -12px rgba(0,0,0,.45)}
 .seq-staff g.now text.nh{fill:#d9254a}
 .seq-staff g.now line.st{stroke:#d9254a}
 .kb-hero{display:grid;gap:10px;justify-items:center;text-align:center;grid-template-columns:minmax(0,1fr);min-width:0}
@@ -848,11 +849,11 @@ tr.on td{color:#f0b86a}
     <section class="card path-sec pg-card" id="pgCard">
       <h2 id="pgTitle"></h2>
       <p class="pg-roman" id="pgRoman"></p>
+      <button class="play-big play-pin" id="pgPlay" type="button">&#9654; Play</button>
       <div class="pg-staff" id="pgStaff"></div>
       <p class="pg-now" id="pgNow" aria-live="polite">Tap a chord on the music to hear it.</p>
       <div class="pg-kb" id="pgKb"></div>
       <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat</label><label class="check"><input type="checkbox" id="pgAllKeys"> Move through all 12 keys</label><label class="check"><input type="checkbox" class="chord-drums" checked> Gospel funk drums</label></div>
-      <button class="play-big" id="pgPlay" type="button">&#9654; Play</button>
     </section>
     <a class="path-next" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
   </div>
@@ -3130,6 +3131,10 @@ function setupChordPlayer(box){
     '<label class="check"><input type="checkbox" class="chord-allrhythms"> Move through all the rhythms</label>' +
     '<label class="check"><input type="checkbox" class="chord-drums" checked> Gospel funk drums</label></div>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
+  // Bryant: see the sheet music and Play/Stop at the same time. Play sits right above the music and stays pinned
+  // under the top bar while you scroll through the card, so Stop is always in reach.
+  const musicBox = card.querySelector('.kbox');
+  if (musicBox && musicBox.parentNode === card) { card.insertBefore(p.btn, musicBox); p.btn.classList.add('play-pin'); }
   card.dataset.rhythm = p.rhythm;
   const tempoShow = box.querySelector('.chord-tempo span');
   box.opaPlayer = p; box.opaTempoShow = tempoShow;
@@ -3282,7 +3287,7 @@ document.getElementById('invPracPick').addEventListener('click', e => {
   const card = document.getElementById('invPracCard'), was = chordNow && chordNow.card === card;
   if (was) stopChordPlayer();
   renderPathPractice();
-  if (was) card.querySelector('.chord-ctrl .play-big').click();
+  if (was) card.querySelector('.play-big').click();
 });
 // Leaving the tab stops a chord practice that is playing there
 addEventListener('hashchange', () => { if (chordNow && chordNow.card.closest('#libArp') && location.hash !== '#arpeggios') stopChordPlayer(); });
@@ -6654,6 +6659,7 @@ const PG_LIST = [
   { name: 'Inversions of the IV chord', note: 'Root position, 1st, 2nd, root an octave up', seq: 'inv-iv' }
 ];
 const PG_PROGS = PG_LIST.filter(P => !P.seq && !P.oneRoot).length, PG_QUALS = PG_LIST.filter(P => P.oneRoot).length;
+const PG_PLAIN = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const PG_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], PG_MIN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], inv: 0, style: (() => { try { return localStorage.getItem('pgStyle') === 'mel' ? 'mel' : 'harm'; } catch (e) { return 'harm'; } })() };
 function pgBpmSaved(){ try { const v = Number(localStorage.getItem('pgBpm')); return v >= 40 && v <= 160 ? v : 80; } catch (e) { return 80; } }
@@ -6711,8 +6717,10 @@ function pgChords(pi, k){
     // an inversion drill puts the inversion's lowest note in the left hand too, written as a slash chord (C/E)
     const lowPc = pick.notes[0] % 12, bass = 43 + (((P.oneRoot ? lowPc : r.pc) - 43) % 12 + 12) % 12;
     const nm = x => x[0] + x.slice(1).replace(/b/g, '♭').replace(/#/g, '♯'), tones = spellChordTones(r.name, r.pc, T.s, T.name) || {};
+    // Bryant: in the diminished chords, no double flats; D double flat reads C, B double flat reads A
+    if (/^(dim|dim7|m7b5)$/.test(type)) Object.keys(tones).forEach(pc => { if (/bb$/.test(tones[pc])) tones[pc] = PG_PLAIN[pc]; });
     const sym = nm(r.name) + T.sym + (P.oneRoot && pick.inv ? '/' + nm(tones[lowPc] || NG_PC[lowPc]) : '');
-    return { id, rn, type, qual: P.oneRoot ? T.name : '', inv: P.oneRoot ? INV_SHORT[pick.inv] : '', root: r.name, pc: r.pc, sym, rh: pick.notes, bass, keys: [bass].concat(pick.notes), map: spellChordTones(r.name, r.pc, T.s, T.name) || {} };
+    return { id, rn, type, qual: P.oneRoot ? T.name : '', inv: P.oneRoot ? INV_SHORT[pick.inv] : '', root: r.name, pc: r.pc, sym, rh: pick.notes, bass, keys: [bass].concat(pick.notes), map: tones };
   });
 }
 // The progression as sheet music: a grand staff, one chord to a bar as whole notes, the chord symbol over each bar
