@@ -3072,15 +3072,23 @@ function playPattern(kind, at){
   // (all 12 keys on, and with all the rhythms on, after the sixteenths), this key's scale finishes on its own last note.
   const lastInKey = allKeysChk.checked && (!allRhythmsChk.checked || whatSel.value === ALL_PATS[ALL_PATS.length - 1]);
   if (lastInKey) deg = deg.concat([0]);
+  const q = TEMPO_Q_();
+  // When the next pass changes rhythm or key, this pass has to end on a beat, or the new rhythm starts off the beat.
+  // 14 triplets are 4 2/3 beats, so the sixteenths came in two-thirds of a beat early and sounded off (Bryant, Dec 14).
+  // Bryant's fix: play the bottom note once more before the new pattern starts. The 15th triplet fills the beat exactly,
+  // so the sixteenths start on the beat on that same note. 14 sixteenths (3 1/2 beats) get it too, held to the beat.
+  const changing = lastInKey || (allRhythmsChk.checked && ALL_PATS.indexOf('pat-' + kind) >= 0);
+  const offBeat = n => { const b = n * step / q; return Math.abs(b - Math.round(b)) > 1e-6; };
+  if (changing && offBeat(deg.length) && deg[deg.length - 1] !== 0) deg = deg.concat([0]);
   const top = m.midis.lh.length - 1;
   const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
   // each pass lasts exactly as long as its notes, so the next pass follows with no gap in any rhythm
   // (14 triplets or 14 sixteenths don't fill whole beats, so the old way held the last note and the scale seemed to stop)
-  const q = TEMPO_Q_();
   let sec = rh.length * step;
-  // with Repeat off there is no next pass, so the last note rings to the end of the beat
-  const fill = repeatChk.checked ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
+  // with Repeat off there is no next pass, so the last note rings to the end of the beat;
+  // before a change of rhythm or key the last note is held to the beat, so the next pattern starts on it
+  const fill = repeatChk.checked && !changing ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
   rh.forEach((_, i) => hitBoth([rh[i], lh[i]], t + i * step, i === rh.length - 1 && fill > 0 ? fill + step - 0.05 : dur));
   sec += fill;
   // the metronome and drums keep their own steady beat from the first pass, whatever the scale is doing
