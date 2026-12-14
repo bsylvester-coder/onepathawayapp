@@ -2668,11 +2668,15 @@ function grooveSchedule(t0, from, to, q, lvl){
       if (when < from - 1e-6) continue;
       if (when >= to - 1e-6) return;
       const natural = (k + 1 < n ? hits[k + 1] : loopLen + hits[0]) - hits[k], spaced = natural * r;
-      // Faster than the recording, a hit is no longer chopped off where the next one starts: it rings its whole
-      // recorded length under the next hits (like a real kit), stopping just short of the next attack in the file
-      // and fading gently, so kicks and cymbals keep their body instead of sounding gated.
+      // Faster than the recording, a hit is no longer chopped off where the next one starts: it keeps full level up
+      // to the next hit and then rings on under it, fading out over up to 80 ms (never past the next attack in the
+      // file). So kicks and cymbals keep their body instead of sounding gated, without the ringing piling up and
+      // muddying the next hits (the next slice already carries some of this one's tail from the recording).
       let len, fade;
-      if (r < 0.999) { len = Math.max(0.01, natural - 0.002); fade = Math.min(0.012, len / 3); }
+      if (r < 0.999) {
+        const room = Math.max(0, natural - 0.002 - spaced);
+        len = spaced + Math.min(0.08, room); fade = Math.max(Math.min(0.01, len / 3), len - spaced);
+      }
       else { len = natural; fade = spaced > natural + 0.002 ? Math.min(0.02, len / 3) : pre; }
       const at = Math.max(a.currentTime, when - pre), skip = at - (when - pre);
       if (when + len <= at) continue;
