@@ -4304,6 +4304,7 @@ function route(){
   const libAbout = document.getElementById('libAbout'), about = h === 'about';
   libAbout.hidden = !about;
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home); document.documentElement.classList.toggle('home-still', home);
+  if (home) requestAnimationFrame(homeFit);
   document.querySelector('#libView .lib-head').hidden = !home;
   libIdent.hidden = !ident; libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libRhythm.hidden = !rhythm; libEar.hidden = !ear; libProg.hidden = !prog;
   if (!ear && window.earReady) earLeave();
@@ -4358,6 +4359,15 @@ function renderMenu(){
   });
 }
 addEventListener('touchmove', e => { if (document.documentElement.classList.contains('home-still')) e.preventDefault(); }, { passive: false });
+// Home holds still only when all of it fits on the screen. With a phone turned sideways it doesn't, so it scrolls (Bryant).
+function homeFit(){
+  const html = document.documentElement;
+  if (document.getElementById('libMenu').hidden) return;
+  html.classList.add('home-still');
+  if (document.body.scrollHeight > innerHeight + 2) html.classList.remove('home-still');
+}
+addEventListener('resize', () => requestAnimationFrame(homeFit));
+addEventListener('orientationchange', () => setTimeout(homeFit, 300));
 function phoneFit(shown){
   requestAnimationFrame(() => {
     const kb = document.getElementById('midiKb');
