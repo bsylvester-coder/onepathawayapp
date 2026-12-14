@@ -6532,6 +6532,23 @@ const RH_HI = 60, RH_LO = 48, RH_CLICK = 0.35;
 let rhSoundGen = 0;
 function pianoHas(m){ let near = PIANO.notes[0]; PIANO.notes.forEach(n => { if (Math.abs(n - m) < Math.abs(near - m)) near = n; }); return !!PIANO.bufs[near]; }
 function rhKey(m, when, dur){ const d = Math.max(0.3, dur); if (!pianoTone(m, when, d)) synthTone(m, when, d); }
+// Bryant asked that a tap in Tap the rhythm sound like a bass drum, not piano. A synthesized kick: a sine that drops
+// quickly in pitch, with a short knock on top so it carries on a phone speaker. The left thumb gets a deeper one.
+function rhDrum(low, when){
+  const a = audio(), t = Math.max(when, a.currentTime);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(low ? 150 : 190, t);
+  o.frequency.exponentialRampToValueAtTime(low ? 52 : 70, t + 0.12);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(1.0, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (low ? 0.5 : 0.4));
+  o.connect(g).connect(out); o.start(t); o.stop(t + 0.55);
+  const k = a.createOscillator(), kg = a.createGain();
+  k.type = 'triangle'; k.frequency.setValueAtTime(low ? 900 : 1200, t); k.frequency.exponentialRampToValueAtTime(200, t + 0.02);
+  kg.gain.setValueAtTime(0.0001, t); kg.gain.exponentialRampToValueAtTime(0.35, t + 0.001); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+  k.connect(kg).connect(out); k.start(t); k.stop(t + 0.03);
+}
 function rhWhenPiano(fn){
   const gen = rhSoundGen, start = Date.now();
   try { audio(); pianoLoad(); } catch (e) {}
@@ -6916,7 +6933,7 @@ function tpTap(li){
   const pad = document.querySelector('[data-tppad="' + li + '"]');
   if (pad) { pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 90); }
   if (!TP.on) return;
-  try { rhKey(li ? RH_LO : RH_HI, audio().currentTime, 0.25); } catch (e) {}
+  try { rhDrum(!!li, audio().currentTime); } catch (e) {}
   if (TP.review) return; // the marks are showing; the next rhythm comes up by itself
   const a = audio(), lag = (Number(a.outputLatency) || 0) + (Number(a.baseLatency) || 0), t = a.currentTime - lag;
   if (TP.waiting) {
@@ -6998,12 +7015,11 @@ function tpOpen(level){
 // taps register on touch-down for the best timing (pointer events where the browser has them, touches otherwise)
 document.getElementById('libRhythm').addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', e => {
   if (!e.target.closest) return;
+  // only a tap on the pad counts (Bryant: taps elsewhere on the screen were being counted)
   const p = e.target.closest('[data-tppad]');
-  // with one hand, a tap on the music counts too while a try is running
-  const onMusic = !p && TP.on && TP.hands === 1 && e.target.closest('#tpStage');
-  if (!p && !onMusic) return;
+  if (!p) return;
   if (e.cancelable) e.preventDefault();
-  tpTap(p ? Number(p.dataset.tppad) : 0);
+  tpTap(Number(p.dataset.tppad));
 }, { passive: false });
 document.getElementById('libRhythm').addEventListener('click', e => {
   const t = e.target.closest('[data-tplv]'); if (t) { tpOpen(Number(t.dataset.tplv)); return; }
