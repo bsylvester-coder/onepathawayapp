@@ -6871,12 +6871,11 @@ function tpGo(){
   TP.taps = TP.lines.map(() => []);
   const tick = () => {
     if (TP.gen !== gen || !TP.on) return;
-    if (TP.waiting && Date.now() - TP.idle > 120000) { tpStop(); tpFeed('The click stopped after two quiet minutes. Press Start when you are ready.'); return; }
     const now = audio().currentTime;
     while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) { woodBlock(TP.clickT0 + TP.nextBeat * beat, false, 0.8); TP.nextBeat++; }
   };
   tick(); TP.metro = setInterval(tick, 100);
-  tpFeed('Feel the click. Start tapping whenever you are ready.');
+  tpFeed('The click keeps going until you press Stop. Tap the rhythm whenever you are ready, starting on any beat.');
   const g = document.getElementById('tpGo'); g.textContent = 'Stop'; g.className = 'id-plain';
   tpRender();
 }
