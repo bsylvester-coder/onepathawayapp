@@ -1143,6 +1143,9 @@ const NAMES_FLAT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const NAMES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 // The key of C uses flats, but the black key between F and G reads F#
 const NAMES_C = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+// Bryant's rule: no double flats or double sharps anywhere. Such a note is written as the plain note instead:
+// the natural when there is one (B double flat is A, F double sharp is G), otherwise the single flat or sharp (C double flat is Bb).
+function plainName(pc, d){ pc = ((pc % 12) + 12) % 12; const n = NAMES_FLAT[pc]; return n.length === 1 ? n : d > 0 ? NAMES_SHARP[pc] : n; }
 // Keys spelled with sharps: B, A, G, E, D (by tonic, semitones above C)
 const SHARP_KEYS = [2, 4, 6, 7, 9, 11];
 let NAMES = NAMES_FLAT;
@@ -1323,7 +1326,7 @@ function spellChordTones(rootName, r, ivs, name){
     const L = (li + chordStepOf(iv, name)) % 7;
     let d = ((r + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
     if (Math.abs(d) > 2) return null;
-    out[(r + iv) % 12] = LETTERS[L] + (d > 0 ? '#'.repeat(d) : 'b'.repeat(-d));
+    out[(r + iv) % 12] = Math.abs(d) > 1 ? plainName(r + iv, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '');
   }
   return out;
 }
@@ -2904,8 +2907,8 @@ function scaleSpelling(s, notes){
   return notes.map((m, i) => {
     let L, d;
     if (body.length === 7 && li >= 0) [L, d] = degree(li, m, i);
-    if (d == null || Math.abs(d) > 2) {
-      const nm = NAMES[m % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
+    if (d == null || Math.abs(d) > 1) {
+      const nm = d != null && Math.abs(d) > 1 ? plainName(m, d) : NAMES[m % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
     }
     return { m, dia: (Math.floor((m - d) / 12) - 1) * 7 + L, acc: d };
   });
@@ -7098,7 +7101,7 @@ function pgKeyName(k, minor){ return (minor ? PG_MIN : PG_MAJ)[k] + (minor ? ' m
 function pgSpell(tonic, step, semis){
   const L = (LETTERS.indexOf(tonic[0]) + step) % 7, tpc = ((LETTER_PC[LETTERS.indexOf(tonic[0])] + (tonic.split('#').length - 1) - (tonic.split('b').length - 1)) % 12 + 12) % 12;
   const pc = (tpc + semis) % 12; let d = ((pc - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
-  return { pc, name: LETTERS[L] + (d > 0 ? '#'.repeat(d) : 'b'.repeat(-d)) };
+  return { pc, name: Math.abs(d) > 1 ? plainName(pc, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '') };
 }
 // The chords of a progression in a key, voiced for two hands: the root alone in the left hand,
 // and the right hand moving to the nearest inversion each time so the chords connect smoothly
