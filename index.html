@@ -2595,20 +2595,22 @@ function pianoTone(m, when, dur){
 }
 function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, dur); }
 
-// The drums: Bryant's AD-Beat drum loop, one bar at 96 BPM (2.5 seconds; he asked for it everywhere, Dec 14).
-// The loop is cut at every drum hit, and each hit is played whole and unstretched at its place in the beat, scaled to
-// the tempo (like a beat-sliced loop). So it stays in time at any tempo with every hit sounding exactly as recorded.
-// It plays under the scale and chord players and Progressions, and beat by beat it is the metronome everywhere else.
-// (The earlier loop, "Let It Be Known", is still in drums/ if it's ever wanted back.)
+// The drums: Bryant's second AD-Beat drum loop, five bars of 4/4 (14.8 seconds). The file is named 98 BPM, but
+// measured from the hits it plays at 81 BPM: a kick on every beat and sixteenths around it (he sent it Dec 14 to
+// replace the first AD-Beat loop). The loop is cut at every drum hit, and each hit is played whole and unstretched at
+// its place in the beat, scaled to the tempo (like a beat-sliced loop). So it stays in time at any tempo with every
+// hit sounding exactly as recorded. It plays under the scale and chord players and Progressions, and beat by beat it
+// is the metronome everywhere else. (The earlier loops, the first AD-Beat and "Let It Be Known", are still in drums/.)
 const DRUM = {
-  file: 'drums/ad-beat-loop-96.mp3', bpm: 96, bars: 1,
-  // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio; tails and
-  // flams right after a big hit are left whole so a slow tempo never chops a kick)
-  hits: [0.0029, 0.4093, 0.6255, 0.8258, 1.2466, 1.6631, 1.8736, 2.0869, 2.2988],
+  file: 'drums/ad-beat-2-loop-81.mp3', bpm: 81, bars: 5,
+  // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio, 70 hits; a flam
+  // and a kick tail right after a big hit are left whole so a slow tempo never chops them)
+  hits: [0.0023, 0.3739, 0.5554, 0.7429, 0.9093, 1.1111, 1.2854, 1.4735, 1.6663, 1.8568, 2.0370, 2.2098, 2.5924, 2.7820, 2.9628, 3.3354, 3.5183, 3.7058, 3.8941, 4.0742, 4.2666, 4.4364, 4.6295, 4.8207, 5.0000, 5.1727, 5.5554, 5.7453, 5.9259, 6.2997, 6.4812, 6.6693, 6.8580, 7.0368, 7.2299, 7.3995, 7.5925, 7.7838, 7.9625, 8.1356, 8.5183, 8.7082, 8.8885, 9.2634, 9.4443, 9.6324, 9.7988, 9.9999, 10.1918, 10.3627, 10.5554, 10.7455, 10.9256, 11.0987, 11.4813, 11.6712, 11.8520, 12.2264, 12.4073, 12.5948, 12.7644, 12.9629, 13.1337, 13.3253, 13.5030, 13.7087, 13.8887, 14.0615, 14.4444, 14.6345],
   raw: null, buf: null, start: 0, started: false,
   on: true, vol: 0.45,
-  // keeps the loop under the piano (this loop is quieter overall than the old one, so its trim is higher)
-  trim: 0.7
+  // keeps the loop under the piano (this loop is about 3 dB quieter overall than the first AD-Beat loop, with the
+  // same peaks, so its trim is a little higher)
+  trim: 0.9
 };
 function drumLoad(){
   if (DRUM.started || typeof fetch !== 'function') return;
@@ -2644,8 +2646,8 @@ function loopStart(buf){
 }
 // Schedules the loop's hits that fall in [from, to). t0 is beat 1 of the first bar and q one beat, so passes that
 // follow each other keep one steady groove. Each hit plays from its attack to where the next hit begins in the
-// recording: slower than 100 BPM it rings out whole and then fades over a moment before the next hit, faster it is
-// cut where the next one starts. At 100 BPM the hits join back into the untouched recording.
+// recording: slower than the loop's own tempo it rings out whole and then fades over a moment before the next hit, faster it is
+// cut where the next one starts. At the loop's own tempo the hits join back into the untouched recording.
 function grooveSchedule(t0, from, to, q, lvl){
   if (!DRUM.on && lvl == null) return;
   drumLoad();
