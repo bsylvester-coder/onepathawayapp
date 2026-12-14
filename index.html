@@ -2596,44 +2596,64 @@ function pianoTone(m, when, dur){
 }
 function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, dur); }
 
-// The drums: Bryant's "Loud Beat Drum Groove" (his Addictive Drums 2 kit, sent Dec 14), four bars of 4/4 at
-// 72 BPM: kick on 1, snare on 2 and 4, eighth-note hi-hat, with a short fill at the end of bar 4. The kick and snare
-// are lifted a little because he wanted the drums loud and the bass drum to stand out.
+// The drums: Bryant's "Loud Beat Drum Groove" (his Addictive Drums 2 kit), four bars of 4/4: kick on 1, snare on
+// 2 and 4, eighth-note hi-hat, with a short fill at the end of bar 4. He exported it as uncompressed 24-bit audio
+// twice (Dec 14), at 72 BPM and at 120 BPM, and the app plays whichever recording is closer to the tempo it needs,
+// so most exercises hear his recording nearly untouched. The kick and snare are lifted a little because he wanted
+// the drums loud and the bass drum to stand out (gently: light compression, no hard limiting, 320 kbps).
 // The loop is cut at every drum hit, and each hit is played whole and unstretched at its place in the beat, scaled to
 // the tempo (like a beat-sliced loop). So it stays in time at any tempo with every hit sounding exactly as recorded.
 // It plays under the scale and chord players and Progressions, and beat by beat it is the metronome everywhere else.
 // (Earlier loops are still in drums/ or in the history.)
 const DRUM = {
-  file: 'drums/loud-beat-groove-72-hq.mp3', bpm: 72, bars: 4,
-  // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio, 56 hits; flams
-  // and very soft ghost taps stay inside the hit before them)
-  hits: [0.0010, 0.4184, 0.6263, 0.8309, 1.2551, 1.4613, 1.6727, 1.8712, 1.9791, 2.0877, 2.5008, 2.7095, 2.9233, 3.1301, 3.2325, 3.3353, 3.7585, 4.1674, 4.5868, 4.7895, 5.0061, 5.2084, 5.3134, 5.4251, 5.8309, 6.0411, 6.2169, 6.4582, 6.5445, 6.6678, 6.8407, 7.0865, 7.4972, 7.9234, 8.3401, 8.5382, 8.6456, 8.7572, 9.1675, 9.3521, 9.5865, 9.7871, 9.8923, 9.9996, 10.4220, 10.6332, 10.8309, 11.2515, 11.4556, 11.6718, 11.8866, 12.1060, 12.3046, 12.5060, 12.7224, 12.9327],
-  raw: null, buf: null, start: 0, started: false,
-  on: true, vol: 0.45,
-  // loud, with the bass drum up, as Bryant asked. Dec 14 he said it sounded poor, so the file was rebuilt gently
-  // (a moderate kick and snare lift, light compression, no hard limiting, 320 kbps): the loudness comes from this
-  // trim instead, and the master limiter only catches the very top
+  // both recordings are four bars, so switching between them keeps the groove's place in the bar
+  sets: [
+    { file: 'drums/loud-groove-72.mp3', bpm: 72, bars: 4, gain: 1,
+      // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio; flams and
+      // very soft ghost taps stay inside the hit before them)
+      hits: [0.0034, 0.4182, 0.6222, 0.8307, 1.2536, 1.4645, 1.6716, 1.8713, 1.9788, 2.0902, 2.5006, 2.7073, 2.9218, 3.1300, 3.2323, 3.3363, 3.7576, 4.1679, 4.5859, 4.7887, 5.0053, 5.2083, 5.3124, 5.4249, 5.8306, 6.0236, 6.2518, 6.4581, 6.5467, 6.6673, 6.8398, 7.0860, 7.2996, 7.4972, 7.9230, 8.3386, 8.5381, 8.6455, 8.7567, 9.1673, 9.3724, 9.5866, 9.7861, 9.8921, 9.9995, 10.4216, 10.8305, 11.2511, 11.4556, 11.6716, 11.8863, 12.1053, 12.3045, 12.5059, 12.7005, 12.9325],
+      raw: null, buf: null, start: 0, started: false },
+    { file: 'drums/loud-groove-120.mp3', bpm: 120, bars: 4, gain: 0.86, // this export is about 1.3 dB louder
+      hits: [0.0011, 0.2521, 0.4979, 0.7530, 1.0036, 1.0981, 1.1869, 1.2551, 1.4997, 1.6053, 1.7344, 1.8550, 1.9132, 2.0020, 2.2555, 2.5020, 2.7528, 2.8729, 2.9836, 3.1004, 3.1611, 3.2556, 3.4976, 3.6043, 3.7185, 3.8613, 4.0000, 4.2529, 4.4976, 4.7541, 5.0050, 5.0973, 5.1614, 5.2553, 5.4997, 5.6034, 5.7334, 5.8461, 5.9099, 5.9988, 6.2537, 6.4980, 6.7518, 6.8733, 6.9849, 7.1312, 7.2458, 7.3617, 7.5028, 7.6134, 7.7423],
+      raw: null, buf: null, start: 0, started: false }
+  ],
+  bars: 4, on: true, vol: 0.45,
+  // loud, with the bass drum up, as Bryant asked; the loudness comes from this trim, and the master limiter only
+  // catches the very top
   trim: 2.0
 };
 function drumLoad(){
-  if (DRUM.started || typeof fetch !== 'function') return;
-  DRUM.started = true;
-  fetch(DRUM.file)
-    .then(res => { if (!res.ok) throw new Error('missing'); return res.arrayBuffer(); })
-    .then(data => { DRUM.raw = data; if (ctx) drumDecode(); })
-    .catch(() => {});
+  if (typeof fetch !== 'function') return;
+  DRUM.sets.forEach(set => {
+    if (set.started) return;
+    set.started = true;
+    fetch(set.file)
+      .then(res => { if (!res.ok) throw new Error('missing'); return res.arrayBuffer(); })
+      .then(data => { set.raw = data; if (ctx) drumDecode(); })
+      .catch(() => {});
+  });
 }
 function drumDecode(){
-  const data = DRUM.raw; if (!data) return;
-  DRUM.raw = null;
-  try {
-    const p = ctx.decodeAudioData(data, buf => {
-      if (!buf || !buf.length) return;
-      DRUM.start = loopStart(buf);
-      DRUM.buf = buf;
-    }, () => {});
-    if (p && p.catch) p.catch(() => {});
-  } catch (e) {}
+  DRUM.sets.forEach(set => {
+    const data = set.raw; if (!data) return;
+    set.raw = null;
+    try {
+      const p = ctx.decodeAudioData(data, buf => {
+        if (!buf || !buf.length) return;
+        set.start = loopStart(buf);
+        set.buf = buf;
+      }, () => {});
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  });
+}
+// The loaded recording closest to a beat of q seconds (closest by ratio, so 93 BPM is the switch-over point).
+function drumSet(q){
+  drumLoad();
+  if (ctx && DRUM.sets.some(x => !x.buf && x.raw)) drumDecode();
+  const bpm = 60 / q; let best = null, bd = Infinity;
+  DRUM.sets.forEach(x => { if (!x.buf) return; const d = Math.abs(Math.log(bpm / x.bpm)); if (d < bd) { bd = d; best = x; } });
+  return best;
 }
 // Where beat 1 sits in the decoded file: the first hit, so a decoder's few milliseconds of padding don't shift the grid.
 function loopStart(buf){
@@ -2654,12 +2674,11 @@ function loopStart(buf){
 // untouched recording.
 function grooveSchedule(t0, from, to, q, lvl){
   if (!DRUM.on && lvl == null) return;
-  drumLoad();
-  if (!DRUM.buf && ctx && DRUM.raw) drumDecode();
-  const buf = DRUM.buf; if (!buf) return;
-  const a = audio(), hits = DRUM.hits, n = hits.length;
-  const six0 = 60 / DRUM.bpm / 4, loopLen = DRUM.bars * 16 * six0, r = q / 4 / six0, span = loopLen * r;
-  const level = lvl != null ? lvl : DRUM.vol * DRUM.trim, pre = 0.003;
+  const set = drumSet(q); if (!set) return;
+  const buf = set.buf;
+  const a = audio(), hits = set.hits, n = hits.length;
+  const six0 = 60 / set.bpm / 4, loopLen = set.bars * 16 * six0, r = q / 4 / six0, span = loopLen * r;
+  const level = (lvl != null ? lvl : DRUM.vol * DRUM.trim) * set.gain, pre = 0.003;
   for (let li = Math.max(0, Math.floor((from - t0) / span)); ; li++) {
     const base = t0 + li * span;
     if (base >= to - 1e-6) return;
@@ -2687,7 +2706,7 @@ function grooveSchedule(t0, from, to, q, lvl){
       g.gain.setValueAtTime(level, when + len - fade);
       g.gain.linearRampToValueAtTime(0, when + len);
       src.connect(g).connect(out);
-      src.start(at, Math.max(0, DRUM.start + hits[k] - pre + skip), len + pre - skip);
+      src.start(at, Math.max(0, set.start + hits[k] - pre + skip), len + pre - skip);
     }
   }
 }
@@ -2697,13 +2716,11 @@ function grooveSchedule(t0, from, to, q, lvl){
 // loop's own hits around it. Until the loop has loaded (the first moment after opening), a wood-block click stands in.
 const METRO_DRUM = 0.5; // keeps the click as loud as before with the gentler (less squashed) drum file
 function beatDrum(when, idx, q, lv){
-  drumLoad();
-  if (!DRUM.buf && ctx && DRUM.raw) drumDecode();
-  if (!DRUM.buf) { woodBlock(when, idx % 4 === 0, lv); return; }
+  if (!drumSet(q)) { woodBlock(when, idx % 4 === 0, lv); return; }
   const beats = DRUM.bars * 4, k = ((idx % beats) + beats) % beats;
   grooveSchedule(when - k * q, when - 0.0005, when + q - 0.0005, q, (lv == null ? 1 : lv) * METRO_DRUM);
 }
-// fetch the loop as the page opens (it is small), so the very first beat of any metronome is a drum
+// fetch both recordings as the page opens (they are small), so the very first beat of any metronome is a drum
 try { drumLoad(); } catch (e) {}
 // MIDI keyboard input (Web MIDI): registers the keys you play and checks them against the families
 const midiState = { held: new Set(), access: null };
