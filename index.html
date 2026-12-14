@@ -77,7 +77,7 @@ button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:tran
 .pills{display:flex;flex-wrap:wrap;gap:10px}
 .pill{background:var(--card);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:8px 16px;font-weight:600;box-shadow:none}
 .pill.on{background:var(--accent);color:#fff;box-shadow:0 0 0 2px var(--hi)}
-.play-big{width:100%;padding:16px;font-size:18px;font-weight:600;color:var(--bg);background:var(--accent);border:none;border-radius:999px;box-shadow:0 0 0 2px var(--hi)}
+.play-big{width:100%;padding:20px 16px;margin:6px 0 14px;font-size:22px;letter-spacing:.02em;font-weight:600;color:var(--bg);background:var(--accent);border:none;border-radius:999px;box-shadow:0 0 0 2px var(--hi)}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ghost{background:var(--accent);color:var(--bg);border:none;border-radius:999px;padding:12px 22px;font-weight:600;box-shadow:0 0 0 2px var(--hi)}
 .volume{display:flex;align-items:center;gap:12px}
@@ -172,6 +172,7 @@ tr.on td{color:var(--accent);font-weight:600}
 .kb-staff svg{display:block;margin:0 auto;width:100%;height:auto}
 .kb-staff text.lit{fill:#d9254a}
 .seq-staff{margin-bottom:6px}
+.play-pin{position:sticky;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);z-index:15;margin:0;box-shadow:0 10px 24px -12px rgba(0,0,0,.45)}
 .seq-staff g.now text.nh{fill:#d9254a}
 .seq-staff g.now line.st{stroke:#d9254a}
 .kb-hero{display:grid;gap:10px;justify-items:center;text-align:center;grid-template-columns:minmax(0,1fr);min-width:0}
@@ -266,7 +267,8 @@ button:active{transform:scale(.97)}
 #practiceView .tile-arrows button{background:#f2f2f7;border:none;color:var(--fg);min-height:40px}
 #practiceView .stepper{background:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 14px -10px rgba(0,0,0,.2)}
 #practiceView .stepper button,#practiceView .stepper span,#practiceView .tile-step .reset{color:var(--fg)}
-#practiceView .play-big,#practiceView .row>button{min-height:52px;font-size:17px;box-shadow:0 16px 28px -16px var(--g1)}
+#practiceView .row>button{min-height:52px;font-size:17px;box-shadow:0 16px 28px -16px var(--g1)}
+#practiceView .play-big{min-height:64px;font-size:22px;box-shadow:0 16px 28px -16px var(--g1)}
 #practiceView .pill{border-color:var(--line)}
 #practiceView .group-title{color:var(--muted);letter-spacing:.06em}
 #practiceView .inv-cell.on{outline:2px solid var(--g2);outline-offset:3px;border-radius:14px;background:#fff}
@@ -849,11 +851,11 @@ tr.on td{color:#f0b86a}
     <section class="card path-sec pg-card" id="pgCard">
       <h2 id="pgTitle"></h2>
       <p class="pg-roman" id="pgRoman"></p>
+      <button class="play-big play-pin" id="pgPlay" type="button">&#9654; Play</button>
       <div class="pg-staff" id="pgStaff"></div>
       <p class="pg-now" id="pgNow" aria-live="polite">Tap a chord on the music to hear it.</p>
       <div class="pg-kb" id="pgKb"></div>
       <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat</label><label class="check"><input type="checkbox" id="pgAllKeys"> Move through all 12 keys</label><label class="check"><input type="checkbox" class="chord-drums" checked> Gospel funk drums</label></div>
-      <button class="play-big" id="pgPlay" type="button">&#9654; Play</button>
     </section>
     <a class="path-next" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
   </div>
@@ -1049,6 +1051,11 @@ tr.on td{color:#f0b86a}
         </div>
       </div>
     <div class="play-panel">
+      <button class="play-big" id="playBtn" type="button">&#9654; Play</button>
+      <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat each loop</label>
+      <label class="check"><input type="checkbox" id="allKeysChk"> Move through all 12 keys</label>
+      <label class="check"><input type="checkbox" id="allRhythmsChk"> Move through all the rhythms</label>
+      <span class="label" id="playStatus"></span>
       <div class="group-title">Select rhythm</div>
       <div class="tiles">
         <button class="tile on" id="patQuarter" data-what="pat-quarter" type="button">Quarter notes<small>(1 octave)</small></button>
@@ -1069,9 +1076,6 @@ tr.on td{color:#f0b86a}
           <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="#1b1f4b"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#1b1f4b" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
           <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
         </div>
-      <button class="play-big" id="playBtn" type="button">&#9654; Play</button>
-      <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat each loop</label>
-      <span class="label" id="playStatus"></span>
       <div class="sk-box" id="skCard">
         <button type="button" class="sk-toggle" id="skToggle" aria-expanded="false" aria-controls="skBody"><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><rect x="1" y="1" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 1v9M11 1v9M16 1v9" stroke="currentColor" stroke-width="1.8"/></svg>Check my playing</button>
         <div class="sk-body" id="skBody" hidden>
@@ -2700,11 +2704,12 @@ const playBtn = document.getElementById('playBtn');
 let playing = false, endAt = 0, remainMs = 0;
 function setPlaying(on){ playing = on; playBtn.innerHTML = on ? '&#9632; Stop' : '&#9654; Play'; if (!on) clearRhythmLit(); }
 function setEnd(sec){ endAt = Date.now() + sec * 1000; remainMs = 0; }
-const repeatChk = document.getElementById('repeatChk');
+const repeatChk = document.getElementById('repeatChk'), allKeysChk = document.getElementById('allKeysChk'), allRhythmsChk = document.getElementById('allRhythmsChk');
+const ALL_PATS = ['pat-quarter', 'pat-eighth', 'pat-triplets', 'pat-sixteenth'];
 // When a loop finishes: start it again if Repeat is checked, otherwise go back to Play
 function repeatNow(){ paused = false; lastWhat = whatSel.value; return playSelected(); }
 function finishPlayback(){
-  if (repeatChk.checked && repeatNow()) return;
+  if ((repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked) && repeatNow()) return;
   setPlaying(false); lastWhat = null;
 }
 // Repeat: the sounds are scheduled a little ahead, so the loop never stops or restarts
@@ -2714,9 +2719,26 @@ setInterval(() => {
   if (!playing) return;
   if (loopInfo) {
     const now = audio().currentTime;
-    if (repeatChk.checked) {
+    if (repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked) {
       if (loopInfo.nextAt < now - 0.1) loopInfo.nextAt = now + 0.05; // never schedule into the past
-      while (loopInfo.nextAt - now < 0.6) loopInfo.nextAt += Math.max(0.1, loopInfo.run(loopInfo.nextAt));
+      while (loopInfo.nextAt - now < 0.6) {
+        // Move through all 12 keys (Bryant's ask, like Progressions): each pass goes up a fourth, C, F, B flat, E flat
+        // and on around the circle; the page shows the new key as that pass begins
+        // Move through all the rhythms (Bryant's ask): quarter, eighth, triplets, sixteenths, then back to quarter.
+        // With all 12 keys on too, each key gets every rhythm before moving up a fourth.
+        const at = loopInfo.nextAt, ri = ALL_PATS.indexOf(whatSel.value);
+        let wrapped = true;
+        if (allRhythmsChk.checked && ri >= 0) {
+          const nv = ALL_PATS[(ri + 1) % ALL_PATS.length]; wrapped = nv === ALL_PATS[0];
+          whatSel.value = nv; lastWhat = nv;
+          setTimeout(() => { if (playing) syncPicks(); }, Math.max(0, (at - now) * 1000));
+        }
+        if (allKeysChk.checked && wrapped) {
+          keySel.value = String((Number(keySel.value) + 5) % 12);
+          setTimeout(() => { if (playing) keySel.dispatchEvent(new Event('change')); }, Math.max(0, (at - now) * 1000));
+        }
+        loopInfo.nextAt += Math.max(0.1, loopInfo.run(loopInfo.nextAt));
+      }
       endAt = Infinity;
     } else {
       endAt = Date.now() + Math.max(0, loopInfo.nextAt - now) * 1000; // finish after the pass already scheduled
@@ -2761,7 +2783,7 @@ function playSynth(what, at){
 function playSelected(){
   const what = whatSel.value;
   // start the first pass now, and remember how to schedule the passes after it
-  const run = at => (what.indexOf('pat-') === 0 ? playPattern(what.slice(4), at) : playSynth(what, at));
+  const run = at => { const w = at === undefined ? what : whatSel.value; return w.indexOf('pat-') === 0 ? playPattern(w.slice(4), at) : playSynth(w, at); };
   const period = run(undefined);
   loopInfo = { run, nextAt: lastStartAt + Math.max(0.1, period) };
   playStatus.textContent = '';
@@ -2975,7 +2997,11 @@ function playPattern(kind, at){
   const step = { half: 2 * TEMPO_Q_(), quarter: TEMPO_Q_(), eighth: TEMPO_Q_() / 2, triplets: TEMPO_Q_() / 3, sixteenth: TEMPO_Q_() / 4 }[kind] || TEMPO_Q_();
   const m = handMap(s, 1);
   // contrary motion: the right hand climbs the octave while the left hand descends from the top, then both turn back
-  const deg = upDown(m.midis.rh.map((_, k) => k));
+  let deg = upDown(m.midis.rh.map((_, k) => k));
+  // A repeating pass leaves off the last note, since the next pass starts on it. When the next pass moves to a new key
+  // (all 12 keys on, and with all the rhythms on, after the sixteenths), this key's scale finishes on its own last note.
+  const lastInKey = allKeysChk.checked && (!allRhythmsChk.checked || whatSel.value === ALL_PATS[ALL_PATS.length - 1]);
+  if (lastInKey) deg = deg.concat([0]);
   const top = m.midis.lh.length - 1;
   const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
@@ -3103,14 +3129,19 @@ function chordLight(p, gen, i, st, when, dur){
 }
 function setupChordPlayer(box){
   const card = box.closest('.card'), seqFn = { seqPlay: scaleSequence, fifthPlay: fifthSequence, fourPlay: fourSequence, invPlay: invPracSequence, pairPlay: pairPracSequence, arpSeqPlay: scaleSequence, arpFifthPlay: fifthSequence, arpFourPlay: fourSequence }[box.dataset.play];
-  box.innerHTML = '<div class="group-title">Select rhythm</div><div class="tiles">' +
+  box.innerHTML = '<button class="play-big" id="' + box.dataset.play + '" type="button">&#9654; Play</button>' +
+    '<div class="group-title">Select rhythm</div><div class="tiles">' +
     CHORD_RHYTHMS.map(([k, t], i) => '<button class="tile' + (i ? '' : ' on') + '" type="button" data-rhythm="' + k + '">' + t + '</button>').join('') + '</div>' +
     '<div class="chord-opts"><div class="chord-tempo">Tempo <button type="button" data-tempo="-5" aria-label="Slower">&larr;</button><span>120</span><button type="button" data-tempo="5" aria-label="Faster">&rarr;</button></div>' +
     '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat</label>' +
-    (box.closest('#libArp') ? '<label class="check"><input type="checkbox" class="chord-allkeys"> Move through all 12 keys</label>' : '') +
-    '<label class="check"><input type="checkbox" class="chord-drums" checked> Gospel funk drums</label></div>' +
-    '<button class="play-big" id="' + box.dataset.play + '" type="button">&#9654; Play</button>';
+    '<label class="check"><input type="checkbox" class="chord-allkeys"> Move through all 12 keys</label>' +
+    '<label class="check"><input type="checkbox" class="chord-allrhythms"> Move through all the rhythms</label>' +
+    '<label class="check"><input type="checkbox" class="chord-drums" checked> Gospel funk drums</label></div>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
+  // Bryant: see the sheet music and Play/Stop at the same time. Play sits right above the music and stays pinned
+  // under the top bar while you scroll through the card, so Stop is always in reach.
+  const musicBox = card.querySelector('.kbox');
+  if (musicBox && musicBox.parentNode === card) { card.insertBefore(p.btn, musicBox); p.btn.classList.add('play-pin'); }
   card.dataset.rhythm = p.rhythm;
   const tempoShow = box.querySelector('.chord-tempo span');
   box.opaPlayer = p; box.opaTempoShow = tempoShow;
@@ -3153,11 +3184,25 @@ function setupChordPlayer(box){
     const len = pass(at), next = at + len, gen = p.gen;
     p.timer = setTimeout(() => {
       if (chordNow !== p || p.gen !== gen) return;
-      const all = box.querySelector('.chord-allkeys');
-      if (all && all.checked) {
+      const all = box.querySelector('.chord-allkeys'), allR = box.querySelector('.chord-allrhythms');
+      let wrapped = true;
+      if (allR && allR.checked) {
+        // the next rhythm in the row, back to quarter notes after sixteenths; with all keys on, the key moves when it wraps
+        const ri = CHORD_RHYTHMS.findIndex(r => r[0] === p.rhythm), nr = CHORD_RHYTHMS[(ri + 1) % CHORD_RHYTHMS.length][0];
+        wrapped = nr === CHORD_RHYTHMS[0][0];
+        p.rhythm = nr;
+        setTimeout(() => {
+          if (chordNow !== p || p.gen !== gen) return;
+          card.dataset.rhythm = p.rhythm;
+          const sf = card.querySelector('.seq-staff'); if (sf && seqFn) sf.innerHTML = seqStaffSVG(seqFn(Number(keySel.value)), p.rhythm);
+          box.querySelectorAll('[data-rhythm]').forEach(x => x.classList.toggle('on', x.dataset.rhythm === p.rhythm));
+        }, Math.max(0, (next - audio().currentTime) * 1000 - 30));
+        if (!(all && all.checked && wrapped)) { loop(next); return; }
+      }
+      if (all && all.checked && wrapped) {
         // around the circle of fourths: C, F, B flat, E flat and on through all twelve keys, like Chord Progressions
         keySel.value = String((Number(keySel.value) + 5) % 12); keySel.dispatchEvent(new Event('change'));
-        setTimeout(() => { if (chordNow === p && p.gen === gen) renderArp(); }, Math.max(0, (next - audio().currentTime) * 1000 - 30));
+        if (box.closest('#libArp')) setTimeout(() => { if (chordNow === p && p.gen === gen) renderArp(); }, Math.max(0, (next - audio().currentTime) * 1000 - 30));
         loop(next);
       } else if (box.querySelector('.chord-repeat').checked) loop(next);
       else setTimeout(() => { if (chordNow === p && p.gen === gen) stopChordPlayer(); }, 300);
@@ -3249,7 +3294,7 @@ document.getElementById('invPracPick').addEventListener('click', e => {
   const card = document.getElementById('invPracCard'), was = chordNow && chordNow.card === card;
   if (was) stopChordPlayer();
   renderPathPractice();
-  if (was) card.querySelector('.chord-ctrl .play-big').click();
+  if (was) card.querySelector('.play-big').click();
 });
 // Leaving the tab stops a chord practice that is playing there
 addEventListener('hashchange', () => { if (chordNow && chordNow.card.closest('#libArp') && location.hash !== '#arpeggios') stopChordPlayer(); });
@@ -3560,6 +3605,19 @@ for (let k = 0; k < 12; k++) {
 KEY_FINGER['Ionian (Major)'] = KEY_FINGER['Ionian (Major)'] || {};
 KEY_FINGER['Ionian (Major)'][6] = { ...(KEY_FINGER['Ionian (Major)'][6] || {}), rh: [2,3,4,1,2,3,1,2], lh: [4,3,2,1,3,2,1,4],
   sizes: { rh: [3,3,2], lh: [4,3,1] } };
+// B major (Ionian), left hand, dictated by Bryant Dec 13: coming down from the top B, B 1, A# 2, G# 3, F# 4,
+// then E 1, D# 2, C# 3, and back to 1 on B (a scale ends on the finger it starts on).
+// Written low to high: B 1, C# 3, D# 2, E 1, F# 4, G# 3, A# 2, B 1. Groups: B | C# D# E | F# G# A# B.
+KEY_FINGER['Ionian (Major)'][11] = { ...(KEY_FINGER['Ionian (Major)'][11] || {}), lh: [1,3,2,1,4,3,2,1],
+  sizes: { ...((KEY_FINGER['Ionian (Major)'][11] || {}).sizes || {}), lh: [1,3,4] } };
+// B-flat major (Ionian), left hand, dictated by Bryant Dec 13: coming down from the top B-flat, Bb 2, A 1, G 2, F 3, Eb 4,
+// then D 1, C 2, Bb 3. Written low to high: Bb 3, C 2, D 1, Eb 4, F 3, G 2, A 1, Bb 2. Groups: Bb C D | Eb F G A | Bb.
+KEY_FINGER['Ionian (Major)'][10] = { ...(KEY_FINGER['Ionian (Major)'][10] || {}), lh: [3,2,1,4,3,2,1,2],
+  sizes: { ...((KEY_FINGER['Ionian (Major)'][10] || {}).sizes || {}), lh: [3,4,1] } };
+// A-flat major (Ionian), left hand, dictated by Bryant Dec 13: coming down from the top A-flat, Ab 3, G 1, F 2, Eb 3, Db 4,
+// then C 1, Bb 2, Ab 3. Written low to high: Ab 3, Bb 2, C 1, Db 4, Eb 3, F 2, G 1, Ab 3. Groups: Ab Bb C | Db Eb F G | Ab.
+KEY_FINGER['Ionian (Major)'][8] = { ...(KEY_FINGER['Ionian (Major)'][8] || {}), lh: [3,2,1,4,3,2,1,3],
+  sizes: { ...((KEY_FINGER['Ionian (Major)'][8] || {}).sizes || {}), lh: [3,4,1] } };
 // F# Dorian (dictated): right hand F# 2, G# 3, A 1, B 2, C# 3, D# 4, E 1, F# 2.
 // Left hand F# 4, G# 3, A 2, B 1, C# 3, D# 2, E 1, top F# 4.
 KEY_FINGER['Dorian'][6] = { ...(KEY_FINGER['Dorian'][6] || {}), rh: [2,3,1,2,3,4,1,2], lh: [4,3,2,1,3,2,1,4],
@@ -3619,6 +3677,9 @@ KEY_FINGER['Minor pentatonic'][6] = { ...(KEY_FINGER['Minor pentatonic'][6] || {
 // G major pentatonic (dictated Dec 13): right hand G 1, A 2, B 3, D 1, E 2, top G 1.
 // Left hand going down: top G 1, E 2, D 3, B 1, A 2, G 1 (going up: G 1, A 2, B 1, D 3, E 2, G 1).
 KEY_FINGER['Major pentatonic'][7] = { ...(KEY_FINGER['Major pentatonic'][7] || {}), rh: [1,2,3,1,2,1], lh: [1,2,1,3,2,1] };
+// C major pentatonic (dictated Dec 13): right hand C 1, D 2, E 3, G 1, A 2, top C 1.
+// Left hand going down: top C 1, A 2, G 3, E 1, D 2, C 3 (going up: C 3, D 2, E 1, G 3, A 2, C 1).
+KEY_FINGER['Major pentatonic'][0] = { ...(KEY_FINGER['Major pentatonic'][0] || {}), rh: [1,2,3,1,2,1], lh: [3,2,1,3,2,1] };
 render();
 // Scales library: one card per scale type; a card opens that type in all 12 keys; a key opens the practice view
 {
@@ -6772,19 +6833,22 @@ const PG_CH = {
   I: [0, 0, 'maj', 'I'], ii: [1, 2, 'min', 'ii'], iii: [2, 4, 'min', 'iii'], IV: [3, 5, 'maj', 'IV'], V: [4, 7, 'maj', 'V'], vi: [5, 9, 'min', 'vi'],
   bVII: [6, 10, 'maj', '♭VII'], i: [0, 0, 'min', 'i'], bIII: [2, 3, 'maj', '♭III'], bVI: [5, 8, 'maj', '♭VI'],
   I7: [0, 0, 'dom7', 'I7'], IV7: [3, 5, 'dom7', 'IV7'], V7: [4, 7, 'dom7', 'V7'],
+  // 2-5-1s with sevenths (Bryant: "a major 251 and then a minor 251")
+  ii7: [1, 2, 'min7', 'ii7'], Imaj7: [0, 0, 'maj7', 'Imaj7'], iiH7: [1, 2, 'm7b5', 'iiø7'], i7: [0, 0, 'min7', 'i7'],
   // one root, every chord quality (Bryant's arpeggio drill): the label under each bar names the quality
   qMaj: [0, 0, 'maj', 'Major'], qMin: [0, 0, 'min', 'Minor'], qAug: [0, 0, 'aug', 'Aug'], qDim: [0, 0, 'dim', 'Dim'],
-  qMaj7: [0, 0, 'maj7', 'Maj 7'], qMin7: [0, 0, 'min7', 'Min 7'], qDom7: [0, 0, 'dom7', 'Dom 7'], qAug7: [0, 0, 'aug7', 'Aug 7'], qHalf: [0, 0, 'm7b5', 'Min 7♭5'], qDim7: [0, 0, 'dim7', 'Dim 7']
+  qMaj7: [0, 0, 'maj7', 'Maj 7'], qMin7: [0, 0, 'min7', 'Min 7'], qDom7: [0, 0, 'dom7', 'Dom 7'], qAug7: [0, 0, 'aug7', 'Aug Maj 7'], qHalf: [0, 0, 'm7b5', 'Min 7♭5'], qDim7: [0, 0, 'dim7', 'Dim 7']
 };
 const PG_TYPE = { maj: { s: [0, 4, 7], sym: '', name: 'major' }, min: { s: [0, 3, 7], sym: 'm', name: 'minor' }, dom7: { s: [0, 4, 7, 10], sym: '7', name: 'dominant 7' },
   aug: { s: [0, 4, 8], sym: '+', name: 'augmented' }, dim: { s: [0, 3, 6], sym: '°', name: 'diminished' },
   maj7: { s: [0, 4, 7, 11], sym: 'maj7', name: 'major 7' }, min7: { s: [0, 3, 7, 10], sym: 'm7', name: 'minor 7' },
-  m7b5: { s: [0, 3, 6, 10], sym: 'm7♭5', name: 'minor 7 flat 5 (half-diminished)' }, dim7: { s: [0, 3, 6, 9], sym: '°7', name: 'diminished 7' }, aug7: { s: [0, 4, 8, 10], sym: '+7', name: 'augmented 7' } };
+  m7b5: { s: [0, 3, 6, 10], sym: 'm7♭5', name: 'minor 7 flat 5 (half-diminished)' }, dim7: { s: [0, 3, 6, 9], sym: '°7', name: 'diminished 7' }, aug7: { s: [0, 4, 8, 11], sym: '+maj7', name: 'augmented major 7' } };
 const PG_LIST = [
   { name: 'One, four, five', note: 'The foundation', c: 'I IV V I' },
   { name: 'Pop', note: 'One, five, six, four', c: 'I V vi IV' },
   { name: '50s doo-wop', note: 'One, six, four, five', c: 'I vi IV V' },
-  { name: 'Two, five, one', note: 'Jazz and gospel', c: 'ii V I I' },
+  { name: 'Major 2-5-1', note: 'Jazz and gospel, with sevenths', c: 'ii7 V7 Imaj7 Imaj7' },
+  { name: 'Minor 2-5-1', note: 'In a minor key, with sevenths', c: 'iiH7 V7 i7 i7', minor: true },
   { name: 'Turnaround', note: 'One, six, two, five', c: 'I vi ii V' },
   { name: 'Three, six, two, five, one', note: 'Around the circle', c: 'iii vi ii V I' },
   { name: 'Four, five, three, six', note: 'Gospel and pop', c: 'IV V iii vi' },
@@ -6794,7 +6858,8 @@ const PG_LIST = [
   { name: 'Minor walk down', note: 'In a minor key', c: 'i bVII bVI V', minor: true },
   { name: '12-bar blues', note: 'Dominant 7 chords', c: 'I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7' },
   { name: 'Triad qualities', note: 'One root: major, minor, augmented, diminished', c: 'qMaj qMin qAug qDim', oneRoot: true },
-  { name: 'Seventh chord qualities', note: 'One root: major 7, minor 7, dominant 7, augmented 7, minor 7 flat 5, diminished 7', c: 'qMaj7 qMin7 qDom7 qAug7 qHalf qDim7', oneRoot: true },
+  // Bryant (Dec 13): major 7, then dominant 7, minor 7, augmented 7 (with the natural 7th), then minor 7 flat 5 and diminished 7
+  { name: 'Seventh chord qualities', note: 'One root: major 7, dominant 7, minor 7, augmented major 7, minor 7 flat 5, diminished 7', c: 'qMaj7 qDom7 qMin7 qAug7 qHalf qDim7', oneRoot: true },
   // The chord sequences that were on the Arpeggios page (Bryant: "combine them into one thing"), in the major scale.
   // Each goes up and back down, the top chord twice, as the arpeggio players always did.
   { name: 'Two chords back and forth', note: 'I and ii take turns, then V with the 7th note on top, then I', seq: 'pair' },
@@ -6807,6 +6872,7 @@ const PG_LIST = [
   { name: 'Inversions of the IV chord', note: 'Root position, 1st, 2nd, root an octave up', seq: 'inv-iv' }
 ];
 const PG_PROGS = PG_LIST.filter(P => !P.seq && !P.oneRoot).length, PG_QUALS = PG_LIST.filter(P => P.oneRoot).length;
+const PG_PLAIN = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const PG_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], PG_MIN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], inv: 0, style: (() => { try { return localStorage.getItem('pgStyle') === 'mel' ? 'mel' : 'harm'; } catch (e) { return 'harm'; } })() };
 function pgBpmSaved(){ try { const v = Number(localStorage.getItem('pgBpm')); return v >= 40 && v <= 160 ? v : 80; } catch (e) { return 80; } }
@@ -6864,8 +6930,10 @@ function pgChords(pi, k){
     // an inversion drill puts the inversion's lowest note in the left hand too, written as a slash chord (C/E)
     const lowPc = pick.notes[0] % 12, bass = 43 + (((P.oneRoot ? lowPc : r.pc) - 43) % 12 + 12) % 12;
     const nm = x => x[0] + x.slice(1).replace(/b/g, '♭').replace(/#/g, '♯'), tones = spellChordTones(r.name, r.pc, T.s, T.name) || {};
+    // Bryant: in the diminished chords, no double flats; D double flat reads C, B double flat reads A
+    if (/^(dim|dim7|m7b5)$/.test(type)) Object.keys(tones).forEach(pc => { if (/bb$/.test(tones[pc])) tones[pc] = PG_PLAIN[pc]; });
     const sym = nm(r.name) + T.sym + (P.oneRoot && pick.inv ? '/' + nm(tones[lowPc] || NG_PC[lowPc]) : '');
-    return { id, rn, type, qual: P.oneRoot ? T.name : '', inv: P.oneRoot ? INV_SHORT[pick.inv] : '', root: r.name, pc: r.pc, sym, rh: pick.notes, bass, keys: [bass].concat(pick.notes), map: spellChordTones(r.name, r.pc, T.s, T.name) || {} };
+    return { id, rn, type, qual: P.oneRoot ? T.name : '', inv: P.oneRoot ? INV_SHORT[pick.inv] : '', root: r.name, pc: r.pc, sym, rh: pick.notes, bass, keys: [bass].concat(pick.notes), map: tones };
   });
 }
 // The progression as sheet music: a grand staff, one chord to a bar as whole notes, the chord symbol over each bar
