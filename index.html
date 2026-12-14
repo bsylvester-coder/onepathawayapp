@@ -173,8 +173,10 @@ tr.on td{color:var(--accent);font-weight:600}
 .kb-staff text.lit{fill:#d9254a}
 .seq-staff{margin-bottom:6px}
 .play-pin{position:sticky;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);z-index:15;margin:0;box-shadow:0 10px 24px -12px rgba(0,0,0,.45)}
-.seq-staff g.now text.nh{fill:#d9254a}
-.seq-staff g.now line.st{stroke:#d9254a}
+.seq-staff g.now text.nh{fill:#e993a6}
+.seq-staff g.now line.st{stroke:#e993a6}
+.seq-staff g.now g.sn.on text.nh{fill:#d9254a}
+.seq-staff g.now g.sn.on line.st{stroke:#d9254a;stroke-width:1.8}
 .kb-hero{display:grid;gap:10px;justify-items:center;text-align:center;grid-template-columns:minmax(0,1fr);min-width:0}
 #bothKb{width:100%;overflow-x:auto;padding:6px 0}
 #bothKb svg{display:block;margin:0 auto;height:auto}
@@ -682,6 +684,7 @@ tr.on td{color:#f0b86a}
 .pg-staff svg{display:block;width:100%;height:auto}
 .pg-staff .pg-bar{fill:transparent;cursor:pointer}
 .pg-staff .pg-bar.on{fill:rgba(180,92,178,.16)}
+.pg-staff .pgn.on{fill:#d9254a;stroke:#d9254a}
 .pg-now{margin:0;text-align:center;font:700 17px Montserrat,system-ui,sans-serif;color:var(--fg)}
 .pg-kb svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto}
 #libArp .chord-tempo{display:none}
@@ -770,7 +773,7 @@ tr.on td{color:#f0b86a}
     <div class="name-kb" id="midiKb"></div>
     <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in. Turn on Bluetooth on your keyboard, then pick it from the list that opens.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
-    <p class="lib-count" id="midiStatus">Tap keys to add or remove notes, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
+    <p class="lib-count" id="midiStatus">Tap a key to hear and name it. Hold two or more at once to name an interval or chord, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
     <div id="midiPlayed" hidden></div>
   </div>
   <div id="libPath" style="display:grid;gap:18px" hidden>
@@ -930,6 +933,7 @@ tr.on td{color:#f0b86a}
     <div class="ng-row" id="ngTimedRow"><button type="button" class="ng-chip on" data-timed="0">Practice: no timer</button><button type="button" class="ng-chip" data-timed="1">Play: timed and scored</button></div>
     <div class="ng-row" id="ngViewRow"><span class="field-label">Show on</span><button type="button" class="ng-chip on" data-view="staff">Staff</button><button type="button" class="ng-chip" data-view="piano">Piano</button><button type="button" class="ng-chip" data-view="both">Both</button></div>
     <div class="ng-row" id="ngRoundRow"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rounds="10">10</button><button type="button" class="ng-chip" data-rounds="20">20</button><button type="button" class="ng-chip" data-rounds="30">30</button></div>
+    <div class="ng-row" id="ngClickRow"><span class="field-label">Metronome</span><button type="button" class="ng-chip" data-ngclick="1">On</button><button type="button" class="ng-chip" data-ngclick="0">Off</button><div class="ng-level"><button type="button" id="ngClkDown" aria-label="Slower">&minus;</button><span id="ngClkBpm">60</span><button type="button" id="ngClkUp" aria-label="Faster">+</button></div></div>
     <div class="ng-board" id="ngBoardWrap">
       <div class="ng-top"><span id="ngTimeBox">Time <b id="ngTime">0.0</b> s</span><span id="ngCount"></span><span>Red notes <b id="ngRed" class="ng-red">0</b></span></div>
       <div class="ng-staff" id="ngStaff"></div>
@@ -1733,7 +1737,7 @@ function seqStaffSVG(seq, rhythm){
     // the whole chord goes on the staff where it needs the fewest ledger lines
     const ledgers = s => parts.reduce((n, p) => { const k = p.dia - ST[s].base; return n + Math.max(0, -k) + Math.max(0, k - 8); }, 0);
     const lt = ledgers(0), lb = ledgers(1), s = lt < lb || (lt === lb && ms[0] >= 60) ? 0 : 1;
-    parts.forEach((p, k) => notes.push(Object.assign(p, { ci, s, first: k === 0, step: p.dia - ST[s].base })));
+    parts.forEach((p, k) => notes.push(Object.assign(p, { ci, k, s, first: k === 0, step: p.dia - ST[s].base })));
   });
   // place the notes: a bar line every four beats, and room for an accidental before its note
   const held = {};
@@ -1792,7 +1796,8 @@ function seqStaffSVG(seq, rhythm){
       g += '<text x="' + n.x + '" y="16" ' + T + ' font-size="12" font-weight="800" fill="' + ink + '">' + chordSymbol(stp) + '</text>';
       g += '<text x="' + n.x + '" y="258" ' + T + ' font-size="11" font-weight="700" fill="#6b7280">' + (stp.label || stp.role) + '</text>';
     }
-    groups[n.ci] += g;
+    // each note in a group of its own, so the note that is sounding can light on its own (Bryant's ask)
+    groups[n.ci] += '<g class="sn" data-k="' + n.k + '">' + g + '</g>';
   });
   out += groups.map((g, ci) => '<g data-i="' + ci + '" data-x="' + notes.find(n => n.ci === ci).x + '">' + g + '</g>').join('') + beams;
   const rname = { 1: 'quarter notes', 2: 'eighth notes', 3: 'eighth-note triplets', 4: 'sixteenth notes' }[per];
@@ -3090,6 +3095,7 @@ function chordKeyLit(svg, m, fill){
 }
 function chordUnlight(card){
   card.querySelectorAll('.seq-strip .now, .seq-staff .now').forEach(e => e.classList.remove('now'));
+  card.querySelectorAll('.seq-staff g.sn.on, .pg-staff .pgn.on').forEach(e => e.classList.remove('on'));
   card.querySelectorAll('.kbox .kb rect[data-base]').forEach(r => {
     r.setAttribute('fill', r.dataset.base);
     if (r.dataset.sw != null) { r.setAttribute('stroke-width', r.dataset.sw); r.setAttribute('stroke', r.dataset.stroke); }
@@ -3174,6 +3180,11 @@ function setupChordPlayer(box){
         const notes = [...new Set([sq[i].m].concat(sq[i].notes || []))].sort((x, y) => x - y), len = notes.length * step;
         notes.forEach((m, k) => tone(m, t + k * step, len - k * step - 0.04)); // the chord sounds on the piano, note by note
         chordLight(p, gen, i, sq[i], t, len - 0.04);
+        notes.forEach((_, k) => setTimeout(() => {
+          if (p.gen !== gen) return;
+          p.card.querySelectorAll('.seq-staff g.sn.on').forEach(e => e.classList.remove('on'));
+          const sn = p.card.querySelector('.seq-staff g[data-i="' + i + '"] g.sn[data-k="' + k + '"]'); if (sn) sn.classList.add('on');
+        }, Math.max(0, (t + k * step - audio().currentTime) * 1000)));
         t += len;
       });
       // the click keeps a steady beat from the first pass, whatever the chords are doing
@@ -4293,6 +4304,7 @@ function route(){
   const libAbout = document.getElementById('libAbout'), about = h === 'about';
   libAbout.hidden = !about;
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home); document.documentElement.classList.toggle('home-still', home);
+  if (home) requestAnimationFrame(homeFit);
   document.querySelector('#libView .lib-head').hidden = !home;
   libIdent.hidden = !ident; libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libRhythm.hidden = !rhythm; libEar.hidden = !ear; libProg.hidden = !prog;
   if (!ear && window.earReady) earLeave();
@@ -4347,6 +4359,15 @@ function renderMenu(){
   });
 }
 addEventListener('touchmove', e => { if (document.documentElement.classList.contains('home-still')) e.preventDefault(); }, { passive: false });
+// Home holds still only when all of it fits on the screen. With a phone turned sideways it doesn't, so it scrolls (Bryant).
+function homeFit(){
+  const html = document.documentElement;
+  if (document.getElementById('libMenu').hidden) return;
+  html.classList.add('home-still');
+  if (document.body.scrollHeight > innerHeight + 2) html.classList.remove('home-still');
+}
+addEventListener('resize', () => requestAnimationFrame(homeFit));
+addEventListener('orientationchange', () => setTimeout(homeFit, 300));
 function phoneFit(shown){
   requestAnimationFrame(() => {
     const kb = document.getElementById('midiKb');
@@ -4631,12 +4652,22 @@ document.getElementById('midiKb').addEventListener('pointerdown', e => {
   if (!t) return;
   e.preventDefault();
   const n = Number(t.dataset.n);
-  // Bryant: pressing a key plays it on the piano
+  // Bryant: pressing a key plays it on the piano, and the key comes back up when you let go, like a real key
+  // (it used to stay down until tapped again). Hold several at once to name a chord.
   try { tone(n, audio().currentTime + 0.01, 0.9); } catch (er) {}
-  if (tapped.has(n)) tapped.delete(n);
-  else { tapped.add(n); noteRun(n); }
+  identPtr.set(e.pointerId, n);
+  tapped.add(n); noteRun(n);
   renderIdent();
 });
+const identPtr = new Map();
+function identRelease(e){
+  if (!identPtr.has(e.pointerId)) return;
+  const n = identPtr.get(e.pointerId); identPtr.delete(e.pointerId);
+  if (![...identPtr.values()].includes(n)) { tapped.delete(n); renderIdent(); }
+}
+['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, identRelease));
+// leaving the page or the app lets every key up
+addEventListener('blur', () => { if (identPtr.size) { identPtr.clear(); tapped.clear(); renderIdent(); } });
 document.getElementById('nameClear').addEventListener('click', () => { tapped.clear(); startRun(); renderIdent(); });
 document.getElementById('nameOpen').addEventListener('click', () => {
   if (!openTarget) return;
@@ -5038,6 +5069,7 @@ function ngButtons(){
   return L;
 }
 function ngRender(){
+  ngClickShow();
   const pool = ngPool();
   document.querySelectorAll('#libNotes [data-clef]').forEach(b => b.classList.toggle('on', b.dataset.clef === NG.clef));
   document.querySelectorAll('#libNotes [data-pat]').forEach(b => b.classList.toggle('on', b.dataset.pat === NG.notePat));
@@ -5088,7 +5120,31 @@ function ngRoundButtons(){
   document.getElementById('ngEndRound').hidden = true; // rounds start on their own and end with Again or Next level
   if (!NG.paused) document.getElementById('ngPause').textContent = 'Pause';
 }
+// Bryant: a metronome clicking under Note Reading, with On and Off. It runs while a round is going and rests while paused.
+function ngClickOn(){ try { return localStorage.getItem('ngClick') !== '0'; } catch (e) { return true; } }
+function ngClickBpm(){ try { const v = Number(localStorage.getItem('ngClickBpm')); return v >= 40 && v <= 160 ? v : 60; } catch (e) { return 60; } }
+let ngClk = null;
+function ngClickStop(){ if (ngClk) { clearInterval(ngClk.timer); ngClk = null; } }
+function ngClickStart(){
+  ngClickStop();
+  if (!ngClickOn()) return;
+  const c = { next: audio().currentTime + 0.1, n: 0 };
+  c.timer = setInterval(() => {
+    if (ngClk !== c) { clearInterval(c.timer); return; }
+    if (!NG.on || document.getElementById('libNotes').hidden) { ngClickStop(); return; }
+    const now = audio().currentTime, q = 60 / ngClickBpm();
+    if (NG.paused) { c.next = now + 0.1; return; }
+    if (c.next < now - 0.1) c.next = now + 0.05;
+    while (c.next < now + 0.3) { woodBlock(c.next, c.n % 4 === 0, 0.7); c.n++; c.next += q; }
+  }, 50);
+  ngClk = c;
+}
+function ngClickShow(){
+  document.querySelectorAll('[data-ngclick]').forEach(b => b.classList.toggle('on', (b.dataset.ngclick === '1') === ngClickOn()));
+  const bp = document.getElementById('ngClkBpm'); if (bp) bp.textContent = ngClickBpm();
+}
 function ngStop(){
+  ngClickStop();
   NG.on = false; NG.target = null; clearInterval(NG.timer); NG.paused = false;
   const bw = document.getElementById('ngBoardWrap'); if (bw) { bw.classList.remove('paused'); ngRoundButtons(); }
   const st = document.getElementById('ngStart'); if (st) st.textContent = 'Start';
@@ -5102,6 +5158,7 @@ function ngStart(){
   document.getElementById('ngRed').textContent = '0';
   ngRender();
   clearInterval(NG.timer); NG.timer = setInterval(ngTick, 100);
+  ngClickStart();
   ngNext();
 }
 function ngNext(){
@@ -5226,6 +5283,7 @@ function ngPracticeScore(secs, red, target){
   return Math.max(0, Math.round(100 - red * 5 - Math.min(60, over * 50)));
 }
 function ngFinish(){
+  ngClickStop();
   NG.on = false; NG.target = null; clearInterval(NG.timer); ngRoundButtons();
   const more = NG.level < ngLevelCount() - 1 && !NG.custom, again = (more ? '<button type="button" class="id-plain" id="ngAgain">Again</button><button type="button" class="id-main" id="ngUpLevel">Next level</button>' : '<button type="button" class="id-main" id="ngAgain">Again</button>');
   if (!NG.timed) {
@@ -5291,6 +5349,10 @@ function ngMidiNote(m){
   ngAnswer({ letter: NG_LETTERS[NG_LETTER[m % 12]], midi: m });
 }
 document.getElementById('libNotes').addEventListener('click', e => {
+  const ck = e.target.closest('[data-ngclick]');
+  if (ck) { try { localStorage.setItem('ngClick', ck.dataset.ngclick); } catch (er) {} ngClickShow(); if (ck.dataset.ngclick === '1' && NG.on) ngClickStart(); else ngClickStop(); return; }
+  const cb = e.target.closest('#ngClkDown, #ngClkUp');
+  if (cb) { const v = Math.max(40, Math.min(160, ngClickBpm() + (cb.id === 'ngClkUp' ? 5 : -5))); try { localStorage.setItem('ngClickBpm', String(v)); } catch (er) {} ngClickShow(); return; }
   const c = e.target.closest('[data-clef]'); if (c) { NG.clef = c.dataset.clef; ngStop(); ngRender(); return; }
   const p = e.target.closest('[data-pat]'); if (p) { NG.notePat = p.dataset.pat; if (!ngIsInt() && !ngIsChord()) { NG.pat = NG.notePat; NG.level = Math.min(NG.level, 5); } ngStop(); ngRender(); return; }
   const md = e.target.closest('[data-mode]'); if (md) { NG.mode = md.dataset.mode; ngStop(); ngRender(); return; }
@@ -6780,7 +6842,8 @@ function tpDraw(){
     if (two) o += '<text x="10" y="' + (y - 34) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="12" fill="#6b6b78">' + (li ? 'Left thumb' : 'Right thumb') + '</text>';
   });
   document.getElementById('tpStage').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (two ? 290 : 162) + '" role="img" aria-label="The rhythm to tap">' + o + '</svg>';
-  document.getElementById('tpPads').innerHTML = two
+  const padsEl = document.getElementById('tpPads');
+  if (padsEl.children.length !== (two ? 2 : 1)) padsEl.innerHTML = two
     ? '<button type="button" class="tp-pad" data-tppad="1">Left thumb</button><button type="button" class="tp-pad" data-tppad="0">Right thumb</button>'
     : '<button type="button" class="tp-pad" data-tppad="0">Tap</button>';
   document.getElementById('tpPads').classList.toggle('two', two);
@@ -6790,37 +6853,58 @@ function tpRender(){
   document.getElementById('tpLevel').textContent = m.n + '/' + m.d;
   document.getElementById('tpLvDown').disabled = TP.level === 0;
   document.getElementById('tpLvUp').disabled = TP.level === TP_LEVELS.length - 1;
-  document.getElementById('tpNotes').textContent = 'Press Start: a measure of clicks counts you in, then tap each note as the beat keeps clicking. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
+  document.getElementById('tpNotes').textContent = 'Press Start and the click keeps a steady beat. Listen as long as you like, then tap the rhythm whenever you are ready: your first tap starts the measure. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
   document.querySelectorAll('[data-tphands]').forEach(b => b.classList.toggle('on', Number(b.dataset.tphands) === TP.hands));
   document.querySelectorAll('[data-tpbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.tpbpm) === rhBpm()));
   document.getElementById('tpCount').textContent = TP.tries ? 'Try ' + TP.tries : '';
 }
 function tpReset(){ tpStop(); tpNewLines(); tpRender(); tpDraw(); tpFeed('Press Start when you are ready.'); }
 function tpFeed(t, cls){ const f = document.getElementById('tpFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-function tpStop(){ TP.on = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Start'; g.className = 'id-main'; } }
+function tpStop(){ TP.on = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); clearInterval(TP.metro); TP.metro = null; TP.waiting = false; const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Start'; g.className = 'id-main'; } }
+// Start runs a steady click that keeps going. The player listens as long as they like, then starts tapping
+// whenever they are ready: the first tap sets where the measure begins, snapped to the nearest click, and the
+// measure is judged from there. After the result the click carries on, and the next tap starts a new try.
 function tpGo(){
   tpStop(); TP.res = null; tpDraw();
-  const a = audio(), m = tpMeter(), beat = tpBeatSec(), s16 = beat / m.beatLen, t0 = a.currentTime + 0.2, start = t0 + m.beats * beat;
-  for (let b = 0; b < m.beats * 2; b++) woodBlock(t0 + b * beat, b % m.beats === 0, b < m.beats ? 1 : 0.6);
-  TP.on = true; TP.t0 = start; TP.taps = TP.lines.map(() => []); TP.tries++;
-  const gen = TP.gen;
-  tpFeed('Count in: ' + Array.from({ length: m.beats }, (_, b) => b + 1).join(' ') + '...');
-  setTimeout(() => { if (TP.on && TP.gen === gen) tpFeed('Tap!'); }, (start - a.currentTime) * 1000 - 60);
+  const a = audio(), beat = tpBeatSec(), gen = TP.gen;
+  TP.on = true; TP.waiting = true; TP.clickT0 = a.currentTime + 0.15; TP.nextBeat = 0; TP.idle = Date.now();
+  TP.taps = TP.lines.map(() => []);
+  const tick = () => {
+    if (TP.gen !== gen || !TP.on) return;
+    if (TP.waiting && Date.now() - TP.idle > 120000) { tpStop(); tpFeed('The click stopped after two quiet minutes. Press Start when you are ready.'); return; }
+    const now = audio().currentTime;
+    while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) { woodBlock(TP.clickT0 + TP.nextBeat * beat, false, 0.8); TP.nextBeat++; }
+  };
+  tick(); TP.metro = setInterval(tick, 100);
+  tpFeed('Feel the click. Start tapping whenever you are ready.');
   const g = document.getElementById('tpGo'); g.textContent = 'Stop'; g.className = 'id-plain';
-  TP.timer = setTimeout(() => { if (TP.gen === gen) tpScore(); }, (start + m.beats * beat - a.currentTime + TP_NEAR + 0.15) * 1000);
   tpRender();
+}
+// the first struck note of the measure, in seconds from its start (a measure can open with a rest)
+function tpFirstNote(){
+  const tick = tpBeatSec() / tpMeter().beatLen;
+  return Math.min(...TP.lines.map(l => { const n = l.find(rhyHit); return n ? n.at : 1e9; })) * tick;
 }
 function tpTap(li){
   const pad = document.querySelector('[data-tppad="' + li + '"]');
   if (pad) { pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 90); }
   if (!TP.on) return;
   try { rhKey(li ? RH_LO : RH_HI, audio().currentTime, 0.25); } catch (e) {}
-  const a = audio(), lag = (a.outputLatency || 0) + (a.baseLatency || 0);
-  TP.taps[li].push(a.currentTime - lag - TP.t0);
+  const a = audio(), lag = (Number(a.outputLatency) || 0) + (Number(a.baseLatency) || 0), t = a.currentTime - lag;
+  if (TP.waiting) {
+    // the measure begins on the click nearest to where this first tap says it does
+    const m = tpMeter(), beat = tpBeatSec(), gen = TP.gen;
+    const k = Math.round((t - tpFirstNote() - TP.clickT0) / beat);
+    TP.t0 = TP.clickT0 + k * beat; TP.waiting = false; TP.idle = Date.now();
+    TP.taps = TP.lines.map(() => []); TP.res = null; TP.tries++;
+    tpDraw(); tpRender(); tpFeed('Keep going…');
+    TP.timer = setTimeout(() => { if (TP.gen === gen && TP.on) tpScore(); }, (TP.t0 + m.beats * beat - a.currentTime + TP_NEAR + 0.15) * 1000);
+  }
+  TP.taps[li].push(t - TP.t0);
 }
 // each note takes the nearest tap not already used; leftover taps are extra
 function tpScore(){
-  TP.on = false;
+  TP.waiting = true; TP.idle = Date.now();
   const m = tpMeter(), s16 = tpBeatSec() / m.beatLen;
   let ok = 0, all = 0, extra = 0, early = 0, late = 0, taps = 0;
   TP.lines.forEach((l, li) => { taps += TP.taps[li].length; });
@@ -6844,9 +6928,8 @@ function tpScore(){
   const pct = Math.round(ok / all * 100), best = tpBest(TP.level);
   if (pct > best) { try { localStorage.setItem('tpBest:' + TP.level, String(pct)); } catch (e) {} }
   document.getElementById('tpScore').textContent = pct + '% on time' + (pct > best ? ' (new best)' : '');
-  if (!taps) { tpFeed('No taps came in. After the count-in, tap the big pad (or the space bar) on each note.', 'no'); }
-  else tpFeed(ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '') + '. ' + (pct === 100 ? 'Try a new rhythm.' : 'Press Start to try it again.'), pct >= 80 ? 'ok' : 'no');
-  const g = document.getElementById('tpGo'); g.textContent = 'Start'; g.className = 'id-main';
+  if (!taps) { tpFeed('No taps came in. Tap the big pad (or the space bar) on each note.', 'no'); }
+  else tpFeed(ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '') + '. ' + (pct === 100 ? 'The click keeps going: tap it again, or press New rhythm.' : 'The click keeps going: tap it again whenever you are ready.'), pct >= 80 ? 'ok' : 'no');
 }
 function tpHear(){
   rhWhenPiano(() => {
@@ -7041,9 +7124,10 @@ function pgStaffSVG(ch, cur, mel){
             for (let k = 10; k <= step; k += 2) out += '<line x1="' + (qx - 3) + '" x2="' + (qx + qw + 3) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3" pointer-events="none"/>';
             if ((held[step] || 0) !== acc) { const g = ACC[acc] || ACC[0]; out += '<text x="' + (qx - g[1] - 1) + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">' + g[0] + '</text>'; }
             held[step] = acc;
-            out += '<text x="' + qx + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">\ue0a4</text>';
+            const pid = (r * per + b) + '-' + j; // bar and note, so the note that is sounding can light
+            out += '<text class="pgn" data-n="' + pid + '" x="' + qx + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">\ue0a4</text>';
             const sx = up ? qx + qw - 0.6 : qx + 0.6;
-            out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + (up ? y - 3.5 * sp : y + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2" pointer-events="none"/>';
+            out += '<line class="pgn" data-n="' + pid + '" x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + (up ? y - 3.5 * sp : y + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2" pointer-events="none"/>';
           });
           return;
         }
@@ -7110,6 +7194,12 @@ function pgPass(at, key){
     grooveSchedule(PG.t0, at, at + ch.length * bar, q);
   });
   ch.forEach((_, i) => PG.ui.push(setTimeout(() => { if (PG.gen === gen && chordNow === PG) pgShow(i); }, Math.max(0, (at + i * bar - a.currentTime) * 1000))));
+  // Melodic: each note of the arpeggio lights on the music as it sounds
+  if (PG.style === 'mel') ch.forEach((c, i) => pgArp(c).forEach((_, j) => PG.ui.push(setTimeout(() => {
+    if (PG.gen !== gen || chordNow !== PG) return;
+    document.querySelectorAll('#pgStaff .pgn.on').forEach(e => e.classList.remove('on'));
+    document.querySelectorAll('#pgStaff .pgn[data-n="' + i + '-' + j + '"]').forEach(e => e.classList.add('on'));
+  }, Math.max(0, (at + i * bar + j * q - a.currentTime) * 1000)))));
   return ch.length * bar;
 }
 function pgLoop(at){
