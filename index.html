@@ -773,7 +773,7 @@ tr.on td{color:#f0b86a}
     <div class="name-kb" id="midiKb"></div>
     <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in. Turn on Bluetooth on your keyboard, then pick it from the list that opens.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
-    <p class="lib-count" id="midiStatus">Tap keys to add or remove notes, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
+    <p class="lib-count" id="midiStatus">Tap a key to hear and name it. Hold two or more at once to name an interval or chord, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
     <div id="midiPlayed" hidden></div>
   </div>
   <div id="libPath" style="display:grid;gap:18px" hidden>
@@ -933,6 +933,7 @@ tr.on td{color:#f0b86a}
     <div class="ng-row" id="ngTimedRow"><button type="button" class="ng-chip on" data-timed="0">Practice: no timer</button><button type="button" class="ng-chip" data-timed="1">Play: timed and scored</button></div>
     <div class="ng-row" id="ngViewRow"><span class="field-label">Show on</span><button type="button" class="ng-chip on" data-view="staff">Staff</button><button type="button" class="ng-chip" data-view="piano">Piano</button><button type="button" class="ng-chip" data-view="both">Both</button></div>
     <div class="ng-row" id="ngRoundRow"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rounds="10">10</button><button type="button" class="ng-chip" data-rounds="20">20</button><button type="button" class="ng-chip" data-rounds="30">30</button></div>
+    <div class="ng-row" id="ngClickRow"><span class="field-label">Metronome</span><button type="button" class="ng-chip" data-ngclick="1">On</button><button type="button" class="ng-chip" data-ngclick="0">Off</button><div class="ng-level"><button type="button" id="ngClkDown" aria-label="Slower">&minus;</button><span id="ngClkBpm">60</span><button type="button" id="ngClkUp" aria-label="Faster">+</button></div></div>
     <div class="ng-board" id="ngBoardWrap">
       <div class="ng-top"><span id="ngTimeBox">Time <b id="ngTime">0.0</b> s</span><span id="ngCount"></span><span>Red notes <b id="ngRed" class="ng-red">0</b></span></div>
       <div class="ng-staff" id="ngStaff"></div>
@@ -4641,12 +4642,22 @@ document.getElementById('midiKb').addEventListener('pointerdown', e => {
   if (!t) return;
   e.preventDefault();
   const n = Number(t.dataset.n);
-  // Bryant: pressing a key plays it on the piano
+  // Bryant: pressing a key plays it on the piano, and the key comes back up when you let go, like a real key
+  // (it used to stay down until tapped again). Hold several at once to name a chord.
   try { tone(n, audio().currentTime + 0.01, 0.9); } catch (er) {}
-  if (tapped.has(n)) tapped.delete(n);
-  else { tapped.add(n); noteRun(n); }
+  identPtr.set(e.pointerId, n);
+  tapped.add(n); noteRun(n);
   renderIdent();
 });
+const identPtr = new Map();
+function identRelease(e){
+  if (!identPtr.has(e.pointerId)) return;
+  const n = identPtr.get(e.pointerId); identPtr.delete(e.pointerId);
+  if (![...identPtr.values()].includes(n)) { tapped.delete(n); renderIdent(); }
+}
+['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, identRelease));
+// leaving the page or the app lets every key up
+addEventListener('blur', () => { if (identPtr.size) { identPtr.clear(); tapped.clear(); renderIdent(); } });
 document.getElementById('nameClear').addEventListener('click', () => { tapped.clear(); startRun(); renderIdent(); });
 document.getElementById('nameOpen').addEventListener('click', () => {
   if (!openTarget) return;
@@ -5048,6 +5059,7 @@ function ngButtons(){
   return L;
 }
 function ngRender(){
+  ngClickShow();
   const pool = ngPool();
   document.querySelectorAll('#libNotes [data-clef]').forEach(b => b.classList.toggle('on', b.dataset.clef === NG.clef));
   document.querySelectorAll('#libNotes [data-pat]').forEach(b => b.classList.toggle('on', b.dataset.pat === NG.notePat));
@@ -5098,7 +5110,31 @@ function ngRoundButtons(){
   document.getElementById('ngEndRound').hidden = true; // rounds start on their own and end with Again or Next level
   if (!NG.paused) document.getElementById('ngPause').textContent = 'Pause';
 }
+// Bryant: a metronome clicking under Note Reading, with On and Off. It runs while a round is going and rests while paused.
+function ngClickOn(){ try { return localStorage.getItem('ngClick') !== '0'; } catch (e) { return true; } }
+function ngClickBpm(){ try { const v = Number(localStorage.getItem('ngClickBpm')); return v >= 40 && v <= 160 ? v : 60; } catch (e) { return 60; } }
+let ngClk = null;
+function ngClickStop(){ if (ngClk) { clearInterval(ngClk.timer); ngClk = null; } }
+function ngClickStart(){
+  ngClickStop();
+  if (!ngClickOn()) return;
+  const c = { next: audio().currentTime + 0.1, n: 0 };
+  c.timer = setInterval(() => {
+    if (ngClk !== c) { clearInterval(c.timer); return; }
+    if (!NG.on || document.getElementById('libNotes').hidden) { ngClickStop(); return; }
+    const now = audio().currentTime, q = 60 / ngClickBpm();
+    if (NG.paused) { c.next = now + 0.1; return; }
+    if (c.next < now - 0.1) c.next = now + 0.05;
+    while (c.next < now + 0.3) { woodBlock(c.next, c.n % 4 === 0, 0.7); c.n++; c.next += q; }
+  }, 50);
+  ngClk = c;
+}
+function ngClickShow(){
+  document.querySelectorAll('[data-ngclick]').forEach(b => b.classList.toggle('on', (b.dataset.ngclick === '1') === ngClickOn()));
+  const bp = document.getElementById('ngClkBpm'); if (bp) bp.textContent = ngClickBpm();
+}
 function ngStop(){
+  ngClickStop();
   NG.on = false; NG.target = null; clearInterval(NG.timer); NG.paused = false;
   const bw = document.getElementById('ngBoardWrap'); if (bw) { bw.classList.remove('paused'); ngRoundButtons(); }
   const st = document.getElementById('ngStart'); if (st) st.textContent = 'Start';
@@ -5112,6 +5148,7 @@ function ngStart(){
   document.getElementById('ngRed').textContent = '0';
   ngRender();
   clearInterval(NG.timer); NG.timer = setInterval(ngTick, 100);
+  ngClickStart();
   ngNext();
 }
 function ngNext(){
@@ -5236,6 +5273,7 @@ function ngPracticeScore(secs, red, target){
   return Math.max(0, Math.round(100 - red * 5 - Math.min(60, over * 50)));
 }
 function ngFinish(){
+  ngClickStop();
   NG.on = false; NG.target = null; clearInterval(NG.timer); ngRoundButtons();
   const more = NG.level < ngLevelCount() - 1 && !NG.custom, again = (more ? '<button type="button" class="id-plain" id="ngAgain">Again</button><button type="button" class="id-main" id="ngUpLevel">Next level</button>' : '<button type="button" class="id-main" id="ngAgain">Again</button>');
   if (!NG.timed) {
@@ -5301,6 +5339,10 @@ function ngMidiNote(m){
   ngAnswer({ letter: NG_LETTERS[NG_LETTER[m % 12]], midi: m });
 }
 document.getElementById('libNotes').addEventListener('click', e => {
+  const ck = e.target.closest('[data-ngclick]');
+  if (ck) { try { localStorage.setItem('ngClick', ck.dataset.ngclick); } catch (er) {} ngClickShow(); if (ck.dataset.ngclick === '1' && NG.on) ngClickStart(); else ngClickStop(); return; }
+  const cb = e.target.closest('#ngClkDown, #ngClkUp');
+  if (cb) { const v = Math.max(40, Math.min(160, ngClickBpm() + (cb.id === 'ngClkUp' ? 5 : -5))); try { localStorage.setItem('ngClickBpm', String(v)); } catch (er) {} ngClickShow(); return; }
   const c = e.target.closest('[data-clef]'); if (c) { NG.clef = c.dataset.clef; ngStop(); ngRender(); return; }
   const p = e.target.closest('[data-pat]'); if (p) { NG.notePat = p.dataset.pat; if (!ngIsInt() && !ngIsChord()) { NG.pat = NG.notePat; NG.level = Math.min(NG.level, 5); } ngStop(); ngRender(); return; }
   const md = e.target.closest('[data-mode]'); if (md) { NG.mode = md.dataset.mode; ngStop(); ngRender(); return; }
