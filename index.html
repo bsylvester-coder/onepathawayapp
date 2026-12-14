@@ -858,7 +858,7 @@ tr.on td{color:#f0b86a}
       <div class="pg-staff" id="pgStaff"></div>
       <p class="pg-now" id="pgNow" aria-live="polite">Tap a chord on the music to hear it.</p>
       <div class="pg-kb" id="pgKb"></div>
-      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat</label><label class="check"><input type="checkbox" id="pgAllKeys"> Move through all 12 keys</label><label class="check"><input type="checkbox" class="chord-drums" checked> Gospel funk drums</label></div>
+      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat</label><label class="check"><input type="checkbox" id="pgAllKeys"> Move through all 12 keys</label><label class="check"><input type="checkbox" class="chord-drums" checked> Drums</label></div>
     </section>
     <a class="path-next" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
   </div>
@@ -1071,7 +1071,7 @@ tr.on td{color:#f0b86a}
       </div>
         <div class="group-title">Drums</div>
         <div class="tiles drum-pick">
-          <button class="tile on" type="button" id="drumToggle" aria-pressed="true">Gospel funk drums: On<small>(tap to turn the drums off)</small></button>
+          <button class="tile on" type="button" id="drumToggle" aria-pressed="true">Drums: On<small>(tap to turn the drums off)</small></button>
         </div>
         <div class="volume drum-vol">
           <span class="label">Drum volume</span>
@@ -2595,18 +2595,20 @@ function pianoTone(m, when, dur){
 }
 function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, dur); }
 
-// Gospel funk groove: Bryant's own drum loop, "Let It Be Known", 8 bars at 100 BPM. The loop is cut at every drum
-// hit, and each hit is played whole and unstretched at its place in the beat, scaled to the tempo (like a beat-sliced
-// loop). So it stays in time at any tempo with every hit sounding exactly as recorded, and every pass of a scale or
-// chord starts on bar 1 of the loop.
+// The drums: Bryant's AD-Beat drum loop, one bar at 96 BPM (2.5 seconds; he asked for it everywhere, Dec 14).
+// The loop is cut at every drum hit, and each hit is played whole and unstretched at its place in the beat, scaled to
+// the tempo (like a beat-sliced loop). So it stays in time at any tempo with every hit sounding exactly as recorded.
+// It plays under the scale and chord players and Progressions, and beat by beat it is the metronome everywhere else.
+// (The earlier loop, "Let It Be Known", is still in drums/ if it's ever wanted back.)
 const DRUM = {
-  file: 'drums/let-it-be-known-loop-100.mp3', bpm: 100, bars: 8,
-  // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio, 126 hits)
-  hits: [0.0015, 0.1212, 0.3031, 0.4175, 0.6029, 0.7514, 0.9009, 1.0173, 1.2013, 1.3515, 1.501, 1.6255, 1.8013, 1.9509, 2.1011, 2.216, 2.4015, 2.5198, 2.7012, 2.8175, 3.003, 3.1514, 3.3009, 3.4243, 3.6028, 3.7515, 3.901, 4.0159, 4.2013, 4.3532, 4.501, 4.6169, 4.8019, 4.9211, 5.1013, 5.2175, 5.3756, 5.5514, 5.7009, 5.8254, 6.0028, 6.1509, 6.301, 6.4214, 6.6013, 6.7531, 6.901, 7.0169, 7.2015, 7.3203, 7.5011, 7.6175, 7.7764, 7.9514, 8.1009, 8.2154, 8.3706, 8.5515, 8.701, 9.0013, 9.1531, 9.3011, 9.4171, 9.6015, 9.7201, 9.9011, 10.0156, 10.1691, 10.3514, 10.5009, 10.621, 10.7722, 10.9512, 11.101, 11.2174, 11.4013, 11.5536, 11.7015, 11.8256, 12.002, 12.1529, 12.3011, 12.4159, 12.6025, 12.7514, 12.9009, 13.0173, 13.1722, 13.3515, 13.501, 13.6174, 13.8013, 13.9527, 14.1011, 14.2178, 14.4015, 14.5196, 14.7013, 14.8159, 14.9756, 15.1509, 15.3009, 15.4173, 15.5714, 15.7515, 15.901, 16.2015, 16.3533, 16.501, 16.6155, 16.8015, 16.92, 17.1012, 17.2175, 17.3722, 17.5514, 17.7009, 17.8173, 18.0027, 18.1515, 18.301, 18.453, 18.6013, 18.753, 18.901, 19.0185],
+  file: 'drums/ad-beat-loop-96.mp3', bpm: 96, bars: 1,
+  // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio; tails and
+  // flams right after a big hit are left whole so a slow tempo never chops a kick)
+  hits: [0.0029, 0.4093, 0.6255, 0.8258, 1.2466, 1.6631, 1.8736, 2.0869, 2.2988],
   raw: null, buf: null, start: 0, started: false,
   on: true, vol: 0.45,
-  // keeps the loop under the piano: at the default volume its loudest hits peak about 7 dB below a middle C
-  trim: 0.44
+  // keeps the loop under the piano (this loop is quieter overall than the old one, so its trim is higher)
+  trim: 0.7
 };
 function drumLoad(){
   if (DRUM.started || typeof fetch !== 'function') return;
@@ -2644,13 +2646,14 @@ function loopStart(buf){
 // follow each other keep one steady groove. Each hit plays from its attack to where the next hit begins in the
 // recording: slower than 100 BPM it rings out whole and then fades over a moment before the next hit, faster it is
 // cut where the next one starts. At 100 BPM the hits join back into the untouched recording.
-function grooveSchedule(t0, from, to, q){
-  if (!DRUM.on) return;
+function grooveSchedule(t0, from, to, q, lvl){
+  if (!DRUM.on && lvl == null) return;
   drumLoad();
+  if (!DRUM.buf && ctx && DRUM.raw) drumDecode();
   const buf = DRUM.buf; if (!buf) return;
   const a = audio(), hits = DRUM.hits, n = hits.length;
   const six0 = 60 / DRUM.bpm / 4, loopLen = DRUM.bars * 16 * six0, r = q / 4 / six0, span = loopLen * r;
-  const level = DRUM.vol * DRUM.trim, pre = 0.003;
+  const level = lvl != null ? lvl : DRUM.vol * DRUM.trim, pre = 0.003;
   for (let li = Math.max(0, Math.floor((from - t0) / span)); ; li++) {
     const base = t0 + li * span;
     if (base >= to - 1e-6) return;
@@ -2674,6 +2677,19 @@ function grooveSchedule(t0, from, to, q){
   }
 }
 
+// The metronome everywhere is the drum loop played one beat at a time: beat idx of the count plays that beat of the
+// loop (beat 1 of a bar is the loop's beat 1), scaled to q seconds a beat, so each click lands on the beat with the
+// loop's own hits around it. Until the loop has loaded (the first moment after opening), a wood-block click stands in.
+const METRO_DRUM = 0.5;
+function beatDrum(when, idx, q, lv){
+  drumLoad();
+  if (!DRUM.buf && ctx && DRUM.raw) drumDecode();
+  if (!DRUM.buf) { woodBlock(when, idx % 4 === 0, lv); return; }
+  const beats = DRUM.bars * 4, k = ((idx % beats) + beats) % beats;
+  grooveSchedule(when - k * q, when - 0.0005, when + q - 0.0005, q, (lv == null ? 1 : lv) * METRO_DRUM);
+}
+// fetch the loop as the page opens (it is small), so the very first beat of any metronome is a drum
+try { drumLoad(); } catch (e) {}
 // MIDI keyboard input (Web MIDI): registers the keys you play and checks them against the families
 const midiState = { held: new Set(), access: null };
 function midiNoteName(m){ return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
@@ -3025,7 +3041,7 @@ function playPattern(kind, at){
   sec += fill;
   // the metronome and drums keep their own steady beat from the first pass, whatever the scale is doing
   if (at === undefined) grooveT0 = t;
-  for (let b = Math.ceil((t - grooveT0) / q - 1e-6); grooveT0 + b * q < t + sec - 1e-6; b++) woodBlock(grooveT0 + b * q, b % 4 === 0);
+  if (!DRUM.on) for (let b = Math.ceil((t - grooveT0) / q - 1e-6); grooveT0 + b * q < t + sec - 1e-6; b++) woodBlock(grooveT0 + b * q, b % 4 === 0);
   grooveSchedule(grooveT0, t, t + sec, q);
   setEnd(lead + sec + 1);
   playStatus.textContent = '';
@@ -3147,7 +3163,7 @@ function setupChordPlayer(box){
     '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat</label>' +
     '<label class="check"><input type="checkbox" class="chord-allkeys"> Move through all 12 keys</label>' +
     '<label class="check"><input type="checkbox" class="chord-allrhythms"> Move through all the rhythms</label>' +
-    '<label class="check"><input type="checkbox" class="chord-drums" checked> Gospel funk drums</label></div>';
+    '<label class="check"><input type="checkbox" class="chord-drums" checked> Drums</label></div>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
   // Bryant: see the sheet music and Play/Stop at the same time. Play sits right above the music and stays pinned
   // under the top bar while you scroll through the card, so Stop is always in reach.
@@ -3191,7 +3207,7 @@ function setupChordPlayer(box){
         t += len;
       });
       // the click keeps a steady beat from the first pass, whatever the chords are doing
-      for (let b = Math.ceil((at - p.t0) / q - 1e-6); p.t0 + b * q < t - 1e-6; b++) woodBlock(p.t0 + b * q, b % 4 === 0);
+      if (!DRUM.on) for (let b = Math.ceil((at - p.t0) / q - 1e-6); p.t0 + b * q < t - 1e-6; b++) woodBlock(p.t0 + b * q, b % 4 === 0);
       grooveSchedule(p.t0, at, t, q);
     });
     return t - at;
@@ -3348,7 +3364,7 @@ function setDrums(on){
   if (tg) {
     tg.classList.toggle('on', DRUM.on);
     tg.setAttribute('aria-pressed', String(DRUM.on));
-    tg.innerHTML = 'Gospel funk drums: ' + (DRUM.on ? 'On' : 'Off') + '<small>(tap to turn the drums ' + (DRUM.on ? 'off' : 'back on') + ')</small>';
+    tg.innerHTML = 'Drums: ' + (DRUM.on ? 'On' : 'Off') + '<small>(tap to turn the drums ' + (DRUM.on ? 'off' : 'back on') + ')</small>';
   }
   document.querySelectorAll('.chord-drums').forEach(c => { c.checked = DRUM.on; });
   document.querySelectorAll('.drum-vol').forEach(v => { v.hidden = !DRUM.on; });
@@ -5159,7 +5175,7 @@ function ngClickStart(){
     const now = audio().currentTime, q = 60 / ngClickBpm();
     if (NG.paused) { c.next = now + 0.1; return; }
     if (c.next < now - 0.1) c.next = now + 0.05;
-    while (c.next < now + 0.3) { woodBlock(c.next, c.n % 4 === 0, 0.7); c.n++; c.next += q; }
+    while (c.next < now + 0.3) { beatDrum(c.next, c.n, q, 0.7); c.n++; c.next += q; }
   }, 50);
   ngClk = c;
 }
@@ -5774,7 +5790,7 @@ function earClickStart(t0){
   c.timer = setInterval(() => {
     if (!EAR.on || EAR.gen !== gen || EAR.mode !== 'play' || earClk !== c) { if (earClk === c) earClickStop(); else clearInterval(c.timer); return; }
     const now = audio().currentTime;
-    while (c.t0 + c.next * EAR_BEAT < now + 0.4) { const t = c.t0 + c.next * EAR_BEAT; if (t >= now - 0.05) woodBlock(t, c.next % 4 === 0, 0.8); c.next++; }
+    while (c.t0 + c.next * EAR_BEAT < now + 0.4) { const t = c.t0 + c.next * EAR_BEAT; if (t >= now - 0.05) beatDrum(t, c.next, EAR_BEAT, 0.8); c.next++; }
   }, 100);
   earClk = c;
 }
@@ -6575,7 +6591,7 @@ function rhClickStart(){
     const now = audio().currentTime;
     while (c.t0 + c.next * q < now + 0.4) {
       const t = c.t0 + c.next * q, under = t >= c.win[0] - 0.01 && t < c.win[1] - 0.01;
-      woodBlock(t, bar > 1 && c.next % bar === 0, under ? RH_CLICK : 0.8);
+      beatDrum(t, bar > 1 ? c.next % bar : c.next, q, under ? RH_CLICK : 0.8);
       c.next++;
     }
   };
@@ -6807,7 +6823,7 @@ function ctPlay(){
   if (!CT.notes) return;
   rhWhenPiano(() => {
     const a = audio(), m = ctMeter(), beat = 60 / rhBpm(), t0 = a.currentTime + 0.15;
-    for (let b = 0; b < m.beats; b++) woodBlock(t0 + b * beat, b === 0, RH_CLICK);
+    for (let b = 0; b < m.beats; b++) beatDrum(t0 + b * beat, b, beat, RH_CLICK);
     rhySched(CT.notes, t0, beat / m.beatLen, RH_HI);
   });
 }
@@ -6920,7 +6936,7 @@ function tpGo(){
   const tick = () => {
     if (TP.gen !== gen || !TP.on) return;
     const now = audio().currentTime;
-    while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) { woodBlock(TP.clickT0 + TP.nextBeat * beat, false, 0.8); TP.nextBeat++; }
+    while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) { beatDrum(TP.clickT0 + TP.nextBeat * beat, TP.nextBeat, beat, 0.6); TP.nextBeat++; }
   };
   tick(); TP.metro = setInterval(tick, 100);
   tpFeed('The click keeps going until you press Pause. Tap the rhythm whenever you are ready, starting on any beat.');
@@ -7002,7 +7018,7 @@ function tpHear(){
       return;
     }
     const t0 = a.currentTime + 0.15;
-    for (let b = 0; b < m.beats; b++) woodBlock(t0 + b * beat, b === 0, RH_CLICK);
+    for (let b = 0; b < m.beats; b++) beatDrum(t0 + b * beat, b, beat, RH_CLICK);
     TP.lines.forEach((notes, li) => rhySched(notes, t0, s16, li ? RH_LO : RH_HI));
   });
 }
@@ -7291,7 +7307,7 @@ function pgStart(){
   const a = audio(), q = 60 / PG.bpm;
   // a count-in of four clicks, then bar 1
   const c0 = a.currentTime + 0.1;
-  intoChordOut(() => { for (let i = 0; i < 4; i++) woodBlock(c0 + i * q, i === 0); });
+  intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(c0 + i * q, i, q); });
   document.getElementById('pgNow').textContent = 'Get ready: 1, 2, 3, 4';
   PG.t0 = c0 + 4 * q;
   pgLoop(PG.t0);
