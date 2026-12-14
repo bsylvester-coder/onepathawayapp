@@ -990,7 +990,7 @@ tr.on td{color:#f0b86a}
         <div class="ng-staff rh-stage ct-stage" id="tpStage"></div>
         <div class="ng-feed" id="tpFeed" aria-live="polite"></div>
         <div class="tp-pads" id="tpPads"></div>
-        <div class="id-actions"><button type="button" id="tpHear" class="id-plain">Hear it</button><button type="button" id="tpGo" class="id-main">Start</button><button type="button" id="tpNew" class="id-plain">New rhythm</button></div>
+        <div class="id-actions"><button type="button" id="tpHear" class="id-plain">Hear it</button><button type="button" id="tpGo" class="id-plain">Pause</button><button type="button" id="tpNew" class="id-plain">New rhythm</button></div>
       </div>
     </div>
   </div>
@@ -1143,6 +1143,9 @@ const NAMES_FLAT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const NAMES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 // The key of C uses flats, but the black key between F and G reads F#
 const NAMES_C = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+// Bryant's rule: no double flats or double sharps anywhere. Such a note is written as the plain note instead:
+// the natural when there is one (B double flat is A, F double sharp is G), otherwise the single flat or sharp (C double flat is Bb).
+function plainName(pc, d){ pc = ((pc % 12) + 12) % 12; const n = NAMES_FLAT[pc]; return n.length === 1 ? n : d > 0 ? NAMES_SHARP[pc] : n; }
 // Keys spelled with sharps: B, A, G, E, D (by tonic, semitones above C)
 const SHARP_KEYS = [2, 4, 6, 7, 9, 11];
 let NAMES = NAMES_FLAT;
@@ -1323,7 +1326,7 @@ function spellChordTones(rootName, r, ivs, name){
     const L = (li + chordStepOf(iv, name)) % 7;
     let d = ((r + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
     if (Math.abs(d) > 2) return null;
-    out[(r + iv) % 12] = LETTERS[L] + (d > 0 ? '#'.repeat(d) : 'b'.repeat(-d));
+    out[(r + iv) % 12] = Math.abs(d) > 1 ? plainName(r + iv, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '');
   }
   return out;
 }
@@ -2904,8 +2907,8 @@ function scaleSpelling(s, notes){
   return notes.map((m, i) => {
     let L, d;
     if (body.length === 7 && li >= 0) [L, d] = degree(li, m, i);
-    if (d == null || Math.abs(d) > 2) {
-      const nm = NAMES[m % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
+    if (d == null || Math.abs(d) > 1) {
+      const nm = d != null && Math.abs(d) > 1 ? plainName(m, d) : NAMES[m % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
     }
     return { m, dia: (Math.floor((m - d) / 12) - 1) * 7 + L, acc: d };
   });
@@ -6532,6 +6535,23 @@ const RH_HI = 60, RH_LO = 48, RH_CLICK = 0.35;
 let rhSoundGen = 0;
 function pianoHas(m){ let near = PIANO.notes[0]; PIANO.notes.forEach(n => { if (Math.abs(n - m) < Math.abs(near - m)) near = n; }); return !!PIANO.bufs[near]; }
 function rhKey(m, when, dur){ const d = Math.max(0.3, dur); if (!pianoTone(m, when, d)) synthTone(m, when, d); }
+// Bryant asked that a tap in Tap the rhythm sound like a bass drum, not piano. A synthesized kick: a sine that drops
+// quickly in pitch, with a short knock on top so it carries on a phone speaker. The left thumb gets a deeper one.
+function rhDrum(low, when){
+  const a = audio(), t = Math.max(when, a.currentTime);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(low ? 150 : 190, t);
+  o.frequency.exponentialRampToValueAtTime(low ? 52 : 70, t + 0.12);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(1.0, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (low ? 0.5 : 0.4));
+  o.connect(g).connect(out); o.start(t); o.stop(t + 0.55);
+  const k = a.createOscillator(), kg = a.createGain();
+  k.type = 'triangle'; k.frequency.setValueAtTime(low ? 900 : 1200, t); k.frequency.exponentialRampToValueAtTime(200, t + 0.02);
+  kg.gain.setValueAtTime(0.0001, t); kg.gain.exponentialRampToValueAtTime(0.35, t + 0.001); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+  k.connect(kg).connect(out); k.start(t); k.stop(t + 0.03);
+}
 function rhWhenPiano(fn){
   const gen = rhSoundGen, start = Date.now();
   try { audio(); pianoLoad(); } catch (e) {}
@@ -6880,14 +6900,15 @@ function tpRender(){
   document.getElementById('tpLevel').textContent = m.n + '/' + m.d;
   document.getElementById('tpLvDown').disabled = TP.level === 0;
   document.getElementById('tpLvUp').disabled = TP.level === TP_LEVELS.length - 1;
-  document.getElementById('tpNotes').textContent = 'Press Start and the click keeps a steady beat. Listen as long as you like, then tap the rhythm whenever you are ready: your first tap starts the measure. After each try you see what was on time, early, late or missed, and the next rhythm comes up by itself. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
+  document.getElementById('tpNotes').textContent = 'The click starts as soon as you open a level and keeps a steady beat. Listen as long as you like, then tap the rhythm whenever you are ready: your first tap starts the measure. After each try you see what was on time, early, late or missed, and the next rhythm comes up by itself. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
   document.querySelectorAll('[data-tphands]').forEach(b => b.classList.toggle('on', Number(b.dataset.tphands) === TP.hands));
   document.querySelectorAll('[data-tpbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.tpbpm) === rhBpm()));
   document.getElementById('tpCount').textContent = TP.tries ? 'Try ' + TP.tries : '';
 }
-function tpReset(){ tpStop(); tpNewLines(); tpRender(); tpDraw(); tpFeed('Press Start when you are ready.'); }
+// the click comes in as soon as a level opens (that tap lets the phone play sound); Pause stops it, Resume brings it back
+function tpReset(){ tpStop(); tpNewLines(); tpRender(); tpDraw(); tpGo(); }
 function tpFeed(t, cls){ const f = document.getElementById('tpFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-function tpStop(){ TP.on = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); clearInterval(TP.metro); TP.metro = null; TP.waiting = false; TP.review = false; const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Start'; g.className = 'id-main'; } }
+function tpStop(){ TP.on = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); clearInterval(TP.metro); TP.metro = null; TP.waiting = false; TP.review = false; const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Resume'; g.className = 'id-main'; } }
 // Start runs a steady click that keeps going. The player listens as long as they like, then starts tapping
 // whenever they are ready: the first tap sets where the measure begins, snapped to the nearest click, and the
 // measure is judged from there. After the result the click carries on, and the next tap starts a new try.
@@ -6902,8 +6923,8 @@ function tpGo(){
     while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) { woodBlock(TP.clickT0 + TP.nextBeat * beat, false, 0.8); TP.nextBeat++; }
   };
   tick(); TP.metro = setInterval(tick, 100);
-  tpFeed('The click keeps going until you press Stop. Tap the rhythm whenever you are ready, starting on any beat.');
-  const g = document.getElementById('tpGo'); g.textContent = 'Stop'; g.className = 'id-plain';
+  tpFeed('The click keeps going until you press Pause. Tap the rhythm whenever you are ready, starting on any beat.');
+  const g = document.getElementById('tpGo'); g.textContent = 'Pause'; g.className = 'id-plain';
   tpRender();
 }
 // the first struck note of the measure, in seconds from its start (a measure can open with a rest)
@@ -6915,7 +6936,7 @@ function tpTap(li){
   const pad = document.querySelector('[data-tppad="' + li + '"]');
   if (pad) { pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 90); }
   if (!TP.on) return;
-  try { rhKey(li ? RH_LO : RH_HI, audio().currentTime, 0.25); } catch (e) {}
+  try { rhDrum(!!li, audio().currentTime); } catch (e) {}
   if (TP.review) return; // the marks are showing; the next rhythm comes up by itself
   const a = audio(), lag = (Number(a.outputLatency) || 0) + (Number(a.baseLatency) || 0), t = a.currentTime - lag;
   if (TP.waiting) {
@@ -6969,7 +6990,18 @@ function tpNextQ(){
 }
 function tpHear(){
   rhWhenPiano(() => {
-    const a = audio(), m = tpMeter(), beat = tpBeatSec(), s16 = beat / m.beatLen, t0 = a.currentTime + 0.15;
+    const a = audio(), m = tpMeter(), beat = tpBeatSec(), s16 = beat / m.beatLen;
+    if (TP.on && TP.waiting) {
+      // the click is going: play the rhythm on the next downbeat-length of clicks, and leave taps ungraded until it ends
+      const k = Math.ceil((a.currentTime + 0.1 - TP.clickT0) / beat), t0 = TP.clickT0 + k * beat, gen = TP.gen;
+      TP.waiting = false; TP.review = true;
+      TP.lines.forEach((notes, li) => rhySched(notes, t0, s16, li ? RH_LO : RH_HI));
+      tpFeed('Listen…');
+      clearTimeout(TP.timer);
+      TP.timer = setTimeout(() => { if (TP.gen === gen && TP.on) { TP.review = false; TP.waiting = true; TP.idle = Date.now(); tpFeed('Your turn. Tap it whenever you are ready, on any beat.'); } }, (t0 + m.beats * beat - a.currentTime) * 1000);
+      return;
+    }
+    const t0 = a.currentTime + 0.15;
     for (let b = 0; b < m.beats; b++) woodBlock(t0 + b * beat, b === 0, RH_CLICK);
     TP.lines.forEach((notes, li) => rhySched(notes, t0, s16, li ? RH_LO : RH_HI));
   });
@@ -6986,12 +7018,11 @@ function tpOpen(level){
 // taps register on touch-down for the best timing (pointer events where the browser has them, touches otherwise)
 document.getElementById('libRhythm').addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', e => {
   if (!e.target.closest) return;
+  // only a tap on the pad counts (Bryant: taps elsewhere on the screen were being counted)
   const p = e.target.closest('[data-tppad]');
-  // with one hand, a tap on the music counts too while a try is running
-  const onMusic = !p && TP.on && TP.hands === 1 && e.target.closest('#tpStage');
-  if (!p && !onMusic) return;
+  if (!p) return;
   if (e.cancelable) e.preventDefault();
-  tpTap(p ? Number(p.dataset.tppad) : 0);
+  tpTap(Number(p.dataset.tppad));
 }, { passive: false });
 document.getElementById('libRhythm').addEventListener('click', e => {
   const t = e.target.closest('[data-tplv]'); if (t) { tpOpen(Number(t.dataset.tplv)); return; }
@@ -7000,8 +7031,8 @@ document.getElementById('libRhythm').addEventListener('click', e => {
   if (e.target.closest('#tpLvDown')) { TP.level--; TP.tries = 0; document.getElementById('tpScore').textContent = ''; tpReset(); return; }
   if (e.target.closest('#tpLvUp')) { TP.level++; TP.tries = 0; document.getElementById('tpScore').textContent = ''; tpReset(); return; }
   const hd = e.target.closest('[data-tphands]'); if (hd) { TP.hands = Number(hd.dataset.tphands); tpReset(); return; }
-  const bp = e.target.closest('[data-tpbpm]'); if (bp) { try { localStorage.setItem('rhBpm', bp.dataset.tpbpm); } catch (er) {} tpStop(); tpRender(); return; }
-  if (e.target.closest('#tpGo')) { if (TP.on) { tpStop(); tpFeed('Stopped. Press Start to try again.'); } else tpGo(); return; }
+  const bp = e.target.closest('[data-tpbpm]'); if (bp) { try { localStorage.setItem('rhBpm', bp.dataset.tpbpm); } catch (er) {} tpStop(); tpRender(); tpGo(); return; }
+  if (e.target.closest('#tpGo')) { if (TP.on) { tpStop(); tpFeed('Paused. Press Resume to bring the click back.'); } else tpGo(); return; }
   if (e.target.closest('#tpNew')) { document.getElementById('tpScore').textContent = ''; tpReset(); return; }
   if (e.target.closest('#tpHear')) tpHear();
 });
@@ -7070,7 +7101,7 @@ function pgKeyName(k, minor){ return (minor ? PG_MIN : PG_MAJ)[k] + (minor ? ' m
 function pgSpell(tonic, step, semis){
   const L = (LETTERS.indexOf(tonic[0]) + step) % 7, tpc = ((LETTER_PC[LETTERS.indexOf(tonic[0])] + (tonic.split('#').length - 1) - (tonic.split('b').length - 1)) % 12 + 12) % 12;
   const pc = (tpc + semis) % 12; let d = ((pc - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
-  return { pc, name: LETTERS[L] + (d > 0 ? '#'.repeat(d) : 'b'.repeat(-d)) };
+  return { pc, name: Math.abs(d) > 1 ? plainName(pc, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '') };
 }
 // The chords of a progression in a key, voiced for two hands: the root alone in the left hand,
 // and the right hand moving to the nearest inversion each time so the chords connect smoothly
