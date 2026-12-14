@@ -2595,23 +2595,22 @@ function pianoTone(m, when, dur){
 }
 function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, dur); }
 
-// The drums: Bryant's second AD-Beat drum loop (made punchier), five bars of 4/4 (14.8 seconds). The file is named 98 BPM, but
-// measured from the hits it plays at 81 BPM: a kick on every beat and sixteenths around it (he sent it Dec 14 to
-// replace the first AD-Beat loop). The loop is cut at every drum hit, and each hit is played whole and unstretched at
-// its place in the beat, scaled to the tempo (like a beat-sliced loop). So it stays in time at any tempo with every
-// hit sounding exactly as recorded. It plays under the scale and chord players and Progressions, and beat by beat it
-// is the metronome everywhere else. (The earlier loops, the first AD-Beat and "Let It Be Known", are still in drums/.)
+// The drums: Bryant's AD2 MIDI groove "Hip Hop and Gospel Fill L-4 75" (Addictive Drums 2 pack, sent Dec 14), two
+// bars of 4/4 at 75 BPM: bar 1 is the beat (kick, sidestick, floor tom, ghost snares, crash on beat 1) and the second
+// half of bar 2 is a tom fill, so the fill comes round every two bars. The MIDI holds only the notes, so the loop
+// file is those notes played on drum sounds made for the app, kept punchy as he asked. The loop is cut at every drum
+// hit, and each hit is played whole and unstretched at its place in the beat, scaled to the tempo (like a
+// beat-sliced loop). So it stays in time at any tempo. It plays under the scale and chord players and Progressions,
+// and beat by beat it is the metronome everywhere else. (Earlier loops are still in drums/.)
 const DRUM = {
-  file: 'drums/ad-beat-2-loop-81-punchy.mp3', bpm: 81, bars: 5,
-  // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio, 70 hits; a flam
-  // and a kick tail right after a big hit are left whole so a slow tempo never chops them)
-  hits: [0.0023, 0.3739, 0.5554, 0.7429, 0.9093, 1.1111, 1.2854, 1.4735, 1.6663, 1.8568, 2.0370, 2.2098, 2.5924, 2.7820, 2.9628, 3.3354, 3.5183, 3.7058, 3.8941, 4.0742, 4.2666, 4.4364, 4.6295, 4.8207, 5.0000, 5.1727, 5.5554, 5.7453, 5.9259, 6.2997, 6.4812, 6.6693, 6.8580, 7.0368, 7.2299, 7.3995, 7.5925, 7.7838, 7.9625, 8.1356, 8.5183, 8.7082, 8.8885, 9.2634, 9.4443, 9.6324, 9.7988, 9.9999, 10.1918, 10.3627, 10.5554, 10.7455, 10.9256, 11.0987, 11.4813, 11.6712, 11.8520, 12.2264, 12.4073, 12.5948, 12.7644, 12.9629, 13.1337, 13.3253, 13.5030, 13.7087, 13.8887, 14.0615, 14.4444, 14.6345],
+  file: 'drums/ad2-beat-fill-75.mp3', bpm: 75, bars: 2,
+  // where each drum hit starts, in seconds after beat 1 (straight from the MIDI note times; notes a few
+  // milliseconds apart count as one hit)
+  hits: [0.0000, 0.3992, 0.5967, 0.9983, 1.1967, 1.4000, 1.5975, 1.7983, 1.9992, 2.1992, 2.4017, 2.6033, 2.8017, 3.0025, 3.2025, 3.4042, 3.6025, 3.8025, 4.2033, 4.4000, 4.5983, 4.7950, 4.9983, 5.1975, 5.3967, 5.5933, 5.7925, 5.9900, 6.1925],
   raw: null, buf: null, start: 0, started: false,
   on: true, vol: 0.45,
-  // Bryant wanted the drums louder and punchier (Dec 14): the file has more kick thump and snare crack and is
-  // compressed so each hit's attack comes through, and the trim sits about 6 dB above where it first was. The master
-  // limiter keeps piano and drums together from distorting.
-  trim: 1.2
+  // loud and punchy (Bryant asked for that Dec 14) but under the piano; the master limiter keeps it from distorting
+  trim: 0.7
 };
 function drumLoad(){
   if (DRUM.started || typeof fetch !== 'function') return;
