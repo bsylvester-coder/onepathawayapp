@@ -1076,7 +1076,8 @@ tr.on td{color:#f0b86a}
       <!-- Bryant (Dec 15): the four options sit right under Select rhythm, worded the same way -->
       <div class="play-opts">
         <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat until I press Stop</label>
-        <label class="check"><input type="checkbox" id="allScalesChk"> Play every scale in this key</label>
+        <label class="check"><input type="checkbox" id="allScalesChk"> <span id="allScalesLbl">Play every scale starting on C</span></label>
+        <label class="check"><input type="checkbox" id="modesChk"> <span id="modesLbl">Play the 7 modes of C major</span></label>
         <label class="check"><input type="checkbox" id="allKeysChk"> Play in all 12 keys</label>
         <label class="check"><input type="checkbox" id="allRhythmsChk"> Play all four rhythms</label>
       </div>
@@ -2785,14 +2786,25 @@ let bpm = 120; // Tempo control, beats per minute
 // One button: Play starts from the top; while playing it reads Stop and stops. It returns to Play when the sound ends or is stopped.
 const playBtn = document.getElementById('playBtn');
 let playing = false, endAt = 0, remainMs = 0;
-function setPlaying(on){ playing = on; playBtn.innerHTML = on ? '&#9632; Stop' : '&#9654; Play'; if (!on) clearRhythmLit(); }
+function setPlaying(on){ playing = on; playBtn.innerHTML = on ? '&#9632; Stop' : '&#9654; Play'; if (!on) clearRhythmLit(); try { modesLabel(); } catch (e) {} }
 function setEnd(sec){ endAt = Date.now() + sec * 1000; remainMs = 0; }
 const repeatChk = document.getElementById('repeatChk'), allKeysChk = document.getElementById('allKeysChk'), allRhythmsChk = document.getElementById('allRhythmsChk');
 // Play every scale in this key (Bryant, Dec 15): each pass moves to the next scale on the same starting note, around
 // the whole list, until it is back where it started. With all 12 keys on too, every scale plays before the key moves.
 const allScalesChk = document.getElementById('allScalesChk');
 let scaleStart = 0; // the scale that was showing when Play was pressed
-function anyLoop(){ return repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked || allScalesChk.checked; }
+// The 7 modes (Bryant, Dec 15): up the major scale of the key, each mode on its own note: in C, C Ionian, D Dorian,
+// E Phrygian, F Lydian, G Mixolydian, A Aeolian, B Locrian, then around again. The Key and Scale tiles show each one.
+const modesChk = document.getElementById('modesChk');
+const MODE_NAMES = ['Ionian', 'Dorian', 'Phrygian', 'Lydian', 'Mixolydian', 'Aeolian', 'Locrian'], MODE_STEPS = [0, 2, 4, 5, 7, 9, 11];
+const MODE_H = MODE_NAMES.map(n => HOUSES.findIndex(h => h.name.indexOf(n) === 0));
+let modeParent = 0, modeIdx = 0;
+function modesLabel(){ const el = document.getElementById('modesLbl'); if (el) el.textContent = 'Play the 7 modes of ' + NAMES[playing && modesChk.checked ? modeParent : Number(keySel.value)].replace('b', '♭').replace('#', '♯') + ' major'; }
+function modeSet(){ scaleSel.value = String(MODE_H[modeIdx]); keySel.value = String((modeParent + MODE_STEPS[modeIdx]) % 12); }
+// the two "every scale" options can't run together, so ticking one clears the other
+allScalesChk.addEventListener('change', () => { if (allScalesChk.checked) modesChk.checked = false; });
+modesChk.addEventListener('change', () => { if (modesChk.checked) allScalesChk.checked = false; });
+function anyLoop(){ return repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked || allScalesChk.checked || modesChk.checked; }
 const ALL_PATS = ['pat-quarter', 'pat-eighth', 'pat-triplets', 'pat-sixteenth'];
 // When a loop finishes: start it again if Repeat is checked, otherwise go back to Play
 function repeatNow(){ paused = false; lastWhat = whatSel.value; return playSelected(); }
@@ -2822,6 +2834,13 @@ setInterval(() => {
           const nv = ALL_PATS[(ri + 1) % ALL_PATS.length]; wrapped = nv === ALL_PATS[0];
           whatSel.value = nv; lastWhat = nv;
           setTimeout(() => { if (playing) syncPicks(); }, Math.max(0, (at - now) * 1000));
+        }
+        if (modesChk.checked && wrapped) {
+          modeIdx = (modeIdx + 1) % 7; wrapped = modeIdx === 0;
+          // with all 12 keys on, after Locrian the next key's modes begin, a fourth up
+          if (wrapped && allKeysChk.checked) modeParent = (modeParent + 5) % 12;
+          modeSet(); wrapped = false;
+          setTimeout(() => { if (playing) { scaleSel.dispatchEvent(new Event('change')); keySel.dispatchEvent(new Event('change')); showParams(); } }, Math.max(0, (at - now) * 1000));
         }
         if (allScalesChk.checked && wrapped) {
           const ns = (Number(scaleSel.value) + 1) % HOUSES.length; wrapped = ns === scaleStart;
@@ -2911,6 +2930,7 @@ document.addEventListener('keyup', e => {
 playBtn.addEventListener('click', () => {
   if (playing) { stopPlayback(); return; }
   scaleStart = Number(scaleSel.value);
+  if (modesChk.checked) { modeParent = Number(keySel.value); modeIdx = 0; modeSet(); scaleSel.dispatchEvent(new Event('change')); keySel.dispatchEvent(new Event('change')); }
   paused = false; lastWhat = whatSel.value;
   if (playSelected()) setPlaying(true);
 });
@@ -2918,8 +2938,12 @@ playBtn.addEventListener('click', () => {
 const tempoVal = document.getElementById('tempoVal');
 function showParams(){
   document.getElementById('keyVal').textContent = NAMES[Number(keySel.value)];
+  allScalesLabel(); modesLabel();
   tempoVal.textContent = bpm;
 }
+// Bryant (Dec 15): name the starting note, since every scale in the list starts on it (C major, C Dorian, C Phrygian...)
+function allScalesLabel(){ const el = document.getElementById('allScalesLbl'); if (el) el.textContent = 'Play every scale starting on ' + NAMES[Number(keySel.value)].replace('b', '♭').replace('#', '♯'); }
+keySel.addEventListener('change', () => { allScalesLabel(); try { modesLabel(); } catch (e) {} });
 function setKeyFromPitch(k){ keySel.value = ((k % 12) + 12) % 12; keySel.dispatchEvent(new Event('change')); showParams(); }
 document.getElementById('keyDown').addEventListener('click', () => setKeyFromPitch(Number(keySel.value) - 1));
 document.getElementById('keyUp').addEventListener('click', () => setKeyFromPitch(Number(keySel.value) + 1));
@@ -3131,7 +3155,7 @@ function playPattern(kind, at){
   // A repeating pass leaves off the last note, since the next pass starts on it. When the next pass moves to a new key
   // (all 12 keys on, and with all the rhythms on, after the sixteenths), this key's scale finishes on its own last note.
   // The same holds when the next pass moves to a new scale (every scale in this key on).
-  const lastInKey = (allKeysChk.checked || allScalesChk.checked) && (!allRhythmsChk.checked || whatSel.value === ALL_PATS[ALL_PATS.length - 1]);
+  const lastInKey = (allKeysChk.checked || allScalesChk.checked || modesChk.checked) && (!allRhythmsChk.checked || whatSel.value === ALL_PATS[ALL_PATS.length - 1]);
   if (lastInKey) deg = deg.concat([0]);
   const q = TEMPO_Q_();
   // When the next pass changes rhythm or key, this pass has to end on a beat, or the new rhythm starts off the beat.
