@@ -685,8 +685,9 @@ tr.on td{color:#f0b86a}
 .pg-staff{background:#fbfaf6;border-radius:16px;padding:8px 6px;color-scheme:light}
 .pg-staff svg{display:block;width:100%;height:auto}
 .pg-staff .pg-bar{fill:transparent;cursor:pointer}
-.pg-staff .pg-bar.on{fill:rgba(180,92,178,.16)}
-.pg-staff .pgn.on{fill:#d9254a;stroke:#d9254a}
+.pg-staff .pg-bar.on{fill:rgba(180,92,178,.26);stroke:#b45cb2;stroke-width:2}
+.pg-staff .pgn.on,.pg-staff .pgc.on{fill:#d9254a;stroke:#d9254a}
+.pg-staff .pg-sym.on{fill:#d9254a}
 .pg-now{margin:0;text-align:center;font:700 17px Montserrat,system-ui,sans-serif;color:var(--fg)}
 .pg-kb svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto}
 #libArp .chord-tempo{display:none}
@@ -3140,7 +3141,7 @@ function subRender(){
   sel.innerHTML = list.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('');
   sel.value = list.some(o => o[0] === v) ? v : list[0][0];
 }
-let grooveT0 = 0;
+let grooveT0 = 0, regroove = false;
 function playPattern(kind, at){
   const s = current();
   const lead = at === undefined ? countIn() : 0;
@@ -3165,6 +3166,10 @@ function playPattern(kind, at){
   const changing = lastInKey || (allRhythmsChk.checked && ALL_PATS.indexOf('pat-' + kind) >= 0);
   // the drums keep one steady groove from the first pass (beat 1 of bar 1 is where that pass started)
   if (at === undefined) grooveT0 = t;
+  // Bryant (Dec 15): every change of rhythm or key gets the same rest, so the new pass may not fall on a bar line of the
+  // drums. The drums start their bar again with it, so each new rhythm and key still starts on beat 1 of a drum bar.
+  else if (regroove) grooveT0 = t;
+  regroove = false;
   // Bryant (Dec 14): once the scales got to the sixteenths the drums and piano were no longer together. The beats lined
   // up, but the sixteenths began on beat 3 of the drum bar and every pass after them stayed half a bar off the groove.
   // So when the rhythm or key is about to change, the scale finishes on its bottom note and that note rings to the end
@@ -3172,8 +3177,7 @@ function playPattern(kind, at){
   // a subdivision: the notes fall on the beat's played slots only, and a pass always fills whole beats
   const mask = patSub(kind), plays = mask ? mask.map((x, j) => x ? j : -1).filter(j => j >= 0) : null, pp = plays ? plays.length : 0;
   const span = n => mask ? Math.ceil(n / pp) * q : n * step;
-  const bar = 4 * q, offBar = n => { const e = (t + span(n) - grooveT0) / bar; return Math.abs(e - Math.round(e)) > 1e-6; };
-  if (changing && offBar(deg.length) && deg[deg.length - 1] !== 0) deg = deg.concat([0]);
+  if (changing && deg[deg.length - 1] !== 0) deg = deg.concat([0]);
   const top = m.midis.lh.length - 1;
   const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
@@ -3183,9 +3187,14 @@ function playPattern(kind, at){
   const when = i => t + (mask ? Math.floor(i / pp) * mask.length + plays[i % pp] : i) * step;
   // with Repeat off there is no next pass, so the last note rings to the end of the beat;
   // before a change of rhythm or key it rings to the next bar line of the drums
-  let fill = changing ? grooveT0 + Math.ceil((t + sec - grooveT0) / bar - 1e-6) * bar - (t + sec)
+  // Bryant (Dec 15): the rest before the next rhythm or key is the same at every change, the one quarters to eighths
+  // always had: the beat with the last note, one more beat, then the new pass. Ringing to the next bar line made it
+  // 2 beats before the eighths, 1 before the triplets and 3 1/3 before the sixteenths.
+  const lastOn = when(rh.length - 1) - t;
+  let fill = changing ? (Math.floor(lastOn / q + 1e-6) + 2) * q - sec
     : repeatChk.checked ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
   if (fill < 1e-6) fill = 0;
+  if (changing) regroove = true;
   rh.forEach((_, i) => hitBoth([rh[i], lh[i]], when(i), i === rh.length - 1 && fill > 0 ? t + sec + fill - when(i) - 0.05 : dur));
   sec += fill;
   if (!DRUM.on) for (let b = Math.ceil((t - grooveT0) / q - 1e-6); grooveT0 + b * q < t + sec - 1e-6; b++) woodBlock(grooveT0 + b * q, b % 4 === 0);
@@ -3267,7 +3276,7 @@ function chordKeyLit(svg, m, fill){
 }
 function chordUnlight(card){
   card.querySelectorAll('.seq-strip .now, .seq-staff .now').forEach(e => e.classList.remove('now'));
-  card.querySelectorAll('.seq-staff g.sn.on, .pg-staff .pgn.on').forEach(e => e.classList.remove('on'));
+  card.querySelectorAll('.seq-staff g.sn.on, .pg-staff .pgn.on, .pg-staff .pgc.on, .pg-staff .pg-sym.on').forEach(e => e.classList.remove('on'));
   card.querySelectorAll('.kbox .kb rect[data-base]').forEach(r => {
     r.setAttribute('fill', r.dataset.base);
     if (r.dataset.sw != null) { r.setAttribute('stroke-width', r.dataset.sw); r.setAttribute('stroke', r.dataset.stroke); }
@@ -3346,6 +3355,10 @@ function setupChordPlayer(box){
     // up the sequence, the top chord once more (Bryant's ask), then back down
     const ids = sq.map((_, i) => i), order = ids.concat(ids.length > 1 ? [ids[ids.length - 1]] : [], ids.slice(1, -1).reverse());
     const per = CHORD_PER_BEAT[p.rhythm], step = 60 / p.bpm / per, q = 60 / p.bpm, gen = p.gen;
+    const allK = box.querySelector('.chord-allkeys'), allR = box.querySelector('.chord-allrhythms');
+    const changing = (allK && allK.checked) || (allR && allR.checked);
+    // every pass is a new rhythm or key, so the drums start their bar with it: each one starts on beat 1
+    if (changing) p.t0 = at;
     let t = at;
     intoChordOut(() => {
       order.forEach(i => {
@@ -3359,14 +3372,12 @@ function setupChordPlayer(box){
         }, Math.max(0, (t + k * step - audio().currentTime) * 1000)));
         t += len;
       });
-      // Like the scales (Bryant, Dec 14): when the next pass changes rhythm or key and this one doesn't end on a bar line
-      // of the drums (15 triads in eighths are 22 1/2 beats), the first chord's bottom note plays once more and rings to
-      // the end of the bar, so every rhythm and key starts on beat 1 of a drum bar, on that same note
-      const allK = box.querySelector('.chord-allkeys'), allR = box.querySelector('.chord-allrhythms');
-      const bar = 4 * q, bars = (t - p.t0) / bar;
-      if (((allK && allK.checked) || (allR && allR.checked)) && Math.abs(bars - Math.round(bars)) > 1e-6) {
+      // Like the scales (Bryant, Dec 14 and 15): when the next pass changes rhythm or key, the first chord's bottom note
+      // plays once more and rings through its beat and one beat more, then the next rhythm or key starts. That is the
+      // same rest at every change (ringing to the next bar line of the drums made it different every time).
+      if (changing) {
         const st = sq[0], m0 = Math.min(...[st.m].concat(st.notes || []));
-        const end = p.t0 + Math.ceil((t + step - p.t0) / bar - 1e-6) * bar, len = end - t;
+        const end = p.t0 + (Math.floor((t - p.t0) / q + 1e-6) + 2) * q, len = end - t;
         tone(m0, t, len - 0.04);
         chordLight(p, gen, 0, st, t, len - 0.04);
         setTimeout(() => {
@@ -7565,7 +7576,7 @@ function pgStaffSVG(ch, cur, mel){
   for (let r = 0; r < rows; r++) {
     const oy = r * RH, ST = [{ y0: oy + 96 + T, base: 30, clef: '', clefY: oy + 96 + T - sp }, { y0: oy + 166 + T, base: 18, clef: '', clefY: oy + 166 + T - 3 * sp }];
     const n = Math.min(per, ch.length - r * per), right = X0 + n * bw;
-    for (let b = 0; b < n; b++) { const i = r * per + b; out += '<rect class="pg-bar' + (i === cur ? ' on' : '') + '" data-i="' + i + '" x="' + (X0 + b * bw) + '" y="' + (oy + 4) + '" width="' + bw + '" height="' + (RH - 8) + '" rx="8"/>'; }
+    for (let b = 0; b < n; b++) { const i = r * per + b; out += '<rect class="pg-bar' + (i === cur ? ' on' : '') + '" data-i="' + i + '" data-r="' + r + '" x="' + (X0 + b * bw) + '" y="' + (oy + 4) + '" width="' + bw + '" height="' + (RH - 8) + '" rx="8"/>'; }
     ST.forEach(st => {
       for (let i = 0; i < 5; i++) out += '<line x1="8" x2="' + right + '" y1="' + (st.y0 - i * sp) + '" y2="' + (st.y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1" pointer-events="none"/>';
       out += '<text x="14" y="' + st.clefY + '" ' + F + ' fill="' + ink + '" pointer-events="none">' + st.clef + '</text>';
@@ -7575,7 +7586,7 @@ function pgStaffSVG(ch, cur, mel){
     for (let b = 1; b <= n; b++) { const x = X0 + b * bw, last = r === rows - 1 && b === n; out += '<line x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + bot + '" stroke="' + ink + '" stroke-width="' + (last ? 3 : 1.2) + '" pointer-events="none"/>'; }
     for (let b = 0; b < n; b++) {
       const c = ch[r * per + b], x = X0 + b * bw + bw / 2 - hw / 2 + 4;
-      out += '<text x="' + (X0 + b * bw + 8) + '" y="' + (oy + 22) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="19" fill="' + ink + '" pointer-events="none">' + c.sym + '</text>';
+      out += '<text class="pg-sym' + (r * per + b === cur ? ' on' : '') + '" data-i="' + (r * per + b) + '" x="' + (X0 + b * bw + 8) + '" y="' + (oy + 22) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="19" fill="' + ink + '" pointer-events="none">' + c.sym + '</text>';
       // the position right beside the chord name (Bryant, Dec 15), or just under it when the bar is too narrow for both
       const inv = pgInvLabel(c), nameW = [...c.sym].length * 13, invW = inv.length * 6.6, side = 8 + nameW + 6 + invW <= bw - 4;
       if (inv) out += '<text class="pg-inv" x="' + (X0 + b * bw + (side ? 8 + nameW + 6 : 8)) + '" y="' + (oy + (side ? 22 : 38)) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="12" fill="#6a2d7c" pointer-events="none">' + inv + '</text>';
@@ -7635,7 +7646,8 @@ function pgStaffSVG(ch, cur, mel){
             const g = ACC[nt.acc] || ACC[0];
             out += '<text x="' + (x - 4 - g[1] - cc * 11) + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">' + g[0] + '</text>';
           }
-          out += '<text x="' + (x + nt.dx) + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none"></text>';
+          // the chord's notes light while its bar plays (Bryant, Dec 15), the left hand's too in Melodic
+          out += '<text class="pgc' + (r * per + b === cur ? ' on' : '') + '" data-c="' + (r * per + b) + '" x="' + (x + nt.dx) + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none"></text>';
           // the right hand's finger beside each note of the chord (the same finger the arpeggio gives that note)
           if (!si && c.fing) {
             const j = pgArp(c).indexOf(nt.m), fg = j >= 0 ? c.fing[j] : null;
@@ -7652,9 +7664,27 @@ function pgStaffSVG(ch, cur, mel){
 function pgShow(i){
   const ch = pgChords(PG.prog, PG.key), c = ch[i];
   PG.cur = c ? i : -1;
-  document.querySelectorAll('#pgStaff .pg-bar').forEach(r => r.classList.toggle('on', Number(r.dataset.i) === PG.cur));
+  document.querySelectorAll('#pgStaff .pg-bar, #pgStaff .pg-sym').forEach(r => r.classList.toggle('on', Number(r.dataset.i) === PG.cur));
+  document.querySelectorAll('#pgStaff .pgc').forEach(r => r.classList.toggle('on', Number(r.dataset.c) === PG.cur));
+  if (c && chordNow === PG) pgFollow(i);
   document.getElementById('pgKb').innerHTML = ngKeysSVG(c ? c.keys : null, 36, pgKbTop(ch), 'pg');
   if (c) document.getElementById('pgNow').textContent = c.qual ? c.sym + ', ' + c.root.replace('b', '♭').replace('#', '♯') + ' ' + c.qual + ', ' + c.inv : c.sym + ', the ' + c.rn + ' chord' + (c.inv ? ', ' + c.inv : '');
+}
+// While the progression plays, the music scrolls by itself (Bryant, Dec 15): when a bar starts a new line, or the bar
+// playing is out of sight, that line moves up to just under the pinned Play button, so the next bars are in view
+function pgFollow(i){
+  const bar = document.querySelector('#pgStaff .pg-bar[data-i="' + i + '"]'); if (!bar || !bar.getBoundingClientRect) return;
+  const row = document.querySelectorAll('#pgStaff .pg-bar[data-r="' + bar.dataset.r + '"]'), first = row[0] === bar;
+  const rb = bar.getBoundingClientRect(), btn = document.getElementById('pgPlay'), bb = btn ? btn.getBoundingClientRect() : null;
+  const topLine = bb && bb.bottom > 0 && bb.bottom < innerHeight / 2 ? bb.bottom + 6 : 6;
+  const hidden = rb.top < topLine || rb.bottom > innerHeight;
+  if (!first && !hidden) return;
+  // the scrolling box: the nearest parent that scrolls, or the page
+  let sc = document.getElementById('pgStaff').parentElement;
+  while (sc && sc !== document.body) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight) break; sc = sc.parentElement; }
+  const dy = rb.top - topLine;
+  if (Math.abs(dy) < 4) return;
+  if (!sc || sc === document.body) window.scrollBy({ top: dy, behavior: 'smooth' }); else sc.scrollBy({ top: dy, behavior: 'smooth' });
 }
 function pgRender(){
   const P = PG_LIST[PG.prog], ch = pgChords(PG.prog, PG.key);
