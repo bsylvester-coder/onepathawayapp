@@ -854,6 +854,7 @@ tr.on td{color:#f0b86a}
     </div>
     <div class="ng-row pg-style" id="pgStyleRow"><span class="field-label">Play as</span><button type="button" class="ng-chip on" data-style="mel">Melodic (arpeggio)</button><button type="button" class="ng-chip" data-style="harm">Harmonic (chords)</button></div>
     <div class="ng-row pg-style" id="pgRhyRow" hidden><span class="field-label">Rhythm</span><button type="button" class="ng-chip on" data-rhy="q">Quarter notes</button><button type="button" class="ng-chip" data-rhy="e">Eighth notes</button><button type="button" class="ng-chip" data-rhy="t">Eighth note triplets</button><button type="button" class="ng-chip" data-rhy="s">Sixteenth notes</button></div>
+    <div class="ng-row pg-style" id="pgDrumRow"><span class="field-label">Drums</span><button type="button" class="ng-chip on" data-drums="1">On</button><button type="button" class="ng-chip" data-drums="0">Off</button></div>
     <div class="ng-row pg-style" id="pgInvRow" hidden><span class="field-label">Position</span><button type="button" class="ng-chip on" data-inv="0">Root</button><button type="button" class="ng-chip" data-inv="1">1st</button><button type="button" class="ng-chip" data-inv="2">2nd</button><button type="button" class="ng-chip" data-inv="3">3rd</button></div>
     <section class="card path-sec pg-card" id="pgCard">
       <h2 id="pgTitle"></h2>
@@ -862,7 +863,7 @@ tr.on td{color:#f0b86a}
       <div class="pg-staff" id="pgStaff"></div>
       <p class="pg-now" id="pgNow" aria-live="polite">Tap a chord on the music to hear it.</p>
       <div class="pg-kb" id="pgKb"></div>
-      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="pgAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" class="chord-drums" checked> Drums</label></div>
+      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="pgAllKeys"> Play in all 12 keys</label></div>
     </section>
     <a class="path-next" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
   </div>
@@ -2685,6 +2686,14 @@ function loopStart(buf){
 // recording: slower than the loop's own tempo it rings out whole and then fades over a moment before the next hit,
 // faster it still rings out whole, overlapping the next hits. At the loop's own tempo the hits join back into the
 // untouched recording.
+// The drum groove goes through its own gate on each output, so turning the drums off silences them at once,
+// even the hits already scheduled for the rest of a pass
+const drumGates = new Map();
+function drumGate(o){
+  let g = drumGates.get(o);
+  if (!g) { g = audio().createGain(); g.gain.value = 1; g.connect(o); drumGates.set(o, g); }
+  return g;
+}
 function grooveSchedule(t0, from, to, q, lvl){
   if (!DRUM.on && lvl == null) return;
   const set = drumSet(q); if (!set) return;
@@ -2718,7 +2727,7 @@ function grooveSchedule(t0, from, to, q, lvl){
       g.gain.linearRampToValueAtTime(level, Math.max(at, when));
       g.gain.setValueAtTime(level, when + len - fade);
       g.gain.linearRampToValueAtTime(0, when + len);
-      src.connect(g).connect(out);
+      src.connect(g).connect(lvl == null ? drumGate(out) : out); // the groove can be cut off at once; a metronome click can't
       src.start(at, Math.max(0, set.start + hits[k] - pre + skip), len + pre - skip);
     }
   }
@@ -3548,11 +3557,17 @@ function setDrums(on){
     tg.innerHTML = 'Drums: ' + (DRUM.on ? 'On' : 'Off') + '<small>(tap to turn the drums ' + (DRUM.on ? 'off' : 'back on') + ')</small>';
   }
   document.querySelectorAll('.chord-drums').forEach(c => { c.checked = DRUM.on; });
+  document.querySelectorAll('[data-drums]').forEach(b => b.classList.toggle('on', (b.dataset.drums === '1') === DRUM.on));
+  // off: the drums already scheduled stop now. On while a progression plays: the groove comes back in for the rest of the pass
+  if (!DRUM.on) { drumGates.forEach(g => { try { g.disconnect(); } catch (e) {} }); drumGates.clear(); }
+  else if (chordNow) { try { if (chordNow === PG && PG.passEnd > audio().currentTime) intoChordOut(() => grooveSchedule(PG.t0, audio().currentTime + 0.05, PG.passEnd, 60 / PG.bpm)); } catch (e) {} }
   document.querySelectorAll('.drum-vol').forEach(v => { v.hidden = !DRUM.on; });
 }
 document.getElementById('drumToggle').addEventListener('click', () => setDrums(!DRUM.on));
 setDrums(true);
 document.querySelectorAll('.chord-drums').forEach(c => c.addEventListener('change', () => setDrums(c.checked)));
+// Progressions' Drums On / Off (Bryant, Dec 15), like the Metronome switch in the rhythm drills
+document.querySelectorAll('[data-drums]').forEach(b => b.addEventListener('click', () => setDrums(b.dataset.drums === '1')));
 document.getElementById('drumVol').addEventListener('input', e => { DRUM.vol = Number(e.target.value); });
 // The scale player and the chord players take turns: starting one stops the other
 playBtn.addEventListener('click', () => { if (playing) stopChordPlayer(); });
@@ -7721,6 +7736,7 @@ function pgPass(at, key){
     ch.forEach((c, i) => pgSound(c, at + i * bar, bar - 0.06, q));
     grooveSchedule(PG.t0, at, at + ch.length * bar, q);
   });
+  PG.passEnd = at + ch.length * bar;
   ch.forEach((_, i) => PG.ui.push(setTimeout(() => { if (PG.gen === gen && chordNow === PG) pgShow(i); }, Math.max(0, (at + i * bar - a.currentTime) * 1000))));
   // Melodic: each note of the arpeggio lights on the music as it sounds
   if (PG.style === 'mel') ch.forEach((c, i) => pgRun(c).forEach((x, j) => PG.ui.push(setTimeout(() => {
