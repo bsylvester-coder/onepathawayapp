@@ -25,6 +25,7 @@ h2{font:600 26px/1.2 "Cormorant Garamond",Georgia,"Times New Roman",serif;margin
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 label{font-size:15px;color:var(--muted);display:grid;gap:4px}
 .check{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--fg)}
+.play-opts{display:grid;gap:10px;margin:14px 0 6px}
 select,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:transparent;border-radius:999px;padding:10px 22px;box-shadow:0 0 0 2px var(--hi)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -859,7 +860,7 @@ tr.on td{color:#f0b86a}
       <div class="pg-staff" id="pgStaff"></div>
       <p class="pg-now" id="pgNow" aria-live="polite">Tap a chord on the music to hear it.</p>
       <div class="pg-kb" id="pgKb"></div>
-      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat</label><label class="check"><input type="checkbox" id="pgAllKeys"> Move through all 12 keys</label><label class="check"><input type="checkbox" class="chord-drums" checked> Drums</label></div>
+      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="pgAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" class="chord-drums" checked> Drums</label></div>
     </section>
     <a class="path-next" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
   </div>
@@ -1062,10 +1063,6 @@ tr.on td{color:#f0b86a}
       </div>
     <div class="play-panel">
       <button class="play-big" id="playBtn" type="button">&#9654; Play</button>
-      <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat each loop</label>
-      <label class="check"><input type="checkbox" id="allScalesChk"> Play every scale in this key</label>
-      <label class="check"><input type="checkbox" id="allKeysChk"> Move through all 12 keys</label>
-      <label class="check"><input type="checkbox" id="allRhythmsChk"> Move through all the rhythms</label>
       <span class="label" id="playStatus"></span>
       <div class="group-title">Select rhythm</div>
       <div class="tiles">
@@ -1073,6 +1070,13 @@ tr.on td{color:#f0b86a}
         <button class="tile" id="patEighth" data-what="pat-eighth" type="button">Eighth notes<small>(1 octave)</small></button>
         <button class="tile" id="patTriplets" data-what="pat-triplets" type="button">Eighth Note Triplets<small>(1 octave)</small></button>
         <button class="tile" id="patSixteenth" data-what="pat-sixteenth" type="button">Sixteenth notes<small>(1 octave)</small></button>
+      </div>
+      <!-- Bryant (Dec 15): the four options sit right under Select rhythm, worded the same way -->
+      <div class="play-opts">
+        <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat until I press Stop</label>
+        <label class="check"><input type="checkbox" id="allScalesChk"> Play every scale in this key</label>
+        <label class="check"><input type="checkbox" id="allKeysChk"> Play in all 12 keys</label>
+        <label class="check"><input type="checkbox" id="allRhythmsChk"> Play all four rhythms</label>
       </div>
         <div class="group-title">Drums</div>
         <div class="tiles drum-pick">
@@ -3251,9 +3255,9 @@ function setupChordPlayer(box){
     '<div class="group-title">Select rhythm</div><div class="tiles">' +
     CHORD_RHYTHMS.map(([k, t], i) => '<button class="tile' + (i ? '' : ' on') + '" type="button" data-rhythm="' + k + '">' + t + '</button>').join('') + '</div>' +
     '<div class="chord-opts"><div class="chord-tempo">Tempo <button type="button" data-tempo="-5" aria-label="Slower">&larr;</button><span>120</span><button type="button" data-tempo="5" aria-label="Faster">&rarr;</button></div>' +
-    '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat</label>' +
-    '<label class="check"><input type="checkbox" class="chord-allkeys"> Move through all 12 keys</label>' +
-    '<label class="check"><input type="checkbox" class="chord-allrhythms"> Move through all the rhythms</label>' +
+    '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat until I press Stop</label>' +
+    '<label class="check"><input type="checkbox" class="chord-allkeys"> Play in all 12 keys</label>' +
+    '<label class="check"><input type="checkbox" class="chord-allrhythms"> Play all the rhythms</label>' +
     '<label class="check"><input type="checkbox" class="chord-drums" checked> Drums</label></div>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
   // Bryant: see the sheet music and Play/Stop at the same time. Play sits right above the music and stays pinned
