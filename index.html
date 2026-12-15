@@ -31,6 +31,21 @@
     <p class="opa-foot">We'll email you a sign-in code, so there's no password to remember.</p>
   </div>
 </div>
+<div class="opa-gate" id="opaWho" role="dialog" aria-modal="true" aria-labelledby="whoTitle" hidden>
+  <div class="opa-gate-card">
+    <h1 id="whoTitle">Who's practicing?</h1>
+    <p class="opa-sub">Pick your username. Each student keeps their own scores.</p>
+    <div class="opa-stack" id="whoList"></div>
+    <div class="opa-stack">
+      <label><span class="opa-vh">New student's username</span><input type="text" id="whoName" maxlength="24" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="New student's username"></label>
+      <button type="button" class="opa-btn opa-btn-2" id="whoAdd">Add a student</button>
+    </div>
+    <p class="ng-feed" id="whoFeed" aria-live="polite"></p>
+    <button type="button" class="opa-link" id="whoKeep" hidden></button>
+    <button type="button" class="opa-link" id="whoOut">Sign out</button>
+  </div>
+</div>
+<button type="button" class="opa-who-badge" id="opaWhoBadge" hidden aria-label="Change profile"><span class="opa-who-dot" id="whoBadgeDot"></span><span>Practicing as <b id="whoBadgeName"></b></span><em>Change</em></button>
 <script>/* the sign-in screen covers the app from the first moment, before anything else draws */document.documentElement.classList.add('gated');</script>
 <style>
 /* Matches the academy site: light grey sections, navy accent, serif headings, geometric sans body */
@@ -479,6 +494,15 @@ tr.on td{color:var(--tint)}
 .opa-gate .ng-feed{margin:0;font-size:15px;line-height:1.4;color:#6e6e73;min-height:0;font-weight:400}
 .opa-gate .ng-feed:empty{display:none}
 .opa-gate .ng-feed.no{color:#d70015}.opa-gate .ng-feed.ok{color:#1d1d1f}
+.opa-gate .opa-who-btn{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:0 16px;border:1px solid #d2d2d7;border-radius:14px;background:#fff;color:#1d1d1f;font:600 17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer;text-align:left}
+.opa-gate .opa-who-btn:active{background:#f5f5f7}.opa-gate .opa-who-btn.on{border-color:#0071e3;box-shadow:0 0 0 3px rgba(0,113,227,.18)}
+.opa-gate .opa-who-btn i{margin-left:auto;font-style:normal;color:#86868b;font-weight:400}
+.opa-who-dot{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#0071e3;color:#fff;font:700 15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-transform:uppercase}
+.opa-gate .opa-btn-2{background:#f5f5f7;color:#0071e3}.opa-gate .opa-btn-2:active{background:#e8e8ed}
+/* the profile in use, always on screen at the bottom right; tap it to change */
+.opa-who-badge{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:6px 14px 6px 6px;border:0;border-radius:999px;background:#fff;color:#1d1d1f;box-shadow:0 6px 22px rgba(0,0,0,.22);font:500 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
+.opa-who-badge .opa-who-dot{width:28px;height:28px;font-size:13px}.opa-who-badge b{font-weight:700}.opa-who-badge em{font-style:normal;color:#0071e3;font-weight:600;margin-left:4px}
+.opa-who-badge span:not(.opa-who-dot){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .opa-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html.gated,html.gated body{overflow:hidden}
 .ear-song{margin:0;text-align:center;font:800 20px Montserrat,system-ui,sans-serif}.ear-song small{display:block;font:600 14px Montserrat,system-ui,sans-serif;opacity:.75;margin-top:4px}
@@ -7967,7 +7991,8 @@ function opaClient(){
 var opaTeacher = false, opaTeachChecked = null;
 function opaSignedIn(){
   const tl = document.getElementById('hmTeach');
-  if (!opaUser) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; return; }
+  if (!opaUser) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaProfShow(); return; }
+  if (!opaProfiles) opaProfLoad();
   const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   let seen = null; try { seen = localStorage.getItem('opaVisit:' + opaUser.id); } catch (e) {}
   if (seen !== day) {
@@ -7979,6 +8004,55 @@ function opaSignedIn(){
   // the server decides who is the teacher; the page only shows the link
   opaSb.rpc('opa_is_teacher').then(r => { opaTeacher = !r.error && r.data === true; if (tl) tl.hidden = !opaTeacher; });
 }
+// Bryant (Dec 15): families share one sign-in, and each student has their own profile (a username, no password).
+// After sign-in the student picks their profile; it shows at the bottom right on every page, and a tap changes it.
+// Profiles from Bryant's Hub list are set up ahead under the family's email. Scores save under the profile.
+var opaProfile = null, opaProfiles = null, opaProfLoading = false;
+function opaProfKey(){ return 'opaProfile:' + (opaUser ? opaUser.id : ''); }
+function opaProfLoad(){
+  if (opaProfLoading || !opaUser) return; opaProfLoading = true;
+  opaSb.from('opa_profiles').select('id,username,created_at').eq('email', String(opaUser.email || '').toLowerCase()).order('created_at', { ascending: true }).then(r => {
+    opaProfLoading = false;
+    opaProfiles = r.error || !Array.isArray(r.data) ? [] : r.data.filter(p => p && p.id && p.username);
+    let saved = null; try { saved = localStorage.getItem(opaProfKey()); } catch (e) {}
+    opaProfile = opaProfiles.find(p => p.id === saved) || null;
+    opaProfShow(!opaProfile);
+  });
+}
+function opaProfShow(pick){
+  const who = document.getElementById('opaWho'), badge = document.getElementById('opaWhoBadge');
+  if (!who) return;
+  const show = !!(opaUser && opaProfiles && pick);
+  who.hidden = !show;
+  badge.hidden = !(opaUser && opaProfile && !show);
+  if (opaProfile) { document.getElementById('whoBadgeName').textContent = opaProfile.username; document.getElementById('whoBadgeDot').textContent = opaProfile.username.trim().charAt(0); }
+  document.documentElement.classList.toggle('gated', !opaUser || show);
+  if (!show) return;
+  try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
+  document.getElementById('whoList').innerHTML = opaProfiles.map(p => '<button type="button" class="opa-who-btn' + (opaProfile && opaProfile.id === p.id ? ' on' : '') + '" data-pid="' + opaEsc(p.id) + '"><span class="opa-who-dot">' + opaEsc(p.username.trim().charAt(0)) + '</span>' + opaEsc(p.username) + '<i>›</i></button>').join('');
+  document.getElementById('whoKeep').hidden = !opaProfile;
+  if (opaProfile) document.getElementById('whoKeep').textContent = 'Keep practicing as ' + opaProfile.username;
+  const f = document.getElementById('whoFeed'); f.className = 'ng-feed'; f.textContent = opaProfiles.length ? '' : 'Add your username to get started.';
+}
+function opaProfPick(p){
+  opaProfile = p; try { localStorage.setItem(opaProfKey(), p.id); } catch (e) {}
+  opaProfShow(false); if (typeof opaAcctRender === 'function') opaAcctRender();
+}
+document.getElementById('whoList').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (!b || !opaProfiles) return; const p = opaProfiles.find(x => x.id === b.dataset.pid); if (p) opaProfPick(p); });
+document.getElementById('whoKeep').addEventListener('click', () => opaProfShow(false));
+document.getElementById('opaWhoBadge').addEventListener('click', () => opaProfShow(true));
+document.getElementById('whoOut').addEventListener('click', () => { const sb = opaClient(); if (sb) sb.auth.signOut(); });
+async function opaProfAdd(){
+  const f = document.getElementById('whoFeed'), name = document.getElementById('whoName').value.trim().replace(/\s+/g, ' ');
+  if (!/^[A-Za-z0-9 ._'-]{1,24}$/.test(name)) { f.className = 'ng-feed no'; f.textContent = 'Use up to 24 letters or numbers for the username.'; return; }
+  if ((opaProfiles || []).some(p => p.username.toLowerCase() === name.toLowerCase())) { f.className = 'ng-feed no'; f.textContent = name + ' is already here. Tap it above.'; return; }
+  const r = await opaClient().from('opa_profiles').insert({ user_id: opaUser.id, email: String(opaUser.email || '').toLowerCase(), username: name }).select('id,username,created_at').single();
+  if (r.error) { f.className = 'ng-feed no'; f.textContent = r.error.code === '23505' ? name + ' is already in your family.' : 'That username could not be added just now. Try again.'; return; }
+  document.getElementById('whoName').value = '';
+  opaProfiles.push(r.data); opaProfPick(r.data);
+}
+document.getElementById('whoAdd').addEventListener('click', opaProfAdd);
+document.getElementById('whoName').addEventListener('keydown', e => { if (e.key === 'Enter') opaProfAdd(); });
 // Bryant (Dec 15): his view of every student: each activity, how many times, every score, and when they practiced.
 // The database lets only the teacher's account read other students' rows, so nobody else can see this.
 function opaWhen(t){ const d = new Date(t); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
@@ -7991,38 +8065,43 @@ async function opaTeacherRender(){
   sum.textContent = 'Loading...'; list.innerHTML = '';
   const ok = await sb.rpc('opa_is_teacher');
   if (ok.error || ok.data !== true) { sum.textContent = 'This page is only for the teacher.'; return; }
-  const [res, mem, vis, sig] = await Promise.all([
-    sb.from('practice_results').select('email,section,level,score,out_of,created_at').order('created_at', { ascending: false }).limit(10000),
+  const [res, mem, vis, sig, prf] = await Promise.all([
+    sb.from('practice_results').select('email,username,section,level,score,out_of,created_at').order('created_at', { ascending: false }).limit(10000),
     sb.from('members').select('email,name,active'),
     sb.from('opa_visits').select('email,day').limit(10000),
-    sb.rpc('opa_teacher_signins')
+    sb.rpc('opa_teacher_signins'),
+    sb.from('opa_profiles').select('email,username')
   ]);
   if (res.error || mem.error) { sum.textContent = 'The practice records could not be loaded just now.'; return; }
-  const by = {};
-  const st = e => by[e] || (by[e] = { email: e, name: '', rows: [], days: new Set(), first: null, last: null });
-  (mem.data || []).forEach(m => { st(m.email).name = m.name || ''; });
-  res.data.forEach(r => st(String(r.email || '').toLowerCase()).rows.push(r));
-  (vis.data || []).forEach(v => st(v.email).days.add(v.day));
-  (sig.data || []).forEach(g => { if (by[g.email]) { by[g.email].first = g.first_sign_in; by[g.email].last = g.last_sign_in; } });
+  // one entry per student profile (username) under a family email, and one for a family email with no profiles
+  const by = {}, fam = {}, names = {};
+  const st = (e, u) => { const k = e + '|' + (u || '').toLowerCase(); return by[k] || (by[k] = { key: k, email: e, user: u || '', name: '', rows: [], days: fam[e] || (fam[e] = new Set()), first: null, last: null }); };
+  (mem.data || []).forEach(m => { names[m.email] = m.name || ''; });
+  (prf.data || []).forEach(p => st(p.email, p.username));
+  res.data.forEach(r => st(String(r.email || '').toLowerCase(), r.username).rows.push(r));
+  (mem.data || []).forEach(m => { if (!Object.values(by).some(x => x.email === m.email)) st(m.email, ''); });
+  Object.values(by).forEach(x => { x.name = x.user || names[x.email] || ''; });
+  (vis.data || []).forEach(v => { (fam[v.email] || (fam[v.email] = new Set())).add(v.day); });
+  (sig.data || []).forEach(g => Object.values(by).forEach(x => { if (x.email === g.email) { x.first = g.first_sign_in; x.last = g.last_sign_in; } }));
   OPA_T = Object.values(by).sort((a, b) => {
     const la = a.rows[0] ? a.rows[0].created_at : '', lb = b.rows[0] ? b.rows[0].created_at : '';
     return lb.localeCompare(la) || (a.name || a.email).localeCompare(b.name || b.email);
   });
   const active = OPA_T.filter(s => s.rows.length).length;
-  sum.textContent = OPA_T.length + ' students on the list. ' + active + ' have finished at least one round. ' + res.data.length + ' rounds saved in all. Tap a student to see everything.';
+  sum.textContent = OPA_T.length + ' students and family accounts. ' + active + ' have finished at least one round. ' + res.data.length + ' rounds saved in all. Tap a student to see everything.';
   opaTeacherList();
 }
 function opaTeacherList(){
   const q = (document.getElementById('tchFind').value || '').trim().toLowerCase(), list = document.getElementById('tchList');
   if (!OPA_T) return;
-  list.innerHTML = OPA_T.filter(s => !q || s.email.includes(q) || (s.name || '').toLowerCase().includes(q)).map((s, i) => {
+  list.innerHTML = OPA_T.filter(s => !q || s.email.includes(q) || (s.name || '').toLowerCase().includes(q)).map(s => {
     const lastR = s.rows[0] ? 'last practiced ' + opaWhen(s.rows[0].created_at) : 'no rounds yet';
     const signed = s.last ? 'last signed in ' + opaWhen(s.last) : 'not signed in yet';
-    return '<div class="tch-st"><button type="button" data-tch="' + opaEsc(s.email) + '"><b>' + opaEsc(s.name || s.email) + '</b><span>' + s.rows.length + ' ' + (s.rows.length === 1 ? 'round' : 'rounds') + '</span><small>' + (s.name ? opaEsc(s.email) + ' · ' : '') + lastR + ' · ' + signed + '</small></button><div class="tch-body" hidden></div></div>';
+    return '<div class="tch-st"><button type="button" data-tch="' + opaEsc(s.key) + '"><b>' + opaEsc(s.name || s.email) + '</b><span>' + s.rows.length + ' ' + (s.rows.length === 1 ? 'round' : 'rounds') + '</span><small>' + (s.name ? opaEsc(s.email) + ' · ' : '') + lastR + ' · ' + signed + '</small></button><div class="tch-body" hidden></div></div>';
   }).join('') || '<p class="label">No student matches that.</p>';
 }
 function opaTeacherOpen(email, body){
-  const s = OPA_T && OPA_T.find(x => x.email === email); if (!s) return;
+  const s = OPA_T && OPA_T.find(x => x.key === email); if (!s) return;
   if (!body.hidden) { body.hidden = true; return; }
   const acts = {};
   s.rows.forEach(r => { const k = (OPA_SECTION[r.section] || r.section) + ', ' + r.level; (acts[k] = acts[k] || []).push(r); });
@@ -8043,7 +8122,7 @@ document.getElementById('tchList').addEventListener('click', e => { const b = e.
 // A finished round: saved for a signed-in member, quietly skipped otherwise
 function opaRecord(section, level, score, outOf, detail){
   const sb = opaClient(); if (!sb || !opaUser) return;
-  sb.from('practice_results').insert({ user_id: opaUser.id, email: opaUser.email, section, level: String(level), score: Math.round(score), out_of: outOf || null, detail: detail || {} })
+  sb.from('practice_results').insert({ user_id: opaUser.id, email: opaUser.email, profile_id: opaProfile ? opaProfile.id : null, username: opaProfile ? opaProfile.username : null, section, level: String(level), score: Math.round(score), out_of: outOf || null, detail: detail || {} })
     .then(r => { if (r.error) console.warn('score not saved', r.error.message); });
 }
 function opaFeed(t, cls){ const f = document.getElementById('acctFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
@@ -8053,10 +8132,11 @@ function opaAcctRender(){
   if (!out) return;
   out.hidden = !!opaUser; inn.hidden = !opaUser;
   if (!opaUser) return;
-  document.getElementById('acctWho').textContent = 'Signed in as ' + opaUser.email + '. Every round you finish is saved here.';
+  document.getElementById('acctWho').textContent = (opaProfile ? 'Practicing as ' + opaProfile.username + ', signed in as ' : 'Signed in as ') + opaUser.email + '. Every round you finish is saved here.';
+  document.getElementById('acctHello').textContent = opaProfile ? opaProfile.username + "'s practice" : 'Your practice';
   const list = document.getElementById('acctList');
   list.textContent = 'Loading your scores...';
-  opaClient().from('practice_results').select('section,level,score,out_of,created_at').eq('user_id', opaUser.id).order('created_at', { ascending: false }).limit(50).then(r => {
+  opaClient().from('practice_results').select('section,level,score,out_of,created_at').eq('user_id', opaUser.id).eq(opaProfile ? 'profile_id' : 'user_id', opaProfile ? opaProfile.id : opaUser.id).order('created_at', { ascending: false }).limit(50).then(r => {
     if (r.error) { list.textContent = 'Your scores could not be loaded just now.'; return; }
     if (!r.data.length) { list.textContent = 'No rounds saved yet. Finish a round in Note Reading, Rhythm or Ear Training and it shows up here.'; return; }
     list.innerHTML = r.data.map(x => {
@@ -8072,7 +8152,7 @@ var opaChecked = false;
 function opaGate(){
   const g = document.getElementById('opaGate'); if (!g) return;
   const open = !!opaUser;
-  g.hidden = open; document.documentElement.classList.toggle('gated', !open);
+  g.hidden = open; document.documentElement.classList.toggle('gated', !open || !opaProfile);
   if (open) return;
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
   if (!opaChecked) return;
