@@ -15,19 +15,20 @@
 <div class="opa-gate" id="opaGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="opa-gate-card">
     <h1 id="gateTitle">One Path Away App</h1>
-    <p id="gateIntro">Use the same email you use for the Durham Music Academy Hub. We'll email you a sign-in code, so there's no password to remember.</p>
+    <p class="opa-sub" id="gateIntro">Use the same email you use for the Durham Music Academy Hub.</p>
     <div id="gateForm" hidden>
-      <div style="display:grid;gap:12px">
-        <label class="acct-field"><span class="field-label">Email</span><input type="email" id="gateEmail" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
-        <button type="button" class="id-main" id="gateSend">Email me a code</button>
-        <div id="gateCodeBox" hidden style="display:grid;gap:12px">
-          <label class="acct-field"><span class="field-label">Code from the email</span><input type="text" id="gateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>
-          <button type="button" class="id-main" id="gateVerify">Sign in</button>
+      <div class="opa-stack">
+        <label><span class="opa-vh">Email</span><input type="email" id="gateEmail" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email"></label>
+        <button type="button" class="opa-btn" id="gateSend">Email me a code</button>
+        <div id="gateCodeBox" hidden class="opa-stack">
+          <label><span class="opa-vh">Code from the email</span><input type="text" id="gateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email"></label>
+          <button type="button" class="opa-btn" id="gateVerify">Sign in</button>
         </div>
       </div>
     </div>
-    <button type="button" class="id-plain" id="gateRetry" hidden>Try again</button>
     <p class="ng-feed" id="gateFeed" aria-live="polite">Checking your sign-in...</p>
+    <button type="button" class="opa-link" id="gateRetry" hidden>Try again</button>
+    <p class="opa-foot">We'll email you a sign-in code, so there's no password to remember.</p>
   </div>
 </div>
 <script>/* the sign-in screen covers the app from the first moment, before anything else draws */document.documentElement.classList.add('gated');</script>
@@ -455,14 +456,25 @@ tr.on td{color:var(--tint)}
 .acct-card{display:grid;gap:12px}.acct-field{display:grid;gap:6px}.acct-field input{font:600 17px var(--sys,system-ui);padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.06);color:inherit}
 .acct-list{display:grid;gap:8px}.acct-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}.acct-row small{grid-column:1/-1;opacity:.7}
 .hm-acct{font-weight:700}
-.opa-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top,0px)) 20px 24px;overflow:auto;background:radial-gradient(120% 90% at 50% 0%,#2a2f6e,#14163a 70%);color:#fff;font-family:Montserrat,system-ui,sans-serif}
-.opa-gate-card{box-sizing:border-box;width:100%;max-width:420px;display:grid;gap:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:26px 22px}
-.opa-gate-card h1{margin:0;font:800 30px Montserrat,system-ui,sans-serif;letter-spacing:.2px}.opa-gate-card p{margin:0;line-height:1.45;opacity:.9}
-.opa-gate .acct-field input{background:#fff;color:#14163a;border:0}.opa-gate .ng-feed{color:#fff;min-height:1em}.opa-gate .ng-feed.no{color:#ffb4b4}.opa-gate .ng-feed.ok{color:#a8f0cc}
+/* Sign-in (Bryant, Dec 15: clean, the way Apple would design it): white, centered, lots of space, one solid button */
+.opa-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:auto;background:#fff;color:#1d1d1f;padding:calc(32px + env(safe-area-inset-top,0px)) 24px calc(32px + env(safe-area-inset-bottom,0px));font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.opa-gate,.opa-gate *{box-sizing:border-box}
+.opa-gate-card{width:100%;max-width:360px;display:grid;gap:22px;text-align:center}
+.opa-gate h1{margin:0;font-size:32px;line-height:1.12;font-weight:700;letter-spacing:-.022em}
+.opa-gate .opa-sub{margin:-10px 0 0;font-size:17px;line-height:1.4;color:#6e6e73}
+.opa-gate .opa-stack{display:grid;gap:12px}
+.opa-gate input{width:100%;height:52px;padding:0 16px;font:400 17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#1d1d1f;background:#fff;border:1px solid #d2d2d7;border-radius:12px;outline:none;-webkit-appearance:none;appearance:none}
+.opa-gate input::placeholder{color:#86868b}
+.opa-gate input:focus{border-color:#0071e3;box-shadow:0 0 0 4px rgba(0,113,227,.18)}
+.opa-gate .opa-btn{width:100%;height:52px;border:0;border-radius:12px;background:#0071e3;color:#fff;font:600 17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.opa-gate .opa-btn:active{background:#0062c4}
+.opa-gate .opa-link{background:none;border:0;color:#0071e3;font:500 17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer;padding:6px}
+.opa-gate .opa-foot{margin:0;font-size:13px;line-height:1.45;color:#86868b}
+.opa-gate .ng-feed{margin:0;font-size:15px;line-height:1.4;color:#6e6e73;min-height:0;font-weight:400}
+.opa-gate .ng-feed:empty{display:none}
+.opa-gate .ng-feed.no{color:#d70015}.opa-gate .ng-feed.ok{color:#1d1d1f}
+.opa-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html.gated,html.gated body{overflow:hidden}
-.opa-gate,.opa-gate *{box-sizing:border-box}.opa-gate .acct-field input{width:100%}
-/* Bryant (Dec 15): the button's dark-to-blue fade blended into the card; a solid bright fill with a clear edge */
-.opa-gate .id-main{background:#5b6ee1;color:#fff;border:1.5px solid rgba(255,255,255,.35);box-shadow:0 10px 22px -12px #000}.opa-gate .id-main:active{background:#4a5bd0}
 .ear-song{margin:0;text-align:center;font:800 20px Montserrat,system-ui,sans-serif}.ear-song small{display:block;font:600 14px Montserrat,system-ui,sans-serif;opacity:.75;margin-top:4px}
 .ear-kb{display:block;width:100%;max-width:520px;margin:8px auto 0;cursor:pointer;touch-action:manipulation}
 .ear-btns button{line-height:1.05;font-size:20px}
