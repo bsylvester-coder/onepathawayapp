@@ -7535,7 +7535,7 @@ function pgStaffSVG(ch, cur, mel){
   // when the stem goes up, and the finger number over it
   const trip = mel && PG.rhythm === 't', reach = st => st * sp / 2 + (mel ? (st < 8 ? 3.5 * sp + (trip ? 14 : 0) : 0) + 8 + 13 : 8);
   const need = Math.max(...ch.map(c => Math.max(...c.rh.map(m => reach(stepOf(c, m))))));
-  const T = Math.max(0, Math.ceil(26 + need - 96)), lhRoom = ch.some(c => c.lhFing != null) ? 26 : 0, RH = 200 + T + lhRoom;
+  const T = Math.max(0, Math.ceil(42 + need - 96)), lhRoom = ch.some(c => c.lhFing != null) ? 26 : 0, RH = 200 + T + lhRoom;
   const ACC = { 1: ['', 11], '-1': ['', 10], 0: ['', 8], 2: ['', 11], '-2': ['', 16] };
   let out = '';
   for (let r = 0; r < rows; r++) {
@@ -7552,7 +7552,9 @@ function pgStaffSVG(ch, cur, mel){
     for (let b = 0; b < n; b++) {
       const c = ch[r * per + b], x = X0 + b * bw + bw / 2 - hw / 2 + 4;
       out += '<text x="' + (X0 + b * bw + 8) + '" y="' + (oy + 22) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="19" fill="' + ink + '" pointer-events="none">' + c.sym + '</text>';
-      out += '<text x="' + (X0 + b * bw + bw / 2) + '" y="' + (oy + RH - 10) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="15" fill="#6a2d7c" pointer-events="none">' + pgInvLabel(c) + '</text>';
+      // the position right beside the chord name (Bryant, Dec 15), or just under it when the bar is too narrow for both
+      const inv = pgInvLabel(c), nameW = [...c.sym].length * 13, invW = inv.length * 6.6, side = 8 + nameW + 6 + invW <= bw - 4;
+      if (inv) out += '<text class="pg-inv" x="' + (X0 + b * bw + (side ? 8 + nameW + 6 : 8)) + '" y="' + (oy + (side ? 22 : 38)) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="12" fill="#6a2d7c" pointer-events="none">' + inv + '</text>';
       [0, 1].forEach(si => {
         const st = ST[si], cols = [];
         if (mel && si === 0) {
