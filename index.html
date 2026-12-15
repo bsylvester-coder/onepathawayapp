@@ -953,6 +953,7 @@ tr.on td{color:#f0b86a}
     <div class="ng-drill" id="rhDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="rhBack">&larr; All levels</button><div class="ng-level"><button type="button" id="rhLvDown" aria-label="Easier level">&larr;</button><span id="rhLevel">Level 1 Rhythm</span><button type="button" id="rhLvUp" aria-label="Harder level">&rarr;</button></div></div>
       <p class="ng-notes" id="rhNotes"></p>
+      <div class="ng-row"><span class="field-label">Metronome</span><button type="button" class="ng-chip" data-rhmetro="1">On</button><button type="button" class="ng-chip" data-rhmetro="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rhrounds="10">10</button><button type="button" class="ng-chip" data-rhrounds="20">20</button><button type="button" class="ng-chip" data-rhrounds="30">30</button></div>
       <div class="ng-board">
         <div class="ng-top"><span id="rhCount"></span><span>Red notes <b id="rhRed" class="ng-red">0</b></span></div>
@@ -972,6 +973,7 @@ tr.on td{color:#f0b86a}
     <div class="ng-drill" id="ctDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="ctBack">&larr; All levels</button><div class="ng-level"><button type="button" id="ctLvDown" aria-label="Easier level">&larr;</button><span id="ctLevel">2/4</span><button type="button" id="ctLvUp" aria-label="Harder level">&rarr;</button></div></div>
       <p class="ng-notes" id="ctNotes"></p>
+      <div class="ng-row"><span class="field-label">Metronome</span><button type="button" class="ng-chip" data-rhmetro="1">On</button><button type="button" class="ng-chip" data-rhmetro="0">Off</button></div>
       <div class="ng-board">
         <div class="ng-top"><span id="ctCount"></span><span>Red notes <b id="ctRed" class="ng-red">0</b></span></div>
         <div class="ng-staff rh-stage ct-stage" id="ctStage"></div>
@@ -984,6 +986,7 @@ tr.on td{color:#f0b86a}
     <div class="ng-drill" id="tpDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="tpBack">&larr; All levels</button><div class="ng-level"><button type="button" id="tpLvDown" aria-label="Easier level">&larr;</button><span id="tpLevel">2/4</span><button type="button" id="tpLvUp" aria-label="Harder level">&rarr;</button></div></div>
       <p class="ng-notes" id="tpNotes"></p>
+      <div class="ng-row"><span class="field-label">Metronome</span><button type="button" class="ng-chip" data-rhmetro="1">On</button><button type="button" class="ng-chip" data-rhmetro="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Hands</span><button type="button" class="ng-chip on" data-tphands="1">One hand</button><button type="button" class="ng-chip" data-tphands="2">Two hands (thumbs)</button></div>
       <div class="ng-row"><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-tpbpm="60">60</button><button type="button" class="ng-chip" data-tpbpm="80">80</button><button type="button" class="ng-chip" data-tpbpm="100">100</button></div>
       <div class="ng-board">
@@ -2722,6 +2725,20 @@ function beatDrum(when, idx, q, lv){
   const beats = DRUM.bars * 4, k = ((idx % beats) + beats) % beats;
   grooveSchedule(when - k * q, when - 0.0005, when + q - 0.0005, q, (lv == null ? 1 : lv) * METRO_DRUM);
 }
+// Rhythm sections (Hear the rhythm, Write the counts, Tap the rhythm): Bryant, Dec 15, wants a metronome click he can
+// turn on and off, playing at the same time as the drum groove. One setting for all three; on unless turned off.
+let RH_METRO = (() => { try { return localStorage.getItem('rhMetro') !== '0'; } catch (e) { return true; } })();
+function rhBeat(when, idx, q, lv, bar){
+  beatDrum(when, idx, q, lv);
+  if (RH_METRO) woodBlock(when, bar ? idx % bar === 0 : idx === 0, Math.max(0.5, (lv == null ? 1 : lv)));
+}
+function rhMetroRows(){ document.querySelectorAll('[data-rhmetro]').forEach(b => b.classList.toggle('on', (b.dataset.rhmetro === '1') === RH_METRO)); }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-rhmetro]'); if (!b) return;
+  RH_METRO = b.dataset.rhmetro === '1'; try { localStorage.setItem('rhMetro', RH_METRO ? '1' : '0'); } catch (er) {}
+  rhMetroRows();
+});
+rhMetroRows();
 // fetch both recordings as the page opens (they are small), so the very first beat of any metronome is a drum
 try { drumLoad(); } catch (e) {}
 // MIDI keyboard input (Web MIDI): registers the keys you play and checks them against the families
@@ -6814,7 +6831,7 @@ function rhClickStart(){
     const now = audio().currentTime;
     while (c.t0 + c.next * q < now + 0.4) {
       const t = c.t0 + c.next * q, under = t >= c.win[0] - 0.01 && t < c.win[1] - 0.01;
-      beatDrum(t, bar > 1 ? c.next % bar : c.next, q, under ? RH_CLICK : 0.8);
+      rhBeat(t, bar > 1 ? c.next % bar : c.next, q, under ? RH_CLICK : 0.8, bar);
       c.next++;
     }
   };
@@ -7046,7 +7063,7 @@ function ctPlay(){
   if (!CT.notes) return;
   rhWhenPiano(() => {
     const a = audio(), m = ctMeter(), beat = 60 / rhBpm(), t0 = a.currentTime + 0.15;
-    for (let b = 0; b < m.beats; b++) beatDrum(t0 + b * beat, b, beat, RH_CLICK);
+    for (let b = 0; b < m.beats; b++) rhBeat(t0 + b * beat, b, beat, RH_CLICK, m.beats);
     rhySched(CT.notes, t0, beat / m.beatLen, RH_HI);
   });
 }
@@ -7159,7 +7176,7 @@ function tpGo(){
   const tick = () => {
     if (TP.gen !== gen || !TP.on) return;
     const now = audio().currentTime;
-    while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) { beatDrum(TP.clickT0 + TP.nextBeat * beat, TP.nextBeat, beat, 0.6); TP.nextBeat++; }
+    while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) { rhBeat(TP.clickT0 + TP.nextBeat * beat, TP.nextBeat, beat, 0.6, tpMeter().beats); TP.nextBeat++; }
   };
   tick(); TP.metro = setInterval(tick, 100);
   tpFeed('The click keeps going until you press Pause. Tap the rhythm whenever you are ready, starting on any beat.');
@@ -7241,7 +7258,7 @@ function tpHear(){
       return;
     }
     const t0 = a.currentTime + 0.15;
-    for (let b = 0; b < m.beats; b++) beatDrum(t0 + b * beat, b, beat, RH_CLICK);
+    for (let b = 0; b < m.beats; b++) rhBeat(t0 + b * beat, b, beat, RH_CLICK, m.beats);
     TP.lines.forEach((notes, li) => rhySched(notes, t0, s16, li ? RH_LO : RH_HI));
   });
 }
