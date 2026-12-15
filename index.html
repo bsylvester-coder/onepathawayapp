@@ -7365,16 +7365,20 @@ function pgSeqChords(P, k){
   const up = sq.map((_, i) => i), order = up.concat([up.length - 1], up.slice(0, -1).reverse());
   const tonic = PG_MAJ[k], MAJ = [0, 2, 4, 5, 7, 9, 11];
   const fing = (PG_FING[P.seq] || {})[k] || [];
+  // a left hand that walks a scale takes that key's own left-hand scale fingers from the Scales page
+  const lh = PG_LH[P.seq] ? PG_LH[P.seq](k) : null;
+  let lhF = null;
+  if (lh) { try { lhF = scFingers({ H: HOUSES[Math.max(0, ion)], r1: k, sc: lh }, 'lh'); } catch (e) { lhF = null; } }
   return order.map((i, oi) => {
     const st = sq[i], deg = MAJ.indexOf(((st.root - k) % 12 + 12) % 12);
     const r = deg >= 0 ? pgSpell(tonic, deg, MAJ[deg]) : { pc: st.root, name: NG_PC[st.root] };
     const rh = [...new Set(st.notes)].map(n => n + (PG_RH_UP[P.seq] || 0)).sort((a, b) => a - b), ivs = [...new Set(rh.map(n => ((n - st.root) % 12 + 12) % 12))].sort((a, b) => a - b);
     const minor = /minor/i.test(st.name), dim = /dim/i.test(st.name), tn = dim ? 'diminished' : minor ? 'minor' : 'major';
     const sym = r.name.replace('b', '♭').replace('#', '♯') + (dim ? '°' : minor ? 'm' : '') + (ivs.includes(10) ? '7' : ivs.includes(11) ? 'maj7' : '');
-    const lh = PG_LH[P.seq] ? PG_LH[P.seq](k) : null, bass = lh ? lh[i] : 43 + ((r.pc - 43) % 12 + 12) % 12;
+    const bass = lh ? lh[i] : 43 + ((r.pc - 43) % 12 + 12) % 12;
     // a left-hand note that isn't the chord's root shows as a slash chord, like C/E
     const lhNm = lh && bass % 12 !== r.pc ? (spellChordTones(r.name, r.pc, ivs, tn) || {})[bass % 12] || NG_PC[bass % 12] : '';
-    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym: sym + (lhNm ? '/' + lhNm.replace('b', '♭').replace('#', '♯') : ''), rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, down: !!P.downArp && oi >= up.length };
+    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym: sym + (lhNm ? '/' + lhNm.replace('b', '♭').replace('#', '♯') : ''), rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, lhFing: lhF ? lhF[i] : null, down: !!P.downArp && oi >= up.length };
   });
 }
 // Right-hand fingering on the progressions, as Bryant dictates it (Dec 15, starting with C major). By the sequence's id,
@@ -7416,7 +7420,21 @@ function pgRun(c){
 }
 // The keyboard under the music reaches high enough for every note of the progression
 function pgKbTop(ch){ const hi = Math.max(...ch.map(c => Math.max(...c.keys))); return Math.max(84, Math.ceil(hi / 12) * 12); }
+// Every chord gets right-hand finger numbers (Bryant, Dec 15: "add in the fingering for the rest of the progressions").
+// Where Bryant dictated a progression's fingers (PG_FING) they stand; every other chord takes the app's chord fingering,
+// the same numbers the Chords page uses: root position 1 2 3, 1st and 2nd inversion 1 2 4, four-note chords 1 2 3 4.
 function pgChords(pi, k){
+  return pgChordsRaw(pi, k).map(c => {
+    if (c.fing) return c;
+    const ivs = [...new Set(c.rh.map(n => ((n - c.pc) % 12 + 12) % 12))].sort((a, b) => a - b);
+    const inv = Math.max(0, ivs.indexOf(((c.rh[0] - c.pc) % 12 + 12) % 12));
+    const f = c.rh.length <= 5 ? chordFingers(c.rh.length, inv, 'rh') : null;
+    if (!f) return c;
+    const at = {}; c.rh.forEach((m, i) => { at[m] = f[i]; });
+    return Object.assign(c, { fing: pgArp(c).map(m => at[m] ?? null) });
+  });
+}
+function pgChordsRaw(pi, k){
   if (PG_LIST[pi].seq) return pgSeqChords(PG_LIST[pi], k);
   const P = PG_LIST[pi], tonic = (P.minor ? PG_MIN : PG_MAJ)[k];
   let prev = null;
@@ -7525,6 +7543,8 @@ function pgStaffSVG(ch, cur, mel){
             const j = pgArp(c).indexOf(nt.m), fg = j >= 0 ? c.fing[j] : null;
             if (fg != null) out += '<text class="pg-fing" x="' + (x + hw + wide + 5) + '" y="' + (y + 4.5) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="12" fill="#6a2d7c" pointer-events="none">' + fg + '</text>';
           }
+          // the left hand's finger under its note, where the left hand walks a scale
+          if (si && c.lhFing != null) out += '<text class="pg-fing" x="' + (x + hw / 2) + '" y="' + Math.max(st.y0 + 18, y + 22) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="13" fill="#6a2d7c" pointer-events="none">' + c.lhFing + '</text>';
         });
       });
     }
