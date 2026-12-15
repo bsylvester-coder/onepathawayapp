@@ -823,6 +823,7 @@ tr.on td{color:#f0b86a}
   </header>
   <nav id="libMenu" class="hm" aria-label="Sections" hidden>
     <a class="hm-row" href="#library"><span class="hm-ic" style="color:#6fe0b0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 23h5v-5h5v-5h5V8h5V4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="hm-lab">Scales</span></a>
+    <a class="hm-row" href="#arps"><span class="hm-ic" style="color:#ff8f70"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22 9 14l6 6 10-15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3.5" cy="22" r="2.4" fill="currentColor"/><circle cx="9" cy="14" r="2.4" fill="currentColor"/><circle cx="15" cy="20" r="2.4" fill="currentColor"/><circle cx="24.5" cy="5.5" r="2.4" fill="currentColor"/></svg></span><span class="hm-lab">Arpeggios</span></a>
     <a class="hm-row" href="#progressions"><span class="hm-ic" style="color:#f5c542"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="15" width="5" height="9" rx="1.5" fill="currentColor"/><rect x="11.5" y="10" width="5" height="14" rx="1.5" fill="currentColor"/><rect x="20" y="5" width="5" height="19" rx="1.5" fill="currentColor"/><path d="M5.5 11 14 6l8.5-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/></svg></span><span class="hm-lab">Progressions</span></a>
     <a class="hm-row" href="#discovery"><span class="hm-ic" style="color:#62b8f0"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="7" width="22" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9.5 7v9M14 7v9M18.5 7v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="hm-lab">Discovery Mode</span></a>
     <a class="hm-row" href="#path"><span class="hm-ic" style="color:#f0a860"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 24c0-6 16-4 16-10S8 10 8 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="8" cy="4.5" r="2.6" fill="currentColor"/><circle cx="6" cy="24" r="2.6" fill="currentColor"/></svg></span><span class="hm-lab">Understanding the Path</span></a>
@@ -874,13 +875,13 @@ tr.on td{color:#f0b86a}
     </section>
   </div>
   <div id="libHome" style="display:grid;gap:18px">
-    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Scales</span><span></span></nav>
-    <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title" id="libNavTitle">Scales</span><span></span></nav>
+    <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" data-ph="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
     <p class="lib-count" id="libCount"></p>
     <div id="libGrid"></div>
   </div>
   <div id="libType" style="display:grid;gap:18px" hidden>
-    <nav class="navbar"><button type="button" class="nav-back" id="typeBack"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>All scales</button><span class="nav-title" id="typeNavTitle"></span><span></span></nav>
+    <nav class="navbar"><button type="button" class="nav-back" id="typeBack"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="typeBackLbl">All scales</span></button><span class="nav-title" id="typeNavTitle"></span><span></span></nav>
     <div class="lbanner" id="typeBanner"></div>
     <div class="lrows" id="typeRows"></div>
   </div>
@@ -1163,7 +1164,7 @@ tr.on td{color:#f0b86a}
 
       <div class="tiles tiles-params">
         <div class="tile tile-step">
-          <div class="tile-head"><span class="tile-title">Scale</span></div>
+          <div class="tile-head"><span class="tile-title" id="houseTileTitle">Scale</span></div>
           <span class="tile-val" id="houseKey"></span>
           <div class="tile-arrows"><button id="hPrev" type="button" aria-label="Previous scale">&larr;</button><button id="hNext" type="button" aria-label="Next scale">&rarr;</button></div>
         </div>
@@ -1188,6 +1189,8 @@ tr.on td{color:#f0b86a}
         <button class="tile" id="patTriplets" data-what="pat-triplets" type="button">Eighth Note Triplets<small>(1 octave)</small></button>
         <button class="tile" id="patSixteenth" data-what="pat-sixteenth" type="button">Sixteenth notes<small>(1 octave)</small></button>
       </div>
+      <div class="ng-row" id="invRow" hidden><span class="group-title">Inversion</span><button type="button" class="ng-chip on" data-inv="0">Root position</button><button type="button" class="ng-chip" data-inv="1">1st inversion</button><button type="button" class="ng-chip" data-inv="2">2nd inversion</button><button type="button" class="ng-chip" data-inv="3">3rd inversion</button><button type="button" class="ng-chip" data-inv="all">All inversions</button></div>
+      <div class="ng-row" id="octRow" hidden><span class="group-title">Octaves</span><button type="button" class="ng-chip on" data-oct="1">1 octave</button><button type="button" class="ng-chip" data-oct="2">2</button><button type="button" class="ng-chip" data-oct="3">3</button><button type="button" class="ng-chip" data-oct="4">4</button></div>
       <label class="sub-pick" id="subRow" hidden><span class="group-title">Subdivision</span><select id="subSel" aria-label="Subdivision"></select></label>
       <!-- Bryant (Dec 15): the four options sit right under Select rhythm, worded the same way -->
       <div class="play-opts">
@@ -1336,6 +1339,18 @@ const HOUSES = [
     f1:{ off:0, name:'minor', base:[0,3,7], six:null, seven:10 },
     f2:{ off:3, name:'Major', base:[0,4,7], six:null, seven:null } }
 ];
+// Bryant (Dec 15): Arpeggios as their own section, set up exactly like the scales: every key, the same rhythms, Play button,
+// drums and options. Each arpeggio is a "scale" of its chord's notes over one octave, so the scale player plays it.
+// The triads in his order (Major, minor, augmented, diminished), then the seventh chords in the order of the chord qualities.
+const SCALE_HOUSES = HOUSES.length;
+[['Major triad', [0,4,7], 'Major'], ['Minor triad', [0,3,7], 'minor'], ['Augmented triad', [0,4,8], 'augmented'], ['Diminished triad', [0,3,6], 'diminished'],
+ ['Major 7', [0,4,7,11], 'Major 7'], ['Dominant 7', [0,4,7,10], 'dominant 7'], ['Minor 7', [0,3,7,10], 'minor 7'],
+ ['Augmented major 7', [0,4,8,11], 'augmented major 7'], ['Half-diminished 7', [0,3,6,10], 'half-diminished 7'], ['Diminished 7', [0,3,6,9], 'diminished 7']
+].forEach(([name, iv, q]) => HOUSES.push({ name, arp: true, qual: q, scale: iv.concat([12]),
+  f1: { off:0, name:q, base:iv, six:null, seven:null }, f2: { off:0, name:q, base:iv, six:null, seven:null } }));
+const isArpHouse = i => !!(HOUSES[i] && HOUSES[i].arp);
+// the houses in the same list as house i: the scales, or the arpeggios
+const houseGroup = i => HOUSES.map((h, j) => j).filter(j => isArpHouse(j) === isArpHouse(i));
 
 const scaleSel = document.getElementById('scale');
 const keySel = document.getElementById('key');
@@ -2274,11 +2289,20 @@ function scClusters(s, hand){
   const ov = (KEY_FINGER[s.H.name] || {})[s.r1];
   // sizes can be one list for both hands, or {rh: [...], lh: [...]} for one hand
   const sz = ov && ov.sizes ? (Array.isArray(ov.sizes) ? ov.sizes : ov.sizes[hand] || null) : null;
+  if (s.H.arp && !sz) return clusterInfo(s.sc, scFingers(s, hand), [s.sc.length]);
   return clusterInfo(s.sc, scFingers(s, hand), sz);
 }
 // Right-hand fingers for the black keys, by pitch class from C: Db 2, Eb 3, Gb 2, Ab 3, Bb 4
 const BLACK_FINGER_RH = { 1: 2, 3: 3, 6: 2, 8: 3, 10: 4 };
+// Arpeggio fingering, one octave, going up, the same in every key (Bryant's chord fingering: the right hand's root
+// position triad is 1 2 3 and a seventh chord 1 2 3 4): right hand 1 2 3 5 (triads) or 1 2 3 4 5 (sevenths), left hand
+// 5 4 2 1 or 5 4 3 2 1. A key can be given its own fingering in KEY_FINGER under the arpeggio's name.
+function arpFingers(H, hand){
+  const four = H.scale.length === 5;
+  return hand === 'rh' ? (four ? [1,2,3,4,5] : [1,2,3,5]) : (four ? [5,4,3,2,1] : [5,4,2,1]);
+}
 function scFingers(s, hand){
+  if (s.H.arp) { const o = (KEY_FINGER[s.H.name] || {})[s.r1]; return (o && o[hand] && o[hand].length === s.sc.length && !ARP_INV) ? o[hand] : arpFingersN(s.H, hand, 1, Math.min(ARP_INV, s.H.scale.length - 2)); }
   const ov = (KEY_FINGER[s.H.name] || {})[s.r1];
   let f = (ov && ov[hand] && ov[hand].length === s.sc.length) ? ov[hand] : avoidBlackThumb(s.sc, fingersFor(s.H.name, hand, 1));
   // a key with its own right-hand fingers keeps them; the general black-key numbers apply to the rest
@@ -2359,13 +2383,13 @@ function drawWheelUnused(){
 const HOUSE_LABELS = [['Ionian'], ['Dorian'], ['Phrygian'], ['Lydian'], ['Mixolydian'], ['Aeolian'], ['Locrian'], ['Melodic'], ['Harmonic'], ['Whole', 'tone'], ['Dim.', 'W-H'], ['6th', 'dim.'], ['Dom.', 'dim.'], ['Chrom.'], ['Major', 'pent.'], ['Minor', 'pent.']];
 function drawHouseWheel(){
   const cur = Number(scaleSel.value);
-  const STEP = 360 / HOUSES.length;
-  const rot = -STEP * cur;
+  const STEP = 360 / SCALE_HOUSES;
+  const rot = -STEP * (cur < SCALE_HOUSES ? cur : 0);
   const host = document.getElementById('hwheel');
   if (!document.getElementById('hring')) {
     const R = 112, C = 150;
     let items = '';
-    HOUSES.forEach((h, p) => {
+    HOUSES.slice(0, SCALE_HOUSES).forEach((h, p) => {
       const a = p * STEP * Math.PI / 180;
       const x = (C + R * Math.sin(a)).toFixed(1), y = (C - R * Math.cos(a)).toFixed(1);
       const lines = HOUSE_LABELS[p];
@@ -2434,33 +2458,60 @@ function sizeBigKb(){
 }
 // Both hands on one keyboard: right hand from C4, left hand from C2 (two octaves lower), n octaves each.
 // Returns the notes, fingers and colors per hand, plus one merged set for drawing and lighting keys.
+// Bryant (Dec 15): the arpeggios practice in 1 octave by default and can go to 2, 3 or 4 (the scales stay at one octave).
+let ARP_OCT = (() => { try { return Math.min(4, Math.max(1, Number(localStorage.getItem('arpOct')) || 1)); } catch (e) { return 1; } })();
+const playOct = s => s.H.arp ? ARP_OCT : 1;
+// Bryant (Dec 15): each arpeggio in root position or one inversion at a time (3rd inversion for the seventh chords),
+// or All inversions, which plays root position, 1st, 2nd (and 3rd) one after another, each through the rhythm picked.
+let ARP_INV = 0, ARP_INV_ALL = false, invDone = false;
+const arpInvAll = () => ARP_INV_ALL && isArpHouse(Number(scaleSel.value));
+// An arpeggio's notes from the inversion's bottom note: the chord turned so that note comes first, over one octave
+function arpLine(s){
+  const iv = s.H.scale.slice(0, -1), j = Math.min(ARP_INV, iv.length - 1);
+  const rot = iv.slice(j).concat(iv.slice(0, j).map(x => x + 12));
+  return { root: (s.r1 + rot[0]) % 12, scale: rot.map(x => x - rot[0]).concat([12]), inv: j };
+}
+// Arpeggio fingering over n octaves, going up: right hand 1 2 3 (1 2 3 4) each octave and 5 on the top note; left hand
+// 5 4 2 (5 4 3 2) the first octave, then 1 4 2 (1 4 3 2) each octave after, and 1 on the top note.
+// Inversions follow Bryant's chord fingering: a triad's right hand is 1 2 4 in an inversion (1 2 3 in root position),
+// and a seventh chord stays 1 2 3 4; the left hand keeps 5 4 2 (5 4 3 2).
+function arpFingersN(H, hand, n, inv){
+  const four = H.scale.length === 5, out = [];
+  for (let k = 0; k < n; k++) out.push(...(hand === 'rh' ? (four ? [1,2,3,4] : inv ? [1,2,4] : [1,2,3]) : (k ? (four ? [1,4,3,2] : [1,4,2]) : (four ? [5,4,3,2] : [5,4,2]))));
+  return out.concat([hand === 'rh' ? 5 : 1]);
+}
 function handMap(s, n){
   const midis = {}, fing = {}, col = {};
+  // One and two octaves go in contrary motion, like the scales: the left hand starts an octave below the right hand's
+  // first note and comes down. Three and four octaves would run off the bottom of the piano that way, so the hands go up
+  // together an octave apart, starting an octave lower.
+  const similar = n >= 3;
   ['rh', 'lh'].forEach(hand => {
-    const shift = hand === 'rh' ? 0 : -24;
-    const one = scaleMidiOct(s.r1, s.H.scale, 1).map(m => m + shift);
+    const shift = similar ? (hand === 'rh' ? -12 : -24) : (hand === 'rh' ? 0 : -12 - 12 * n);
+    const base = s.H.arp ? arpLine(s) : { root: s.r1, scale: s.H.scale, inv: 0 };
+    const one = scaleMidiOct(base.root, base.scale, 1).map(m => m + shift);
     const oneS = { ...s, sc: one };
     const f1 = scFingers(oneS, hand);
     const c1 = scClusters(oneS, hand).colors;
-    const ms = scaleMidiOct(s.r1, s.H.scale, n).map(m => m + shift);
+    const ms = scaleMidiOct(base.root, base.scale, n).map(m => m + shift);
     midis[hand] = ms;
     // more octaves repeat the one-octave fingers and colors; the top tonic takes the last entry
     const body = f1.slice(0, -1);
-    fing[hand] = n === 1 ? f1 : body.concat(...Array(n - 1).fill(body), [f1[f1.length - 1]]);
+    fing[hand] = s.H.arp ? arpFingersN(s.H, hand, n, base.inv) : n === 1 ? f1 : body.concat(...Array(n - 1).fill(body), [f1[f1.length - 1]]);
     // colors repeat every octave of the scale's own length (the top tonic is the last entry of one)
     const period = one.length - 1;
     ms.forEach((m, i) => { const j = i === ms.length - 1 ? one.length - 1 : i % period; col[hand + m] = c1[one[j]]; });
   });
   const all = [...new Set([...midis.lh, ...midis.rh])].sort((x, y) => x - y);
-  const tags = {}, colors = {};
+  const tags = {}, colors = {}, sp = arpSpell(s);
   all.forEach(m => {
-    const lines = [NAMES[m % 12], SOL[((m - s.r1) % 12 + 12) % 12]];
+    const lines = [(sp && sp[m % 12]) || NAMES[m % 12], SOL[((m - s.r1) % 12 + 12) % 12]];
     if (midis.rh.indexOf(m) >= 0) lines.push(String(fing.rh[midis.rh.indexOf(m)]));
     if (midis.lh.indexOf(m) >= 0) lines.push(String(fing.lh[midis.lh.indexOf(m)]));
     tags[m] = lines;
     colors[m] = midis.rh.indexOf(m) >= 0 ? col['rh' + m] : col['lh' + m];
   });
-  return { midis, fing, all, tags, colors };
+  return { midis, fing, all, tags, colors, similar };
 }
 function renderHands(s){ renderRhythmKb(); }
 function render(){
@@ -2479,6 +2530,17 @@ function render(){
     const pcsC = new Set(HOUSES[Number(scaleSel.value)].scale.map(x => ((x % 12) + 12) % 12));
     const lettersC = arr => new Set([...pcsC].map(p => arr[p][0])).size;
     if (lettersC(NAMES_C) >= lettersC(NAMES_FLAT)) NAMES = NAMES_C;
+  }
+  // An arpeggio takes the key name that spells its chord most simply: no double sharps or flats, and as few
+  // F-flats, C-flats, E-sharps and B-sharps as can be (C-sharp minor, not D-flat minor; G-flat Major 7, not F-sharp)
+  if (HOUSES[Number(scaleSel.value)].arp) {
+    const H = HOUSES[Number(scaleSel.value)], k = Number(keySel.value);
+    const cost = nm => { const li = LETTERS.indexOf(nm[0]); let c = 0; H.scale.slice(0, -1).forEach(iv => {
+      const L = (li + chordStepOf(iv, H.qual)) % 7; let d = ((k + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
+      if (Math.abs(d) > 1) c += 10; else if (d && 'CFEB'.includes(LETTERS[L]) && (d < 0 ? 'CF' : 'EB').includes(LETTERS[L])) c += 1; }); return c; };
+    const own = NAMES[k], flat = NAMES_FLAT[k], sharp = NAMES_SHARP[k];
+    const best = [own, flat, sharp].reduce((a, b) => cost(b) < cost(a) ? b : a, own);
+    if (best !== own) NAMES = best === sharp ? NAMES_SHARP : NAMES_FLAT;
   }
   const s = current();
   const n1 = famName(s.H.f1), n2 = famName(s.H.f2);
@@ -2542,7 +2604,7 @@ document.getElementById('wheelPrev').addEventListener('click', () => setKey(whee
 document.getElementById('wheelNext').addEventListener('click', () => setKey(wheelPos(Number(keySel.value)) + 1));
 
 // Houses wheel controls: buttons, drag, or click a house
-function stepHouse(d){ scaleSel.value = (Number(scaleSel.value) + d + HOUSES.length) % HOUSES.length; scaleSel.dispatchEvent(new Event('change')); }
+function stepHouse(d){ const g = houseGroup(Number(scaleSel.value)), at = g.indexOf(Number(scaleSel.value)); scaleSel.value = String(g[(at + d + g.length) % g.length]); scaleSel.dispatchEvent(new Event('change')); }
 document.getElementById('hPrev').addEventListener('click', () => stepHouse(-1));
 document.getElementById('hNext').addEventListener('click', () => stepHouse(1));
 const hEl = document.getElementById('hwheel');
@@ -2910,7 +2972,7 @@ let bpm = 120; // Tempo control, beats per minute
 // One button: Play starts from the top; while playing it reads Stop and stops. It returns to Play when the sound ends or is stopped.
 const playBtn = document.getElementById('playBtn');
 let playing = false, endAt = 0, remainMs = 0;
-function setPlaying(on){ playing = on; playBtn.innerHTML = on ? '&#9632; Stop' : '&#9654; Play'; if (!on) clearRhythmLit(); try { modesLabel(); } catch (e) {} }
+function setPlaying(on){ if (on && !playing) { invDone = false; if (ARP_INV_ALL) ARP_INV = 0; } playing = on; playBtn.innerHTML = on ? '&#9632; Stop' : '&#9654; Play'; if (!on) clearRhythmLit(); try { modesLabel(); } catch (e) {} }
 function setEnd(sec){ endAt = Date.now() + sec * 1000; remainMs = 0; }
 const repeatChk = document.getElementById('repeatChk'), allKeysChk = document.getElementById('allKeysChk'), allRhythmsChk = document.getElementById('allRhythmsChk');
 // Play every scale in this key (Bryant, Dec 15): each pass moves to the next scale on the same starting note, around
@@ -2928,7 +2990,7 @@ function modeSet(){ scaleSel.value = String(MODE_H[modeIdx]); keySel.value = Str
 // the two "every scale" options can't run together, so ticking one clears the other
 allScalesChk.addEventListener('change', () => { if (allScalesChk.checked) modesChk.checked = false; });
 modesChk.addEventListener('change', () => { if (modesChk.checked) allScalesChk.checked = false; });
-function anyLoop(){ return repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked || allScalesChk.checked || modesChk.checked; }
+function anyLoop(){ if (invDone) return false; return arpInvAll() || repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked || allScalesChk.checked || modesChk.checked; }
 const ALL_PATS = ['pat-quarter', 'pat-eighth', 'pat-triplets', 'pat-sixteenth'];
 // When a loop finishes: start it again if Repeat is checked, otherwise go back to Play
 function repeatNow(){ paused = false; lastWhat = whatSel.value; return playSelected(); }
@@ -2966,8 +3028,15 @@ setInterval(() => {
           modeSet(); wrapped = false;
           setTimeout(() => { if (playing) { scaleSel.dispatchEvent(new Event('change')); keySel.dispatchEvent(new Event('change')); showParams(); } }, Math.max(0, (at - now) * 1000));
         }
+        if (arpInvAll() && wrapped) {
+          const nInv = HOUSES[Number(scaleSel.value)].scale.length - 1;
+          ARP_INV = (ARP_INV + 1) % nInv; wrapped = ARP_INV === 0;
+          // with nothing else to move on to and Repeat off, the last inversion ends the run
+          if (wrapped && !repeatChk.checked && !allScalesChk.checked && !allKeysChk.checked && !(allRhythmsChk.checked && ri >= 0)) { ARP_INV = nInv - 1; invDone = true; break; }
+          setTimeout(() => { if (playing) scaleSel.dispatchEvent(new Event('change')); }, Math.max(0, (at - now) * 1000));
+        }
         if (allScalesChk.checked && wrapped) {
-          const ns = (Number(scaleSel.value) + 1) % HOUSES.length; wrapped = ns === scaleStart;
+          const g = houseGroup(Number(scaleSel.value)), ns = g[(g.indexOf(Number(scaleSel.value)) + 1) % g.length]; wrapped = ns === scaleStart;
           scaleSel.value = String(ns);
           setTimeout(() => { if (playing) scaleSel.dispatchEvent(new Event('change')); }, Math.max(0, (at - now) * 1000));
         }
@@ -3066,7 +3135,7 @@ function showParams(){
   tempoVal.textContent = bpm;
 }
 // Bryant (Dec 15): name the starting note, since every scale in the list starts on it (C major, C Dorian, C Phrygian...)
-function allScalesLabel(){ const el = document.getElementById('allScalesLbl'); if (el) el.textContent = 'Play every scale starting on ' + NAMES[Number(keySel.value)].replace('b', '♭').replace('#', '♯'); }
+function allScalesLabel(){ const el = document.getElementById('allScalesLbl'); if (el) el.textContent = 'Play every ' + (isArpHouse(Number(scaleSel.value)) ? 'arpeggio' : 'scale') + ' starting on ' + NAMES[Number(keySel.value)].replace('b', '♭').replace('#', '♯'); }
 keySel.addEventListener('change', () => { allScalesLabel(); try { modesLabel(); } catch (e) {} });
 function setKeyFromPitch(k){ keySel.value = ((k % 12) + 12) % 12; keySel.dispatchEvent(new Event('change')); showParams(); }
 document.getElementById('keyDown').addEventListener('click', () => setKeyFromPitch(Number(keySel.value) - 1));
@@ -3129,7 +3198,13 @@ function rhythmKeyInfo(){
 // The scale written on a grand staff: right hand on the treble staff, left hand on the bass staff, fingers above and below.
 // A scale of seven notes takes one letter per note (F-sharp major has E-sharp), so the staff reads as the scale is written;
 // other scales use the same names as the keyboard. An accidental holds for the rest of the line, as in one bar.
+function arpSpell(s){ return s.H.arp ? (spellChordTones(NAMES[s.r1], s.r1, s.H.scale.slice(0, -1), s.H.qual) || {}) : null; }
 function scaleSpelling(s, notes){
+  const sp = arpSpell(s);
+  if (sp) return notes.map(m => {
+    const nm = sp[((m % 12) + 12) % 12] || NAMES[((m % 12) + 12) % 12], L = LETTERS.indexOf(nm[0]), d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
+    return { m, dia: (Math.floor((m - d) / 12) - 1) * 7 + L, acc: d };
+  });
   const body = s.H.scale.slice(0, -1);
   const degree = (li, m, i) => { const L = (li + (i % 7)) % 7; let d = ((m - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12; return [L, d]; };
   // Use the key's own name for the tonic; if that needs double sharps or flats (D-flat minor), read it from the other name (C-sharp minor)
@@ -3162,7 +3237,7 @@ function scaleStaffSVG(s, hm){
     let hi = st.y0 - 4 * sp, lo = st.y0;
     // contrary motion, as the player plays it: the right hand climbs from the tonic, the left hand comes down from the top
     let notes = scaleSpelling(s, hm.midis[st.hand]), fing = hm.fing[st.hand].slice();
-    if (st.hand === 'lh') { notes = notes.reverse(); fing = fing.reverse(); }
+    if (st.hand === 'lh' && !hm.similar) { notes = notes.reverse(); fing = fing.reverse(); }
     notes.forEach((nt, i) => {
       const x = x0 + i * dx, step = nt.dia - st.base, y = st.y0 - step * sp / 2, w = 1.18 * sp;
       for (let k = -2; k >= step; k -= 2) out += '<line x1="' + (x - 4) + '" x2="' + (x + w + 4) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
@@ -3195,8 +3270,8 @@ function scaleStaffSVG(s, hm){
 function renderRhythmKb(){
   const s = current();
   const pattern = whatSel.value.startsWith('pat-') ? whatSel.value : null;
-  // every rhythm uses one octave per hand: right hand from C4, left hand from C2
-  const m = handMap(s, 1);
+  // every rhythm uses one octave per hand: right hand from C4, left hand from C2 (an arpeggio can take more octaves)
+  const m = handMap(s, playOct(s));
   bigWasNarrow = bigKbNarrow();
   document.getElementById('bothStaff').innerHTML = scaleStaffSVG(s, m);
   document.getElementById('bothKb').innerHTML = bigWasNarrow
@@ -3273,13 +3348,13 @@ function playPattern(kind, at){
   const quarterLike = kind === 'quarter' || kind === 'half';
   // one octave per hand for every rhythm; only the note length changes
   const step = { half: 2 * TEMPO_Q_(), quarter: TEMPO_Q_(), eighth: TEMPO_Q_() / 2, triplets: TEMPO_Q_() / 3, sixteenth: TEMPO_Q_() / 4 }[kind] || TEMPO_Q_();
-  const m = handMap(s, 1);
+  const m = handMap(s, playOct(s));
   // contrary motion: the right hand climbs the octave while the left hand descends from the top, then both turn back
   let deg = upDown(m.midis.rh.map((_, k) => k));
   // A repeating pass leaves off the last note, since the next pass starts on it. When the next pass moves to a new key
   // (all 12 keys on, and with all the rhythms on, after the sixteenths), this key's scale finishes on its own last note.
   // The same holds when the next pass moves to a new scale (every scale in this key on).
-  const lastInKey = (allKeysChk.checked || allScalesChk.checked || modesChk.checked) && (!allRhythmsChk.checked || whatSel.value === ALL_PATS[ALL_PATS.length - 1]);
+  const lastInKey = (allKeysChk.checked || allScalesChk.checked || modesChk.checked || arpInvAll()) && (!allRhythmsChk.checked || whatSel.value === ALL_PATS[ALL_PATS.length - 1]);
   if (lastInKey) deg = deg.concat([0]);
   const q = TEMPO_Q_();
   // When the next pass changes rhythm or key, this pass has to end on a beat, or the new rhythm starts off the beat.
@@ -3302,7 +3377,7 @@ function playPattern(kind, at){
   const span = n => mask ? Math.ceil(n / pp) * q : n * step;
   if (changing && deg[deg.length - 1] !== 0) deg = deg.concat([0]);
   const top = m.midis.lh.length - 1;
-  const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[top - k]);
+  const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[m.similar ? k : top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
   // each pass lasts exactly as long as its notes, so the next pass follows with no gap in any rhythm
   // (14 triplets or 14 sixteenths don't fill whole beats, so the old way held the last note and the scale seemed to stop)
@@ -4116,7 +4191,9 @@ const libSearch = document.getElementById('libSearch');
 const libCount = document.getElementById('libCount');
 const MODES = ['Ionian (Major)','Dorian','Phrygian','Lydian','Mixolydian','Aeolian (natural minor)','Locrian'];
 const MINORS = ['Aeolian (natural minor)','Melodic minor','Harmonic minor'];
-const LIB_TITLE = { 'Major pentatonic': ['Major pentatonic', 'Pentatonic'], 'Minor pentatonic': ['Minor pentatonic', 'Pentatonic'], 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
+const LIB_TITLE = { 'Major triad': ['Major triad', 'Triad'], 'Minor triad': ['Minor triad', 'Triad'], 'Augmented triad': ['Augmented triad', 'Triad'], 'Diminished triad': ['Diminished triad', 'Triad'],
+  'Major 7': ['Major 7', 'Seventh chord'], 'Dominant 7': ['Dominant 7', 'Seventh chord'], 'Minor 7': ['Minor 7', 'Seventh chord'], 'Augmented major 7': ['Augmented major 7', 'Seventh chord'],
+  'Half-diminished 7': ['Half-diminished 7', 'Seventh chord'], 'Diminished 7': ['Diminished 7', 'Seventh chord'], 'Major pentatonic': ['Major pentatonic', 'Pentatonic'], 'Minor pentatonic': ['Minor pentatonic', 'Pentatonic'], 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
 // Key names for the list; a note name typed in the search picks the key
 const LIB_KEYS = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const LIB_KEYTOK = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 };
@@ -4134,7 +4211,7 @@ const HEART = on => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20
 function dotsFor(h){ const pcs = new Set(h.scale.map(x => x % 12)); return Array.from({ length: 12 }, (_, k) => '<i class="' + (pcs.has(k) ? 'on' : '') + '"></i>').join(''); }
 function cardHTML(h, i, name){
   const p = name || libParts(h.name), on = favs.has(h.name), g = libGrad(i);
-  return '<div class="lcard" role="button" tabindex="0" data-type="' + i + '" style="--g1:' + g[0] + ';--g2:' + g[1] + '" aria-label="Open ' + libEsc(p.t) + ' scales">' +
+  return '<div class="lcard" role="button" tabindex="0" data-type="' + i + '" style="--g1:' + g[0] + ';--g2:' + g[1] + '" aria-label="Open ' + libEsc(p.t) + (h.arp ? ' arpeggios' : ' scales') + '">' +
     '<button type="button" class="lheart" data-fav="' + i + '" aria-pressed="' + on + '" aria-label="Favorite ' + libEsc(p.t) + '">' + HEART(on) + '</button>' +
     '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(p.t) + '</span>' +
     '<span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span>' +
@@ -4146,8 +4223,18 @@ function rowHTML(i, k, showType){
     '<span class="lkey">' + LIB_KEYS[k] + '</span><span>' + LIB_KEYS[k] + ' ' + libEsc(p.t) +
     (showType ? '<small>' + libEsc(p.k) + '</small>' : '') + '</span><span class="larr" aria-hidden="true">&rsaquo;</span></button>';
 }
+// The library page shows the scales (#library) or the arpeggios (#arps); everything else about it is the same
+let libArps = false;
 function renderHome(){
   const q = libSearch.value.trim().toLowerCase().replace(/\s+/g, ' ');
+  document.getElementById('libNavTitle').textContent = libArps ? 'Arpeggios' : 'Scales';
+  libSearch.placeholder = libArps ? 'Search arpeggios, like E minor or seventh' : libSearch.dataset.ph;
+  if (!q && libArps) {
+    libGrid.className = 'lib-grid';
+    libGrid.innerHTML = HOUSES.map((h, i) => h.arp ? cardHTML(h, i) : '').join('');
+    libCount.textContent = (HOUSES.length - SCALE_HOUSES) + ' arpeggios: the four triads and six seventh chords. Tap one to see it in every key.';
+    return;
+  }
   if (!q) {
     // Bryant's order: the seven modes (Major/Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian),
     // then natural, harmonic and melodic minor, then major and minor pentatonic, then the rest. Aeolian and natural minor are one scale, so it
@@ -4155,10 +4242,10 @@ function renderHome(){
     const at = n => HOUSES.findIndex(h => h.name === n), aeol = at('Aeolian (natural minor)');
     const head = [[at('Ionian (Major)')], [at('Dorian')], [at('Phrygian')], [at('Lydian')], [at('Mixolydian')], [aeol, { t: 'Aeolian', k: 'Mode' }], [at('Locrian')],
       [aeol, { t: 'Natural minor', k: 'Minor' }], [at('Harmonic minor')], [at('Melodic minor')], [at('Major pentatonic')], [at('Minor pentatonic')]];
-    const order = head.concat(HOUSES.map((h, i) => [i]).filter(([i]) => !head.some(([j]) => j === i)));
+    const order = head.concat(HOUSES.map((h, i) => [i]).filter(([i]) => !HOUSES[i].arp && !head.some(([j]) => j === i)));
     libGrid.className = 'lib-grid';
     libGrid.innerHTML = order.map(([i, name]) => cardHTML(HOUSES[i], i, name)).join('');
-    libCount.textContent = HOUSES.length + ' scale types. Tap one to see it in every key.';
+    libCount.textContent = SCALE_HOUSES + ' scale types. Tap one to see it in every key.';
     return;
   }
   // Search: a note name picks the key (D, Eb, E flat, F#), every other word must start a word of the scale's name
@@ -4167,35 +4254,40 @@ function renderHome(){
   if (keyWords.length > 1) keyWords.length = 1;
   const hits = [];
   HOUSES.forEach((h, i) => {
+    if (!!h.arp !== libArps) return;
     const p = libParts(h.name);
     const tw = (h.name + ' ' + p.t + ' ' + p.k + ' ' + libGroup(h.name)).toLowerCase().split(/[^a-z0-9#]+/);
     if (!typeWords.every(w => tw.some(t => t.startsWith(w)))) return;
     for (let k = 0; k < 12; k++) if (!keyWords.length || LIB_KEYTOK[keyWords[0]] === k) hits.push([i, k]);
   });
   libGrid.className = 'lrows';
-  libGrid.innerHTML = hits.length ? hits.map(([i, k]) => rowHTML(i, k, true)).join('') : '<p class="lempty">No scales match that search.</p>';
-  libCount.textContent = hits.length + (hits.length === 1 ? ' scale' : ' scales');
+  const word = libArps ? ['arpeggio', 'arpeggios'] : ['scale', 'scales'];
+  libGrid.innerHTML = hits.length ? hits.map(([i, k]) => rowHTML(i, k, true)).join('') : '<p class="lempty">No ' + word[1] + ' match that search.</p>';
+  libCount.textContent = hits.length + ' ' + (hits.length === 1 ? word[0] : word[1]);
 }
 function renderType(i){
   const h = HOUSES[i], p = libParts(h.name), g = libGrad(i);
+  libTypeArp = !!h.arp;
+  document.getElementById('typeBackLbl').textContent = h.arp ? 'All arpeggios' : 'All scales';
   const banner = document.getElementById('typeBanner');
   banner.style.setProperty('--g1', g[0]); banner.style.setProperty('--g2', g[1]);
   banner.innerHTML = '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(p.t) + ' scales</span><span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span><span class="lfam">' + libEsc(h.f1.name + ' + ' + h.f2.name) + ' families</span>';
-  document.getElementById('typeNavTitle').textContent = p.t + ' scales';
+  if (h.arp) banner.innerHTML = '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(p.t) + ' arpeggios</span><span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span><span class="lfam">12 keys, with fingering</span>';
+  document.getElementById('typeNavTitle').textContent = p.t + (h.arp ? ' arpeggios' : ' scales');
   document.getElementById('typeRows').innerHTML = Array.from({ length: 12 }, (_, k) => rowHTML(i, k, false)).join('');
 }
 // Understanding the Path: the theory tab. It follows the scale and key picked here or on the practice page:
 // what an inversion is, the chord families with every inversion, and how each chord in the practice patterns is built.
 const pathScale = document.getElementById('pathScale');
-pathScale.innerHTML = HOUSES.map((h, i) => '<option value="' + i + '">' + libEsc(libParts(h.name).t) + '</option>').join('');
+pathScale.innerHTML = HOUSES.slice(0, SCALE_HOUSES).map((h, i) => '<option value="' + i + '">' + libEsc(libParts(h.name).t) + '</option>').join('');
 function renderPath(){
   const k = Number(keySel.value);
-  pathScale.value = scaleSel.value;
+  pathScale.value = isArpHouse(Number(scaleSel.value)) ? '0' : scaleSel.value;
   document.getElementById('pathKey').textContent = NAMES[k];
   // All the houses in this key: each house's notes and its two family chords
   document.getElementById('housesTitle').textContent = 'All the houses in ' + NAMES[k];
   document.getElementById('housesNotesHead').textContent = 'Notes from ' + NAMES[k];
-  tbody.innerHTML = HOUSES.map((h, i) => {
+  tbody.innerHTML = HOUSES.slice(0, SCALE_HOUSES).map((h, i) => {
     const pcs = [...new Set(h.scale.map(x => (k + x) % 12))];
     // Spell each house so its letters repeat as little as possible (C Locrian has G-flat, not F-sharp)
     const letters = arr => new Set(pcs.map(pc => arr[pc][0])).size;
@@ -4739,7 +4831,7 @@ function route(){
   else if (ear) { libHome.hidden = true; libType.hidden = true; if (window.earReady) earEnter(); }
   else if (prog) { libHome.hidden = true; libType.hidden = true; if (window.pgReady) pgEnter(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
-  else { libHome.hidden = false; libType.hidden = true; renderHome(); }
+  else { const was = libArps; libArps = h === 'arps'; if (was !== libArps) libSearch.value = ''; libHome.hidden = false; libType.hidden = true; renderHome(); }
   const shown = practice ? pracView : home ? libMenu : about ? libAbout : account ? libAccount : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : (libType.hidden ? libHome : libType);
   // Leaving a section stops every sound in it: the scale player, chord players, drums, metronome, drones and the microphone
   if (window.lastShown && window.lastShown !== shown) { stopAllSound(); if (ear && window.earReady) earEnter(); if (rhythm && window.rhReady) rhEnter(); }
@@ -4812,7 +4904,8 @@ function onPick(e){
 libGrid.addEventListener('click', onPick);
 document.getElementById('typeRows').addEventListener('click', onPick);
 libSearch.addEventListener('input', renderHome);
-document.getElementById('typeBack').addEventListener('click', () => go('library'));
+let libTypeArp = false;
+document.getElementById('typeBack').addEventListener('click', () => go(libTypeArp ? 'arps' : 'library'));
 document.getElementById('libBack').addEventListener('click', () => go('type-' + scaleSel.value));
 // On the library, Enter or Space opens a card, and Space does not start playback
 window.addEventListener('keydown', e => {
@@ -4824,10 +4917,40 @@ window.addEventListener('keydown', e => {
 }, true);
 window.addEventListener('keyup', e => { if (!libView.hidden && (e.key === ' ' || e.code === 'Space')) e.stopPropagation(); }, true);
 // The keyboard page takes the library's look: the scale's own card colors on the banner, buttons and every section title
+const INV_NAME = ['Root position', '1st inversion', '2nd inversion', '3rd inversion'];
+function octLabels(){
+  const h = HOUSES[Number(scaleSel.value)], n = h.arp ? ARP_OCT : 1, four = h.scale.length === 5;
+  if (!four && ARP_INV > 2) ARP_INV = 0;
+  document.getElementById('invRow').hidden = !h.arp;
+  document.querySelectorAll('#invRow [data-inv]').forEach(b => {
+    if (b.dataset.inv === '3') b.hidden = !four;
+    b.classList.toggle('on', b.dataset.inv === 'all' ? ARP_INV_ALL : !ARP_INV_ALL && Number(b.dataset.inv) === ARP_INV);
+  });
+  document.querySelectorAll('#octRow [data-oct]').forEach(b => b.classList.toggle('on', Number(b.dataset.oct) === n));
+  ALL_PATS.forEach(w => { const sm = document.querySelector('.tile[data-what="' + w + '"] small'); if (sm) sm.textContent = '(' + n + (n === 1 ? ' octave)' : ' octaves)'); });
+}
+document.getElementById('octRow').addEventListener('click', e => {
+  const b = e.target.closest('[data-oct]'); if (!b) return;
+  ARP_OCT = Number(b.dataset.oct); try { localStorage.setItem('arpOct', String(ARP_OCT)); } catch (er) {}
+  octLabels(); render();
+});
+document.getElementById('invRow').addEventListener('click', e => {
+  const b = e.target.closest('[data-inv]'); if (!b) return;
+  ARP_INV_ALL = b.dataset.inv === 'all'; ARP_INV = ARP_INV_ALL ? 0 : Number(b.dataset.inv);
+  scaleSel.dispatchEvent(new Event('change'));
+});
 function paintPractice(){
   const i = Number(scaleSel.value), h = HOUSES[i], p = libParts(h.name), g = libGrad(i);
+  ['seqCard', 'fifthCard', 'fourCard'].forEach(id => { const c = document.getElementById(id); if (c) c.hidden = !!h.arp; });
+  const ml = document.getElementById('modesChk').closest('label'); ml.hidden = !!h.arp; if (h.arp) document.getElementById('modesChk').checked = false;
+  document.getElementById('houseTileTitle').textContent = h.arp ? 'Arpeggio' : 'Scale';
+  document.getElementById('octRow').hidden = !h.arp; octLabels();
+  document.getElementById('hPrev').setAttribute('aria-label', h.arp ? 'Previous arpeggio' : 'Previous scale');
+  document.getElementById('hNext').setAttribute('aria-label', h.arp ? 'Next arpeggio' : 'Next scale');
+  try { allScalesLabel(); } catch (e) {}
   pracView.style.setProperty('--g1', g[0]); pracView.style.setProperty('--g2', g[1]);
   document.getElementById('navTitle').textContent = NAMES[Number(keySel.value)] + ' ' + p.t;
+  if (h.arp) document.getElementById('navTitle').textContent = NAMES[Number(keySel.value)] + ' ' + p.t + (ARP_INV ? ', ' + INV_NAME[ARP_INV].toLowerCase() : '');
   document.getElementById('pracBanner').innerHTML = '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(NAMES[Number(keySel.value)] + ' ' + p.t) + '</span><span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span><span class="lfam">' + libEsc(h.f1.name + ' + ' + h.f2.name) + ' families</span>';
   // Every section title takes the scale's own library colors, so the whole page matches its card
   pracView.querySelectorAll('section.card > h2').forEach(el => { el.style.setProperty('--h1', g[0]); el.style.setProperty('--h2', g[1]); });
@@ -4926,7 +5049,7 @@ function nameScale(order){
   const set = new Set(order.map(pc));
   if (set.size < 5) return null;
   const exact = [], partial = [];
-  HOUSES.forEach((h, i) => { for (let r = 0; r < 12; r++) {
+  HOUSES.forEach((h, i) => { if (h.arp) return; for (let r = 0; r < 12; r++) {
     const sp = new Set(h.scale.map(x => (x + r) % 12));
     if (![...set].every(p => sp.has(p))) continue;
     if (sp.size === set.size) exact.push({ i, r }); else if (h.name !== 'Chromatic') partial.push({ i, r });
@@ -6600,7 +6723,7 @@ function earHome(){
     const best = earBest(mode, i);
     return lvRow('data-earmode="' + mode + '" data-earlv="' + i + '"', i, what, earSylList(g), best ? (mode === 'listen' ? 'Best ' + best : 'Best ' + best) : '');
   }).join('');
-  const opts = pick => HOUSES.map((h, i) => '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
+  const opts = pick => HOUSES.map((h, i) => h.arp ? '' : '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
   document.getElementById('earHome').innerHTML = '<div class="lv-grid two">' +
     lvCard('Listen', 'Hear a pitch over the drone and name it by syllable or number.', '#0f8b8d', tiles('listen', earListenSets(), 'Listen'), '<label>Scale <select id="earLScale">' + opts(EAR.lscale) + '</select></label>') +
     lvCard('Sing', 'See the syllable and sing it. One new pitch joins each time.', '#c2410c', tiles('sing', earSingLevels(EAR.scale), 'Sing'), '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>') + '</div>' +
@@ -6663,8 +6786,8 @@ window.earReady = true;
 const SK = { input: 'midi', hand: 'rh', mode: 'practice', on: false, seq: [], at: 0, wrong: 0, passes: 0, mic: null, last: null, same: 0, quiet: 0 };
 // The order the music plays: the right hand up the octave and back down; the left hand starts at its top and goes down first
 function skSeq(){
-  const s = current(), m = handMap(s, 1), deg = upDown(m.midis.rh.map((_, k) => k)), top = m.midis.lh.length - 1;
-  const seq = SK.hand === 'rh' ? deg.map(k => m.midis.rh[k]) : deg.map(k => m.midis.lh[top - k]);
+  const s = current(), m = handMap(s, playOct(s)), deg = upDown(m.midis.rh.map((_, k) => k)), top = m.midis.lh.length - 1;
+  const seq = SK.hand === 'rh' ? deg.map(k => m.midis.rh[k]) : deg.map(k => m.midis.lh[m.similar ? k : top - k]);
   return seq.concat([seq[0]]); // and home again, ending where it began
 }
 function skName(m){ return NAMES[((m % 12) + 12) % 12]; }
