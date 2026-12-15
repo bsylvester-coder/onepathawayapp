@@ -24,6 +24,12 @@
           <label><span class="opa-vh">Code from the email</span><input type="text" id="gateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email"></label>
           <button type="button" class="opa-btn" id="gateVerify">Sign in</button>
         </div>
+        <button type="button" class="opa-link" id="gateAsk">New to Durham Music Academy? Request access</button>
+        <div id="gateAskBox" hidden class="opa-stack">
+          <p class="opa-sub" style="margin:0">Type the email above and the student's name. Once your request is approved, sign in with that email.</p>
+          <label><span class="opa-vh">Student's first and last name</span><input type="text" id="askName" maxlength="60" autocomplete="name" placeholder="Student's first and last name"></label>
+          <button type="button" class="opa-btn" id="askSend">Send request</button>
+        </div>
       </div>
     </div>
     <p class="ng-feed" id="gateFeed" aria-live="polite">Checking your sign-in...</p>
@@ -476,6 +482,9 @@ tr.on td{color:var(--tint)}
 .tch-st>button b{font-size:16px}.tch-st>button small{grid-column:1/-1;opacity:.72;font-size:13px}.tch-st>button span{font-weight:700;white-space:nowrap}
 .tch-body{padding:0 14px 14px;display:grid;gap:10px}.tch-act{border-top:1px solid rgba(127,127,127,.2);padding-top:10px;display:grid;gap:4px}
 .tch-act h4{margin:0;font-size:15px}.tch-act p{margin:0;font-size:13px;opacity:.8}.tch-tries{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tch-ask{border-radius:14px;background:rgba(0,113,227,.08);padding:12px 14px;display:grid;gap:8px}.tch-ask b{font-size:16px}.tch-ask small{opacity:.72;font-size:13px}
+.tch-ask-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tch-ask-row input{flex:1 1 140px;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);font:inherit;background:transparent;color:inherit}
+.tch-ask-row button{border:0;border-radius:10px;padding:9px 14px;font:600 15px system-ui,sans-serif;cursor:pointer}.tch-ask-row .ok{background:#0071e3;color:#fff}.tch-ask-row .no{background:rgba(127,127,127,.18);color:inherit}
 .tch-tries span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(127,127,127,.14)}
 /* Sign-in (Bryant, Dec 15: clean, the way Apple would design it): white, centered, lots of space, one solid button */
 .opa-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:auto;background:#fff;color:#1d1d1f;padding:calc(32px + env(safe-area-inset-top,0px)) 24px calc(32px + env(safe-area-inset-bottom,0px));font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -829,6 +838,7 @@ tr.on td{color:#f0b86a}
     <section class="card path-sec acct-card">
       <h2>Students' practice</h2>
       <p class="label" style="margin:0" id="tchSum">Loading...</p>
+      <div id="tchAskSec" hidden><h3 style="margin:4px 0 8px">Access requests</h3><div class="tch-list" id="tchAsk"></div></div>
       <label class="acct-field"><span class="field-label">Find a student</span><input type="search" id="tchFind" placeholder="Name or email" autocomplete="off"></label>
       <div class="tch-list" id="tchList"></div>
     </section>
@@ -8065,6 +8075,7 @@ async function opaTeacherRender(){
   sum.textContent = 'Loading...'; list.innerHTML = '';
   const ok = await sb.rpc('opa_is_teacher');
   if (ok.error || ok.data !== true) { sum.textContent = 'This page is only for the teacher.'; return; }
+  opaAskRender();
   const [res, mem, vis, sig, prf] = await Promise.all([
     sb.from('practice_results').select('email,username,section,level,score,out_of,created_at').order('created_at', { ascending: false }).limit(10000),
     sb.from('members').select('email,name,active'),
@@ -8091,6 +8102,29 @@ async function opaTeacherRender(){
   sum.textContent = OPA_T.length + ' students and family accounts. ' + active + ' have finished at least one round. ' + res.data.length + ' rounds saved in all. Tap a student to see everything.';
   opaTeacherList();
 }
+// Access requests from the sign-in screen. Approve adds the email to the member list and the student's username;
+// only the teacher's account can do either (opa_access_decide checks on the server).
+function opaAskUser(n){ const w = String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z \-]/g, '').trim().split(/[\s-]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[w.length - 1] : (w[0] || '')).slice(0, 24); }
+async function opaAskRender(){
+  const sec = document.getElementById('tchAskSec'), box = document.getElementById('tchAsk'), sb = opaClient();
+  if (!sb) return;
+  const r = await sb.from('opa_access_requests').select('id,email,student_name,created_at').eq('status', 'pending').order('created_at');
+  if (r.error || !r.data.length) { sec.hidden = true; box.innerHTML = ''; return; }
+  sec.hidden = false;
+  box.innerHTML = r.data.map(q => '<div class="tch-ask" data-ask="' + q.id + '"><b>' + opaEsc(q.student_name) + '</b><small>' + opaEsc(q.email) + ' · asked ' + opaWhen(q.created_at) + '</small>' +
+    '<div class="tch-ask-row"><label style="display:contents"><span class="opa-vh">Username</span><input type="text" maxlength="24" value="' + opaEsc(opaAskUser(q.student_name)) + '" aria-label="Username"></label>' +
+    '<button type="button" class="ok" data-do="1">Approve</button><button type="button" class="no" data-do="0">Decline</button></div><small class="tch-ask-msg"></small></div>').join('');
+}
+document.getElementById('tchAsk').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-do]'); if (!b) return;
+  const card = b.closest('[data-ask]'), msg = card.querySelector('.tch-ask-msg'), yes = b.dataset.do === '1', user = card.querySelector('input').value.trim().toLowerCase();
+  if (yes && !/^[a-z0-9 ._'-]{1,24}$/.test(user)) { msg.textContent = 'Usernames use letters, numbers, spaces, dots and dashes, up to 24.'; return; }
+  card.querySelectorAll('button').forEach(x => x.disabled = true); msg.textContent = yes ? 'Approving...' : 'Declining...';
+  const r = await opaClient().rpc('opa_access_decide', { p_id: card.dataset.ask, p_approve: yes, p_username: yes ? user : null });
+  if (r.error || !r.data || !r.data.ok) { msg.textContent = 'That did not go through. Try again.'; card.querySelectorAll('button').forEach(x => x.disabled = false); return; }
+  if (yes) { msg.textContent = 'Approved as ' + r.data.username + '. They can sign in now.'; setTimeout(opaTeacherRender, 1800); }
+  else { card.remove(); if (!document.querySelector('#tchAsk [data-ask]')) document.getElementById('tchAskSec').hidden = true; }
+});
 function opaTeacherList(){
   const q = (document.getElementById('tchFind').value || '').trim().toLowerCase(), list = document.getElementById('tchList');
   if (!OPA_T) return;
@@ -8187,6 +8221,24 @@ async function gateVerify(){
   gateFeed(''); document.getElementById('gateCode').value = ''; document.getElementById('gateCodeBox').hidden = true;
 }
 document.getElementById('gateVerify').addEventListener('click', gateVerify);
+// Bryant (Dec 15): someone not on the member list can ask to join. The request goes to the teacher, who approves it
+// in Students' practice. The server answers the same for any email, so this can't reveal who is a member.
+document.getElementById('gateAsk').addEventListener('click', () => {
+  const b = document.getElementById('gateAskBox'); b.hidden = !b.hidden;
+  if (!b.hidden) document.getElementById(document.getElementById('gateEmail').value.trim() ? 'askName' : 'gateEmail').focus();
+});
+document.getElementById('askSend').addEventListener('click', async () => {
+  const sb = opaClient(), email = document.getElementById('gateEmail').value.trim().toLowerCase(), name = document.getElementById('askName').value.trim().replace(/\s+/g, ' ');
+  if (!sb) { gateFail(); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { gateFeed('Type your email in the box above first.', 'no'); document.getElementById('gateEmail').focus(); return; }
+  if (!/^[\p{L}\p{M} .'-]{1,60}$/u.test(name)) { gateFeed("Type the student's first and last name.", 'no'); document.getElementById('askName').focus(); return; }
+  gateFeed('Sending your request...');
+  const r = await sb.functions.invoke('request-access', { body: { email, name } });
+  if (r.error || !r.data || !r.data.ok) { gateFeed('The request could not be sent just now. Try again in a minute.', 'no'); return; }
+  document.getElementById('gateAskBox').hidden = true; document.getElementById('askName').value = '';
+  gateFeed('Your request is in. Once it is approved, sign in here with ' + email + '.', 'ok');
+});
+document.getElementById('askName').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('askSend').click(); });
 document.getElementById('gateCode').addEventListener('keydown', e => { if (e.key === 'Enter') gateVerify(); });
 document.getElementById('gateEmail').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('gateSend').click(); });
 document.getElementById('acctSend').addEventListener('click', async () => {
