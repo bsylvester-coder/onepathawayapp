@@ -7520,11 +7520,19 @@ function pgChordsRaw(pi, k){
 // and its Roman numeral under it. Five bars or fewer fit on one line; longer ones wrap four bars to a line.
 function pgStaffSVG(ch, cur, mel){
   const sp = 9, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.69 * sp, W = mel ? 560 : 420, X0 = 50;
-  const dense = mel && (PG.rhythm === 'e' || PG.rhythm === 't'), per = dense ? Math.min(2, ch.length) : ch.length <= 5 ? ch.length : 4, rows = Math.ceil(ch.length / per), RH = 200, bw = (W - 8 - X0) / per;
+  const dense = mel && (PG.rhythm === 'e' || PG.rhythm === 't'), per = dense ? Math.min(2, ch.length) : ch.length <= 5 ? ch.length : 4, rows = Math.ceil(ch.length / per), bw = (W - 8 - X0) / per;
+  // Room so nothing overlaps (Bryant, Dec 15): the staves move down far enough that the highest right-hand note and its
+  // finger number stay clear of the chord name, and when the left hand has finger numbers the Roman numeral moves below them
+  const stepOf = (c, m) => { const nm = c.map[m % 12] || NG_PC[m % 12], acc = nm.slice(1).split('#').length - 1 - (nm.slice(1).split('b').length - 1); return (Math.floor((m - acc) / 12) - 1) * 7 + LETTERS.indexOf(nm[0]) - 30; };
+  // how far above the treble staff's bottom line each note's ink reaches: the note, its stem and beam (and a triplet's 3)
+  // when the stem goes up, and the finger number over it
+  const trip = mel && PG.rhythm === 't', reach = st => st * sp / 2 + (mel ? (st < 8 ? 3.5 * sp + (trip ? 14 : 0) : 0) + 8 + 13 : 8);
+  const need = Math.max(...ch.map(c => Math.max(...c.rh.map(m => reach(stepOf(c, m))))));
+  const T = Math.max(0, Math.ceil(26 + need - 96)), lhRoom = ch.some(c => c.lhFing != null) ? 26 : 0, RH = 200 + T + lhRoom;
   const ACC = { 1: ['', 11], '-1': ['', 10], 0: ['', 8], 2: ['', 11], '-2': ['', 16] };
   let out = '';
   for (let r = 0; r < rows; r++) {
-    const oy = r * RH, ST = [{ y0: oy + 96, base: 30, clef: '', clefY: oy + 96 - sp }, { y0: oy + 166, base: 18, clef: '', clefY: oy + 166 - 3 * sp }];
+    const oy = r * RH, ST = [{ y0: oy + 96 + T, base: 30, clef: '', clefY: oy + 96 + T - sp }, { y0: oy + 166 + T, base: 18, clef: '', clefY: oy + 166 + T - 3 * sp }];
     const n = Math.min(per, ch.length - r * per), right = X0 + n * bw;
     for (let b = 0; b < n; b++) { const i = r * per + b; out += '<rect class="pg-bar' + (i === cur ? ' on' : '') + '" data-i="' + i + '" x="' + (X0 + b * bw) + '" y="' + (oy + 4) + '" width="' + bw + '" height="' + (RH - 8) + '" rx="8"/>'; }
     ST.forEach(st => {
