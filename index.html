@@ -7330,7 +7330,9 @@ const PG_LIST = [
   { name: 'Up the scale', note: 'Each scale note on top of its chord', seq: 'scale' },
   { name: 'One five one', note: 'Tonic to dominant', seq: 'fifth' },
   { name: 'One four one', note: 'Tonic to subdominant', seq: 'four' },
-  { name: 'Inversions of the I chord', note: 'Root position, 1st, 2nd, root an octave up', seq: 'inv-f1' },
+  // Bryant (Dec 15): on the way back down, each chord is broken from the top down (G E C, E C G, C G E, G E C in C),
+  // so the pattern turns around with the hand instead of repeating the way up
+  { name: 'Inversions of the I chord', note: 'Root position, 1st, 2nd, root an octave up', seq: 'inv-f1', downArp: true },
   { name: 'Inversions of the ii chord', note: 'Root position, 1st, 2nd, root an octave up', seq: 'inv-f2' },
   { name: 'Inversions of the V chord', note: 'Root position, 1st, 2nd, root an octave up', seq: 'inv-v' },
   { name: 'Inversions of the IV chord', note: 'Root position, 1st, 2nd, root an octave up', seq: 'inv-iv' }
@@ -7369,7 +7371,7 @@ function pgSeqChords(P, k){
     const minor = /minor/i.test(st.name), dim = /dim/i.test(st.name), tn = dim ? 'diminished' : minor ? 'minor' : 'major';
     const sym = r.name.replace('b', '♭').replace('#', '♯') + (dim ? '°' : minor ? 'm' : '') + (ivs.includes(10) ? '7' : ivs.includes(11) ? 'maj7' : '');
     const bass = 43 + ((r.pc - 43) % 12 + 12) % 12;
-    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym, rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null };
+    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym, rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, down: !!P.downArp && oi >= up.length };
   });
 }
 // Right-hand fingering on the progressions, as Bryant dictates it (Dec 15, starting with C major). By the sequence's id,
@@ -7381,7 +7383,8 @@ const PG_FING = {
   'inv-f1': { 0: [[1, 2, 3, 1], [1, 2, 4, 1], [1, 2, 4, 1], [1, 2, 3, null]] }
 };
 // Melodic (arpeggio): the right hand's notes one to a beat, up and back down to fill the bar
-function pgArp(c){ const n = c.rh; return n.length >= 4 ? n.slice(0, 4) : n.length === 3 ? [n[0], n[1], n[2], n[1]] : n.concat(n).slice(0, 4); }
+// A bar on the way down (c.down) is broken from the top: top, middle, bottom, then the middle again.
+function pgArp(c){ const n = c.down ? c.rh.slice().reverse() : c.rh; return n.length >= 4 ? n.slice(0, 4) : n.length === 3 ? [n[0], n[1], n[2], n[1]] : n.concat(n).slice(0, 4); }
 function pgChords(pi, k){
   if (PG_LIST[pi].seq) return pgSeqChords(PG_LIST[pi], k);
   const P = PG_LIST[pi], tonic = (P.minor ? PG_MIN : PG_MAJ)[k];
