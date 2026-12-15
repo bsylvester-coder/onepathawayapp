@@ -7002,11 +7002,14 @@ function rhyNotes(chunks){
 }
 function rhyHit(n){ return !n.rest && !n.tie; }
 // play the notes that are struck, each held through any notes tied to it
+// pitch is one note, or a list of notes for a tune (one per struck note, in order)
 function rhySched(notes, t0, tick, pitch){
+  let k = 0;
   notes.forEach((n, i) => {
     if (!rhyHit(n)) return;
     let d = n.d; for (let j = i + 1; j < notes.length && notes[j].tie; j++) d += notes[j].d;
-    rhKey(pitch, t0 + n.at * tick, d * tick * 0.97);
+    const p = Array.isArray(pitch) ? pitch[Math.min(k, pitch.length - 1)] : pitch; k++;
+    rhKey(p, t0 + n.at * tick, d * tick * 0.97);
   });
 }
 function meterOf(n, d){ return d === 4 ? { n, d, beats: n, beatLen: 12, compound: false } : { n, d, beats: n / 3, beatLen: 18, compound: true }; }
@@ -7190,6 +7193,24 @@ function rhClickStart(){
   tick(); c.timer = setInterval(tick, 100);
   return c;
 }
+// Bryant asked that Hear the rhythm play a short tune instead of one repeated note. Each measure gets its own tune in a
+// major five-finger position around middle C (C, G, F, D or A): it starts on the home note, moves mostly by step
+// (sometimes a skip), never strikes the same note twice in a row, and comes home at the end. Up to five different notes.
+const RH_ROOTS = [60, 55, 65, 62, 57], RH_FIVE = [0, 2, 4, 5, 7];
+function rhMelody(hits){
+  const root = RH_ROOTS[Math.floor(Math.random() * RH_ROOTS.length)], out = [];
+  let i = 0;
+  for (let h = 0; h < hits; h++) {
+    if (h === 0) i = 0;
+    else if (h === hits - 1 && hits > 2) i = i === 0 ? (Math.random() < 0.5 ? 2 : 4) : 0;
+    else {
+      const big = Math.random() < 0.2, up = i === 0 ? true : i === 4 ? false : Math.random() < 0.55;
+      i = Math.min(4, Math.max(0, i + (up ? 1 : -1) * (big ? 2 : 1)));
+    }
+    out.push(root + RH_FIVE[i]);
+  }
+  return out;
+}
 function rhPlay(target){
   const gen = rhSoundGen;
   rhWhenPiano(() => {
@@ -7200,7 +7221,7 @@ function rhPlay(target){
     const count = c.bar === 3 ? 3 : 4, earliest = first ? c.t0 + Math.ceil(count / c.bar) * barLen - 0.01 : now + Math.max(0.5, c.q);
     const start = c.t0 + Math.ceil((earliest - c.t0) / barLen) * barLen;
     c.win = [start, start + barLen];
-    rhySched(rhyNotes(target), start, c.q / 12, RH_HI);
+    rhySched(rhyNotes(target), start, c.q / 12, target === RH.target && RH.mel ? RH.mel : RH_HI);
   });
 }
 function rhButtons(){
@@ -7227,7 +7248,7 @@ function rhNext(){
   const L = RH_LEVELS[RH.level], beats = L.b;
   let t, tries = 0;
   do { t = rhyMeasure(RH_M(beats), L.keys, L.focus); } while (t.join() === RH.prev && ++tries < 20);
-  RH.prev = t.join(); RH.target = t; RH.ans = []; RH.marks = []; RH.missed = false; RH.lock = false;
+  RH.prev = t.join(); RH.target = t; RH.mel = rhMelody(rhyNotes(t).filter(rhyHit).length); RH.ans = []; RH.marks = []; RH.missed = false; RH.lock = false;
   document.getElementById('rhCount').textContent = 'Measure ' + (RH.done + 1) + ' of ' + ngRounds();
   const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Listen over the click, then tap ' + (beats > 1 ? 'the rhythms in order.' : 'the rhythm.');
   rhDraw();
