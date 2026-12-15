@@ -843,7 +843,7 @@ tr.on td{color:#f0b86a}
   </div>
   <div id="libProg" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Progressions</span><span></span></nav>
-    <p class="lib-count">Twelve common progressions, the chord qualities on one root and the chord sequences, in every key. Pick Melodic to break each chord up as an arpeggio, or Harmonic to play each chord together. Read the music, press Play and play along with the drums, one chord to a bar.</p>
+    <p class="lib-count">Fourteen common progressions, the chord qualities on one root and the chord sequences, in every key. Pick Melodic to break each chord up as an arpeggio, or Harmonic to play each chord together. Read the music, press Play and play along with the drums, one chord to a bar.</p>
     <div class="path-pick">
       <label class="path-field"><span class="field-label">Progression</span><select id="pgPick" aria-label="Progression"></select></label>
       <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="pgKeyDown" aria-label="Previous key">&larr;</button><span id="pgKey">C</span><button type="button" id="pgKeyUp" aria-label="Next key">&rarr;</button></div></div>
@@ -1016,7 +1016,7 @@ tr.on td{color:#f0b86a}
         <div class="ng-feed" id="earFeed" aria-live="polite"></div>
         <div class="ng-letters ear-btns" id="earBtns"></div>
         <div class="ng-end" id="earEnd" hidden></div>
-        <div class="id-actions"><button type="button" id="earReplay" class="id-plain">Hear it again</button><button type="button" id="earHearDo" class="id-plain">Hear do</button><button type="button" id="earMic" class="id-main" hidden>Turn on the microphone</button><button type="button" id="earMidi" class="id-plain">Connect keyboard</button></div><span class="label" id="earMidiStatus" aria-live="polite"></span>
+        <div class="id-actions"><button type="button" id="earReplay" class="id-plain">Hear it again</button><button type="button" id="earAllKeysHear" class="id-plain" hidden>Hear it in all 12 keys</button><button type="button" id="earHearDo" class="id-plain">Hear do</button><button type="button" id="earMic" class="id-main" hidden>Turn on the microphone</button><button type="button" id="earMidi" class="id-plain">Connect keyboard</button></div><span class="label" id="earMidiStatus" aria-live="polite"></span>
         <p class="lib-count" id="earTip"></p>
       </div>
     </div>
@@ -2458,8 +2458,9 @@ function audio(){
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     try {
       master = ctx.createDynamicsCompressor();
-      master.threshold.value = -8; master.knee.value = 8; master.ratio.value = 4;
-      master.attack.value = 0.003; master.release.value = 0.2;
+      // (Dec 14: it now acts only near the top, like a safety limiter, so loud drums don't make the piano pump)
+      master.threshold.value = -4; master.knee.value = 4; master.ratio.value = 12;
+      master.attack.value = 0.002; master.release.value = 0.15;
       master.connect(ctx.destination);
     } catch (e) { master = null; }
     out = ctx.createGain();
@@ -2595,44 +2596,64 @@ function pianoTone(m, when, dur){
 }
 function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, dur); }
 
-// The drums: Bryant's "Loud Beat Drum Groove" (his Addictive Drums 2 kit, sent Dec 14), four bars of 4/4 at
-// 72 BPM: kick on 1, snare on 2 and 4, eighth-note hi-hat, with a short fill at the end of bar 4. It is made punchier
-// (more kick thump and snare crack, compressed so each hit's attack comes through) because he wanted the drums loud
-// and the bass drum to stand out.
+// The drums: Bryant's "Loud Beat Drum Groove" (his Addictive Drums 2 kit), four bars of 4/4: kick on 1, snare on
+// 2 and 4, eighth-note hi-hat, with a short fill at the end of bar 4. He exported it as uncompressed 24-bit audio
+// twice (Dec 14), at 72 BPM and at 120 BPM, and the app plays whichever recording is closer to the tempo it needs,
+// so most exercises hear his recording nearly untouched. The kick and snare are lifted a little because he wanted
+// the drums loud and the bass drum to stand out (gently: light compression, no hard limiting, 320 kbps).
 // The loop is cut at every drum hit, and each hit is played whole and unstretched at its place in the beat, scaled to
 // the tempo (like a beat-sliced loop). So it stays in time at any tempo with every hit sounding exactly as recorded.
 // It plays under the scale and chord players and Progressions, and beat by beat it is the metronome everywhere else.
 // (Earlier loops are still in drums/ or in the history.)
 const DRUM = {
-  file: 'drums/loud-beat-groove-72-kick.mp3', bpm: 72, bars: 4,
-  // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio, 56 hits; flams
-  // and very soft ghost taps stay inside the hit before them)
-  hits: [0.0010, 0.4184, 0.6263, 0.8309, 1.2551, 1.4613, 1.6727, 1.8712, 1.9791, 2.0877, 2.5008, 2.7095, 2.9233, 3.1301, 3.2325, 3.3353, 3.7585, 4.1674, 4.5868, 4.7895, 5.0061, 5.2084, 5.3134, 5.4251, 5.8309, 6.0411, 6.2169, 6.4582, 6.5445, 6.6678, 6.8407, 7.0865, 7.4972, 7.9234, 8.3401, 8.5382, 8.6456, 8.7572, 9.1675, 9.3521, 9.5865, 9.7871, 9.8923, 9.9996, 10.4220, 10.6332, 10.8309, 11.2515, 11.4556, 11.6718, 11.8866, 12.1060, 12.3046, 12.5060, 12.7224, 12.9327],
-  raw: null, buf: null, start: 0, started: false,
-  on: true, vol: 0.45,
-  // loud and punchy, as Bryant asked, with the bass drum pushed up most (the file has a big low-end boost and is
-  // limited so it sits about 5 dB hotter); the master limiter keeps piano and drums together from distorting
-  trim: 1.5
+  // both recordings are four bars, so switching between them keeps the groove's place in the bar
+  sets: [
+    { file: 'drums/loud-groove-72.mp3', bpm: 72, bars: 4, gain: 1,
+      // where each drum hit starts, in seconds after beat 1 of the recording (found once from the audio; flams and
+      // very soft ghost taps stay inside the hit before them)
+      hits: [0.0034, 0.4182, 0.6222, 0.8307, 1.2536, 1.4645, 1.6716, 1.8713, 1.9788, 2.0902, 2.5006, 2.7073, 2.9218, 3.1300, 3.2323, 3.3363, 3.7576, 4.1679, 4.5859, 4.7887, 5.0053, 5.2083, 5.3124, 5.4249, 5.8306, 6.0236, 6.2518, 6.4581, 6.5467, 6.6673, 6.8398, 7.0860, 7.2996, 7.4972, 7.9230, 8.3386, 8.5381, 8.6455, 8.7567, 9.1673, 9.3724, 9.5866, 9.7861, 9.8921, 9.9995, 10.4216, 10.8305, 11.2511, 11.4556, 11.6716, 11.8863, 12.1053, 12.3045, 12.5059, 12.7005, 12.9325],
+      raw: null, buf: null, start: 0, started: false },
+    { file: 'drums/loud-groove-120.mp3', bpm: 120, bars: 4, gain: 0.86, // this export is about 1.3 dB louder
+      hits: [0.0011, 0.2521, 0.4979, 0.7530, 1.0036, 1.0981, 1.1869, 1.2551, 1.4997, 1.6053, 1.7344, 1.8550, 1.9132, 2.0020, 2.2555, 2.5020, 2.7528, 2.8729, 2.9836, 3.1004, 3.1611, 3.2556, 3.4976, 3.6043, 3.7185, 3.8613, 4.0000, 4.2529, 4.4976, 4.7541, 5.0050, 5.0973, 5.1614, 5.2553, 5.4997, 5.6034, 5.7334, 5.8461, 5.9099, 5.9988, 6.2537, 6.4980, 6.7518, 6.8733, 6.9849, 7.1312, 7.2458, 7.3617, 7.5028, 7.6134, 7.7423],
+      raw: null, buf: null, start: 0, started: false }
+  ],
+  bars: 4, on: true, vol: 0.45,
+  // loud, with the bass drum up, as Bryant asked; the loudness comes from this trim, and the master limiter only
+  // catches the very top
+  trim: 2.0
 };
 function drumLoad(){
-  if (DRUM.started || typeof fetch !== 'function') return;
-  DRUM.started = true;
-  fetch(DRUM.file)
-    .then(res => { if (!res.ok) throw new Error('missing'); return res.arrayBuffer(); })
-    .then(data => { DRUM.raw = data; if (ctx) drumDecode(); })
-    .catch(() => {});
+  if (typeof fetch !== 'function') return;
+  DRUM.sets.forEach(set => {
+    if (set.started) return;
+    set.started = true;
+    fetch(set.file)
+      .then(res => { if (!res.ok) throw new Error('missing'); return res.arrayBuffer(); })
+      .then(data => { set.raw = data; if (ctx) drumDecode(); })
+      .catch(() => {});
+  });
 }
 function drumDecode(){
-  const data = DRUM.raw; if (!data) return;
-  DRUM.raw = null;
-  try {
-    const p = ctx.decodeAudioData(data, buf => {
-      if (!buf || !buf.length) return;
-      DRUM.start = loopStart(buf);
-      DRUM.buf = buf;
-    }, () => {});
-    if (p && p.catch) p.catch(() => {});
-  } catch (e) {}
+  DRUM.sets.forEach(set => {
+    const data = set.raw; if (!data) return;
+    set.raw = null;
+    try {
+      const p = ctx.decodeAudioData(data, buf => {
+        if (!buf || !buf.length) return;
+        set.start = loopStart(buf);
+        set.buf = buf;
+      }, () => {});
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  });
+}
+// The loaded recording closest to a beat of q seconds (closest by ratio, so 93 BPM is the switch-over point).
+function drumSet(q){
+  drumLoad();
+  if (ctx && DRUM.sets.some(x => !x.buf && x.raw)) drumDecode();
+  const bpm = 60 / q; let best = null, bd = Infinity;
+  DRUM.sets.forEach(x => { if (!x.buf) return; const d = Math.abs(Math.log(bpm / x.bpm)); if (d < bd) { bd = d; best = x; } });
+  return best;
 }
 // Where beat 1 sits in the decoded file: the first hit, so a decoder's few milliseconds of padding don't shift the grid.
 function loopStart(buf){
@@ -2648,16 +2669,16 @@ function loopStart(buf){
 }
 // Schedules the loop's hits that fall in [from, to). t0 is beat 1 of the first bar and q one beat, so passes that
 // follow each other keep one steady groove. Each hit plays from its attack to where the next hit begins in the
-// recording: slower than the loop's own tempo it rings out whole and then fades over a moment before the next hit, faster it is
-// cut where the next one starts. At the loop's own tempo the hits join back into the untouched recording.
+// recording: slower than the loop's own tempo it rings out whole and then fades over a moment before the next hit,
+// faster it still rings out whole, overlapping the next hits. At the loop's own tempo the hits join back into the
+// untouched recording.
 function grooveSchedule(t0, from, to, q, lvl){
   if (!DRUM.on && lvl == null) return;
-  drumLoad();
-  if (!DRUM.buf && ctx && DRUM.raw) drumDecode();
-  const buf = DRUM.buf; if (!buf) return;
-  const a = audio(), hits = DRUM.hits, n = hits.length;
-  const six0 = 60 / DRUM.bpm / 4, loopLen = DRUM.bars * 16 * six0, r = q / 4 / six0, span = loopLen * r;
-  const level = lvl != null ? lvl : DRUM.vol * DRUM.trim, pre = 0.003;
+  const set = drumSet(q); if (!set) return;
+  const buf = set.buf;
+  const a = audio(), hits = set.hits, n = hits.length;
+  const six0 = 60 / set.bpm / 4, loopLen = set.bars * 16 * six0, r = q / 4 / six0, span = loopLen * r;
+  const level = (lvl != null ? lvl : DRUM.vol * DRUM.trim) * set.gain, pre = 0.003;
   for (let li = Math.max(0, Math.floor((from - t0) / span)); ; li++) {
     const base = t0 + li * span;
     if (base >= to - 1e-6) return;
@@ -2666,7 +2687,16 @@ function grooveSchedule(t0, from, to, q, lvl){
       if (when < from - 1e-6) continue;
       if (when >= to - 1e-6) return;
       const natural = (k + 1 < n ? hits[k + 1] : loopLen + hits[0]) - hits[k], spaced = natural * r;
-      const len = Math.min(natural, spaced), fade = spaced > natural + 0.002 ? Math.min(0.02, len / 3) : pre;
+      // Faster than the recording, a hit is no longer chopped off where the next one starts: it keeps full level up
+      // to the next hit and then rings on under it, fading out over up to 80 ms (never past the next attack in the
+      // file). So kicks and cymbals keep their body instead of sounding gated, without the ringing piling up and
+      // muddying the next hits (the next slice already carries some of this one's tail from the recording).
+      let len, fade;
+      if (r < 0.999) {
+        const room = Math.max(0, natural - 0.002 - spaced);
+        len = spaced + Math.min(0.08, room); fade = Math.max(Math.min(0.01, len / 3), len - spaced);
+      }
+      else { len = natural; fade = spaced > natural + 0.002 ? Math.min(0.02, len / 3) : pre; }
       const at = Math.max(a.currentTime, when - pre), skip = at - (when - pre);
       if (when + len <= at) continue;
       const src = a.createBufferSource(), g = a.createGain();
@@ -2676,7 +2706,7 @@ function grooveSchedule(t0, from, to, q, lvl){
       g.gain.setValueAtTime(level, when + len - fade);
       g.gain.linearRampToValueAtTime(0, when + len);
       src.connect(g).connect(out);
-      src.start(at, Math.max(0, DRUM.start + hits[k] - pre + skip), len + pre - skip);
+      src.start(at, Math.max(0, set.start + hits[k] - pre + skip), len + pre - skip);
     }
   }
 }
@@ -2684,15 +2714,13 @@ function grooveSchedule(t0, from, to, q, lvl){
 // The metronome everywhere is the drum loop played one beat at a time: beat idx of the count plays that beat of the
 // loop (beat 1 of a bar is the loop's beat 1), scaled to q seconds a beat, so each click lands on the beat with the
 // loop's own hits around it. Until the loop has loaded (the first moment after opening), a wood-block click stands in.
-const METRO_DRUM = 0.35; // the louder drum file would make the click jump; this keeps it about 2 dB up
+const METRO_DRUM = 0.5; // keeps the click as loud as before with the gentler (less squashed) drum file
 function beatDrum(when, idx, q, lv){
-  drumLoad();
-  if (!DRUM.buf && ctx && DRUM.raw) drumDecode();
-  if (!DRUM.buf) { woodBlock(when, idx % 4 === 0, lv); return; }
+  if (!drumSet(q)) { woodBlock(when, idx % 4 === 0, lv); return; }
   const beats = DRUM.bars * 4, k = ((idx % beats) + beats) % beats;
   grooveSchedule(when - k * q, when - 0.0005, when + q - 0.0005, q, (lv == null ? 1 : lv) * METRO_DRUM);
 }
-// fetch the loop as the page opens (it is small), so the very first beat of any metronome is a drum
+// fetch both recordings as the page opens (they are small), so the very first beat of any metronome is a drum
 try { drumLoad(); } catch (e) {}
 // MIDI keyboard input (Web MIDI): registers the keys you play and checks them against the families
 const midiState = { held: new Set(), access: null };
@@ -2750,8 +2778,10 @@ setInterval(() => {
   if (loopInfo) {
     const now = audio().currentTime;
     if (repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked) {
-      if (loopInfo.nextAt < now - 0.1) loopInfo.nextAt = now + 0.05; // never schedule into the past
-      while (loopInfo.nextAt - now < 0.6) {
+      // never schedule into the past: if the page ever falls behind (a busy phone, a hidden tab), pick up again at the
+      // drums' next bar line, so the piano and the groove stay together
+      if (loopInfo.nextAt < now - 0.1) { const br = 4 * TEMPO_Q_(); loopInfo.nextAt = grooveT0 + Math.ceil((now + 0.05 - grooveT0) / br) * br; }
+      while (loopInfo.nextAt - now < 1.5) {
         // Move through all 12 keys (Bryant's ask, like Progressions): each pass goes up a fourth, C, F, B flat, E flat
         // and on around the circle; the page shows the new key as that pass begins
         // Move through all the rhythms (Bryant's ask): quarter, eighth, triplets, sixteenths, then back to quarter.
@@ -2936,13 +2966,16 @@ function scaleSpelling(s, notes){
 function scaleStaffSVG(s, hm){
   const sp = 10, F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', ink = '#1b1f4b';
   const n = Math.max(hm.midis.rh.length, hm.midis.lh.length), x0 = 70, dx = 36, W = x0 + n * dx + 6;
-  const staves = [{ hand: 'rh', y0: 100, base: 30, clef: '\uE050', clefY: 90 }, { hand: 'lh', y0: 180, base: 18, clef: '\uE062', clefY: 150 }];
+  const staves = [{ hand: 'rh', y0: 100, base: 30, clef: '', clefY: 90 }, { hand: 'lh', y0: 180, base: 18, clef: '', clefY: 150 }];
   let out = '<line x1="10" x2="10" y1="60" y2="180" stroke="' + ink + '" stroke-width="1.4"/>';
+  let top = 0, bottom = 238;
   staves.forEach(st => {
     for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (st.y0 - i * sp) + '" y2="' + (st.y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
     out += '<line x1="' + (W - 6) + '" x2="' + (W - 6) + '" y1="' + (st.y0 - 4 * sp) + '" y2="' + st.y0 + '" stroke="' + ink + '" stroke-width="1.4"/>';
     out += '<text x="16" y="' + st.clefY + '" ' + F + ' fill="' + ink + '">' + st.clef + '</text>';
-    const held = {};
+    const held = {}, xs = [];
+    // the highest and lowest ink on this staff (stems, noteheads, ledger lines, accidentals), so the fingers can sit clear of all of it
+    let hi = st.y0 - 4 * sp, lo = st.y0;
     // contrary motion, as the player plays it: the right hand climbs from the tonic, the left hand comes down from the top
     let notes = scaleSpelling(s, hm.midis[st.hand]), fing = hm.fing[st.hand].slice();
     if (st.hand === 'lh') { notes = notes.reverse(); fing = fing.reverse(); }
@@ -2952,19 +2985,28 @@ function scaleStaffSVG(s, hm){
       for (let k = 10; k <= step; k += 2) out += '<line x1="' + (x - 4) + '" x2="' + (x + w + 4) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
       // write the sign when it changes what the letter would read as
       if ((held[nt.dia] || 0) !== nt.acc) {
-        const g = { 1: ['\uE262', 12], '-1': ['\uE260', 11], 0: ['\uE261', 9], 2: ['\uE263', 12], '-2': ['\uE264', 18] }[nt.acc];
+        const g = { 1: ['', 12], '-1': ['', 11], 0: ['', 9], 2: ['', 12], '-2': ['', 18] }[nt.acc];
         out += '<text x="' + (x - g[1]) + '" y="' + y + '" ' + F + ' fill="' + ink + '">' + g[0] + '</text>';
+        hi = Math.min(hi, y - 1.6 * sp); lo = Math.max(lo, y + 1.6 * sp);
       }
       held[nt.dia] = nt.acc;
-      out += '<text data-m="' + nt.m + '" x="' + x + '" y="' + y + '" ' + F + ' fill="' + ink + '">\uE0A4</text>';
+      out += '<text data-m="' + nt.m + '" x="' + x + '" y="' + y + '" ' + F + ' fill="' + ink + '"></text>';
       const up = step < 4, sx = up ? x + w - 0.6 : x + 0.6;
-      out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + (up ? y - 3.5 * sp : y + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2"/>';
-      // the finger sits right above its own note (over the stem when the stem points up), bold and haloed so it stands out
-      const fy = (up ? y - 3.5 * sp : y - 0.6 * sp) - 5, fx = up ? sx : x + w / 2;
+      const tip = up ? y - 3.5 * sp : y + 3.5 * sp;
+      out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + tip + '" stroke="' + ink + '" stroke-width="1.2"/>';
+      hi = Math.min(hi, up ? tip : y - 0.7 * sp); lo = Math.max(lo, up ? y + 0.7 * sp : tip);
+      xs.push(x + w / 2);
+    });
+    // fingers sit in one even row, centered over each notehead and clear of every stem:
+    // right hand above the treble staff, left hand below the bass staff
+    const fy = st.hand === 'rh' ? hi - 9 : lo + 9 + 12;
+    if (st.hand === 'rh') top = Math.min(top, fy - 16); else bottom = Math.max(bottom, fy + 6);
+    xs.forEach((fx, i) => {
       out += '<text class="fg" x="' + fx + '" y="' + fy + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="#c2410c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + fing[i] + '</text>';
     });
   });
-  return '<svg viewBox="0 0 ' + W + ' 238" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="The scale on a grand staff in contrary motion: right hand going up on the treble staff, left hand coming down on the bass staff, with fingers">' + out + '</svg>';
+  const H = bottom - top;
+  return '<svg viewBox="0 ' + top + ' ' + W + ' ' + H + '" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="The scale on a grand staff in contrary motion: right hand going up on the treble staff with fingers above it, left hand coming down on the bass staff with fingers below it">' + out + '</svg>';
 }
 function renderRhythmKb(){
   const s = current();
@@ -3032,19 +3074,33 @@ function playPattern(kind, at){
   // (all 12 keys on, and with all the rhythms on, after the sixteenths), this key's scale finishes on its own last note.
   const lastInKey = allKeysChk.checked && (!allRhythmsChk.checked || whatSel.value === ALL_PATS[ALL_PATS.length - 1]);
   if (lastInKey) deg = deg.concat([0]);
+  const q = TEMPO_Q_();
+  // When the next pass changes rhythm or key, this pass has to end on a beat, or the new rhythm starts off the beat.
+  // 14 triplets are 4 2/3 beats, so the sixteenths came in two-thirds of a beat early and sounded off (Bryant, Dec 14).
+  // Bryant's fix: play the bottom note once more before the new pattern starts. The 15th triplet fills the beat exactly,
+  // so the sixteenths start on the beat on that same note. 14 sixteenths (3 1/2 beats) get it too, held to the beat.
+  const changing = lastInKey || (allRhythmsChk.checked && ALL_PATS.indexOf('pat-' + kind) >= 0);
+  // the drums keep one steady groove from the first pass (beat 1 of bar 1 is where that pass started)
+  if (at === undefined) grooveT0 = t;
+  // Bryant (Dec 14): once the scales got to the sixteenths the drums and piano were no longer together. The beats lined
+  // up, but the sixteenths began on beat 3 of the drum bar and every pass after them stayed half a bar off the groove.
+  // So when the rhythm or key is about to change, the scale finishes on its bottom note and that note rings to the end
+  // of the bar: every rhythm and every key starts on beat 1 of a drum bar, on that same note (his ask to play it again).
+  const bar = 4 * q, offBar = n => { const e = (t + n * step - grooveT0) / bar; return Math.abs(e - Math.round(e)) > 1e-6; };
+  if (changing && offBar(deg.length) && deg[deg.length - 1] !== 0) deg = deg.concat([0]);
   const top = m.midis.lh.length - 1;
   const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
   // each pass lasts exactly as long as its notes, so the next pass follows with no gap in any rhythm
   // (14 triplets or 14 sixteenths don't fill whole beats, so the old way held the last note and the scale seemed to stop)
-  const q = TEMPO_Q_();
   let sec = rh.length * step;
-  // with Repeat off there is no next pass, so the last note rings to the end of the beat
-  const fill = repeatChk.checked ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
+  // with Repeat off there is no next pass, so the last note rings to the end of the beat;
+  // before a change of rhythm or key it rings to the next bar line of the drums
+  let fill = changing ? grooveT0 + Math.ceil((t + sec - grooveT0) / bar - 1e-6) * bar - (t + sec)
+    : repeatChk.checked ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
+  if (fill < 1e-6) fill = 0;
   rh.forEach((_, i) => hitBoth([rh[i], lh[i]], t + i * step, i === rh.length - 1 && fill > 0 ? fill + step - 0.05 : dur));
   sec += fill;
-  // the metronome and drums keep their own steady beat from the first pass, whatever the scale is doing
-  if (at === undefined) grooveT0 = t;
   if (!DRUM.on) for (let b = Math.ceil((t - grooveT0) / q - 1e-6); grooveT0 + b * q < t + sec - 1e-6; b++) woodBlock(grooveT0 + b * q, b % 4 === 0);
   grooveSchedule(grooveT0, t, t + sec, q);
   setEnd(lead + sec + 1);
@@ -3210,6 +3266,23 @@ function setupChordPlayer(box){
         }, Math.max(0, (t + k * step - audio().currentTime) * 1000)));
         t += len;
       });
+      // Like the scales (Bryant, Dec 14): when the next pass changes rhythm or key and this one doesn't end on a bar line
+      // of the drums (15 triads in eighths are 22 1/2 beats), the first chord's bottom note plays once more and rings to
+      // the end of the bar, so every rhythm and key starts on beat 1 of a drum bar, on that same note
+      const allK = box.querySelector('.chord-allkeys'), allR = box.querySelector('.chord-allrhythms');
+      const bar = 4 * q, bars = (t - p.t0) / bar;
+      if (((allK && allK.checked) || (allR && allR.checked)) && Math.abs(bars - Math.round(bars)) > 1e-6) {
+        const st = sq[0], m0 = Math.min(...[st.m].concat(st.notes || []));
+        const end = p.t0 + Math.ceil((t + step - p.t0) / bar - 1e-6) * bar, len = end - t;
+        tone(m0, t, len - 0.04);
+        chordLight(p, gen, 0, st, t, len - 0.04);
+        setTimeout(() => {
+          if (p.gen !== gen) return;
+          p.card.querySelectorAll('.seq-staff g.sn.on').forEach(e => e.classList.remove('on'));
+          const sn = p.card.querySelector('.seq-staff g[data-i="0"] g.sn[data-k="0"]'); if (sn) sn.classList.add('on');
+        }, Math.max(0, (t - audio().currentTime) * 1000));
+        t = end;
+      }
       // the click keeps a steady beat from the first pass, whatever the chords are doing
       if (!DRUM.on) for (let b = Math.ceil((at - p.t0) / q - 1e-6); p.t0 + b * q < t - 1e-6; b++) woodBlock(p.t0 + b * q, b % 4 === 0);
       grooveSchedule(p.t0, at, t, q);
@@ -3242,7 +3315,7 @@ function setupChordPlayer(box){
         loop(next);
       } else if (box.querySelector('.chord-repeat').checked) loop(next);
       else setTimeout(() => { if (chordNow === p && p.gen === gen) stopChordPlayer(); }, 300);
-    }, Math.max(0, (next - audio().currentTime) * 1000 - 250));
+    }, Math.max(0, (next - audio().currentTime) * 1000 - 1000)); // a second ahead, so a busy phone can't make it late
   }
   function start(withCount){
     if (playing) stopPlayback();
@@ -3713,6 +3786,43 @@ KEY_FINGER['Minor pentatonic'][6] = { ...(KEY_FINGER['Minor pentatonic'][6] || {
 // G major pentatonic (dictated Dec 13): right hand G 1, A 2, B 3, D 1, E 2, top G 1.
 // Left hand going down: top G 1, E 2, D 3, B 1, A 2, G 1 (going up: G 1, A 2, B 1, D 3, E 2, G 1).
 KEY_FINGER['Major pentatonic'][7] = { ...(KEY_FINGER['Major pentatonic'][7] || {}), rh: [1,2,3,1,2,1], lh: [1,2,1,3,2,1] };
+// B Dorian (dictated Dec 15). LH going down: top B 1, A 2, G# 3, F# 4, E 1, D 2, C# 3, B 1 (going up: 1 3 2 1 4 3 2 1). RH unchanged.
+KEY_FINGER['Dorian'][11] = { ...(KEY_FINGER['Dorian'][11] || {}), lh: [1,3,2,1,4,3,2,1] };
+// B Phrygian (dictated Dec 15). RH going up: B 1, C 2, D 3, E 1, F# 2, G 3, A 4, B 1. LH going down: top B 1, A 2, G 3, F# 4, E 1, D 2, C 3, B 1 (going up: 1 3 2 1 4 3 2 1).
+KEY_FINGER['Phrygian'][11] = { ...(KEY_FINGER['Phrygian'][11] || {}), rh: [1,2,3,1,2,3,4,1], lh: [1,3,2,1,4,3,2,1] };
+// B Lydian (dictated Dec 15). RH going up: B 1, C# 2, D# 3, E# 1, F# 2, G# 3, A# 4, B 1.
+// LH going down: top B 1, A# 2, G# 3, F# 4, E# 1, D# 2, C# 3, B 1 (going up: 1 3 2 1 4 3 2 1).
+KEY_FINGER['Lydian'][11] = { ...(KEY_FINGER['Lydian'][11] || {}), rh: [1,2,3,1,2,3,4,1], lh: [1,3,2,1,4,3,2,1] };
+// B Mixolydian (dictated Dec 15). LH going down: top B 1, A 2, G# 3, F# 4, E 1, D# 2, C# 3, B 1 (going up: 1 3 2 1 4 3 2 1). RH unchanged.
+KEY_FINGER['Mixolydian'][11] = { ...(KEY_FINGER['Mixolydian'][11] || {}), lh: [1,3,2,1,4,3,2,1] };
+// B Aeolian / natural minor (dictated Dec 15). LH going down: top B 1, A 2, G 3, F# 4, E 1, D 2, C# 3, B 1 (going up: 1 3 2 1 4 3 2 1). RH 1 2 3 1 2 3 4 1.
+KEY_FINGER['Aeolian (natural minor)'][11] = { ...(KEY_FINGER['Aeolian (natural minor)'][11] || {}), rh: [1,2,3,1,2,3,4,1], lh: [1,3,2,1,4,3,2,1] };
+// B Locrian (dictated Dec 15). RH going up: B 1, C 2, D 3, E 1, F 2, G 3, A 4, B 1.
+// LH going down: top B 1, A 2, G 3, F 1, E 2, D 3, C 4, B 1 (going up: 1 4 3 2 1 3 2 1).
+KEY_FINGER['Locrian'][11] = { ...(KEY_FINGER['Locrian'][11] || {}), rh: [1,2,3,1,2,3,4,1], lh: [1,4,3,2,1,3,2,1] };
+// B melodic minor (dictated Dec 15). LH going down: top B 1, A# 2, G# 3, F# 4, E 1, D 2, C# 3, B 1 (going up: 1 3 2 1 4 3 2 1). RH unchanged.
+KEY_FINGER['Melodic minor'][11] = { ...(KEY_FINGER['Melodic minor'][11] || {}), lh: [1,3,2,1,4,3,2,1] };
+// B harmonic minor (dictated Dec 15). LH going down: top B 1, A# 2, G 3, F# 4, E 1, D 2, C# 3, B 1 (going up: 1 3 2 1 4 3 2 1). RH unchanged.
+KEY_FINGER['Harmonic minor'][11] = { ...(KEY_FINGER['Harmonic minor'][11] || {}), lh: [1,3,2,1,4,3,2,1] };
+// B whole tone (dictated Dec 15). RH going up: B 1, C# 2, D# 3, F 1, G 2, A 3, B 1.
+// LH going down: top B 1, A 2, G 3, F 1, D# 2, C# 3, B 1 (going up: 1 3 2 1 3 2 1).
+KEY_FINGER['Whole tone'] = KEY_FINGER['Whole tone'] || {};
+KEY_FINGER['Whole tone'][11] = { ...(KEY_FINGER['Whole tone'][11] || {}), rh: [1,2,3,1,2,3,1], lh: [1,3,2,1,3,2,1] };
+// B diminished, whole-half (dictated Dec 15). RH going up: B 1, C# 2, D 3, E 4, F 1, G 2, G# 3, A# 4, top B 1.
+// LH going down: top B 1, A# 2, G# 3, G 4, F 1, E 2, D 3, C# 4, B 1 (going up: 1 4 3 2 1 4 3 2 1).
+KEY_FINGER['Diminished (whole-half)'][11] = { ...(KEY_FINGER['Diminished (whole-half)'][11] || {}), rh: [1,2,3,4,1,2,3,4,1], lh: [1,4,3,2,1,4,3,2,1] };
+// B 6th diminished (dictated Dec 15). RH going up: B 1, C# 2, D# 3, E 1, F# 2, G 1, G# 2, A# 3, B 1.
+// LH going down: top B 1, A# 2, G# 3, G 1, F# 2, E 1, D# 2, C# 3, B 1 (going up: 1 3 2 1 2 1 3 2 1).
+KEY_FINGER['6th diminished'][11] = { ...(KEY_FINGER['6th diminished'][11] || {}), rh: [1,2,3,1,2,1,2,3,1], lh: [1,3,2,1,2,1,3,2,1] };
+// B dominant diminished (dictated Dec 15). RH going up: B 1, C# 2, D# 3, E 1, F# 2, G 3, A 1, A# 2, B 1.
+// LH going down: top B 1, A# 2, A 1, G 2, F# 3, E 1, D# 2, C# 3, B 1 (going up: 1 3 2 1 3 2 1 2 1).
+KEY_FINGER['Dominant diminished'][11] = { ...(KEY_FINGER['Dominant diminished'][11] || {}), rh: [1,2,3,1,2,3,1,2,1], lh: [1,3,2,1,3,2,1,2,1] };
+// B major pentatonic (dictated Dec 15). RH going up: B 1, C# 2, D# 3, F# 4, G# 5, top B 1.
+// LH going down: top B 1, G# 2, F# 3, D# 4, C# 5, B 1 (going up: 1 5 4 3 2 1).
+KEY_FINGER['Major pentatonic'][11] = { ...(KEY_FINGER['Major pentatonic'][11] || {}), rh: [1,2,3,4,5,1], lh: [1,5,4,3,2,1] };
+// B minor pentatonic (dictated Dec 15). RH going up: B 1, D 2, E 1, F# 2, A 3, top B 1.
+// LH going down: top B 1, A 2, F# 3, E 1, D 2, B 1 (going up: 1 2 1 3 2 1).
+KEY_FINGER['Minor pentatonic'][11] = { ...(KEY_FINGER['Minor pentatonic'][11] || {}), rh: [1,2,1,2,3,1], lh: [1,2,1,3,2,1] };
 // C major pentatonic (dictated Dec 13): right hand C 1, D 2, E 3, G 1, A 2, top C 1.
 // Left hand going down: top C 1, A 2, G 3, E 1, D 2, C 3 (going up: C 3, D 2, E 1, G 3, A 2, C 1).
 KEY_FINGER['Major pentatonic'][0] = { ...(KEY_FINGER['Major pentatonic'][0] || {}), rh: [1,2,3,1,2,1], lh: [3,2,1,3,2,1] };
@@ -5773,13 +5883,58 @@ function earPlayKbSVG(lit){
 }
 function earPlaySong(){ return EAR_PLAY[EAR.level][EAR.song]; }
 // the pattern in its own rhythm, a beat at 100 a minute, each note ringing to the next
-function earPlayTune(song, at){
-  const beat = EAR_BEAT, T = earTonic();
+function earPlayTune(song, at, tonic){
+  const beat = EAR_BEAT, T = tonic != null ? tonic : earTonic();
   try {
     const a = audio(); let t = at != null ? at : a.currentTime + 0.15;
     EAR.quietUntil = performance.now() + (t - a.currentTime) * 1000 + 600 + song.b.reduce((x, y) => x + y, 0) * beat * 1000;
     song.p.forEach((s, i) => { const d = song.b[i] * beat; tone(T + s, t, Math.max(0.25, Math.min(d, 1.6)) - 0.03); t += d; });
   } catch (e) {}
+}
+// Bryant (Dec 15): besides playing the pattern in one key, an option to hear it played in every key.
+// "Hear it in all 12 keys" plays the pattern in the key on screen, then around the circle of fourths (C F Bb Eb ...),
+// each key starting on a downbeat with a short rest between. The drone pauses (it would clash) and comes back after.
+// One key is scheduled at a time, so Stop, a new song or leaving the page cuts it off after the note that is sounding.
+function earTonicOf(k){ return (k <= 6 ? 60 : 48) + k; }
+function earDemoBtn(){ const b = document.getElementById('earAllKeysHear'); if (b) { b.textContent = EAR.demo ? 'Stop' : 'Hear it in all 12 keys'; b.className = EAR.demo ? 'id-main' : 'id-plain'; } }
+function earDemoStop(back){
+  if (!EAR.demo) return;
+  const d = EAR.demo; EAR.demo = null; d.timers.forEach(clearTimeout);
+  EAR.quietUntil = performance.now() + 400;
+  earDemoBtn();
+  if (back && EAR.on && EAR.mode === 'play') {
+    earDroneStart();
+    const f = document.getElementById('earFeed'); f.className = 'ng-feed';
+    f.textContent = 'Back in the key of ' + earNoteName(earTonic()) + '. Play it back when you\'re ready.';
+  }
+}
+function earDemoStart(){
+  if (!EAR.on || EAR.mode !== 'play' || !EAR.target) return;
+  earDemoStop(false);
+  const song = earPlaySong(), L = song.b.reduce((x, y) => x + y, 0), a = audio(), f = document.getElementById('earFeed');
+  let slot = Math.ceil(L / 4) * 4; if (slot - L < 2) slot += 4; // at least two beats of rest before the next key
+  const d = EAR.demo = { timers: [] }, keys = Array.from({ length: 12 }, (_, i) => (EAR.key + 5 * i) % 12);
+  earDroneStop();
+  let t0;
+  if (earClick()) {
+    // stay on the click's grid: start on its next downbeat, or count in a bar on a new click
+    if (earClk) { const k = Math.ceil((a.currentTime + 0.3 - earClk.t0) / EAR_BEAT); t0 = earClk.t0 + Math.ceil(k / 4) * 4 * EAR_BEAT; }
+    else { const c0 = a.currentTime + 0.2; earClickStart(c0); t0 = c0 + 4 * EAR_BEAT; }
+  } else t0 = a.currentTime + 0.3;
+  const end = t0 + 12 * slot * EAR_BEAT;
+  EAR.quietUntil = performance.now() + (end - a.currentTime) * 1000 + 600; // the microphone ignores the app's own playing
+  f.className = 'ng-feed'; f.textContent = 'Listen: the pattern in all 12 keys, around the circle of fourths.';
+  keys.forEach((k, i) => {
+    const at = t0 + i * slot * EAR_BEAT;
+    d.timers.push(setTimeout(() => {
+      if (EAR.demo !== d) return;
+      earPlayTune(song, at, earTonicOf(k));
+      EAR.quietUntil = Math.max(EAR.quietUntil, performance.now() + (end - audio().currentTime) * 1000 + 600);
+      setTimeout(() => { if (EAR.demo === d) { f.className = 'ng-feed'; f.textContent = 'Key of ' + earNoteName(earTonicOf(k)) + ', ' + (i + 1) + ' of 12.'; } }, Math.max(0, (at - audio().currentTime) * 1000));
+    }, Math.max(0, (at - a.currentTime - 0.5) * 1000)));
+  });
+  d.timers.push(setTimeout(() => { if (EAR.demo === d) earDemoStop(true); }, Math.max(0, (end - a.currentTime) * 1000)));
+  earDemoBtn();
 }
 // Bryant: play it back in time. A metronome (a beat at 100 a minute, the tune's own pulse) counts in a bar, plays under
 // the tune, counts in another bar for the student's turn and keeps going while they play it back.
@@ -5823,6 +5978,7 @@ function earPlaySlots(){
       : '<span class="ear-slot' + (i === EAR.got ? ' now' : '') + '">?</span>').join('') + '</div>' + earPlayKbSVG(EAR.lit);
 }
 function earPlayNext(){
+  if (EAR.demo) { earDemoStop(false); earDroneStart(); }
   const song = earPlaySong();
   EAR.target = song.p; EAR.got = 0; EAR.missed = false; EAR.lock = false; EAR.lit = null;
   earRender(); earPlaySlots();
@@ -5835,11 +5991,12 @@ function earPlayNext(){
   const turn = Math.ceil((4 + L) / 4) * 4;
   earClickStart(t0); earPlayTune(song, t0 + 4 * EAR_BEAT);
   f.textContent = 'Count in: 1, 2, 3, 4. Then listen.';
-  const at = (beats, txt) => setTimeout(() => { if (EAR.on && EAR.gen === gen && EAR.target === song.p && EAR.got === 0 && !EAR.lock) f.textContent = txt; }, Math.max(0, (t0 + beats * EAR_BEAT - a.currentTime) * 1000));
+  const at = (beats, txt) => setTimeout(() => { if (EAR.on && EAR.gen === gen && EAR.target === song.p && EAR.got === 0 && !EAR.lock && !EAR.demo) f.textContent = txt; }, Math.max(0, (t0 + beats * EAR_BEAT - a.currentTime) * 1000));
   at(4, 'Listen.'); at(turn, 'Your turn: 1, 2, 3, 4...'); at(turn + 4, 'Play it back now, with the click.');
 }
 function earPlayKey(m, sound){
   if (!EAR.on || EAR.mode !== 'play' || EAR.lock || !EAR.target) return;
+  if (EAR.demo) earDemoStop(true); // playing a note ends the all-keys listen
   if (sound) { try { tone(m, audio().currentTime + 0.01, 0.6); } catch (e) {} }
   const want = earTonic() + EAR.target[EAR.got], f = document.getElementById('earFeed');
   if (((m - want) % 12 + 12) % 12 === 0) {
@@ -6115,14 +6272,14 @@ function earFinish(){
   e.hidden = false;
   document.getElementById('earCount').textContent = 'Round done';
 }
-function earStop(){ EAR.on = false; EAR.target = null; earClickStop(); earDroneStop(); earMicOff(); }
+function earStop(){ earDemoStop(false); EAR.on = false; EAR.target = null; earClickStop(); earDroneStop(); earMicOff(); }
 function earRender(){
   const lvs = earLevels(), g = lvs[EAR.level], listen = EAR.mode === 'listen', play = EAR.mode === 'play';
   document.getElementById('earLevel').textContent = 'Level ' + (EAR.level + 1) + (play ? ' Play it back' : listen ? ' Listen' : ' Sing');
   document.getElementById('earLvDown').disabled = EAR.level === 0;
   document.getElementById('earLvUp').disabled = EAR.level === lvs.length - 1;
   document.getElementById('earKey').textContent = NAMES_C[EAR.key];
-  document.getElementById('earNotes').textContent = play ? 'Five songs, four or five notes each. Hear each one and play it back by ear' + (earAllKeys() ? ', then play it in all 12 keys.' : '.') + ' The song\'s name shows once you\'ve played it.' : (listen ? earScaleName(EAR.lscale) + ' scale. Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? ' ' + EAR_RANGES[earRange() - 1][1] + ': ' + (earRange() === 1 ? 'every pitch in do\'s own octave.' : 'each pitch in a random octave, across ' + earRange() + ' octaves.') : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
+  document.getElementById('earNotes').textContent = play ? 'Five songs, four or five notes each. Hear each one and play it back by ear' + (earAllKeys() ? ', then play it in all 12 keys.' : '.') + ' The song\'s name shows once you\'ve played it. Hear it in all 12 keys plays the pattern in every key for you.' : (listen ? earScaleName(EAR.lscale) + ' scale. Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? ' ' + EAR_RANGES[earRange() - 1][1] + ': ' + (earRange() === 1 ? 'every pitch in do\'s own octave.' : 'each pitch in a random octave, across ' + earRange() + ' octaves.') : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
   document.querySelectorAll('[data-eardrone]').forEach(b => b.classList.toggle('on', (b.dataset.eardrone === '1') === EAR.drone));
   document.querySelectorAll('[data-earcount]').forEach(b => b.classList.toggle('on', Number(b.dataset.earcount) === EAR.count));
   document.querySelectorAll('[data-earrounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.earrounds) === earRounds()));
@@ -6139,6 +6296,7 @@ function earRender(){
   document.querySelectorAll('[data-earrange]').forEach(b => b.classList.toggle('on', Number(b.dataset.earrange) === earRange()));
   document.getElementById('earVoiceRow').hidden = listen || play;
   document.getElementById('earReplay').hidden = !listen && !play;
+  document.getElementById('earAllKeysHear').hidden = !play; earDemoBtn();
   document.getElementById('earMidi').hidden = !listen && !play;
   document.getElementById('earMic').hidden = listen || (play && !earUseMic()) || !!earMicNodes;
   document.getElementById('earTip').textContent = play ? (earUseMic() ? (earMicNodes ? 'Play on your piano, in any octave. The app\'s own playing is ignored while it plays.' : 'Tap Turn on the microphone, then play on your piano.') : 'Tap the keys, or play on a connected keyboard. Any octave counts.') : listen ? 'With a keyboard connected, play what you heard, in any octave.' : (earMicNodes ? 'Headphones keep the drone out of the microphone. Any octave counts.' : '');
@@ -6191,8 +6349,10 @@ document.getElementById('libEar').addEventListener('click', e => {
   const vc = e.target.closest('[data-earvoice]'); if (vc) { EAR.voice = vc.dataset.earvoice; restart(); return; }
   const ek = e.target.closest('[data-ep]'); if (ek) { earPlayKey(Number(ek.dataset.ep), true); return; }
   const ks = e.target.closest('[data-earkeys]'); if (ks) { try { localStorage.setItem('earAllKeys', ks.dataset.earkeys === '12' ? '1' : '0'); } catch (er) {} restart(); return; }
+  if (e.target.closest('#earAllKeysHear')) { if (EAR.demo) earDemoStop(true); else earDemoStart(); return; }
   if (e.target.closest('#earReplay') && EAR.mode === 'play') {
     if (!EAR.target) return;
+    earDemoStop(true);
     if (earClk) { const now = audio().currentTime, k = Math.ceil((now + 0.15 - earClk.t0) / EAR_BEAT); earPlayTune(earPlaySong(), earClk.t0 + k * EAR_BEAT); }
     else earPlayTune(earPlaySong());
     return;
@@ -7066,7 +7226,7 @@ window.rhReady = true;
 if (!document.getElementById('libNotes').hidden && window.ngReady) ngRender();
 if (!document.getElementById('libRhythm').hidden) rhEnter();
 
-// ===== Chord Progressions: twelve common progressions in every key, as sheet music with chord symbols,
+// ===== Chord Progressions: fourteen common progressions in every key, as sheet music with chord symbols,
 // played on the piano one chord to a bar over the gospel funk drums, so the student can play along =====
 // Each chord: its scale step (0 to 6) and semitones above the key note, the chord type and its Roman numeral
 const PG_CH = {
@@ -7087,6 +7247,12 @@ const PG_LIST = [
   { name: 'One, four, five', note: 'The foundation', c: 'I IV V I' },
   { name: 'Pop', note: 'One, five, six, four', c: 'I V vi IV' },
   { name: '50s doo-wop', note: 'One, six, four, five', c: 'I vi IV V' },
+  // Bryant (Dec 14): C major, A minor, F major, G major, the progression of How Great Is Our God. Four bars, no fifth
+  // bar of C: it loops straight back around to C ("that brings you right back to where you started")
+  // then (Dec 14, 6:15 PM) two bars of C, two of A minor, one of F, one of G, and two of C at the end before it loops
+  // and (6:28 PM) "add the rest of the chords", from the standard chord chart (in C): after that chorus comes the bridge,
+  // C | Am | F | G, one chord to a bar, played twice, then back to the top
+  { name: 'How Great Is Our God', note: 'Chorus, then the bridge twice', c: 'I I vi vi IV V I I I vi IV V I vi IV V' },
   { name: 'Major 2-5-1', note: 'Jazz and gospel, with sevenths', c: 'ii7 V7 Imaj7 Imaj7' },
   { name: 'Minor 2-5-1', note: 'In a minor key, with sevenths', c: 'iiH7 V7 i7 i7', minor: true },
   { name: 'Turnaround', note: 'One, six, two, five', c: 'I vi ii V' },
