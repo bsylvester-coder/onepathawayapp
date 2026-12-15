@@ -15,7 +15,7 @@
 <div class="opa-gate" id="opaGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="opa-gate-card">
     <h1 id="gateTitle">One Path Away</h1>
-    <p id="gateIntro">Sign in with the email from your Durham Music Academy Membership.io account. We'll email you a sign-in code, with no password to remember.</p>
+    <p id="gateIntro">Use the same email you use for the Durham Music Academy Hub. We'll email you a sign-in code, so there's no password to remember.</p>
     <div id="gateForm" hidden>
       <div style="display:grid;gap:12px">
         <label class="acct-field"><span class="field-label">Email</span><input type="email" id="gateEmail" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
@@ -782,7 +782,7 @@ tr.on td{color:#f0b86a}
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">My practice</span><span></span></nav>
     <section class="card path-sec acct-card" id="acctOut">
       <h2>Sign in to save your scores</h2>
-      <p class="label" style="margin:0">Use the email from your Durham Music Academy Membership.io account. We'll email you a sign-in code, with no password to remember.</p>
+      <p class="label" style="margin:0">Use the same email you use for the Durham Music Academy Hub. We'll email you a sign-in code, so there's no password to remember.</p>
       <label class="acct-field"><span class="field-label">Email</span><input type="email" id="acctEmail" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
       <button type="button" class="id-main" id="acctSend">Email me a code</button>
       <div id="acctCodeBox" hidden>
@@ -7977,13 +7977,13 @@ document.getElementById('gateRetry').addEventListener('click', () => location.re
 document.getElementById('gateSend').addEventListener('click', async () => {
   const sb = opaClient(), email = document.getElementById('gateEmail').value.trim().toLowerCase();
   if (!sb) { gateFail(); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { gateFeed('Type the email you use for Membership.io.', 'no'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { gateFeed('Type the email you use for the Durham Music Academy Hub.', 'no'); return; }
   gateFeed('Sending...');
   // the server sends a code only to an email on the member list, and answers the same either way
   const r = await sb.functions.invoke('send-code', { body: { email } });
   if (r.error || !r.data || !r.data.ok) { gateFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
   document.getElementById('gateCodeBox').hidden = false;
-  gateFeed('If ' + email + ' is on the Durham Music Academy member list, a code is on its way. Type it below. No email? Use the one from your Membership.io account.', 'ok');
+  gateFeed('If ' + email + ' is on the Durham Music Academy member list, a code is on its way. Type it below. No email? Use the one you use for the Durham Music Academy Hub.', 'ok');
   document.getElementById('gateCode').focus();
 });
 async function gateVerify(){
@@ -8000,14 +8000,14 @@ document.getElementById('gateEmail').addEventListener('keydown', e => { if (e.ke
 document.getElementById('acctSend').addEventListener('click', async () => {
   const sb = opaClient(), email = document.getElementById('acctEmail').value.trim().toLowerCase();
   if (!sb) { opaFeed('Sign-in could not load. Check your internet connection and try again.', 'no'); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { opaFeed('Type the email you use for Membership.io.', 'no'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { opaFeed('Type the email you use for the Durham Music Academy Hub.', 'no'); return; }
   opaFeed('Sending...');
   // the server checks the member list and sends the code only to a member; it answers the same either way,
   // so nobody can use this box to find out who is a member
   const r = await sb.functions.invoke('send-code', { body: { email } });
   if (r.error || !r.data || !r.data.ok) { opaFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
   document.getElementById('acctCodeBox').hidden = false;
-  opaFeed('If ' + email + ' is on the Durham Music Academy member list, a code is on its way. Type it below. No email? Use the one from your Membership.io account.', 'ok');
+  opaFeed('If ' + email + ' is on the Durham Music Academy member list, a code is on its way. Type it below. No email? Use the one you use for the Durham Music Academy Hub.', 'ok');
   document.getElementById('acctCode').focus();
 });
 document.getElementById('acctVerify').addEventListener('click', async () => {
