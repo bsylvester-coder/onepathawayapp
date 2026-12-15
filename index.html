@@ -25,6 +25,8 @@ h2{font:600 26px/1.2 "Cormorant Garamond",Georgia,"Times New Roman",serif;margin
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 label{font-size:15px;color:var(--muted);display:grid;gap:4px}
 .check{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--fg)}
+.play-opts{display:grid;gap:10px;margin:14px 0 6px}
+.sub-pick{display:grid;gap:6px}.sub-pick select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--accent);background:var(--bg);color:var(--fg)}
 select,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 button{cursor:pointer;background:var(--accent);color:var(--bg);border-color:transparent;border-radius:999px;padding:10px 22px;box-shadow:0 0 0 2px var(--hi)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -859,7 +861,7 @@ tr.on td{color:#f0b86a}
       <div class="pg-staff" id="pgStaff"></div>
       <p class="pg-now" id="pgNow" aria-live="polite">Tap a chord on the music to hear it.</p>
       <div class="pg-kb" id="pgKb"></div>
-      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat</label><label class="check"><input type="checkbox" id="pgAllKeys"> Move through all 12 keys</label><label class="check"><input type="checkbox" class="chord-drums" checked> Drums</label></div>
+      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="pgAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" class="chord-drums" checked> Drums</label></div>
     </section>
     <a class="path-next" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
   </div>
@@ -1062,10 +1064,6 @@ tr.on td{color:#f0b86a}
       </div>
     <div class="play-panel">
       <button class="play-big" id="playBtn" type="button">&#9654; Play</button>
-      <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat each loop</label>
-      <label class="check"><input type="checkbox" id="allScalesChk"> Play every scale in this key</label>
-      <label class="check"><input type="checkbox" id="allKeysChk"> Move through all 12 keys</label>
-      <label class="check"><input type="checkbox" id="allRhythmsChk"> Move through all the rhythms</label>
       <span class="label" id="playStatus"></span>
       <div class="group-title">Select rhythm</div>
       <div class="tiles">
@@ -1073,6 +1071,14 @@ tr.on td{color:#f0b86a}
         <button class="tile" id="patEighth" data-what="pat-eighth" type="button">Eighth notes<small>(1 octave)</small></button>
         <button class="tile" id="patTriplets" data-what="pat-triplets" type="button">Eighth Note Triplets<small>(1 octave)</small></button>
         <button class="tile" id="patSixteenth" data-what="pat-sixteenth" type="button">Sixteenth notes<small>(1 octave)</small></button>
+      </div>
+      <label class="sub-pick" id="subRow" hidden><span class="group-title">Subdivision</span><select id="subSel" aria-label="Subdivision"></select></label>
+      <!-- Bryant (Dec 15): the four options sit right under Select rhythm, worded the same way -->
+      <div class="play-opts">
+        <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat until I press Stop</label>
+        <label class="check"><input type="checkbox" id="allScalesChk"> Play every scale in this key</label>
+        <label class="check"><input type="checkbox" id="allKeysChk"> Play in all 12 keys</label>
+        <label class="check"><input type="checkbox" id="allRhythmsChk"> Play all four rhythms</label>
       </div>
         <div class="group-title">Drums</div>
         <div class="tiles drum-pick">
@@ -3088,6 +3094,28 @@ function upDown(notes){ return notes.concat(notes.slice(1, -1).reverse()); }
 function hitBoth(midis, when, dur){
   midis.forEach(m => { flashKey(m, when, dur); tone(m, when, dur); });
 }
+// Subdivisions (Bryant, Dec 15): within each beat, rest on some of the eighths, triplets or sixteenths and play the rest.
+// 1 plays, 0 rests; the scale moves on only on the notes that play, and every beat keeps the same pattern.
+const PAT_SUBS = {
+  eighth: [['11', 'Both eighths (1 &)'], ['01', 'Rest, play (rest on 1, play the &)']],
+  triplets: [['111', 'All three (1 trip let)'], ['011', 'Rest, play, play'], ['101', 'Play, rest, play'], ['110', 'Play, play, rest'], ['001', 'Rest, rest, play'], ['010', 'Rest, play, rest']],
+  sixteenth: [['1111', 'All four (1 e & a)'], ['0111', 'Rest, play, play, play'], ['0011', 'Rest, rest, play, play'], ['0001', 'Rest, rest, rest, play']]
+};
+function patSub(kind){
+  const list = PAT_SUBS[kind]; if (!list) return null;
+  let v = null; try { v = localStorage.getItem('patSub:' + kind); } catch (e) {}
+  const mask = (list.find(o => o[0] === v) || list[0])[0];
+  return mask.indexOf('0') < 0 ? null : mask.split('').map(Number);
+}
+function subRender(){
+  const kind = whatSel.value.slice(4), list = PAT_SUBS[kind], row = document.getElementById('subRow'), sel = document.getElementById('subSel');
+  if (!row) return;
+  row.hidden = !list;
+  if (!list) return;
+  let v = null; try { v = localStorage.getItem('patSub:' + kind); } catch (e) {}
+  sel.innerHTML = list.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('');
+  sel.value = list.some(o => o[0] === v) ? v : list[0][0];
+}
 let grooveT0 = 0;
 function playPattern(kind, at){
   const s = current();
@@ -3117,20 +3145,24 @@ function playPattern(kind, at){
   // up, but the sixteenths began on beat 3 of the drum bar and every pass after them stayed half a bar off the groove.
   // So when the rhythm or key is about to change, the scale finishes on its bottom note and that note rings to the end
   // of the bar: every rhythm and every key starts on beat 1 of a drum bar, on that same note (his ask to play it again).
-  const bar = 4 * q, offBar = n => { const e = (t + n * step - grooveT0) / bar; return Math.abs(e - Math.round(e)) > 1e-6; };
+  // a subdivision: the notes fall on the beat's played slots only, and a pass always fills whole beats
+  const mask = patSub(kind), plays = mask ? mask.map((x, j) => x ? j : -1).filter(j => j >= 0) : null, pp = plays ? plays.length : 0;
+  const span = n => mask ? Math.ceil(n / pp) * q : n * step;
+  const bar = 4 * q, offBar = n => { const e = (t + span(n) - grooveT0) / bar; return Math.abs(e - Math.round(e)) > 1e-6; };
   if (changing && offBar(deg.length) && deg[deg.length - 1] !== 0) deg = deg.concat([0]);
   const top = m.midis.lh.length - 1;
   const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
   // each pass lasts exactly as long as its notes, so the next pass follows with no gap in any rhythm
   // (14 triplets or 14 sixteenths don't fill whole beats, so the old way held the last note and the scale seemed to stop)
-  let sec = rh.length * step;
+  let sec = span(rh.length);
+  const when = i => t + (mask ? Math.floor(i / pp) * mask.length + plays[i % pp] : i) * step;
   // with Repeat off there is no next pass, so the last note rings to the end of the beat;
   // before a change of rhythm or key it rings to the next bar line of the drums
   let fill = changing ? grooveT0 + Math.ceil((t + sec - grooveT0) / bar - 1e-6) * bar - (t + sec)
     : repeatChk.checked ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
   if (fill < 1e-6) fill = 0;
-  rh.forEach((_, i) => hitBoth([rh[i], lh[i]], t + i * step, i === rh.length - 1 && fill > 0 ? fill + step - 0.05 : dur));
+  rh.forEach((_, i) => hitBoth([rh[i], lh[i]], when(i), i === rh.length - 1 && fill > 0 ? t + sec + fill - when(i) - 0.05 : dur));
   sec += fill;
   if (!DRUM.on) for (let b = Math.ceil((t - grooveT0) / q - 1e-6); grooveT0 + b * q < t + sec - 1e-6; b++) woodBlock(grooveT0 + b * q, b % 4 === 0);
   grooveSchedule(grooveT0, t, t + sec, q);
@@ -3141,6 +3173,7 @@ function playPattern(kind, at){
 function syncPicks(){
   const v = whatSel.value;
   if (typeof renderRhythmKb === 'function') renderRhythmKb();
+  try { subRender(); } catch (e) {} // the subdivision list is set up further down the page; the last syncPicks fills it
   document.querySelectorAll('.tile[data-what], .pill[data-what]').forEach(b => b.classList.toggle('on', b.dataset.what === v));
 }
 // Clicking another pattern while it plays switches to it at once, with no count-in
@@ -3167,6 +3200,11 @@ function switchTo(what){
 document.querySelectorAll('.tile[data-what], .pill[data-what]').forEach(b => b.addEventListener('click', () => { whatSel.value = b.dataset.what; syncPicks(); switchTo(b.dataset.what); }));
 whatSel.addEventListener('change', syncPicks);
 whatSel.addEventListener('change', syncPicks);
+// a new subdivision takes over at once while the scale plays, like picking a new rhythm
+document.getElementById('subSel').addEventListener('change', e => {
+  try { localStorage.setItem('patSub:' + whatSel.value.slice(4), e.target.value); } catch (er) {}
+  switchTo(whatSel.value);
+});
 syncPicks();
 vol.addEventListener('input', () => {
   if (out) out.gain.value = Number(vol.value);
@@ -3251,9 +3289,9 @@ function setupChordPlayer(box){
     '<div class="group-title">Select rhythm</div><div class="tiles">' +
     CHORD_RHYTHMS.map(([k, t], i) => '<button class="tile' + (i ? '' : ' on') + '" type="button" data-rhythm="' + k + '">' + t + '</button>').join('') + '</div>' +
     '<div class="chord-opts"><div class="chord-tempo">Tempo <button type="button" data-tempo="-5" aria-label="Slower">&larr;</button><span>120</span><button type="button" data-tempo="5" aria-label="Faster">&rarr;</button></div>' +
-    '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat</label>' +
-    '<label class="check"><input type="checkbox" class="chord-allkeys"> Move through all 12 keys</label>' +
-    '<label class="check"><input type="checkbox" class="chord-allrhythms"> Move through all the rhythms</label>' +
+    '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat until I press Stop</label>' +
+    '<label class="check"><input type="checkbox" class="chord-allkeys"> Play in all 12 keys</label>' +
+    '<label class="check"><input type="checkbox" class="chord-allrhythms"> Play all the rhythms</label>' +
     '<label class="check"><input type="checkbox" class="chord-drums" checked> Drums</label></div>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
   // Bryant: see the sheet music and Play/Stop at the same time. Play sits right above the music and stays pinned
