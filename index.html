@@ -6109,7 +6109,7 @@ let earClk = null;
 function earClickStop(){ if (earClk) { clearInterval(earClk.timer); earClk = null; } }
 function earClickStart(t0){
   earClickStop();
-  const gen = EAR.gen, c = { t0, next: 0 };
+  const gen = EAR.gen, c = { t0, next: 0, gen };
   c.timer = setInterval(() => {
     if (!EAR.on || EAR.gen !== gen || EAR.mode !== 'play' || earClk !== c) { if (earClk === c) earClickStop(); else clearInterval(c.timer); return; }
     const now = audio().currentTime;
@@ -6150,10 +6150,16 @@ function earPlayNext(){
   const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = 'Listen, then play it back.';
   EAR.times = []; EAR_PH.last = null;
   if (!earClick()) { earClickStop(); earPlayTune(song); return; }
-  const a = audio(), t0 = a.currentTime + 0.2, L = song.b.reduce((x, y) => x + y, 0), gen = EAR.gen;
+  const a = audio(), L = song.b.reduce((x, y) => x + y, 0), gen = EAR.gen;
+  // Bryant (Dec 15): moving to the next key, the drums and the tune fell out of step, because each round started the
+  // drum loop over from scratch wherever the clock happened to be. Now the loop keeps going: the next key starts on
+  // its next downbeat (beat 1 of a bar), so the count-in, the tune and the student's turn all stay on the same groove.
+  let t0;
+  if (earClk && earClk.gen === EAR.gen && earClk.t0 < a.currentTime) { const k = Math.ceil((a.currentTime + 0.3 - earClk.t0) / EAR_BEAT); t0 = earClk.t0 + Math.ceil(k / 4) * 4 * EAR_BEAT; }
+  else { t0 = a.currentTime + 0.2; earClickStart(t0); }
   // a bar to count in, the tune, then a bar to count in the student's turn on the next downbeat
   const turn = Math.ceil((4 + L) / 4) * 4;
-  earClickStart(t0); earPlayTune(song, t0 + 4 * EAR_BEAT);
+  earPlayTune(song, t0 + 4 * EAR_BEAT);
   f.textContent = 'Count in: 1, 2, 3, 4. Then listen.';
   const at = (beats, txt) => setTimeout(() => { if (EAR.on && EAR.gen === gen && EAR.target === song.p && EAR.got === 0 && !EAR.lock && !EAR.demo) f.textContent = txt; }, Math.max(0, (t0 + beats * EAR_BEAT - a.currentTime) * 1000));
   at(4, 'Listen.'); at(turn, 'Your turn: 1, 2, 3, 4...'); at(turn + 4, 'Play it back now, with the click.');
