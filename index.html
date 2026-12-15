@@ -850,6 +850,7 @@ tr.on td{color:#f0b86a}
       <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="pgSlower" aria-label="Slower">&larr;</button><span id="pgBpm">80</span><button type="button" id="pgFaster" aria-label="Faster">&rarr;</button></div></div>
     </div>
     <div class="ng-row pg-style" id="pgStyleRow"><span class="field-label">Play as</span><button type="button" class="ng-chip" data-style="mel">Melodic (arpeggio)</button><button type="button" class="ng-chip on" data-style="harm">Harmonic (chords)</button></div>
+    <div class="ng-row pg-style" id="pgRhyRow" hidden><span class="field-label">Rhythm</span><button type="button" class="ng-chip" data-rhy="h">Half notes</button><button type="button" class="ng-chip on" data-rhy="q">Quarter notes</button><button type="button" class="ng-chip" data-rhy="e">Eighth notes</button><button type="button" class="ng-chip" data-rhy="t">Eighth note triplets</button></div>
     <div class="ng-row pg-style" id="pgInvRow" hidden><span class="field-label">Position</span><button type="button" class="ng-chip on" data-inv="0">Root</button><button type="button" class="ng-chip" data-inv="1">1st</button><button type="button" class="ng-chip" data-inv="2">2nd</button><button type="button" class="ng-chip" data-inv="3">3rd</button></div>
     <section class="card path-sec pg-card" id="pgCard">
       <h2 id="pgTitle"></h2>
@@ -7340,7 +7341,7 @@ const PG_LIST = [
 const PG_PROGS = PG_LIST.filter(P => !P.seq && !P.oneRoot).length, PG_QUALS = PG_LIST.filter(P => P.oneRoot).length;
 const PG_PLAIN = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const PG_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], PG_MIN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
-const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], inv: 0, style: (() => { try { return localStorage.getItem('pgStyle') === 'mel' ? 'mel' : 'harm'; } catch (e) { return 'harm'; } })() };
+const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], inv: 0, rhythm: (() => { try { const r = localStorage.getItem('pgRhythm'); return ['h', 'q', 'e', 't'].includes(r) ? r : 'q'; } catch (e) { return 'q'; } })(), style: (() => { try { return localStorage.getItem('pgStyle') === 'mel' ? 'mel' : 'harm'; } catch (e) { return 'harm'; } })() };
 function pgBpmSaved(){ try { const v = Number(localStorage.getItem('pgBpm')); return v >= 40 && v <= 160 ? v : 80; } catch (e) { return 80; } }
 function pgKeyName(k, minor){ return (minor ? PG_MIN : PG_MAJ)[k] + (minor ? ' minor' : ' major'); }
 // A chord's root spelled from the key: the right letter for its scale step, then the sharp or flat it needs
@@ -7364,19 +7365,35 @@ function pgSeqChords(P, k){
   const up = sq.map((_, i) => i), order = up.concat([up.length - 1], up.slice(0, -1).reverse());
   const tonic = PG_MAJ[k], MAJ = [0, 2, 4, 5, 7, 9, 11];
   const fing = (PG_FING[P.seq] || {})[k] || [];
+  // a left hand that walks a scale takes that key's own left-hand scale fingers from the Scales page
+  const lh = PG_LH[P.seq] ? PG_LH[P.seq](k) : null;
+  let lhF = null;
+  if (lh) { try { lhF = scFingers({ H: HOUSES[Math.max(0, ion)], r1: k, sc: lh }, 'lh'); } catch (e) { lhF = null; } }
   return order.map((i, oi) => {
     const st = sq[i], deg = MAJ.indexOf(((st.root - k) % 12 + 12) % 12);
     const r = deg >= 0 ? pgSpell(tonic, deg, MAJ[deg]) : { pc: st.root, name: NG_PC[st.root] };
-    const rh = [...new Set(st.notes)].sort((a, b) => a - b), ivs = [...new Set(rh.map(n => ((n - st.root) % 12 + 12) % 12))].sort((a, b) => a - b);
+    const rh = [...new Set(st.notes)].map(n => n + (PG_RH_UP[P.seq] || 0)).sort((a, b) => a - b), ivs = [...new Set(rh.map(n => ((n - st.root) % 12 + 12) % 12))].sort((a, b) => a - b);
     const minor = /minor/i.test(st.name), dim = /dim/i.test(st.name), tn = dim ? 'diminished' : minor ? 'minor' : 'major';
     const sym = r.name.replace('b', '♭').replace('#', '♯') + (dim ? '°' : minor ? 'm' : '') + (ivs.includes(10) ? '7' : ivs.includes(11) ? 'maj7' : '');
-    const bass = 43 + ((r.pc - 43) % 12 + 12) % 12;
-    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym, rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, down: !!P.downArp && oi >= up.length };
+    const bass = lh ? lh[i] : 43 + ((r.pc - 43) % 12 + 12) % 12;
+    // a left-hand note that isn't the chord's root shows as a slash chord, like C/E
+    const lhNm = lh && bass % 12 !== r.pc ? (spellChordTones(r.name, r.pc, ivs, tn) || {})[bass % 12] || NG_PC[bass % 12] : '';
+    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym: sym + (lhNm ? '/' + lhNm.replace('b', '♭').replace('#', '♯') : ''), rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, lhFing: lhF ? lhF[i] : null, down: !!P.downArp && oi >= up.length };
   });
 }
 // Right-hand fingering on the progressions, as Bryant dictates it (Dec 15, starting with C major). By the sequence's id,
 // then the key (0 = C): one list per bar in the order the bars play, a finger for each of the bar's four arpeggio notes.
 // null, or a bar left off the end, means no finger given yet, and nothing is written there.
+// Left hand, as Bryant dictates it, by the sequence's id: given the key, one note (MIDI) for each chord of the way up,
+// and the way down plays the same notes back. Up the scale (Dec 15): "you always play the full major scale in your left
+// hand as the chords move up", in every key, from the tonic between the G below middle C's octave and the F sharp above.
+const PG_LH = {
+  scale: k => { const t = 43 + ((k - 43) % 12 + 12) % 12; return [0, 2, 4, 5, 7, 9, 11, 12].map(x => t + x); }
+};
+// Right hand moved up (in semitones) by the sequence's id. Up the scale (Dec 15): "have the right hand start up an octave".
+const PG_RH_UP = {
+  scale: 12
+};
 const PG_FING = {
   // Inversions of the I chord in C: C E G E (1 2 3 1), E G C G (1 2 4 1), G C E C (1 2 4 1), C E G E (1 2 3 2).
   // The thumb on the last note of each bar is the first note of the next bar.
@@ -7390,7 +7407,34 @@ const PG_FING = {
 // Melodic (arpeggio): the right hand's notes one to a beat, up and back down to fill the bar
 // A bar on the way down (c.down) is broken from the top: top, middle, bottom, then the middle again.
 function pgArp(c){ const n = c.down ? c.rh.slice().reverse() : c.rh; return n.length >= 4 ? n.slice(0, 4) : n.length === 3 ? [n[0], n[1], n[2], n[1]] : n.concat(n).slice(0, 4); }
+// Melodic, in the rhythm picked (Bryant, Dec 15: half notes, quarter notes, eighth notes and eighth note triplets). One bar
+// a chord, the left hand holding the bar. Each note: its pitch, which arpeggio note it is (for the finger number), its
+// beat in the bar and its length in beats. Half notes: the bottom and the top. Quarters: the arpeggio as it was.
+// Eighths: the arpeggio twice. Triplets: the chord's three notes on each beat (top down on the way down).
+function pgRun(c){
+  const a = pgArp(c), r = PG.rhythm;
+  if (r === 'h') return [{ m: a[0], j: 0, beat: 0, len: 2 }, { m: a[2], j: 2, beat: 2, len: 2 }];
+  if (r === 'e') return a.concat(a).map((m, x) => ({ m, j: x % 4, beat: x / 2, len: 0.5 }));
+  if (r === 't') { const n = (c.down ? c.rh.slice().reverse() : c.rh).slice(0, 3); return Array.from({ length: 12 }, (_, x) => ({ m: n[x % 3], j: a.indexOf(n[x % 3]), beat: x / 3, len: 1 / 3 })); }
+  return a.map((m, j) => ({ m, j, beat: j, len: 1 }));
+}
+// The keyboard under the music reaches high enough for every note of the progression
+function pgKbTop(ch){ const hi = Math.max(...ch.map(c => Math.max(...c.keys))); return Math.max(84, Math.ceil(hi / 12) * 12); }
+// Every chord gets right-hand finger numbers (Bryant, Dec 15: "add in the fingering for the rest of the progressions").
+// Where Bryant dictated a progression's fingers (PG_FING) they stand; every other chord takes the app's chord fingering,
+// the same numbers the Chords page uses: root position 1 2 3, 1st and 2nd inversion 1 2 4, four-note chords 1 2 3 4.
 function pgChords(pi, k){
+  return pgChordsRaw(pi, k).map(c => {
+    if (c.fing) return c;
+    const ivs = [...new Set(c.rh.map(n => ((n - c.pc) % 12 + 12) % 12))].sort((a, b) => a - b);
+    const inv = Math.max(0, ivs.indexOf(((c.rh[0] - c.pc) % 12 + 12) % 12));
+    const f = c.rh.length <= 5 ? chordFingers(c.rh.length, inv, 'rh') : null;
+    if (!f) return c;
+    const at = {}; c.rh.forEach((m, i) => { at[m] = f[i]; });
+    return Object.assign(c, { fing: pgArp(c).map(m => at[m] ?? null) });
+  });
+}
+function pgChordsRaw(pi, k){
   if (PG_LIST[pi].seq) return pgSeqChords(PG_LIST[pi], k);
   const P = PG_LIST[pi], tonic = (P.minor ? PG_MIN : PG_MAJ)[k];
   let prev = null;
@@ -7421,7 +7465,7 @@ function pgChords(pi, k){
 // and its Roman numeral under it. Five bars or fewer fit on one line; longer ones wrap four bars to a line.
 function pgStaffSVG(ch, cur, mel){
   const sp = 9, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.69 * sp, W = mel ? 560 : 420, X0 = 50;
-  const per = ch.length <= 5 ? ch.length : 4, rows = Math.ceil(ch.length / per), RH = 200, bw = (W - 8 - X0) / per;
+  const dense = mel && (PG.rhythm === 'e' || PG.rhythm === 't'), per = dense ? Math.min(2, ch.length) : ch.length <= 5 ? ch.length : 4, rows = Math.ceil(ch.length / per), RH = 200, bw = (W - 8 - X0) / per;
   const ACC = { 1: ['', 11], '-1': ['', 10], 0: ['', 8], 2: ['', 11], '-2': ['', 16] };
   let out = '';
   for (let r = 0; r < rows; r++) {
@@ -7442,24 +7486,38 @@ function pgStaffSVG(ch, cur, mel){
       [0, 1].forEach(si => {
         const st = ST[si], cols = [];
         if (mel && si === 0) {
-          // the right hand written out as it plays: four quarter notes, each with its stem, an accidental only where it changes
-          const qw = 1.18 * sp, gap = (bw - 18) / 4, held = {};
-          pgArp(c).forEach((m, j) => {
-            const nm = c.map[m % 12] || NG_PC[m % 12], L = LETTERS.indexOf(nm[0]), rest = nm.slice(1);
+          // the right hand written out as it plays, in the rhythm picked: half notes with open heads, quarters with their own
+          // stems, eighths and triplets beamed a beat at a time (triplets marked 3), an accidental only where it changes
+          const run = pgRun(c), qw = 1.18 * sp, gap = (bw - 18) / run.length, held = {}, half = PG.rhythm === 'h';
+          const g = PG.rhythm === 'e' ? 2 : PG.rhythm === 't' ? 3 : 1;
+          const nts = run.map((x, j) => {
+            const m = x.m, nm = c.map[m % 12] || NG_PC[m % 12], L = LETTERS.indexOf(nm[0]), rest = nm.slice(1);
             const acc = rest.split('#').length - 1 - (rest.split('b').length - 1), step = (Math.floor((m - acc) / 12) - 1) * 7 + L - st.base;
-            const qx = X0 + b * bw + 14 + j * gap, y = st.y0 - step * sp / 2, up = step < 4;
-            for (let k = -2; k >= step; k -= 2) out += '<line x1="' + (qx - 3) + '" x2="' + (qx + qw + 3) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3" pointer-events="none"/>';
-            for (let k = 10; k <= step; k += 2) out += '<line x1="' + (qx - 3) + '" x2="' + (qx + qw + 3) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3" pointer-events="none"/>';
-            if ((held[step] || 0) !== acc) { const g = ACC[acc] || ACC[0]; out += '<text x="' + (qx - g[1] - 1) + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">' + g[0] + '</text>'; }
-            held[step] = acc;
-            const pid = (r * per + b) + '-' + j; // bar and note, so the note that is sounding can light
-            out += '<text class="pgn" data-n="' + pid + '" x="' + qx + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">\ue0a4</text>';
-            const sx = up ? qx + qw - 0.6 : qx + 0.6;
-            out += '<line class="pgn" data-n="' + pid + '" x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + (up ? y - 3.5 * sp : y + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2" pointer-events="none"/>';
-            // the finger number over the note, clear of the staff and the stem
-            const fg = c.fing && c.fing[j];
-            if (fg != null) out += '<text class="pg-fing" x="' + (qx + qw / 2) + '" y="' + Math.min(st.y0 - 4 * sp - 8, (up ? y - 3.5 * sp : y) - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="13" fill="#6a2d7c" pointer-events="none">' + fg + '</text>';
+            return { j, a: x.j, acc, step, qx: X0 + b * bw + 14 + j * gap, y: st.y0 - step * sp / 2 };
           });
+          for (let g0 = 0; g0 < nts.length; g0 += g) {
+            const grp = nts.slice(g0, g0 + g), up = grp.reduce((t, o) => t + o.step, 0) / grp.length < 4;
+            const tip = g > 1 ? (up ? Math.min(...grp.map(o => o.y)) - 3.5 * sp : Math.max(...grp.map(o => o.y)) + 3.5 * sp) : null;
+            grp.forEach(o => {
+              const { j, acc, step, qx, y } = o;
+              for (let k = -2; k >= step; k -= 2) out += '<line x1="' + (qx - 3) + '" x2="' + (qx + qw + 3) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3" pointer-events="none"/>';
+              for (let k = 10; k <= step; k += 2) out += '<line x1="' + (qx - 3) + '" x2="' + (qx + qw + 3) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3" pointer-events="none"/>';
+              if ((held[step] || 0) !== acc) { const gl = ACC[acc] || ACC[0]; out += '<text x="' + (qx - gl[1] - 1) + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">' + gl[0] + '</text>'; }
+              held[step] = acc;
+              const pid = (r * per + b) + '-' + j; // bar and note, so the note that is sounding can light
+              out += '<text class="pgn" data-n="' + pid + '" x="' + qx + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">' + (half ? '' : '') + '</text>';
+              const sx = up ? qx + qw - 0.6 : qx + 0.6, end = tip != null ? tip : up ? y - 3.5 * sp : y + 3.5 * sp;
+              out += '<line class="pgn" data-n="' + pid + '" x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + end + '" stroke="' + ink + '" stroke-width="1.2" pointer-events="none"/>';
+              // the finger number over the note, clear of the staff, the stem, the beam and the triplet's 3
+              const fg = c.fing && c.fing[o.a];
+              if (fg != null) out += '<text class="pg-fing" x="' + (qx + qw / 2) + '" y="' + Math.min(st.y0 - 4 * sp - 8, (up ? end - (g === 3 ? 14 : 0) : y) - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="13" fill="#6a2d7c" pointer-events="none">' + fg + '</text>';
+            });
+            if (g > 1) {
+              const up2 = grp[0].y >= tip, x1 = up2 ? grp[0].qx + qw - 0.6 : grp[0].qx + 0.6, x2 = up2 ? grp[grp.length - 1].qx + qw - 0.6 : grp[grp.length - 1].qx + 0.6;
+              out += '<rect x="' + x1 + '" y="' + (up2 ? tip : tip - 4.5) + '" width="' + (x2 - x1 + 0.6) + '" height="4.5" fill="' + ink + '" pointer-events="none"/>';
+              if (g === 3) out += '<text x="' + ((x1 + x2) / 2) + '" y="' + (up2 ? tip - 4 : tip + 14) + '" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="12" fill="' + ink + '" pointer-events="none">3</text>';
+            }
+          }
           return;
         }
         const ns = (si ? [c.bass] : c.rh).map(m => {
@@ -7485,6 +7543,8 @@ function pgStaffSVG(ch, cur, mel){
             const j = pgArp(c).indexOf(nt.m), fg = j >= 0 ? c.fing[j] : null;
             if (fg != null) out += '<text class="pg-fing" x="' + (x + hw + wide + 5) + '" y="' + (y + 4.5) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="12" fill="#6a2d7c" pointer-events="none">' + fg + '</text>';
           }
+          // the left hand's finger under its note, where the left hand walks a scale
+          if (si && c.lhFing != null) out += '<text class="pg-fing" x="' + (x + hw / 2) + '" y="' + Math.max(st.y0 + 18, y + 22) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="13" fill="#6a2d7c" pointer-events="none">' + c.lhFing + '</text>';
         });
       });
     }
@@ -7495,7 +7555,7 @@ function pgShow(i){
   const ch = pgChords(PG.prog, PG.key), c = ch[i];
   PG.cur = c ? i : -1;
   document.querySelectorAll('#pgStaff .pg-bar').forEach(r => r.classList.toggle('on', Number(r.dataset.i) === PG.cur));
-  document.getElementById('pgKb').innerHTML = ngKeysSVG(c ? c.keys : null, 36, 84, 'pg');
+  document.getElementById('pgKb').innerHTML = ngKeysSVG(c ? c.keys : null, 36, pgKbTop(ch), 'pg');
   if (c) document.getElementById('pgNow').textContent = c.qual ? c.sym + ', ' + c.root.replace('b', '♭').replace('#', '♯') + ' ' + c.qual + ', ' + c.inv : c.sym + ', the ' + c.rn + ' chord' + (c.inv ? ', ' + c.inv : '');
 }
 function pgRender(){
@@ -7513,13 +7573,17 @@ function pgRender(){
   const rom = document.getElementById('pgRoman'); rom.hidden = !!P.oneRoot; rom.textContent = P.oneRoot ? '' : P.note + ': ' + ch.map(c => c.rn).join(' – ');
   document.getElementById('pgStaff').innerHTML = pgStaffSVG(ch, PG.cur, PG.style === 'mel');
   document.querySelectorAll('#pgStyleRow [data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === PG.style));
-  document.getElementById('pgKb').innerHTML = ngKeysSVG(PG.cur >= 0 && ch[PG.cur] ? ch[PG.cur].keys : null, 36, 84, 'pg');
+  // the rhythm row shows when the progression plays as an arpeggio
+  const rhy = document.getElementById('pgRhyRow'); rhy.hidden = PG.style !== 'mel';
+  rhy.querySelectorAll('[data-rhy]').forEach(b => b.classList.toggle('on', b.dataset.rhy === PG.rhythm));
+  document.getElementById('pgKb').innerHTML = ngKeysSVG(PG.cur >= 0 && ch[PG.cur] ? ch[PG.cur].keys : null, 36, pgKbTop(ch), 'pg');
 }
 // Harmonic: the whole chord together for its bar. Melodic: the root held in the left hand, the right hand broken up a note a beat
 function pgSound(c, t, len, q){
   if (PG.style !== 'mel') { c.keys.forEach(m => tone(m, t, len)); return; }
   tone(c.bass, t, len);
-  pgArp(c).forEach((m, j) => tone(m, t + j * q, Math.max(0.2, len - j * q)));
+  const fast = PG.rhythm === 'e' || PG.rhythm === 't';
+  pgRun(c).forEach(x => tone(x.m, t + x.beat * q, Math.max(0.2, fast ? Math.min(len - x.beat * q, x.len * q * 2) : len - x.beat * q)));
 }
 // One time through the progression from 'at' (beat 1 of a bar): each chord rings for its bar,
 // the drums play under it, and the music, keyboard and chord name follow along
@@ -7531,11 +7595,11 @@ function pgPass(at, key){
   });
   ch.forEach((_, i) => PG.ui.push(setTimeout(() => { if (PG.gen === gen && chordNow === PG) pgShow(i); }, Math.max(0, (at + i * bar - a.currentTime) * 1000))));
   // Melodic: each note of the arpeggio lights on the music as it sounds
-  if (PG.style === 'mel') ch.forEach((c, i) => pgArp(c).forEach((_, j) => PG.ui.push(setTimeout(() => {
+  if (PG.style === 'mel') ch.forEach((c, i) => pgRun(c).forEach((x, j) => PG.ui.push(setTimeout(() => {
     if (PG.gen !== gen || chordNow !== PG) return;
     document.querySelectorAll('#pgStaff .pgn.on').forEach(e => e.classList.remove('on'));
     document.querySelectorAll('#pgStaff .pgn[data-n="' + i + '-' + j + '"]').forEach(e => e.classList.add('on'));
-  }, Math.max(0, (at + i * bar + j * q - a.currentTime) * 1000)))));
+  }, Math.max(0, (at + i * bar + x.beat * q - a.currentTime) * 1000)))));
   return ch.length * bar;
 }
 function pgLoop(at){
@@ -7583,6 +7647,11 @@ function pgEnter(){ try { pianoLoad(); } catch (e) {} if (DRUM.on) drumLoad(); p
   document.getElementById('pgInvRow').addEventListener('click', e => {
     const b = e.target.closest('[data-inv]'); if (!b) return;
     PG.inv = Number(b.dataset.inv); restart();
+  });
+  document.getElementById('pgRhyRow').addEventListener('click', e => {
+    const b = e.target.closest('[data-rhy]'); if (!b) return;
+    PG.rhythm = b.dataset.rhy; try { localStorage.setItem('pgRhythm', PG.rhythm); } catch (er) {}
+    restart();
   });
   document.getElementById('pgStyleRow').addEventListener('click', e => {
     const b = e.target.closest('[data-style]'); if (!b) return;
