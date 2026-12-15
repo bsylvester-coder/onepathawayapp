@@ -7361,16 +7361,25 @@ function pgSeqChords(P, k){
   } finally { scaleSel.value = ss; keySel.value = ks; }
   const up = sq.map((_, i) => i), order = up.concat([up.length - 1], up.slice(0, -1).reverse());
   const tonic = PG_MAJ[k], MAJ = [0, 2, 4, 5, 7, 9, 11];
-  return order.map(i => {
+  const fing = (PG_FING[P.seq] || {})[k] || [];
+  return order.map((i, oi) => {
     const st = sq[i], deg = MAJ.indexOf(((st.root - k) % 12 + 12) % 12);
     const r = deg >= 0 ? pgSpell(tonic, deg, MAJ[deg]) : { pc: st.root, name: NG_PC[st.root] };
     const rh = [...new Set(st.notes)].sort((a, b) => a - b), ivs = [...new Set(rh.map(n => ((n - st.root) % 12 + 12) % 12))].sort((a, b) => a - b);
     const minor = /minor/i.test(st.name), dim = /dim/i.test(st.name), tn = dim ? 'diminished' : minor ? 'minor' : 'major';
     const sym = r.name.replace('b', '♭').replace('#', '♯') + (dim ? '°' : minor ? 'm' : '') + (ivs.includes(10) ? '7' : ivs.includes(11) ? 'maj7' : '');
     const bass = 43 + ((r.pc - 43) % 12 + 12) % 12;
-    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym, rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv] };
+    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym, rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null };
   });
 }
+// Right-hand fingering on the progressions, as Bryant dictates it (Dec 15, starting with C major). By the sequence's id,
+// then the key (0 = C): one list per bar in the order the bars play, a finger for each of the bar's four arpeggio notes.
+// null, or a bar left off the end, means no finger given yet, and nothing is written there.
+const PG_FING = {
+  // Inversions of the I chord in C: C E G E (1 2 3 1), E G C G (1 2 4 1), G C E C (1 2 4 1), C E G (1 2 3).
+  // The thumb on the last note of each bar is the first note of the next bar. Coming down: not given yet.
+  'inv-f1': { 0: [[1, 2, 3, 1], [1, 2, 4, 1], [1, 2, 4, 1], [1, 2, 3, null]] }
+};
 // Melodic (arpeggio): the right hand's notes one to a beat, up and back down to fill the bar
 function pgArp(c){ const n = c.rh; return n.length >= 4 ? n.slice(0, 4) : n.length === 3 ? [n[0], n[1], n[2], n[1]] : n.concat(n).slice(0, 4); }
 function pgChords(pi, k){
@@ -7439,6 +7448,9 @@ function pgStaffSVG(ch, cur, mel){
             out += '<text class="pgn" data-n="' + pid + '" x="' + qx + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">\ue0a4</text>';
             const sx = up ? qx + qw - 0.6 : qx + 0.6;
             out += '<line class="pgn" data-n="' + pid + '" x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + (up ? y - 3.5 * sp : y + 3.5 * sp) + '" stroke="' + ink + '" stroke-width="1.2" pointer-events="none"/>';
+            // the finger number over the note, clear of the staff and the stem
+            const fg = c.fing && c.fing[j];
+            if (fg != null) out += '<text class="pg-fing" x="' + (qx + qw / 2) + '" y="' + Math.min(st.y0 - 4 * sp - 8, (up ? y - 3.5 * sp : y) - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="13" fill="#6a2d7c" pointer-events="none">' + fg + '</text>';
           });
           return;
         }
@@ -7460,6 +7472,11 @@ function pgStaffSVG(ch, cur, mel){
             out += '<text x="' + (x - 4 - g[1] - cc * 11) + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">' + g[0] + '</text>';
           }
           out += '<text x="' + (x + nt.dx) + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none"></text>';
+          // the right hand's finger beside each note of the chord (the same finger the arpeggio gives that note)
+          if (!si && c.fing) {
+            const j = pgArp(c).indexOf(nt.m), fg = j >= 0 ? c.fing[j] : null;
+            if (fg != null) out += '<text class="pg-fing" x="' + (x + hw + wide + 5) + '" y="' + (y + 4.5) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="12" fill="#6a2d7c" pointer-events="none">' + fg + '</text>';
+          }
         });
       });
     }
