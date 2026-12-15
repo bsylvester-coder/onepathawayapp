@@ -1059,6 +1059,7 @@ tr.on td{color:#f0b86a}
     <div class="play-panel">
       <button class="play-big" id="playBtn" type="button">&#9654; Play</button>
       <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat each loop</label>
+      <label class="check"><input type="checkbox" id="allScalesChk"> Play every scale in this key</label>
       <label class="check"><input type="checkbox" id="allKeysChk"> Move through all 12 keys</label>
       <label class="check"><input type="checkbox" id="allRhythmsChk"> Move through all the rhythms</label>
       <span class="label" id="playStatus"></span>
@@ -2763,11 +2764,16 @@ let playing = false, endAt = 0, remainMs = 0;
 function setPlaying(on){ playing = on; playBtn.innerHTML = on ? '&#9632; Stop' : '&#9654; Play'; if (!on) clearRhythmLit(); }
 function setEnd(sec){ endAt = Date.now() + sec * 1000; remainMs = 0; }
 const repeatChk = document.getElementById('repeatChk'), allKeysChk = document.getElementById('allKeysChk'), allRhythmsChk = document.getElementById('allRhythmsChk');
+// Play every scale in this key (Bryant, Dec 15): each pass moves to the next scale on the same starting note, around
+// the whole list, until it is back where it started. With all 12 keys on too, every scale plays before the key moves.
+const allScalesChk = document.getElementById('allScalesChk');
+let scaleStart = 0; // the scale that was showing when Play was pressed
+function anyLoop(){ return repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked || allScalesChk.checked; }
 const ALL_PATS = ['pat-quarter', 'pat-eighth', 'pat-triplets', 'pat-sixteenth'];
 // When a loop finishes: start it again if Repeat is checked, otherwise go back to Play
 function repeatNow(){ paused = false; lastWhat = whatSel.value; return playSelected(); }
 function finishPlayback(){
-  if ((repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked) && repeatNow()) return;
+  if (anyLoop() && repeatNow()) return;
   setPlaying(false); lastWhat = null;
 }
 // Repeat: the sounds are scheduled a little ahead, so the loop never stops or restarts
@@ -2777,7 +2783,7 @@ setInterval(() => {
   if (!playing) return;
   if (loopInfo) {
     const now = audio().currentTime;
-    if (repeatChk.checked || allKeysChk.checked || allRhythmsChk.checked) {
+    if (anyLoop()) {
       // never schedule into the past: if the page ever falls behind (a busy phone, a hidden tab), pick up again at the
       // drums' next bar line, so the piano and the groove stay together
       if (loopInfo.nextAt < now - 0.1) { const br = 4 * TEMPO_Q_(); loopInfo.nextAt = grooveT0 + Math.ceil((now + 0.05 - grooveT0) / br) * br; }
@@ -2792,6 +2798,11 @@ setInterval(() => {
           const nv = ALL_PATS[(ri + 1) % ALL_PATS.length]; wrapped = nv === ALL_PATS[0];
           whatSel.value = nv; lastWhat = nv;
           setTimeout(() => { if (playing) syncPicks(); }, Math.max(0, (at - now) * 1000));
+        }
+        if (allScalesChk.checked && wrapped) {
+          const ns = (Number(scaleSel.value) + 1) % HOUSES.length; wrapped = ns === scaleStart;
+          scaleSel.value = String(ns);
+          setTimeout(() => { if (playing) scaleSel.dispatchEvent(new Event('change')); }, Math.max(0, (at - now) * 1000));
         }
         if (allKeysChk.checked && wrapped) {
           keySel.value = String((Number(keySel.value) + 5) % 12);
@@ -2875,6 +2886,7 @@ document.addEventListener('keyup', e => {
 });
 playBtn.addEventListener('click', () => {
   if (playing) { stopPlayback(); return; }
+  scaleStart = Number(scaleSel.value);
   paused = false; lastWhat = whatSel.value;
   if (playSelected()) setPlaying(true);
 });
@@ -3072,7 +3084,8 @@ function playPattern(kind, at){
   let deg = upDown(m.midis.rh.map((_, k) => k));
   // A repeating pass leaves off the last note, since the next pass starts on it. When the next pass moves to a new key
   // (all 12 keys on, and with all the rhythms on, after the sixteenths), this key's scale finishes on its own last note.
-  const lastInKey = allKeysChk.checked && (!allRhythmsChk.checked || whatSel.value === ALL_PATS[ALL_PATS.length - 1]);
+  // The same holds when the next pass moves to a new scale (every scale in this key on).
+  const lastInKey = (allKeysChk.checked || allScalesChk.checked) && (!allRhythmsChk.checked || whatSel.value === ALL_PATS[ALL_PATS.length - 1]);
   if (lastInKey) deg = deg.concat([0]);
   const q = TEMPO_Q_();
   // When the next pass changes rhythm or key, this pass has to end on a beat, or the new rhythm starts off the beat.
