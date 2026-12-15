@@ -7370,13 +7370,20 @@ function pgSeqChords(P, k){
     const rh = [...new Set(st.notes)].sort((a, b) => a - b), ivs = [...new Set(rh.map(n => ((n - st.root) % 12 + 12) % 12))].sort((a, b) => a - b);
     const minor = /minor/i.test(st.name), dim = /dim/i.test(st.name), tn = dim ? 'diminished' : minor ? 'minor' : 'major';
     const sym = r.name.replace('b', '♭').replace('#', '♯') + (dim ? '°' : minor ? 'm' : '') + (ivs.includes(10) ? '7' : ivs.includes(11) ? 'maj7' : '');
-    const bass = 43 + ((r.pc - 43) % 12 + 12) % 12;
-    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym, rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, down: !!P.downArp && oi >= up.length };
+    const lh = (PG_LH[P.seq] || {})[k], bass = lh ? lh[i] : 43 + ((r.pc - 43) % 12 + 12) % 12;
+    // a left-hand note that isn't the chord's root shows as a slash chord, like C/E
+    const lhNm = lh && bass % 12 !== r.pc ? (spellChordTones(r.name, r.pc, ivs, tn) || {})[bass % 12] || NG_PC[bass % 12] : '';
+    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym: sym + (lhNm ? '/' + lhNm.replace('b', '♭').replace('#', '♯') : ''), rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, down: !!P.downArp && oi >= up.length };
   });
 }
 // Right-hand fingering on the progressions, as Bryant dictates it (Dec 15, starting with C major). By the sequence's id,
 // then the key (0 = C): one list per bar in the order the bars play, a finger for each of the bar's four arpeggio notes.
 // null, or a bar left off the end, means no finger given yet, and nothing is written there.
+// Left hand, as Bryant dictates it, by the sequence's id, then the key: one note (MIDI) for each chord of the way up,
+// and the way down plays the same notes back. Up the scale in C (Dec 15): the left hand walks up the scale too.
+const PG_LH = {
+  scale: { 0: [48, 50, 52, 53, 55, 57, 59, 60] } // C3 D E F G A B C4
+};
 const PG_FING = {
   // Inversions of the I chord in C: C E G E (1 2 3 1), E G C G (1 2 4 1), G C E C (1 2 4 1), C E G E (1 2 3 2).
   // The thumb on the last note of each bar is the first note of the next bar.
