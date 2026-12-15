@@ -7367,7 +7367,7 @@ function pgSeqChords(P, k){
   return order.map((i, oi) => {
     const st = sq[i], deg = MAJ.indexOf(((st.root - k) % 12 + 12) % 12);
     const r = deg >= 0 ? pgSpell(tonic, deg, MAJ[deg]) : { pc: st.root, name: NG_PC[st.root] };
-    const rh = [...new Set(st.notes)].sort((a, b) => a - b), ivs = [...new Set(rh.map(n => ((n - st.root) % 12 + 12) % 12))].sort((a, b) => a - b);
+    const rh = [...new Set(st.notes)].map(n => n + ((PG_RH_UP[P.seq] || {})[k] || 0)).sort((a, b) => a - b), ivs = [...new Set(rh.map(n => ((n - st.root) % 12 + 12) % 12))].sort((a, b) => a - b);
     const minor = /minor/i.test(st.name), dim = /dim/i.test(st.name), tn = dim ? 'diminished' : minor ? 'minor' : 'major';
     const sym = r.name.replace('b', '♭').replace('#', '♯') + (dim ? '°' : minor ? 'm' : '') + (ivs.includes(10) ? '7' : ivs.includes(11) ? 'maj7' : '');
     const lh = (PG_LH[P.seq] || {})[k], bass = lh ? lh[i] : 43 + ((r.pc - 43) % 12 + 12) % 12;
@@ -7383,6 +7383,11 @@ function pgSeqChords(P, k){
 // and the way down plays the same notes back. Up the scale in C (Dec 15): the left hand walks up the scale too.
 const PG_LH = {
   scale: { 0: [48, 50, 52, 53, 55, 57, 59, 60] } // C3 D E F G A B C4
+};
+// Right hand moved up (in semitones) by the sequence's id, then the key. Up the scale in C (Dec 15): "have the right hand
+// start up an octave".
+const PG_RH_UP = {
+  scale: { 0: 12 }
 };
 const PG_FING = {
   // Inversions of the I chord in C: C E G E (1 2 3 1), E G C G (1 2 4 1), G C E C (1 2 4 1), C E G E (1 2 3 2).
