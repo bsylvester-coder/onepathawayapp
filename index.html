@@ -1076,7 +1076,7 @@ tr.on td{color:#f0b86a}
       <!-- Bryant (Dec 15): the four options sit right under Select rhythm, worded the same way -->
       <div class="play-opts">
         <label class="check"><input type="checkbox" id="repeatChk" checked> Repeat until I press Stop</label>
-        <label class="check"><input type="checkbox" id="allScalesChk"> Play every scale in this key</label>
+        <label class="check"><input type="checkbox" id="allScalesChk"> <span id="allScalesLbl">Play every scale starting on C</span></label>
         <label class="check"><input type="checkbox" id="allKeysChk"> Play in all 12 keys</label>
         <label class="check"><input type="checkbox" id="allRhythmsChk"> Play all four rhythms</label>
       </div>
@@ -2918,8 +2918,12 @@ playBtn.addEventListener('click', () => {
 const tempoVal = document.getElementById('tempoVal');
 function showParams(){
   document.getElementById('keyVal').textContent = NAMES[Number(keySel.value)];
+  allScalesLabel();
   tempoVal.textContent = bpm;
 }
+// Bryant (Dec 15): name the starting note, since every scale in the list starts on it (C major, C Dorian, C Phrygian...)
+function allScalesLabel(){ const el = document.getElementById('allScalesLbl'); if (el) el.textContent = 'Play every scale starting on ' + NAMES[Number(keySel.value)].replace('b', '♭').replace('#', '♯'); }
+keySel.addEventListener('change', allScalesLabel);
 function setKeyFromPitch(k){ keySel.value = ((k % 12) + 12) % 12; keySel.dispatchEvent(new Event('change')); showParams(); }
 document.getElementById('keyDown').addEventListener('click', () => setKeyFromPitch(Number(keySel.value) - 1));
 document.getElementById('keyUp').addEventListener('click', () => setKeyFromPitch(Number(keySel.value) + 1));
