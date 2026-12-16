@@ -10056,14 +10056,19 @@ async function opaTeacherRender(){
   if (res.error || mem.error) { sum.textContent = 'The practice records could not be loaded just now.'; return; }
   // one entry per student profile (username) under a family email, and one for a family email with no profiles
   const by = {}, fam = {}, names = {};
-  const st = (e, u) => { const k = e + '|' + (u || '').toLowerCase(); return by[k] || (by[k] = { key: k, email: e, user: u || '', name: '', rows: [], days: fam[e] || (fam[e] = new Set()), first: null, last: null }); };
+  // Bryant (Dec 16): one student can sign in from more than one family email (Sophia from hers and her mom's), so a
+  // username is one student wherever it signs in from; a family email with no username is its own entry.
+  const st = (e, u) => { const k = u ? 'u|' + u.trim().toLowerCase() : e + '|'; const x = by[k] || (by[k] = { key: k, email: e, emails: [], user: u || '', name: '', rows: [], days: new Set(), first: null, last: null }); if (!x.emails.includes(e)) x.emails.push(e); return x; };
   (mem.data || []).forEach(m => { names[m.email] = m.name || ''; });
   (prf.data || []).forEach(p => st(p.email, p.username));
   res.data.forEach(r => st(String(r.email || '').toLowerCase(), r.username).rows.push(r));
-  (mem.data || []).forEach(m => { if (!Object.values(by).some(x => x.email === m.email)) st(m.email, ''); });
+  (mem.data || []).forEach(m => { if (!Object.values(by).some(x => x.emails.includes(m.email))) st(m.email, ''); });
   Object.values(by).forEach(x => { x.name = x.user || names[x.email] || ''; });
   (vis.data || []).forEach(v => { (fam[v.email] || (fam[v.email] = new Set())).add(v.day); });
-  (sig.data || []).forEach(g => Object.values(by).forEach(x => { if (x.email === g.email) { x.first = g.first_sign_in; x.last = g.last_sign_in; } }));
+  Object.values(by).forEach(x => x.emails.forEach(e => (fam[e] || []).forEach(d => x.days.add(d))));
+  (sig.data || []).forEach(g => Object.values(by).forEach(x => { if (x.emails.includes(g.email)) {
+    if (g.first_sign_in && (!x.first || g.first_sign_in < x.first)) x.first = g.first_sign_in;
+    if (g.last_sign_in && (!x.last || g.last_sign_in > x.last)) x.last = g.last_sign_in; } }));
   OPA_T = Object.values(by).sort((a, b) => {
     const la = a.rows[0] ? a.rows[0].created_at : '', lb = b.rows[0] ? b.rows[0].created_at : '';
     return lb.localeCompare(la) || (a.name || a.email).localeCompare(b.name || b.email);
@@ -10098,10 +10103,10 @@ document.getElementById('tchAsk').addEventListener('click', async e => {
 function opaTeacherList(){
   const q = (document.getElementById('tchFind').value || '').trim().toLowerCase(), list = document.getElementById('tchList');
   if (!OPA_T) return;
-  list.innerHTML = OPA_T.filter(s => !q || s.email.includes(q) || (s.name || '').toLowerCase().includes(q)).map(s => {
+  list.innerHTML = OPA_T.filter(s => !q || s.emails.join(' ').includes(q) || (s.name || '').toLowerCase().includes(q)).map(s => {
     const lastR = s.rows[0] ? 'last practiced ' + opaWhen(s.rows[0].created_at) : 'no rounds yet';
     const signed = s.last ? 'last signed in ' + opaWhen(s.last) : 'not signed in yet';
-    return '<div class="tch-st"><button type="button" data-tch="' + opaEsc(s.key) + '"><b>' + opaEsc(s.name || s.email) + '</b><span>' + s.rows.length + ' ' + (s.rows.length === 1 ? 'round' : 'rounds') + '</span><small>' + (s.name ? opaEsc(s.email) + ' · ' : '') + lastR + ' · ' + signed + '</small></button><div class="tch-body" hidden></div></div>';
+    return '<div class="tch-st"><button type="button" data-tch="' + opaEsc(s.key) + '"><b>' + opaEsc(s.name || s.email) + '</b><span>' + s.rows.length + ' ' + (s.rows.length === 1 ? 'round' : 'rounds') + '</span><small>' + (s.name ? opaEsc(s.emails.join(' & ')) + ' · ' : '') + lastR + ' · ' + signed + '</small></button><div class="tch-body" hidden></div></div>';
   }).join('') || '<p class="label">No student matches that.</p>';
 }
 function opaTeacherOpen(email, body){
