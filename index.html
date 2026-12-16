@@ -5194,7 +5194,7 @@ function invText(c, bassIv){
   if (bassIv === 0) return 'root position';
   if (bassIv === 3 || bassIv === 4) return 'first inversion';
   if (bassIv === 6 || bassIv === 7 || bassIv === 8) return 'second inversion';
-  if (bassIv === 10 || bassIv === 11 || (bassIv === 9 && /7/.test(c.name))) return 'third inversion';
+  if (bassIv === 10 || bassIv === 11 || (bassIv === 9 && /7|6/.test(c.name))) return 'third inversion';
   return 'over ' + nm(c.r + bassIv);
 }
 function nameChord(midis, noSlash){
@@ -5216,6 +5216,10 @@ function nameChord(midis, noSlash){
   }
   // The bass note as root wins, then the simpler chord; the next reading of the same notes is shown as its other name
   found.sort((a, b) => ((a.r === bass ? 0 : 1) - (b.r === bass ? 0 : 1)) || a.idx - b.idx);
+  // Bryant (Dec 16): a half-diminished chord is named as the minor 6 chord with the same notes, in its inversion
+  // (E G Bb D reads as G minor 6 over E, not E half-diminished); the half-diminished name shows as the other reading
+  const hd = found.findIndex(x => x.name === 'half-diminished 7');
+  if (hd === 0) { const m6 = found.findIndex(x => x.name === 'minor 6'); if (m6 > 0) found.unshift(found.splice(m6, 1)[0]); }
   const c = found[0], bassIv = (bass - c.r + 12) % 12;
   spell = chordSpell(c);
   toneSpell = spellChordTones(spell[c.r], c.r, c.iv, c.name);
@@ -5322,6 +5326,8 @@ function closestChord(midis){
     const k = [out.length, extra, r === bass ? 0 : 1, idx], j = best ? k.findIndex((v, n) => v !== best.k[n]) : -1;
     if (!best || (j >= 0 && k[j] < best.k[j])) best = { r, iv, name, sym, idx, out, k };
   } });
+  // a half-diminished fit is named as its minor 6 chord (same notes), as Bryant asked
+  if (best.name === 'half-diminished 7') { const i6 = CHORDS.findIndex(x => x[1] === 'minor 6'); best = Object.assign({}, best, { r: (best.r + 3) % 12, iv: CHORDS[i6][0], name: 'minor 6', sym: 'm6', idx: i6 }); }
   const c = best, bassIv = (bass - c.r + 12) % 12;
   spell = chordSpell(c); toneSpell = spellChordTones(spell[c.r], c.r, c.iv, c.name);
   return { title: nm(c.r) + ' ' + c.name + (c.iv.length === 3 && TRIADS.includes(c.name) ? ' triad' : ''), sub: nm(c.r) + c.sym + (bassIv && c.iv.some(x => (x + c.r) % 12 === bass) ? '/' + nm(bass) : '') + ' · closest fit' + (c.out.length ? ' · ' + list(c.out) + ' not in it' : '') };
