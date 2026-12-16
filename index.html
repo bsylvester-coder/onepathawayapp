@@ -1352,6 +1352,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
     <div id="nkLevels"></div>
     <section class="card nk-game" id="nkGame" hidden>
       <div class="nk-top"><b id="nkTitle"></b><button type="button" class="id-plain" id="nkStop">Stop</button></div>
+      <div class="ng-row" id="nkInRow"><span class="field-label">Answer by</span><button type="button" class="ng-chip" data-nkin="tap">Tap the name</button><button type="button" class="ng-chip" data-nkin="midi">Keyboard</button><button type="button" class="ng-chip" data-nkin="mic">My piano (mic)</button><button type="button" class="ng-chip" id="nkMidi" hidden>Connect keyboard</button></div>
       <p class="label" id="nkCount" style="margin:0"></p>
       <div class="nk-kb" id="nkKb"></div>
       <div class="ng-letters nk-ans" id="nkAns"></div>
@@ -8176,6 +8177,7 @@ function lppLight(m, cls){
   clearTimeout(LPP.litT); LPP.litT = setTimeout(() => { LPP.lit = null; lppKb(); }, 420);
 }
 function lppInput(m, lat){
+  if (window.NK && NK.run) return nkPlayed(m);
   if (window.FS && FS.run) return fsInput(m, lat);
   const r = LPP.run; if (lppEl('practiceView').hidden) return;
   if (!r) { if (LPP.tab) lppLight(m, 'dn'); return; }
@@ -8297,7 +8299,7 @@ async function lppMicOn(){
       navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }),
       new Promise((ok, no) => setTimeout(() => no({ name: 'Timeout' }), 12000))
     ]);
-    if (!LPP.run && !(window.FS && FS.run)) { stream.getTracks().forEach(t => t.stop()); return false; }
+    if (!LPP.run && !(window.FS && FS.run) && !(window.NK && NK.run)) { stream.getTracks().forEach(t => t.stop()); return false; }
     const c = audio(), src = c.createMediaStreamSource(stream), an = c.createAnalyser(), sink = c.createGain();
     an.fftSize = 2048; sink.gain.value = 0; src.connect(an); an.connect(sink); sink.connect(c.destination);
     const buf = new Float32Array(an.fftSize);
@@ -8332,6 +8334,7 @@ function lppMicOff(){
 }
 // A note from a plugged-in keyboard always counts: if the input was set to something else, switch it to the keyboard.
 function lppMidiNote(m){
+  if (window.NK && NK.run) { nkPlayed(m); return; }
   if (window.FS && FS.open) { if (LPP.input !== 'midi') { LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} fsPop(); } fsInput(m, 0); return; }
   if (!LPP.tab) return;
   if (LPP.input !== 'midi') { if (LPP.input === 'mic') lppMicOff(); LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} lppRender(); }
@@ -8746,7 +8749,24 @@ const NK_LEVELS = [
   { t: 'Every key, two octaves', pcs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], names: 'both', two: true }
 ];
 const NK_N = 10;
-const NK = { lv: 0, run: null };
+const NK = { lv: 0, run: null, input: 'tap' };
+window.NK = NK;
+try { const v = localStorage.getItem('nkIn'); if (['tap', 'midi', 'mic'].includes(v)) NK.input = v; } catch (e) {}
+// Bryant (Dec 16): the student can also play the lit key in, on a keyboard that's connected (MIDI) or on their own
+// piano through the microphone. Any octave counts; the name buttons always work too.
+function nkInShow(){
+  document.querySelectorAll('[data-nkin]').forEach(b => b.classList.toggle('on', b.dataset.nkin === NK.input));
+  const mb = nkEl('nkMidi'); if (mb) { mb.hidden = NK.input !== 'midi'; mb.textContent = window.kbConnected ? 'Keyboard connected' : 'Connect keyboard'; }
+}
+async function nkListen(){
+  if (NK.input !== 'mic' || !NK.run) { try { lppMicOff(); } catch (e) {} return; }
+  nkEl('nkFeed').className = 'ng-feed'; nkEl('nkFeed').textContent = 'Starting the microphone...';
+  const ok = await lppMicOn().catch(() => false);
+  if (!NK.run) return;
+  if (!ok) { nkEl('nkFeed').className = 'ng-feed no'; nkEl('nkFeed').textContent = 'The microphone did not start. Check that this app may use it, or tap the name instead.'; return; }
+  nkEl('nkFeed').className = 'ng-feed'; nkEl('nkFeed').textContent = 'Play the lit key on your piano, or tap its name.';
+}
+function nkPlayed(m){ const r = NK.run; if (!r || r.lock) return; nkPick(((m % 12) + 12) % 12, null, true); }
 const nkEl = id => document.getElementById(id);
 function nkKey(){ let p = 'me'; try { const pr = typeof opaCurProfile === 'function' ? opaCurProfile() : (typeof opaProfile !== 'undefined' && opaProfile); if (pr && pr.id) p = pr.id; } catch (e) {} return 'nk1:' + p; }
 function nkGet(){ let d = null; try { d = JSON.parse(localStorage.getItem(nkKey())); } catch (e) {} return d && typeof d === 'object' ? d : {}; }
@@ -8767,7 +8787,9 @@ function nkStart(lv){
   ans.className = 'ng-letters nk-ans' + (pcs.length === 12 ? ' twelve' : '') + (L.names === 'both' ? ' both' : '');
   ans.innerHTML = pcs.map(pc => '<button type="button" data-nkpc="' + pc + '">' + nkName(pc, L.names).replace('/', '<br>') + '</button>').join('');
   try { pianoLoad(); } catch (e) {}
+  nkInShow();
   nkNext();
+  nkListen();
   nkEl('nkGame').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function nkNext(){
@@ -8778,19 +8800,23 @@ function nkNext(){
   nkEl('nkKb').innerHTML = ngKeysSVG([m], r.lo, r.hi, 'nk', true);
   nkEl('nkAns').querySelectorAll('button').forEach(b => { b.className = ''; b.disabled = false; });
   nkEl('nkCount').textContent = 'Key ' + (r.done + 1) + ' of ' + NK_N;
-  nkEl('nkFeed').className = 'ng-feed'; nkEl('nkFeed').textContent = 'Which key is lit?';
+  nkEl('nkFeed').className = 'ng-feed'; nkEl('nkFeed').textContent = NK.input === 'tap' ? 'Which key is lit?' : 'Play the lit key, or tap its name.';
 }
-function nkAnswer(btn){
+function nkAnswer(btn){ nkPick(Number(btn.dataset.nkpc), btn, false); }
+function nkPick(pc, btn, played){
   const r = NK.run; if (!r || r.lock) return;
-  const pc = Number(btn.dataset.nkpc), L = NK_LEVELS[r.lv], want = r.m % 12;
+  const L = NK_LEVELS[r.lv], want = r.m % 12;
+  btn = btn || nkEl('nkAns').querySelector('[data-nkpc="' + pc + '"]');
   if (pc !== want) {
-    btn.classList.add('no'); btn.disabled = true; r.missed = true; r.wrong++;
-    nkEl('nkFeed').className = 'ng-feed no'; nkEl('nkFeed').textContent = 'Not ' + nkName(pc, L.names) + '. Try again.';
+    if (btn) { btn.classList.add('no'); btn.disabled = true; }
+    r.missed = true; r.wrong++;
+    nkEl('nkFeed').className = 'ng-feed no'; nkEl('nkFeed').textContent = (played ? 'That was ' : 'Not ') + nkName(pc, L.names) + '. Try again.';
     return;
   }
-  r.lock = true; btn.classList.add('ok');
+  r.lock = true; if (btn) btn.classList.add('ok');
   if (!r.missed) r.right++;
-  try { tone(r.m, audio().currentTime + 0.01, 0.6); } catch (e) {}
+  // a tapped answer plays the key; a played one has already sounded (and the microphone must not hear an echo)
+  if (!played) try { tone(r.m, audio().currentTime + 0.01, 0.6); if (LPP.mic) LPP.quietUntil = performance.now() + 900; } catch (e) {}
   nkEl('nkFeed').className = 'ng-feed ok'; nkEl('nkFeed').textContent = 'Yes, ' + nkName(want, L.names) + '!';
   r.done++;
   setTimeout(() => { if (NK.run !== r) return; if (r.done >= NK_N) nkFinish(); else nkNext(); }, 700);
@@ -8799,7 +8825,7 @@ function nkFinish(){
   const r = NK.run, L = NK_LEVELS[r.lv], score = Math.round(100 * r.right / NK_N), secs = (performance.now() - r.t0) / 1000;
   const d = nkGet(), best = Math.max(d[r.lv] || 0, score); d[r.lv] = best; try { localStorage.setItem(nkKey(), JSON.stringify(d)); } catch (e) {}
   try { opaRecord('key-names', 'Level ' + (r.lv + 1) + ': ' + L.t, score, 100, { seconds: Math.round(secs), wrong: r.wrong }); } catch (e) {}
-  NK.run = null;
+  NK.run = null; try { lppMicOff(); } catch (e) {}
   nkEl('nkAns').hidden = true; nkEl('nkFeed').textContent = ''; nkEl('nkCount').textContent = '';
   const stars = lvStars(score / 100), next = r.lv + 1 < NK_LEVELS.length;
   nkEl('nkDone').hidden = false;
@@ -8807,13 +8833,15 @@ function nkFinish(){
     '<div class="row"><button type="button" data-nkagain="' + r.lv + '">Try again</button>' + (next ? '<button type="button" data-nkagain="' + (r.lv + 1) + '">Next level</button>' : '') + '</div>';
   nkRender(); nkEl('nkGame').hidden = false;
 }
-function nkStop(){ NK.run = null; nkEl('nkGame').hidden = true; nkRender(); }
+function nkStop(){ NK.run = null; try { lppMicOff(); } catch (e) {} nkEl('nkGame').hidden = true; nkRender(); }
 document.addEventListener('click', e => {
   if (!e.target.closest) return;
   const lv = e.target.closest('[data-nklv]'); if (lv) { nkStart(Number(lv.dataset.nklv)); return; }
   const b = e.target.closest('[data-nkpc]'); if (b) { nkAnswer(b); return; }
   const a = e.target.closest('[data-nkagain]'); if (a) { nkStart(Number(a.dataset.nkagain)); return; }
-  if (e.target.closest('#nkStop')) nkStop();
+  if (e.target.closest('#nkStop')) { nkStop(); return; }
+  const ni = e.target.closest('[data-nkin]'); if (ni) { NK.input = ni.dataset.nkin; try { localStorage.setItem('nkIn', NK.input); } catch (er) {} nkInShow(); if (NK.run) { nkListen(); if (NK.input !== 'mic') { nkEl('nkFeed').className = 'ng-feed'; nkEl('nkFeed').textContent = NK.input === 'tap' ? 'Which key is lit?' : 'Play the lit key, or tap its name.'; } } return; }
+  if (e.target.closest('#nkMidi')) { if (window.connectKeyboard && !window.kbConnected) window.connectKeyboard(); setTimeout(nkInShow, 800); return; }
 });
 addEventListener('hashchange', () => setTimeout(() => { if (nkEl('libFirst').hidden && NK.run) nkStop(); }, 0));
 window.nkReady = true;
