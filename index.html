@@ -5342,7 +5342,7 @@ function renderMenu(){
   // the first route runs before the level lists further down are set up, so fall back to their sizes then
   let rh = 39, listen = 7;
   try { rh = RH_LEVELS.length + CT_LEVELS.length + TP_LEVELS.length; listen = EAR_LISTEN.length; } catch (e) {}
-  const lit = { notes: homeGems(notes.size, 18), rhythm: homeGems(rhythm.size, rh), ear: homeGems(ear.size, listen + 6) };
+  const lit = { notes: homeGems(notes.size, 36), rhythm: homeGems(rhythm.size, rh), ear: homeGems(ear.size, listen + 6) };
   document.querySelectorAll('#libMenu [data-gems]').forEach(g => {
     const n = lit[g.dataset.gems] || 0;
     g.setAttribute('aria-label', n + ' of 3');
@@ -6161,7 +6161,8 @@ const NG_RANGE = { treble: [60, 84], bass: [36, 60], grand: [36, 84] };
 // Questions in a round: 10 unless 20 or 30 is picked; the choice is kept for every game
 function ngRounds(){ try { const v = Number(localStorage.getItem('ngRounds')); return [10, 20, 30].includes(v) ? v : 10; } catch (e) { return 10; } }
 const NG_INT_NAMES = { 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7: '7th', 8: 'Octave' };
-const NG_INT_LEVELS = [[2, 3], [4, 5], [2, 3, 4, 5], [6, 7], [5, 6, 7, 8], [2, 3, 4, 5, 6, 7, 8]];
+// Twelve interval levels (Bryant, Dec 16: "the intervals, let's break it down into 12"), small steps, mixing back in
+const NG_INT_LEVELS = [[2, 3], [3, 4], [2, 3, 4], [4, 5], [3, 5], [2, 3, 4, 5], [5, 6], [6, 7], [2, 3, 4, 5, 6], [7, 8], [5, 6, 7, 8], [2, 3, 4, 5, 6, 7, 8]];
 // Interval qualities: semitones of the major or perfect interval for each distance, and the qualities each distance can take
 const NG_BASE_SEMI = { 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 8: 12 };
 const NG_PERFECT = { 4: 1, 5: 1, 8: 1 };
@@ -6190,8 +6191,9 @@ const NG_CHORDS = {
   m7b5: { s: [0, 3, 6, 10], name: 'Minor 7 flat 5', ab: 'm7♭5', alt: 'minor 6' }, dim7: { s: [0, 3, 6, 9], name: 'Fully diminished 7', ab: 'dim7' },
   mM7: { s: [0, 3, 7, 11], name: 'Minor major 7', ab: 'mMaj7' }
 };
-const NG_CHORD_LEVELS = [['maj', 'min'], ['maj', 'min', 'aug', 'dim'], ['sus2', 'sus4', 'maj', 'min'],
-  ['maj7', 'm7', 'dom7'], ['m7b5', 'dim7', 'mM7'], Object.keys(NG_CHORDS)];
+// Twelve chord levels (Bryant, Dec 16: "same thing with chords. Let's break it down into 12")
+const NG_CHORD_LEVELS = [['maj', 'min'], ['maj', 'aug'], ['min', 'dim'], ['maj', 'min', 'aug', 'dim'], ['sus2', 'sus4'], ['sus2', 'sus4', 'maj', 'min'],
+  ['maj7', 'dom7'], ['maj7', 'm7', 'dom7'], ['m7b5', 'dim7'], ['m7b5', 'dim7', 'mM7'], ['maj7', 'm7', 'dom7', 'm7b5', 'dim7', 'mM7'], Object.keys(NG_CHORDS)];
 const NG_PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 // Two octaves of keys from C3, drawn in piano proportions, with a red dot on each key of the chord
 function ngKeysSVG(keys, from, to, pre){
@@ -6307,10 +6309,11 @@ function ngLevels(clef, pat){
   let full = groups.filter(g => g.length === 3);
   const used = new Set(full.flat()), rest = nat.filter(m => !used.has(m));
   for (let i = 0; i < rest.length; i += 3) full.push(rest.slice(i, i + 3));
-  // always six levels: five that each add notes (groups joined when there are more than five), then one with every note
-  const five = [];
-  for (let i = 0; i < 5; i++) five.push(full.slice(Math.floor(i * full.length / 5), Math.floor((i + 1) * full.length / 5)).flat());
-  return five.filter(g => g.length).concat([nat.slice()]);
+  // always twelve levels (Bryant, Dec 16: "break it down into like 12 levels"): the first group of three notes,
+  // then ten levels that each add one to three notes in the same order, then one with every note
+  const first = full[0] || [], later = full.slice(1).flat(), adds = [first];
+  for (let i = 0; i < 10; i++) adds.push(later.slice(Math.floor(i * later.length / 10), Math.floor((i + 1) * later.length / 10)));
+  return adds.filter(g => g.length).concat([nat.slice()]);
 }
 function ngLevelCount(){ return ngIsChord() ? NG_CHORD_LEVELS.length : ngIsInt() ? NG_INT_LEVELS.length : ngLevels(NG.clef, NG.pat).length; }
 function ngPool(){
