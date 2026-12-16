@@ -548,6 +548,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .lpath .kp{border-radius:0;box-shadow:none;border-top:1px solid rgba(255,255,255,.06)}
 .lpath>.lcard{border-radius:0;min-height:0;padding:18px 18px 16px;gap:6px;box-shadow:none}
 .lpath>.lcard:hover,.lpath>.lcard:active{transform:none}
+.lpath .kp-stop{color:var(--c)}
 /* Key path: the keys around the circle of fifths as stops on a road, C, G, D, A, E, B and on; tap one to play in that key */
 .kp-wrap{display:grid;gap:8px;min-width:0}
 .kp{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:18px;background:#15161b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
@@ -4402,7 +4403,10 @@ function libShowPaths(order){
   box.innerHTML = order.map(([i, name]) => {
     const h = HOUSES[i], p = name || libParts(h.name), g = libGrad(i);
     // the same coloured card as List view on top (Bryant: "put the color back in there"), then its road
-    return '<section class="lv-card lpath" style="--c:' + g[1] + '">' + cardHTML(h, i, name) +
+    // the key letters on the path take the card's colour (Bryant), the brighter of its two so they read on the dark road
+    const lum = c => { const n = parseInt(c.slice(1), 16); return 0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255); };
+    const light = lum(g[0]) > lum(g[1]) ? g[0] : g[1];
+    return '<section class="lv-card lpath" style="--c:' + light + '">' + cardHTML(h, i, name) +
       '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_ORDER.map((pc, j) =>
         '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc(LIB_KEYS[pc] + ' ' + p.t) + '">' + LIB_KEYS[pc].replace(/(♭|♯)/, '<small>$1</small>') +
         '<i><b>' + libEsc(LIB_KEYS[pc] + ' ' + p.t) + '</b>' + (j + 1) + '</i></button>').join('') + '</div></div></section>';
