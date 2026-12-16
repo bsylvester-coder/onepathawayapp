@@ -548,7 +548,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .lpath .kp{border-radius:0;box-shadow:none;border-top:0}
 .lpath>.lcard{border-radius:0;min-height:0;padding:18px 18px 16px;gap:6px;box-shadow:none}
 .lpath>.lcard:hover,.lpath>.lcard:active{transform:none}
-/* Key path: the keys around the circle of fifths as stops on a road, C, G, D, A, E, B and on; tap one to play in that key */
+/* Key path: the keys as stops on a road (circle of fourths for scales, fifths for progressions); tap one to play in that key */
 .kp-wrap{display:grid;gap:8px;min-width:0}
 .kp{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:18px;background:#15161b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .kp::-webkit-scrollbar{display:none}
@@ -4561,7 +4561,7 @@ function keySig(i, pc){ const off = KS_OFFSET[HOUSES[i] && HOUSES[i].name]; retu
 function kpTag(n, sig){ return '<span class="kp-tag' + (sig ? '' : ' solo') + '"><em>' + n + '</em>' + (sig ? '<b>' + sig + '</b>' : '') + '</span>'; }
 // Path view of the Scales page (Bryant, Dec 16): "as soon as you open scales it should show you the different paths",
 // a path for all the major scales, one for all the harmonic minor scales, one for all the dominant diminished scales and on.
-// Each path's stops are the 12 keys around the circle of fifths; tapping one opens that scale in that key.
+// Each path's stops are the 12 keys around the circle of fourths (C, F, B flat, E flat...); tapping one opens that scale in that key.
 function libShowPaths(order){
   const box = document.getElementById('libPaths'), row = document.getElementById('libViewRow');
   if (row) { row.hidden = !order; row.querySelectorAll('[data-lvview]').forEach(b => { const on = b.dataset.lvview === lvView(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
@@ -4571,7 +4571,7 @@ function libShowPaths(order){
     const h = HOUSES[i], p = name || libParts(h.name);
     // the same coloured card as List view on top (Bryant: "put the color back in there"), then its road in the card's colour
     return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' + cardHTML(h, i, name) +
-      '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_ORDER.map((pc, j) =>
+      '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_FOURTHS.map((pc, j) =>
         '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc(LIB_KEYS[pc] + ' ' + p.t + (keySig(i, pc) ? ', key signature ' + keySig(i, pc) : '')) + '">' + LIB_KEYS[pc].replace(/(♭|♯)/, '<small>$1</small>') +
         '<i>' + kpTag(j + 1, keySig(i, pc)) + '</i></button>').join('') + '</div></div></section>';
   }).join('');
@@ -6583,9 +6583,12 @@ document.addEventListener('click', e => {
   try { localStorage.setItem('lvView', b.dataset.lvview); } catch (err) {}
   lvApplyView(); kpRefreshAll(); setTimeout(lvScrollNext, 0);
 });
-// Key path: the twelve keys around the circle of fifths (C, G, D, A, E, B, F sharp, D flat, A flat, E flat, B flat, F)
-// as stops on a winding road, like the levels. The key playing now is lit; tap a stop to move to that key.
-var KP_ORDER = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5], KP_GAP = 96, KP_H = 150;
+// Key path: the twelve keys as stops on a winding road, like the levels. Scales and arpeggios go around the
+// circle of fourths (C, F, B flat, E flat, A flat, D flat, G flat, B, E, A, D, G), the way the players move
+// (Bryant, Dec 16: "C, B flat, E flat, A flat ... right now it's kind of going backwards").
+// Progressions keep the circle of fifths order. The key playing now is lit; tap a stop to move to that key.
+var KP_ORDER = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5], KP_FOURTHS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7], KP_GAP = 96, KP_H = 150;
+function kpOrderFor(id){ return id === 'pgKeyPath' ? KP_ORDER : KP_FOURTHS; }
 var KP = {};
 function kpY(i){ return Math.round(52 + 18 * Math.sin(i * 0.95 - 0.6)); }
 function kpRoad(){
@@ -6609,10 +6612,11 @@ function kpRender(id, cur, nameOf, pick, title, full, color, sigOf){
   const lab = host.parentElement && host.parentElement.querySelector('.field-label'); if (lab) lab.textContent = title || 'Key path';
   const R = kpRoad();
   const sp = t => String(t).replace(/([A-G])b/, '$1♭').replace(/([A-G])#/, '$1♯'), nm = pc => sp(nameOf(pc));
-  host.innerHTML = '<div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_ORDER.map((pc, i) =>
+  const ORDER = kpOrderFor(id);
+  host.innerHTML = '<div class="kp-in" style="width:' + R.w + 'px">' + R.svg + ORDER.map((pc, i) =>
     '<button type="button" class="kp-stop' + (pc === cur ? ' on' : '') + '" style="left:' + R.P[i][0] + 'px;top:' + R.P[i][1] + 'px" data-kp="' + pc + '" aria-pressed="' + (pc === cur) + '" aria-label="' + (full ? full(pc) : 'Key of ' + nameOf(pc)) + '">' + kpStars(id, pc) + nm(pc).replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + kpTag(i + 1, sigOf ? sigOf(pc) : null) + '</i></button>').join('') + '</div>';
   // bring the lit key into view sideways, without moving the page up or down
-  const at = R.P[KP_ORDER.indexOf(cur)];
+  const at = R.P[ORDER.indexOf(cur)];
   let tries = 0;
   const centre = () => { if (host.clientWidth) host.scrollLeft = Math.max(0, at[0] - host.clientWidth / 2); else if (++tries < 40) setTimeout(centre, 150); };
   if (at) centre();
