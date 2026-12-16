@@ -5121,7 +5121,36 @@ function scaleOut(res, notesPcs){
     const more = res.partial.slice(1, 4).map(x => nm(x.r) + ' ' + scaleTitle(x.i));
     return ['Keep going', 'So far: ' + nm(f.r) + ' ' + scaleTitle(f.i), more.length ? 'Could also be ' + more.join(', ') : 'Play the rest of the scale to be sure.'];
   }
-  return ['Notes', 'Not a scale in the library', list(notesPcs)];
+  return closestScale(notesPcs);
+}
+// Bryant: never say "not a scale" or "not a chord"; name the closest fit to the notes played. Closest = holds the most of
+// the notes played, then needs the fewest notes that weren't played; ties go to major, then natural minor, then the
+// rest of the library in order, and to the first note played as the tonic (the bass note as a chord's root).
+const scalePref = i => HOUSES[i].name === 'Ionian (Major)' ? -2 : HOUSES[i].name === 'Aeolian (natural minor)' ? -1 : i;
+function closestScale(order){
+  const set = [...new Set(order.map(pc))], first = set[0];
+  let best = null;
+  HOUSES.forEach((h, i) => { if (h.arp || h.name === 'Chromatic') return; for (let r = 0; r < 12; r++) {
+    const sp = new Set(h.scale.map(x => (x + r) % 12)), miss = set.filter(p => !sp.has(p)).length, extra = sp.size - (set.length - miss);
+    const c = { i, r, miss, extra, out: set.filter(p => !sp.has(p)) }, k = [miss, extra, scalePref(i), r === first ? 0 : 1];
+    const j = best ? k.findIndex((v, n) => v !== best.k[n]) : -1;
+    if (!best || (j >= 0 && k[j] < best.k[j])) best = { ...c, k };
+  } });
+  spell = scaleSpell(new Set(HOUSES[best.i].scale.map(x => (x + best.r) % 12)), best.r);
+  openTarget = best;
+  return ['Scale', nm(best.r) + ' ' + scaleTitle(best.i), 'Closest fit to ' + list(order) + (best.out.length ? ' · ' + list(best.out) + ' not in it' : '')];
+}
+function closestChord(midis){
+  const sorted = [...midis].sort((a, b) => a - b), bass = pc(sorted[0]), pcs = [...new Set(sorted.map(pc))];
+  let best = null;
+  CHORDS.forEach(([iv, name, sym], idx) => { for (let r = 0; r < 12; r++) {
+    const cs = new Set(iv.map(x => (x + r) % 12)), out = pcs.filter(p => !cs.has(p)), extra = cs.size - (pcs.length - out.length);
+    const k = [out.length, extra, r === bass ? 0 : 1, idx], j = best ? k.findIndex((v, n) => v !== best.k[n]) : -1;
+    if (!best || (j >= 0 && k[j] < best.k[j])) best = { r, iv, name, sym, idx, out, k };
+  } });
+  const c = best, bassIv = (bass - c.r + 12) % 12;
+  spell = chordSpell(c); toneSpell = spellChordTones(spell[c.r], c.r, c.iv, c.name);
+  return { title: nm(c.r) + ' ' + c.name + (c.iv.length === 3 && TRIADS.includes(c.name) ? ' triad' : ''), sub: nm(c.r) + c.sym + (bassIv && c.iv.some(x => (x + c.r) % 12 === bass) ? '/' + nm(bass) : '') + ' · closest fit' + (c.out.length ? ' · ' + list(c.out) + ' not in it' : '') };
 }
 const KB_SIZES = { std: [36, 84], c7: [36, 96], full: [21, 108] };
 let kbSize = (() => { try { const v = localStorage.getItem('discKb'); return KB_SIZES[v] ? v : 'std'; } catch (e) { return 'std'; } })();
@@ -5205,7 +5234,7 @@ function renderIdent(){
     const lo = notes[0], hi = pcs.length === 1 ? notes[notes.length - 1] : notes.find(n => pc(n) !== pc(lo)), d = hi - lo;
     // Movable-do pair from the lower note: Do Di, Do Re, Do Me, Do Mi, Do Fa, Do Fi, Do Sol, Do Le, Do La, Do Te, Do Ti, Do Do
     r = ['Interval', cap(intervalName(d)) + ' · Do ' + SOL[d % 12], nm(lo) + ' up to ' + nm(hi) + ' · ' + d + (d === 1 ? ' half step' : ' half steps')];
-  } else r = ['Notes', 'Not a chord in the list yet', list(notes)];
+  } else { const cc = closestChord(notes); r = ['Chord', cc.title, cc.sub]; }
   const [kind, main, sub] = r, g = KIND_COLORS[kind];
   drawKb(held, notes.length > 1 ? notes[0] : -1);
   // The notes being played, live, across the top of the readout
