@@ -344,6 +344,20 @@ tr.on td{color:var(--tint)}
 .name-kb{background:#fff;border-radius:22px;padding:14px;overflow-x:auto;box-shadow:0 1px 2px rgba(0,0,0,.04),0 14px 32px -20px rgba(0,0,0,.22)}
 .name-kb svg{display:block;width:100%;min-width:520px;height:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer}
 .name-kb svg.kb-fixed{min-width:0;max-width:none;flex:none}
+.name-out .name-staff{grid-column:1;grid-row:1/span 6;align-self:center;width:170px;background:#fbfaf6;border-radius:16px;padding:6px 4px}
+.name-out .name-staff svg{display:block;width:100%;height:auto;max-height:240px}
+.name-out:has(.name-staff){grid-template-columns:170px minmax(0,1fr);column-gap:18px}
+.name-out:has(.name-staff)>:not(.name-staff):not(.sus){grid-column:2}
+@media (max-width:560px){.name-out .name-staff{grid-row:auto;justify-self:center;width:150px}.name-out:has(.name-staff){grid-template-columns:minmax(0,1fr)}.name-out:has(.name-staff)>:not(.name-staff):not(.sus){grid-column:1}}
+/* Detached (floating) panels: right-click, or long-press on a phone, to pop out; drag the bar to move; Dock puts it back */
+.float-win{position:fixed;z-index:60;background:#1c1c25;border-radius:22px;box-shadow:0 24px 60px -20px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);padding:0 10px 10px;max-width:96vw}
+.float-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 6px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#d1d1d6;font:700 13px Montserrat,system-ui,sans-serif}
+.float-bar:active{cursor:grabbing}
+.float-bar button{border:0;border-radius:999px;padding:6px 14px;background:#2c2c36;color:#fff;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}
+.float-win .name-out{margin:0}
+.float-win .name-kb{margin:0}
+.kb-pop{display:none}
+@media (hover:none){.kb-pop{display:inline-block}}
 .id-actions{display:flex;gap:10px;flex-wrap:wrap}
 .id-actions button{flex:1 1 160px;min-height:50px;border:0;border-radius:999px;font:700 16px Montserrat,system-ui,sans-serif}
 .id-plain{background:#fff;color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 18px -12px rgba(0,0,0,.22)}
@@ -889,9 +903,9 @@ tr.on td{color:#f0b86a}
   </div>
   <div id="libIdent" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Discovery Mode</span><span></span></nav>
-    <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
+    <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-staff" id="nameStaff" aria-hidden="true"></div><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
-    <div class="ng-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button></div>
+    <div class="ng-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
     <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in. Turn on Bluetooth on your keyboard, then pick it from the list that opens.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
     <p class="lib-count" id="midiStatus">Tap a key to hear and name it. Hold two or more at once to name an interval or chord, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
@@ -5152,6 +5166,48 @@ function closestChord(midis){
   spell = chordSpell(c); toneSpell = spellChordTones(spell[c.r], c.r, c.iv, c.name);
   return { title: nm(c.r) + ' ' + c.name + (c.iv.length === 3 && TRIADS.includes(c.name) ? ' triad' : ''), sub: nm(c.r) + c.sym + (bassIv && c.iv.some(x => (x + c.r) % 12 === bass) ? '/' + nm(bass) : '') + ' · closest fit' + (c.out.length ? ' · ' + list(c.out) + ' not in it' : '') };
 }
+// a note's name for the staff in plain ASCII (C#, Bb), from Discovery's spelling
+const discName = m => String(nm(m)).replace('♯', '#').replace('♭', 'b');
+// Bryant: show the notes being played on a grand staff, left of the readout at the top of Discovery Mode
+function discStaffSVG(notes){
+  const sp = 9, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.69 * sp, W = 200; let yMin = 0, yMax = 150;
+  const ST = [{ y0: 66, base: 30, clef: '', clefY: 66 - sp }, { y0: 134, base: 18, clef: '', clefY: 134 - 3 * sp }];
+  let out = '';
+  ST.forEach(st => {
+    for (let i = 0; i < 5; i++) out += '<line x1="8" x2="' + (W - 8) + '" y1="' + (st.y0 - i * sp) + '" y2="' + (st.y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1"/>';
+    out += '<text x="14" y="' + st.clefY + '" ' + F + ' fill="' + ink + '">' + st.clef + '</text>';
+  });
+  out += '<line x1="8" x2="8" y1="' + (ST[0].y0 - 4 * sp) + '" y2="' + ST[1].y0 + '" stroke="' + ink + '" stroke-width="1.4"/>';
+  out += '<line x1="' + (W - 8) + '" x2="' + (W - 8) + '" y1="' + (ST[0].y0 - 4 * sp) + '" y2="' + ST[1].y0 + '" stroke="' + ink + '" stroke-width="1.4"/>';
+  if (notes.length) {
+    const ACC = { 1: ['', 11], '-1': ['', 10], 0: ['', 8], 2: ['', 11], '-2': ['', 16] };
+    const x = 112;
+    [0, 1].forEach(si => {
+      const st = ST[si];
+      const ns = notes.filter(m => (m >= 60) === (si === 0)).map(m => {
+        const nm = discName(m), L = LETTERS.indexOf(nm[0]), rest = nm.slice(1);
+        const acc = rest.split('#').length - 1 - (rest.split('b').length - 1);
+        return { m, acc, step: (Math.floor((m - acc) / 12) - 1) * 7 + L - st.base };
+      }).sort((a, b) => a.step - b.step);
+      // the upper note of a second sits to the right of the lower one
+      ns.forEach((n, k) => { n.dx = k && n.step - ns[k - 1].step === 1 && !ns[k - 1].dx ? hw : 0; });
+      const cols = [];
+      ns.forEach(n => {
+        const y = st.y0 - n.step * sp / 2; yMin = Math.min(yMin, y - 3 * sp); yMax = Math.max(yMax, y + 2 * sp);
+        for (let k = -2; k >= n.step; k -= 2) out += '<line x1="' + (x - 4) + '" x2="' + (x + hw + 4 + (ns.some(o => o.dx) ? hw : 0)) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3"/>';
+        for (let k = 10; k <= n.step; k += 2) out += '<line x1="' + (x - 4) + '" x2="' + (x + hw + 4 + (ns.some(o => o.dx) ? hw : 0)) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3"/>';
+        if (n.acc) {
+          let c = 0; while ((cols[c] || []).some(s2 => Math.abs(s2 - n.step) < 6)) c++;
+          (cols[c] = cols[c] || []).push(n.step);
+          const g = ACC[n.acc] || ACC[0];
+          out += '<text x="' + (x - 4 - g[1] - c * 11) + '" y="' + y + '" ' + F + ' fill="' + ink + '">' + g[0] + '</text>';
+        }
+        out += '<text x="' + (x + n.dx) + '" y="' + y + '" ' + F + ' fill="' + ink + '"></text>';
+      });
+    });
+  }
+  return '<svg viewBox="0 ' + yMin + ' ' + W + ' ' + (yMax - yMin) + '" role="img" aria-label="The notes being played, on a grand staff">' + out + '</svg>';
+}
 const KB_SIZES = { std: [36, 84], c7: [36, 96], full: [21, 108] };
 let kbSize = (() => { try { const v = localStorage.getItem('discKb'); return KB_SIZES[v] ? v : 'std'; } catch (e) { return 'std'; } })();
 function kbSizeChips(){ document.querySelectorAll('[data-kbsize]').forEach(b => b.classList.toggle('on', b.dataset.kbsize === kbSize)); }
@@ -5163,6 +5219,50 @@ document.addEventListener('click', e => {
   const kb = document.getElementById('midiKb'); kb.scrollLeft = (kb.scrollWidth - kb.clientWidth) / 2;
 });
 kbSizeChips();
+// Bryant: right-click the keyboard or the readout at the top to detach it and move it around the screen. On a phone,
+// long-press the readout or tap Pop out under the keyboard (holding a key plays it, so a long-press there can't detach).
+// A detached panel has a bar to drag it by and a Dock button that puts it back; right-clicking it again docks it too.
+const floats = new Map();
+function floatToggle(el, label){
+  if (floats.has(el)) return floatDock(el);
+  const r = el.getBoundingClientRect(), mark = document.createComment('dock'), win = document.createElement('div');
+  win.className = 'float-win';
+  win.innerHTML = '<div class="float-bar"><span>' + label + ' · drag to move</span><button type="button">Dock</button></div>';
+  el.after(mark); win.append(el); document.body.append(win);
+  const w = Math.min(innerWidth * 0.96, el.id === 'midiKb' ? 1000 : Math.max(360, r.width));
+  win.style.width = w + 'px';
+  win.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+  win.style.top = Math.max(8, Math.min(innerHeight - 120, r.top)) + 'px';
+  win.querySelector('button').addEventListener('click', () => floatDock(el));
+  const bar = win.querySelector('.float-bar');
+  bar.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    const sx = e.clientX - win.offsetLeft, sy = e.clientY - win.offsetTop;
+    bar.setPointerCapture(e.pointerId);
+    const mv = ev => { win.style.left = Math.max(0, Math.min(innerWidth - 60, ev.clientX - sx)) + 'px'; win.style.top = Math.max(0, Math.min(innerHeight - 40, ev.clientY - sy)) + 'px'; };
+    const up = () => { bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); };
+    bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+  });
+  floats.set(el, { win, mark });
+  renderIdent();
+}
+function floatDock(el){
+  const f = floats.get(el); if (!f) return;
+  f.mark.replaceWith(el); f.win.remove(); floats.delete(el);
+  renderIdent();
+}
+// leaving Discovery Mode puts both back where they belong
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== 'discovery' && h !== 'identify') [...floats.keys()].forEach(floatDock); });
+[['midiKb', 'Keyboard'], ['nameOut', 'Notes']].forEach(([id, label]) => {
+  const el = document.getElementById(id);
+  el.addEventListener('contextmenu', e => { e.preventDefault(); floatToggle(el, label); });
+});
+document.getElementById('kbPop').addEventListener('click', () => floatToggle(document.getElementById('midiKb'), 'Keyboard'));
+(function(){
+  const el = document.getElementById('nameOut'); let lp = 0;
+  el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.target.closest('button')) return; lp = setTimeout(() => { lp = 0; floatToggle(el, 'Notes'); }, 600); });
+  ['pointerup', 'pointercancel', 'pointermove'].forEach(t => el.addEventListener(t, () => { if (lp) { clearTimeout(lp); lp = 0; } }));
+})();
 // redraw at the new width when the window or phone changes size, so Full keeps fitting
 let kbResizeQ = 0;
 addEventListener('resize', () => { if (kbResizeQ) return; kbResizeQ = requestAnimationFrame(() => { kbResizeQ = 0; const k = document.getElementById('midiKb'); if (k && k.offsetParent) renderIdent(); }); });
@@ -5229,6 +5329,7 @@ function renderIdent(){
   const notes = [...held].sort((a, b) => a - b);
   if (!notes.length && identPlayed) {
     drawKb(held, -1);
+    document.getElementById('nameStaff').innerHTML = discStaffSVG([]);
     ['nameKind', 'nameMain', 'nameSub', 'nameNotes'].forEach(id => { document.getElementById(id).textContent = ''; });
     document.getElementById('nameOpen').hidden = true;
     const box = document.getElementById('nameOut'), g = KIND_COLORS.Ready;
@@ -5255,6 +5356,7 @@ function renderIdent(){
   } else { const cc = closestChord(notes); r = ['Chord', cc.title, cc.sub]; }
   const [kind, main, sub] = r, g = KIND_COLORS[kind];
   drawKb(held, notes.length > 1 ? notes[0] : -1);
+  document.getElementById('nameStaff').innerHTML = discStaffSVG(notes);
   // The notes being played, live, across the top of the readout
   const fromRun = (kind === 'Scale' || kind === 'Keep going') && notes.length <= 1;
   const shownNotes = fromRun ? runPcs.map(nm) : notes.map(nm);
@@ -5272,7 +5374,7 @@ function renderIdent(){
 }
 document.getElementById('midiKb').addEventListener('pointerdown', e => {
   const t = e.target.closest && e.target.closest('[data-n]');
-  if (!t) return;
+  if (!t || (e.pointerType === 'mouse' && e.button !== 0)) return;
   e.preventDefault();
   const n = Number(t.dataset.n);
   // Bryant: pressing a key plays it on the piano, and the key comes back up when you let go, like a real key
