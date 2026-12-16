@@ -552,7 +552,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .kp-wrap{display:grid;gap:8px;min-width:0}
 .kp{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:18px;background:#15161b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .kp::-webkit-scrollbar{display:none}
-.kp-in{position:relative;height:184px}
+.kp-in{position:relative;height:150px}
 .kp-in svg{position:absolute;left:0;top:0;pointer-events:none}
 :root{--kc:#62c27e} /* default path colour; a path section or a scale page sets its own, which the strip inherits */
 .kp-in svg path{fill:none;stroke:#3a3b42;stroke-width:3;stroke-linecap:round}
@@ -566,12 +566,15 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .kp-stop{color:var(--kc);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--kc) 26%,#2c3233),color-mix(in srgb,var(--kc) 10%,#1f2425) 70%);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--kc) 45%,transparent),0 8px 16px -10px rgba(0,0,0,.8)}
 .kp-stop:hover{transform:translateY(-2px)}
 .kp-stop.on{background:var(--kc);color:#14201a;box-shadow:0 0 0 4px color-mix(in srgb,var(--kc) 35%,transparent),0 0 22px -2px var(--kc)}
-.kp-stop i{position:absolute;top:70px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:1px;width:92px;text-align:center;font:600 11px/1.2 -apple-system,system-ui,sans-serif;font-style:normal;color:#8e8e96}
-.kp-stop i b{font:600 11.5px/1.2 -apple-system,system-ui,sans-serif;color:#c7c7cc}
-.kp-stop.on i b{color:var(--kc)}
+/* Under each stop (Bryant: "do something creative" with the name): one small tag, the step number in a filled dot in the path's
+   colour, then the key signature (4♭, 2♯, ♮ for none) for scales that have one. The key is already in the circle, the scale on the card. */
+.kp-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:color-mix(in srgb,var(--kc) 14%,rgba(0,0,0,.25));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--kc) 40%,transparent)}
+.kp-tag.solo{padding:3px}
+.kp-tag em{display:grid;place-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:var(--kc);color:#121417;font:800 13px/1 Montserrat,system-ui,sans-serif;font-style:normal}
+.kp-tag b{font:700 15px/1 -apple-system,"SF Pro Text","Segoe UI Symbol",system-ui,sans-serif;color:var(--kc);letter-spacing:.02em}
+.kp-stop.on .kp-tag{background:var(--kc)}.kp-stop.on .kp-tag em{background:#121417;color:var(--kc)}.kp-stop.on .kp-tag b{color:#121417}
+.kp-stop i{position:absolute;top:72px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:1px;width:92px;text-align:center;font:600 11px/1.2 -apple-system,system-ui,sans-serif;font-style:normal;color:#8e8e96}
 /* the step number under each stop stands out (Bryant): bold, bigger, in a small pill, in the path's colour */
-.kp-stop i em{margin-top:3px;min-width:24px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);font:800 15px/1.1 Montserrat,system-ui,sans-serif;font-style:normal;color:#62c27e}
-.kp-stop i em{color:var(--kc);background:color-mix(in srgb,var(--kc) 16%,transparent)}
 .lv-picks{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lv-picks .ng-chip{font:600 13px var(--sys);padding:7px 12px;box-shadow:none;background:#f2f2f7;color:#1d1d1f}
 .lv-picks .ng-chip.on{background:var(--c);color:#fff}
@@ -4413,6 +4416,15 @@ function libPathColor(i){
   col = mix(col, [255, 255, 255], 0.2);
   return 'rgb(' + col.join(',') + ')';
 }
+// Key signature for a scale type in a key: modes take their parent major key's signature (C Phrygian = A♭ major = 4♭),
+// minor scales their relative major's, major-sounding ones their own; symmetric scales and diminished chords have none (null).
+const KS_OF_MAJOR = { 0: '♮', 7: '1♯', 2: '2♯', 9: '3♯', 4: '4♯', 11: '5♯', 6: '6♯', 1: '5♭', 8: '4♭', 3: '3♭', 10: '2♭', 5: '1♭' };
+const KS_OFFSET = { 'Ionian (Major)': 0, 'Dorian': 2, 'Phrygian': 4, 'Lydian': 5, 'Mixolydian': 7, 'Aeolian (natural minor)': 9, 'Locrian': 11,
+  'Major pentatonic': 0, 'Minor pentatonic': 9, 'Harmonic minor': 9, 'Melodic minor': 9,
+  'Major triad': 0, 'Augmented triad': 0, 'Major 7': 0, 'Dominant 7': 0, 'Augmented major 7': 0, 'Minor triad': 9, 'Minor 7': 9 };
+window.KS_OF_MAJOR = KS_OF_MAJOR; // Progressions reads it from further down the page
+function keySig(i, pc){ const off = KS_OFFSET[HOUSES[i] && HOUSES[i].name]; return off == null ? null : KS_OF_MAJOR[((pc - off) % 12 + 12) % 12]; }
+function kpTag(n, sig){ return '<span class="kp-tag' + (sig ? '' : ' solo') + '"><em>' + n + '</em>' + (sig ? '<b>' + sig + '</b>' : '') + '</span>'; }
 // Path view of the Scales page (Bryant, Dec 16): "as soon as you open scales it should show you the different paths",
 // a path for all the major scales, one for all the harmonic minor scales, one for all the dominant diminished scales and on.
 // Each path's stops are the 12 keys around the circle of fifths; tapping one opens that scale in that key.
@@ -4426,8 +4438,8 @@ function libShowPaths(order){
     // the same coloured card as List view on top (Bryant: "put the color back in there"), then its road in the card's colour
     return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' + cardHTML(h, i, name) +
       '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_ORDER.map((pc, j) =>
-        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc(LIB_KEYS[pc] + ' ' + p.t) + '">' + LIB_KEYS[pc].replace(/(♭|♯)/, '<small>$1</small>') +
-        '<i><b>' + libEsc(LIB_KEYS[pc] + ' ' + p.t) + '</b><em>' + (j + 1) + '</em></i></button>').join('') + '</div></div></section>';
+        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc(LIB_KEYS[pc] + ' ' + p.t + (keySig(i, pc) ? ', key signature ' + keySig(i, pc) : '')) + '">' + LIB_KEYS[pc].replace(/(♭|♯)/, '<small>$1</small>') +
+        '<i>' + kpTag(j + 1, keySig(i, pc)) + '</i></button>').join('') + '</div></div></section>';
   }).join('');
   libGrid.classList.add('has-paths');
 }
@@ -6390,7 +6402,7 @@ document.addEventListener('click', e => {
 });
 // Key path: the twelve keys around the circle of fifths (C, G, D, A, E, B, F sharp, D flat, A flat, E flat, B flat, F)
 // as stops on a winding road, like the levels. The key playing now is lit; tap a stop to move to that key.
-var KP_ORDER = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5], KP_GAP = 96, KP_H = 184;
+var KP_ORDER = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5], KP_GAP = 96, KP_H = 150;
 var KP = {};
 function kpY(i){ return Math.round(52 + 18 * Math.sin(i * 0.95 - 0.6)); }
 function kpRoad(){
@@ -6407,15 +6419,15 @@ function kpRoad(){
 // id: the box on the page; cur: the key now (0 = C); nameOf: how this page spells a key; pick: what a tap does;
 // title: the words over the path; full: the name under each stop (Bryant: pick Major and walk all the major scales,
 // pick Dorian and walk all the Dorian scales)
-function kpRender(id, cur, nameOf, pick, title, full, color){
+function kpRender(id, cur, nameOf, pick, title, full, color, sigOf){
   const host = document.getElementById(id); if (!host || !KP_ORDER) return;
-  KP[id] = { cur, nameOf, pick, title, full, color };
+  KP[id] = { cur, nameOf, pick, title, full, color, sigOf };
   if (color) host.style.setProperty('--kc', color); else host.style.removeProperty('--kc');
   const lab = host.parentElement && host.parentElement.querySelector('.field-label'); if (lab) lab.textContent = title || 'Key path';
   const R = kpRoad();
   const sp = t => String(t).replace(/([A-G])b/, '$1♭').replace(/([A-G])#/, '$1♯'), nm = pc => sp(nameOf(pc));
   host.innerHTML = '<div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_ORDER.map((pc, i) =>
-    '<button type="button" class="kp-stop' + (pc === cur ? ' on' : '') + '" style="left:' + R.P[i][0] + 'px;top:' + R.P[i][1] + 'px" data-kp="' + pc + '" aria-pressed="' + (pc === cur) + '" aria-label="' + (full ? full(pc) : 'Key of ' + nameOf(pc)) + '">' + nm(pc).replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + (full ? '<b>' + sp(full(pc)) + '</b>' : '') + '<em>' + (i + 1) + '</em></i></button>').join('') + '</div>';
+    '<button type="button" class="kp-stop' + (pc === cur ? ' on' : '') + '" style="left:' + R.P[i][0] + 'px;top:' + R.P[i][1] + 'px" data-kp="' + pc + '" aria-pressed="' + (pc === cur) + '" aria-label="' + (full ? full(pc) : 'Key of ' + nameOf(pc)) + '">' + nm(pc).replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + kpTag(i + 1, sigOf ? sigOf(pc) : null) + '</i></button>').join('') + '</div>';
   // bring the lit key into view sideways, without moving the page up or down
   const at = R.P[KP_ORDER.indexOf(cur)];
   let tries = 0;
@@ -6425,13 +6437,13 @@ function kpRender(id, cur, nameOf, pick, title, full, color){
 // the scale's short name ("Major", "Dorian", "Harmonic minor", "Major triad") for its path
 function kpScaleName(){ try { return earScaleName(Number(scaleSel.value)); } catch (e) { return ''; } }
 // title, stop names and colour for the path inside a scale: the colour is that scale type's card colour (Bryant: same colour, not a different one)
-function kpScaleArgs(){ const sn = kpScaleName(); let col = null; try { col = libPathColor(Number(scaleSel.value)); } catch (e) {} return sn ? [sn + ' path: all 12 keys', pc => NAMES[pc] + ' ' + sn, col] : ['Key path', null, col]; }
+function kpScaleArgs(){ const sn = kpScaleName(); let col = null; try { col = libPathColor(Number(scaleSel.value)); } catch (e) {} const si = Number(scaleSel.value), sig = pc => keySig(si, pc); return sn ? [sn + ' path: all 12 keys', pc => NAMES[pc] + ' ' + sn, col, sig] : ['Key path', null, col, sig]; }
 // keys that change on their own (all 12 keys playing through) move the lit stop too
 const kpScaleRefresh = () => ['scaleKeyPath', 'arpKeyPath'].forEach(id => { const k = KP[id]; if (k) kpRender(id, Number(keySel.value), k.nameOf, k.pick, ...kpScaleArgs()); });
 keySel.addEventListener('change', kpScaleRefresh);
 scaleSel.addEventListener('change', kpScaleRefresh);
 try { if (typeof renderHome === 'function') renderHome(); } catch (e) {}
-function kpRefreshAll(){ Object.keys(KP).forEach(id => { const k = KP[id]; kpRender(id, k.cur, k.nameOf, k.pick, k.title, k.full, k.color); }); }
+function kpRefreshAll(){ Object.keys(KP).forEach(id => { const k = KP[id]; kpRender(id, k.cur, k.nameOf, k.pick, k.title, k.full, k.color, k.sigOf); }); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-kp]'); if (!b) return;
   const host = b.closest('.kp'), k = host && KP[host.id]; if (k) k.pick(Number(b.dataset.kp));
@@ -8473,7 +8485,7 @@ function pgFollow(i){
 function pgRender(){
   const P = PG_LIST[PG.prog], ch = pgChords(PG.prog, PG.key);
   document.getElementById('pgKey').textContent = (P.minor ? PG_MIN : PG_MAJ)[PG.key] + (P.minor ? 'm' : '');
-  kpRender('pgKeyPath', PG.key, pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : ''), pc => { if (PG.pickKey) PG.pickKey(pc); }, 'Key path: all 12 keys', pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? ' minor' : ' Major'));
+  kpRender('pgKeyPath', PG.key, pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : ''), pc => { if (PG.pickKey) PG.pickKey(pc); }, 'Key path: all 12 keys', pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? ' minor' : ' Major'), null, pc => (window.KS_OF_MAJOR || {})[(pc + (P.minor ? 3 : 0)) % 12]);
   document.getElementById('pgBpm').textContent = PG.bpm;
   document.getElementById('pgTitle').textContent = (PG.prog + 1) + '. ' + P.name + (P.oneRoot ? ' on ' + PG_MAJ[PG.key].replace('b', '♭') + (PG.inv && PG.inv < 4 && !(PG.inv === 3 && !/Seventh/.test(P.name)) ? ', ' + ['', '1st', '2nd', '3rd'][PG.inv] + ' inversion' : '') : ' in ' + pgKeyName(PG.key, P.minor));
   // the Position row shows only on the chord quality drills; 3rd inversion only where the chords have four notes
