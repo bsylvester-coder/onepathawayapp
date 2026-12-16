@@ -51,7 +51,7 @@
     <button type="button" class="opa-link" id="whoOut">Sign out</button>
   </div>
 </div>
-<button type="button" class="opa-who-badge" id="opaWhoBadge" hidden aria-label="Change profile"><span class="opa-who-dot" id="whoBadgeDot"></span><span>Practicing as <b id="whoBadgeName"></b></span><em>Change</em></button>
+<button type="button" class="opa-who-badge" id="opaWhoBadge" hidden aria-label="Change profile"><span class="opa-who-dot" id="whoBadgeDot"></span><b id="whoBadgeName"></b><svg class="opa-who-chev" width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <script>/* the sign-in screen covers the app from the first moment, before anything else draws */document.documentElement.classList.add('gated');</script>
 <style>
 /* Matches the academy site: light grey sections, navy accent, serif headings, geometric sans body */
@@ -506,7 +506,7 @@ tr.on td{color:var(--tint)}
 .lv-path::-webkit-scrollbar{display:none}
 .lv-in{position:relative;height:196px}
 .lv-road{position:absolute;left:0;top:0;pointer-events:none}
-.lv-road path{fill:none;stroke:#3a3b42;stroke-width:3;stroke-linecap:round}
+.lv-road path{fill:none;stroke:color-mix(in srgb,var(--c) 50%,#3a3b42);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 55%,transparent))}
 .lv-node{position:absolute;width:96px;height:170px;margin:-34px 0 0 -48px;border:0;padding:0;background:none;cursor:pointer;font-family:var(--sys);touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center}
 .lv-dot{flex:none;margin-top:4px;width:60px;height:60px;border-radius:50%;display:grid;place-content:center;background:#262c2d;color:#62c27e;font:800 23px/1 Montserrat,var(--sys);letter-spacing:-.02em;box-shadow:0 6px 14px -8px rgba(0,0,0,.6);transition:transform .15s}
 .lv-node:hover .lv-dot{transform:scale(1.05)}.lv-node:active .lv-dot{transform:scale(.95)}
@@ -541,20 +541,40 @@ html:not(.lv-list) .lv-rows,html.lv-list .lv-path,html.lv-list .kp{display:none}
 .lv-switch button.on{background:#262c2d;color:#62c27e}
 .lv-viewrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .lv-viewrow .field-label{margin:0}
+/* Scales and Arpeggios pages (Bryant): in Path view the page opens on one path per scale type, each through all 12 keys */
+#libPaths{display:grid;gap:14px}
+#libPaths:empty,html.lv-list #libPaths{display:none}
+html:not(.lv-list) #libGrid.has-paths{display:none}
+.lpath .kp{border-radius:0;box-shadow:none;border-top:0}
+.lpath>.lcard{border-radius:0;min-height:0;padding:18px 18px 16px;gap:6px;box-shadow:none}
+.lpath>.lcard:hover,.lpath>.lcard:active{transform:none}
 /* Key path: the keys around the circle of fifths as stops on a road, C, G, D, A, E, B and on; tap one to play in that key */
 .kp-wrap{display:grid;gap:8px;min-width:0}
 .kp{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:18px;background:#15161b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .kp::-webkit-scrollbar{display:none}
 .kp-in{position:relative;height:150px}
 .kp-in svg{position:absolute;left:0;top:0;pointer-events:none}
+:root{--kc:#62c27e} /* default path colour; a path section or a scale page sets its own, which the strip inherits */
 .kp-in svg path{fill:none;stroke:#3a3b42;stroke-width:3;stroke-linecap:round}
+/* Path polish (Bryant: "it can be better"): the road glows softly in the path's colour, each stop is tinted with it and ringed,
+   and the strip fades from the colour at the top into the dark */
+.kp{background:linear-gradient(180deg,color-mix(in srgb,var(--kc) 12%,#15161b),#15161b 70%)}
+.kp-in svg path{stroke:color-mix(in srgb,var(--kc) 55%,#3a3b42);stroke-width:4;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--kc) 60%,transparent))}
 .kp-stop{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:0;border-radius:50%;background:#262c2d;color:#62c27e;font:800 22px/1 Montserrat,system-ui,sans-serif;letter-spacing:-.02em;cursor:pointer;box-shadow:0 6px 14px -8px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;gap:1px;padding:0;touch-action:manipulation;transition:transform .15s}
 .kp-stop small{font-size:.62em}
 .kp-stop:active{transform:scale(.94)}
-.kp-stop.on{background:#62c27e;color:#14201a;box-shadow:0 0 0 3px rgba(98,194,126,.35),0 0 20px -2px #62c27e}
-.kp-stop i{position:absolute;top:70px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:1px;font:600 11px/1.2 -apple-system,system-ui,sans-serif;font-style:normal;color:#8e8e96;white-space:nowrap}
-.kp-stop i b{font:600 11.5px/1.2 -apple-system,system-ui,sans-serif;color:#c7c7cc}
-.kp-stop.on i b{color:#62c27e}
+.kp-stop{color:var(--kc);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--kc) 26%,#2c3233),color-mix(in srgb,var(--kc) 10%,#1f2425) 70%);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--kc) 45%,transparent),0 8px 16px -10px rgba(0,0,0,.8)}
+.kp-stop:hover{transform:translateY(-2px)}
+.kp-stop.on{background:var(--kc);color:#14201a;box-shadow:0 0 0 4px color-mix(in srgb,var(--kc) 35%,transparent),0 0 22px -2px var(--kc)}
+/* Under each stop (Bryant: "do something creative" with the name): one small tag, the step number in a filled dot in the path's
+   colour, then the key signature (4♭, 2♯, ♮ for none) for scales that have one. The key is already in the circle, the scale on the card. */
+.kp-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:color-mix(in srgb,var(--kc) 14%,rgba(0,0,0,.25));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--kc) 40%,transparent)}
+.kp-tag.solo{padding:3px}
+.kp-tag em{display:grid;place-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:var(--kc);color:#121417;font:800 13px/1 Montserrat,system-ui,sans-serif;font-style:normal}
+.kp-tag b{font:700 15px/1 -apple-system,"SF Pro Text","Segoe UI Symbol",system-ui,sans-serif;color:var(--kc);letter-spacing:.02em}
+.kp-stop.on .kp-tag{background:var(--kc)}.kp-stop.on .kp-tag em{background:#121417;color:var(--kc)}.kp-stop.on .kp-tag b{color:#121417}
+.kp-stop i{position:absolute;top:72px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:1px;width:92px;text-align:center;font:600 11px/1.2 -apple-system,system-ui,sans-serif;font-style:normal;color:#8e8e96}
+/* the step number under each stop stands out (Bryant): bold, bigger, in a small pill, in the path's colour */
 .lv-picks{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lv-picks .ng-chip{font:600 13px var(--sys);padding:7px 12px;box-shadow:none;background:#f2f2f7;color:#1d1d1f}
 .lv-picks .ng-chip.on{background:var(--c);color:#fff}
@@ -608,9 +628,11 @@ html:not(.lv-list) .lv-rows,html.lv-list .lv-path,html.lv-list .kp{display:none}
 .opa-who-dot{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#0071e3;color:#fff;font:700 15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-transform:uppercase}
 .opa-gate .opa-btn-2{background:#f5f5f7;color:#0071e3}.opa-gate .opa-btn-2:active{background:#e8e8ed}
 /* the profile in use, always on screen at the bottom right; tap it to change */
-.opa-who-badge{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:6px 14px 6px 6px;border:0;border-radius:999px;background:#fff;color:#1d1d1f;box-shadow:0 6px 22px rgba(0,0,0,.22);font:500 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
-.opa-who-badge .opa-who-dot{width:28px;height:28px;font-size:13px}.opa-who-badge b{font-weight:700}.opa-who-badge em{font-style:normal;color:#0071e3;font-weight:600;margin-left:4px}
-.opa-who-badge span:not(.opa-who-dot){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opa-who-badge{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 11px);z-index:9000;display:inline-flex;align-items:center;gap:6px;height:30px;max-width:34vw;padding:0 9px 0 4px;border:0;border-radius:999px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);color:#1d1d1f;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 4px 14px -6px rgba(0,0,0,.25);font:600 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
+.opa-who-badge .opa-who-dot{width:22px;height:22px;font-size:11px}.opa-who-badge b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.opa-who-badge .opa-who-chev{flex:none;color:#0071e3}
+/* inside a page's top bar, in its empty right corner (Bryant: at the top, smaller, not over the keyboard) */
+.navbar > .opa-who-badge{position:static;justify-self:end;max-width:100%;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
 .opa-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html.gated,html.gated body{overflow:hidden}
 .ear-song{margin:0;text-align:center;font:800 20px Montserrat,system-ui,sans-serif}.ear-song small{display:block;font:600 14px Montserrat,system-ui,sans-serif;opacity:.75;margin-top:4px}
@@ -1064,6 +1086,8 @@ tr.on td{color:#f0b86a}
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title" id="libNavTitle">Scales</span><span></span></nav>
     <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" data-ph="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
     <p class="lib-count" id="libCount"></p>
+    <div class="lv-viewrow" id="libViewRow"><span class="field-label">View</span><div class="lv-switch" role="group" aria-label="View"><button type="button" data-lvview="path">Path</button><button type="button" data-lvview="list">List</button></div></div>
+    <div id="libPaths"></div>
     <div id="libGrid"></div>
   </div>
   <div id="libType" style="display:grid;gap:18px" hidden>
@@ -1076,7 +1100,7 @@ tr.on td{color:#f0b86a}
     <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-staff" id="nameStaff" aria-hidden="true"></div><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
     <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
-    <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
+    <div class="id-actions"><button type="button" id="discSoundBtn" class="id-plain" aria-pressed="true">Piano sound: On</button><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in. Turn on Bluetooth on your keyboard, then pick it from the list that opens.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
     <p class="lib-count" id="midiStatus">Tap a key to hear and name it. Hold two or more at once to name an interval or chord, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
     <div id="midiPlayed" hidden></div>
@@ -4479,6 +4503,7 @@ function renderHome(){
   if (!q && libArps) {
     libGrid.className = 'lib-grid';
     libGrid.innerHTML = HOUSES.map((h, i) => h.arp ? cardHTML(h, i) : '').join('');
+    libShowPaths(HOUSES.map((h, i) => [i]).filter(([i]) => HOUSES[i].arp));
     libCount.textContent = (HOUSES.length - SCALE_HOUSES) + ' arpeggios: the four triads and six seventh chords. Tap one to see it in every key.';
     return;
   }
@@ -4492,6 +4517,7 @@ function renderHome(){
     const order = head.concat(HOUSES.map((h, i) => [i]).filter(([i]) => !HOUSES[i].arp && !head.some(([j]) => j === i)));
     libGrid.className = 'lib-grid';
     libGrid.innerHTML = order.map(([i, name]) => cardHTML(HOUSES[i], i, name)).join('');
+    libShowPaths(order);
     libCount.textContent = SCALE_HOUSES + ' scale types. Tap one to see it in every key.';
     return;
   }
@@ -4507,11 +4533,53 @@ function renderHome(){
     if (!typeWords.every(w => tw.some(t => t.startsWith(w)))) return;
     for (let k = 0; k < 12; k++) if (!keyWords.length || LIB_KEYTOK[keyWords[0]] === k) hits.push([i, k]);
   });
-  libGrid.className = 'lrows';
+  libGrid.className = 'lrows'; libShowPaths(null);
   const word = libArps ? ['arpeggio', 'arpeggios'] : ['scale', 'scales'];
   libGrid.innerHTML = hits.length ? hits.map(([i, k]) => rowHTML(i, k, true)).join('') : '<p class="lempty">No ' + word[1] + ' match that search.</p>';
   libCount.textContent = hits.length + ' ' + (hits.length === 1 ? word[0] : word[1]);
 }
+// A scale type's path colour: its card's main colour, the one the card starts from (Bryant: "make sure the colors match";
+// Major's card reads green, so its path is green). A start colour too dark to read on the road leans toward the card's
+// other colour, then toward white, and all get the card's own white sheen. Used on the Scales page and inside each scale.
+function libPathColor(i){
+  const g = libGrad(i), rgb = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+  const lum = a => 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2], mix = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * t));
+  let col = rgb(g[0]);
+  if (lum(col) < 95) col = mix(col, rgb(g[1]), 0.7);
+  for (let n = 0; lum(col) < 95 && n < 8; n++) col = mix(col, [255, 255, 255], 0.15);
+  col = mix(col, [255, 255, 255], 0.2);
+  return 'rgb(' + col.join(',') + ')';
+}
+// Key signature for a scale type in a key: modes take their parent major key's signature (C Phrygian = A♭ major = 4♭),
+// minor scales their relative major's, major-sounding ones their own; symmetric scales and diminished chords have none (null).
+const KS_OF_MAJOR = { 0: '♮', 7: '1♯', 2: '2♯', 9: '3♯', 4: '4♯', 11: '5♯', 6: '6♯', 1: '5♭', 8: '4♭', 3: '3♭', 10: '2♭', 5: '1♭' };
+const KS_OFFSET = { 'Ionian (Major)': 0, 'Dorian': 2, 'Phrygian': 4, 'Lydian': 5, 'Mixolydian': 7, 'Aeolian (natural minor)': 9, 'Locrian': 11,
+  'Major pentatonic': 0, 'Minor pentatonic': 9, 'Harmonic minor': 9, 'Melodic minor': 9,
+  'Major triad': 0, 'Augmented triad': 0, 'Major 7': 0, 'Dominant 7': 0, 'Augmented major 7': 0, 'Minor triad': 9, 'Minor 7': 9 };
+window.KS_OF_MAJOR = KS_OF_MAJOR; // Progressions reads it from further down the page
+function keySig(i, pc){ const off = KS_OFFSET[HOUSES[i] && HOUSES[i].name]; return off == null ? null : KS_OF_MAJOR[((pc - off) % 12 + 12) % 12]; }
+function kpTag(n, sig){ return '<span class="kp-tag' + (sig ? '' : ' solo') + '"><em>' + n + '</em>' + (sig ? '<b>' + sig + '</b>' : '') + '</span>'; }
+// Path view of the Scales page (Bryant, Dec 16): "as soon as you open scales it should show you the different paths",
+// a path for all the major scales, one for all the harmonic minor scales, one for all the dominant diminished scales and on.
+// Each path's stops are the 12 keys around the circle of fifths; tapping one opens that scale in that key.
+function libShowPaths(order){
+  const box = document.getElementById('libPaths'), row = document.getElementById('libViewRow');
+  if (row) { row.hidden = !order; row.querySelectorAll('[data-lvview]').forEach(b => { const on = b.dataset.lvview === lvView(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  if (!box || !order || typeof kpRoad !== 'function' || !KP_ORDER) { if (box) box.innerHTML = ''; libGrid.classList.remove('has-paths'); return; }
+  const R = kpRoad();
+  box.innerHTML = order.map(([i, name]) => {
+    const h = HOUSES[i], p = name || libParts(h.name);
+    // the same coloured card as List view on top (Bryant: "put the color back in there"), then its road in the card's colour
+    return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' + cardHTML(h, i, name) +
+      '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_ORDER.map((pc, j) =>
+        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc(LIB_KEYS[pc] + ' ' + p.t + (keySig(i, pc) ? ', key signature ' + keySig(i, pc) : '')) + '">' + LIB_KEYS[pc].replace(/(♭|♯)/, '<small>$1</small>') +
+        '<i>' + kpTag(j + 1, keySig(i, pc)) + '</i></button>').join('') + '</div></div></section>';
+  }).join('');
+  libGrid.classList.add('has-paths');
+}
+document.getElementById('libPaths').addEventListener('click', e => {
+  const st = e.target.closest('[data-pathtype]'); if (st) openScale(Number(st.dataset.pathtype), Number(st.dataset.pathkey));
+});
 function renderType(i){
   const h = HOUSES[i], p = libParts(h.name), g = libGrad(i);
   libTypeArp = !!h.arp;
@@ -5153,6 +5221,7 @@ function onPick(e){
   if (card) go('type-' + card.dataset.type);
 }
 libGrid.addEventListener('click', onPick);
+document.getElementById('libPaths').addEventListener('click', onPick);
 document.getElementById('typeRows').addEventListener('click', onPick);
 libSearch.addEventListener('input', renderHome);
 let libTypeArp = false;
@@ -5210,6 +5279,7 @@ scaleSel.addEventListener('change', paintPractice);
 keySel.addEventListener('change', paintPractice);
 paintPractice();
 window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { if (typeof opaWhoPlace === 'function') opaWhoPlace(); }); // the profile badge follows the page's top bar
 route();
 }
 // Play it, name it: names the interval, chord or scale from the keys tapped on screen or played on a MIDI keyboard
@@ -5259,7 +5329,7 @@ function invText(c, bassIv){
   if (bassIv === 0) return 'root position';
   if (bassIv === 3 || bassIv === 4) return 'first inversion';
   if (bassIv === 6 || bassIv === 7 || bassIv === 8) return 'second inversion';
-  if (bassIv === 10 || bassIv === 11 || (bassIv === 9 && /7/.test(c.name))) return 'third inversion';
+  if (bassIv === 10 || bassIv === 11 || (bassIv === 9 && /7|6/.test(c.name))) return 'third inversion';
   return 'over ' + nm(c.r + bassIv);
 }
 function nameChord(midis, noSlash){
@@ -5281,6 +5351,11 @@ function nameChord(midis, noSlash){
   }
   // The bass note as root wins, then the simpler chord; the next reading of the same notes is shown as its other name
   found.sort((a, b) => ((a.r === bass ? 0 : 1) - (b.r === bass ? 0 : 1)) || a.idx - b.idx);
+  // Bryant (Dec 16): a half-diminished chord is named as the minor 6 chord with the same notes, in its inversion
+  // (E G Bb D reads as G minor 6 over E, not E half-diminished); the half-diminished name shows as the other reading
+  // and the same for a minor 7: A C E G reads as C major 6 over A, not A minor 7
+  const SIX_OF = { 'half-diminished 7': 'minor 6', 'minor 7': 'major 6' };
+  if (SIX_OF[found[0].name]) { const s6 = found.findIndex(x => x.name === SIX_OF[found[0].name] && x.r === (found[0].r + 3) % 12); if (s6 > 0) found.unshift(found.splice(s6, 1)[0]); }
   const c = found[0], bassIv = (bass - c.r + 12) % 12;
   spell = chordSpell(c);
   toneSpell = spellChordTones(spell[c.r], c.r, c.iv, c.name);
@@ -5387,6 +5462,10 @@ function closestChord(midis){
     const k = [out.length, extra, r === bass ? 0 : 1, idx], j = best ? k.findIndex((v, n) => v !== best.k[n]) : -1;
     if (!best || (j >= 0 && k[j] < best.k[j])) best = { r, iv, name, sym, idx, out, k };
   } });
+  // a half-diminished fit is named as its minor 6 chord (same notes), as Bryant asked
+  // (and a minor 7 fit as its major 6 chord)
+  const six = { 'half-diminished 7': 'minor 6', 'minor 7': 'major 6' }[best.name];
+  if (six) { const i6 = CHORDS.findIndex(x => x[1] === six); best = Object.assign({}, best, { r: (best.r + 3) % 12, iv: CHORDS[i6][0], name: six, sym: CHORDS[i6][2], idx: i6 }); }
   const c = best, bassIv = (bass - c.r + 12) % 12;
   spell = chordSpell(c); toneSpell = spellChordTones(spell[c.r], c.r, c.iv, c.name);
   return { title: nm(c.r) + ' ' + c.name + (c.iv.length === 3 && TRIADS.includes(c.name) ? ' triad' : ''), sub: nm(c.r) + c.sym + (bassIv && c.iv.some(x => (x + c.r) % 12 === bass) ? '/' + nm(bass) : '') + ' · closest fit' + (c.out.length ? ' · ' + list(c.out) + ' not in it' : '') };
@@ -5583,7 +5662,12 @@ function renderIdent(){
   spell = first == null ? FL : keySpell(first); toneSpell = null;
   openTarget = null;
   let r, ch;
-  if (pcs.length >= 3 && pcs.length <= 5 && (ch = nameChord(notes))) r = ['Chord', chordTitle(ch), ch.symbol + ' · ' + ch.inv + (ch.alt ? ' · also read as ' + ch.alt : '')];
+  if (pcs.length >= 3 && pcs.length <= 5 && (ch = nameChord(notes))) {
+    // Bryant (Dec 16): 6 chords go by their slash name, the bass note after the slash (Gm6/Bb, Gm6/D, Gm6/E, C6/A;
+    // plain Gm6 or C6 with the root in the bass), with the full name and inversion as the quiet line under it
+    if (!ch.slash && /^(major|minor) 6$/.test(ch.c.name)) r = ['Chord', ch.symbol, chordTitle(ch) + ' · ' + ch.inv + (ch.alt ? ' · also read as ' + ch.alt : '')];
+    else r = ['Chord', chordTitle(ch), ch.symbol + ' · ' + ch.inv + (ch.alt ? ' · also read as ' + ch.alt : '')];
+  }
   else if (pcs.length >= 5) r = scaleOut(nameScale(ordered), ordered);
   else if (SCALE_FROM_RUN && notes.length === 1 && runPcs.length >= 5) r = scaleOut(nameScale(runPcs), runPcs); // a scale shows only while a key is still down
   else if (!notes.length) r = ['Ready', 'Play or tap some notes', 'One note shows its letter, two held together name the interval, and three or more name the chord.'];
@@ -5632,21 +5716,55 @@ document.getElementById('midiKb').addEventListener('pointerdown', e => {
 const identPtr = new Map();
 // A key held on screen: the piano sample plays on with no damper until it is let go (or the pedal lifts)
 const discRing = new Map();
-function discTone(m){
+// Bryant (Dec 16): the virtual piano sound plays in Discovery Mode for screen keys and for a connected keyboard, with a
+// switch to turn it off (a student on a digital piano already hears their own piano). The choice is remembered.
+let discSoundOn = (() => { try { return localStorage.getItem('discSound') !== 'off'; } catch (e) { return true; } })();
+function discSoundShow(){
+  const b = document.getElementById('discSoundBtn'); if (!b) return;
+  b.textContent = 'Piano sound: ' + (discSoundOn ? 'On' : 'Off');
+  b.setAttribute('aria-pressed', discSoundOn ? 'true' : 'false');
+}
+discSoundShow();
+document.getElementById('discSoundBtn').addEventListener('click', () => {
+  discSoundOn = !discSoundOn;
+  try { localStorage.setItem('discSound', discSoundOn ? 'on' : 'off'); } catch (e) {}
+  if (!discSoundOn) { [...discRing.keys()].forEach(discStop); discMidiStopAll(); }
+  else audio();
+  discSoundShow();
+});
+// keys played on a connected keyboard while Discovery Mode is open, ringing until let go (or the pedal lifts)
+const discMidiRing = new Map();
+function discMidiOn(m, vel){
+  if (!discSoundOn || document.getElementById('libIdent').hidden) return;
+  discMidiOff(m);
+  try { const r = discTone(m, vel); if (r) discMidiRing.set(m, r); } catch (e) {}
+}
+function discMidiOff(m){
+  const r = discMidiRing.get(m); discMidiRing.delete(m);
+  if (r) discFade(r);
+}
+function discMidiStopAll(){ [...discMidiRing.keys()].forEach(discMidiOff); }
+function discFade(r){
+  try { const t = audio().currentTime; r.g.gain.cancelScheduledValues(t); r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.setTargetAtTime(0.0001, t, 0.22); r.src.stop(t + 1.6); } catch (e) {}
+}
+function discTone(m, vel){
+  if (!discSoundOn) return null;
+  // how hard a keyboard key was struck sets its loudness (screen keys play at full piano level)
+  const lv = vel ? Math.max(0.25, Math.pow(vel / 127, 1.2)) : 1;
   let near = PIANO.notes[0];
   PIANO.notes.forEach(x => { if (Math.abs(x - m) < Math.abs(near - m)) near = x; });
   const buf = PIANO.bufs[near], a = audio(), t = a.currentTime + 0.01;
   if (!buf) { synthTone(m, t, 0.9); return null; }
   const src = a.createBufferSource(), g = a.createGain();
   src.buffer = buf; src.playbackRate.value = Math.pow(2, (m - near) / 12);
-  g.gain.setValueAtTime(PIANO_GAIN, t);
+  g.gain.setValueAtTime(PIANO_GAIN * lv, t);
   src.connect(g).connect(out); src.start(t, 0.008);
   return { src, g };
 }
 function discStop(m){
   const r = discRing.get(m); discRing.delete(m);
   if (!r) return;
-  try { const t = audio().currentTime; r.g.gain.cancelScheduledValues(t); r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.setTargetAtTime(0.0001, t, 0.22); r.src.stop(t + 1.6); } catch (e) {}
+  discFade(r);
 }
 function identRelease(e){
   if (!identPtr.has(e.pointerId)) return;
@@ -5672,7 +5790,7 @@ function identReleaseAll(){
 }
 addEventListener('touchend', e => { if (!e.touches.length) identReleaseAll(); }, { passive: true });
 addEventListener('touchcancel', e => { if (!e.touches.length) identReleaseAll(); }, { passive: true });
-document.addEventListener('visibilitychange', () => { if (document.hidden) identReleaseAll(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { identReleaseAll(); discMidiStopAll(); } });
 // leaving the page or the app lets every key up
 addEventListener('blur', () => { if (identPtr.size) { identPtr.clear(); [...tapped].forEach(discStop); tapped.clear(); renderIdent(); } });
 document.getElementById('nameClear').addEventListener('click', () => { [...tapped].forEach(discStop); tapped.clear(); startRun(); renderIdent(); });
@@ -5694,11 +5812,11 @@ onMidiMessage = function(e){
   if (cmd === 0xb0 && note === 64) {
     pedalDown = vel >= 64;
     document.getElementById('susDot').classList.toggle('on', pedalDown);
-    if (!pedalDown) { [...midiState.held].forEach(n => { if (!fingersDown.has(n)) midiState.held.delete(n); }); discPedalUp(); renderMidi(); }
+    if (!pedalDown) { [...midiState.held].forEach(n => { if (!fingersDown.has(n)) midiState.held.delete(n); }); discPedalUp(); [...discMidiRing.keys()].forEach(n => { if (!fingersDown.has(n)) discMidiOff(n); }); renderMidi(); }
     return;
   }
-  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); noteRun(note); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); if (typeof skMidiNote === 'function') skMidiNote(note); if (typeof lppMidiNote === 'function') lppMidiNote(note); }
-  else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) { fingersDown.delete(note); if (typeof ngMidiOff === 'function') ngMidiOff(note); if (pedalDown) return; }
+  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); noteRun(note); discMidiOn(note, vel); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); if (typeof skMidiNote === 'function') skMidiNote(note); if (typeof lppMidiNote === 'function') lppMidiNote(note); }
+  else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) { fingersDown.delete(note); if (typeof ngMidiOff === 'function') ngMidiOff(note); if (pedalDown) return; discMidiOff(note); }
   midiBase(e);
 };
 // Connect keyboard: a keyboard on a cable (or one the computer already paired by Bluetooth) connects straight away.
@@ -5733,7 +5851,7 @@ function setConnected(kind, dev){
   btn.className = kind ? 'id-plain' : 'id-main';
 }
 function releaseAll(){
-  midiState.held.clear(); fingersDown.clear(); pedalDown = false;
+  midiState.held.clear(); fingersDown.clear(); pedalDown = false; discMidiStopAll();
   document.getElementById('susDot').classList.remove('on');
   renderMidi();
 }
@@ -6484,14 +6602,15 @@ function kpRoad(){
 // id: the box on the page; cur: the key now (0 = C); nameOf: how this page spells a key; pick: what a tap does;
 // title: the words over the path; full: the name under each stop (Bryant: pick Major and walk all the major scales,
 // pick Dorian and walk all the Dorian scales)
-function kpRender(id, cur, nameOf, pick, title, full){
+function kpRender(id, cur, nameOf, pick, title, full, color, sigOf){
   const host = document.getElementById(id); if (!host || !KP_ORDER) return;
-  KP[id] = { cur, nameOf, pick, title, full };
+  KP[id] = { cur, nameOf, pick, title, full, color, sigOf };
+  if (color) host.style.setProperty('--kc', color); else host.style.removeProperty('--kc');
   const lab = host.parentElement && host.parentElement.querySelector('.field-label'); if (lab) lab.textContent = title || 'Key path';
   const R = kpRoad();
   const sp = t => String(t).replace(/([A-G])b/, '$1♭').replace(/([A-G])#/, '$1♯'), nm = pc => sp(nameOf(pc));
   host.innerHTML = '<div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_ORDER.map((pc, i) =>
-    '<button type="button" class="kp-stop' + (pc === cur ? ' on' : '') + '" style="left:' + R.P[i][0] + 'px;top:' + R.P[i][1] + 'px" data-kp="' + pc + '" aria-pressed="' + (pc === cur) + '" aria-label="' + (full ? full(pc) : 'Key of ' + nameOf(pc)) + '">' + kpStars(id, pc) + nm(pc).replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + (full ? '<b>' + sp(full(pc)) + '</b>' : '') + (i + 1) + '</i></button>').join('') + '</div>';
+    '<button type="button" class="kp-stop' + (pc === cur ? ' on' : '') + '" style="left:' + R.P[i][0] + 'px;top:' + R.P[i][1] + 'px" data-kp="' + pc + '" aria-pressed="' + (pc === cur) + '" aria-label="' + (full ? full(pc) : 'Key of ' + nameOf(pc)) + '">' + kpStars(id, pc) + nm(pc).replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + kpTag(i + 1, sigOf ? sigOf(pc) : null) + '</i></button>').join('') + '</div>';
   // bring the lit key into view sideways, without moving the page up or down
   const at = R.P[KP_ORDER.indexOf(cur)];
   let tries = 0;
@@ -6506,12 +6625,14 @@ function kpStars(id, pc){
 }
 // the scale's short name ("Major", "Dorian", "Harmonic minor", "Major triad") for its path
 function kpScaleName(){ try { return earScaleName(Number(scaleSel.value)); } catch (e) { return ''; } }
-function kpScaleArgs(){ const sn = kpScaleName(); return sn ? [sn + ' path: all 12 keys', pc => NAMES[pc] + ' ' + sn] : ['Key path', null]; }
+// title, stop names and colour for the path inside a scale: the colour is that scale type's card colour (Bryant: same colour, not a different one)
+function kpScaleArgs(){ const sn = kpScaleName(); let col = null; try { col = libPathColor(Number(scaleSel.value)); } catch (e) {} const si = Number(scaleSel.value), sig = pc => keySig(si, pc); return sn ? [sn + ' path: all 12 keys', pc => NAMES[pc] + ' ' + sn, col, sig] : ['Key path', null, col, sig]; }
 // keys that change on their own (all 12 keys playing through) move the lit stop too
 const kpScaleRefresh = () => ['scaleKeyPath', 'arpKeyPath'].forEach(id => { const k = KP[id]; if (k) kpRender(id, Number(keySel.value), k.nameOf, k.pick, ...kpScaleArgs()); });
 keySel.addEventListener('change', kpScaleRefresh);
 scaleSel.addEventListener('change', kpScaleRefresh);
-function kpRefreshAll(){ Object.keys(KP).forEach(id => { const k = KP[id]; kpRender(id, k.cur, k.nameOf, k.pick, k.title, k.full); }); }
+try { if (typeof renderHome === 'function') renderHome(); } catch (e) {}
+function kpRefreshAll(){ Object.keys(KP).forEach(id => { const k = KP[id]; kpRender(id, k.cur, k.nameOf, k.pick, k.title, k.full, k.color, k.sigOf); }); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-kp]'); if (!b) return;
   const host = b.closest('.kp'), k = host && KP[host.id]; if (k) k.pick(Number(b.dataset.kp));
@@ -8927,7 +9048,7 @@ function pgFollow(i){
 function pgRender(){
   const P = PG_LIST[PG.prog], ch = pgChords(PG.prog, PG.key);
   document.getElementById('pgKey').textContent = (P.minor ? PG_MIN : PG_MAJ)[PG.key] + (P.minor ? 'm' : '');
-  kpRender('pgKeyPath', PG.key, pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : ''), pc => { if (PG.pickKey) PG.pickKey(pc); }, 'Key path: all 12 keys', pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? ' minor' : ' Major'));
+  kpRender('pgKeyPath', PG.key, pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : ''), pc => { if (PG.pickKey) PG.pickKey(pc); }, 'Key path: all 12 keys', pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? ' minor' : ' Major'), null, pc => (window.KS_OF_MAJOR || {})[(pc + (P.minor ? 3 : 0)) % 12]);
   document.getElementById('pgBpm').textContent = PG.bpm;
   document.getElementById('pgTitle').textContent = (PG.prog + 1) + '. ' + P.name + (P.oneRoot ? ' on ' + PG_MAJ[PG.key].replace('b', '♭') + (PG.inv && PG.inv < 4 && !(PG.inv === 3 && !/Seventh/.test(P.name)) ? ', ' + ['', '1st', '2nd', '3rd'][PG.inv] + ' inversion' : '') : ' in ' + pgKeyName(PG.key, P.minor));
   // the Position row shows only on the chord quality drills; 3rd inversion only where the chords have four notes
@@ -9126,7 +9247,8 @@ function opaProfShow(pick){
   const show = !!(opaUser && opaProfiles && pick);
   who.hidden = !show;
   badge.hidden = !(opaUser && opaProfile && !show);
-  if (opaProfile) { document.getElementById('whoBadgeName').textContent = opaProfile.username; document.getElementById('whoBadgeDot').textContent = opaProfile.username.trim().charAt(0); }
+  if (opaProfile) { document.getElementById('whoBadgeName').textContent = opaProfile.username; document.getElementById('whoBadgeDot').textContent = opaProfile.username.trim().charAt(0); badge.setAttribute('aria-label', 'Practicing as ' + opaProfile.username + '. Change profile'); badge.title = 'Practicing as ' + opaProfile.username + ' · tap to change'; }
+  opaWhoPlace();
   document.documentElement.classList.toggle('gated', !opaUser || show);
   if (!show) return;
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
@@ -9142,6 +9264,18 @@ function opaProfPick(p){
 document.getElementById('whoList').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (!b || !opaProfiles) return; const p = opaProfiles.find(x => x.id === b.dataset.pid); if (p) opaProfPick(p); });
 document.getElementById('whoKeep').addEventListener('click', () => opaProfShow(false));
 document.getElementById('opaWhoBadge').addEventListener('click', () => opaProfShow(true));
+// Bryant (Dec 16): the profile badge sits at the top, in the open right corner of each page's top bar (it used to float at
+// the bottom right, over Discovery's keyboard). Home has no top bar, so there it rests in the top right corner.
+function opaWhoPlace(){
+  const badge = document.getElementById('opaWhoBadge'); if (!badge) return;
+  const bar = [...document.querySelectorAll('.navbar')].find(n => n.getClientRects().length && !n.closest('[hidden]'));
+  if (bar) { if (badge.parentNode !== bar) bar.appendChild(badge); const slot = bar.querySelector(':scope > span:empty'); if (slot) slot.hidden = true; }
+  else if (badge.parentNode !== document.body) document.body.appendChild(badge);
+  document.querySelectorAll('.navbar > span[hidden]:empty').forEach(sp => { if (sp.parentNode !== bar) sp.hidden = false; });
+}
+// follow whichever page is showing (pages switch by hash, and some by a button)
+let opaWhoT = 0;
+new MutationObserver(() => { clearTimeout(opaWhoT); opaWhoT = setTimeout(opaWhoPlace, 0); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 document.getElementById('whoOut').addEventListener('click', () => { const sb = opaClient(); if (sb) sb.auth.signOut(); });
 async function opaProfAdd(){
   const f = document.getElementById('whoFeed'), name = document.getElementById('whoName').value.trim().replace(/\s+/g, ' ');
