@@ -592,7 +592,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .ear-slot small{display:block;font-size:14px;font-weight:700;margin-top:3px}
 .ear-slot.now{box-shadow:0 0 0 3px #4fb286}
 .ear-slot.ok{background:linear-gradient(120deg,#1f8a5b,#43c08a);color:#fff}
-.acct-card{display:grid;gap:12px}.acct-field{display:grid;gap:6px}.acct-field input{font:600 17px var(--sys,system-ui);padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.06);color:inherit}
+.acct-card{display:grid;gap:12px}.acct-del-link{background:none;border:0;padding:4px 0;font:600 14px var(--sys,system-ui);color:#d33a3a;justify-self:center;cursor:pointer}.acct-del{display:grid;gap:10px;padding:16px;border-radius:16px;border:1px solid rgba(211,58,58,.45);background:rgba(211,58,58,.07)}.acct-del h3{margin:0;font-size:18px}.acct-del p{margin:0;line-height:1.4}.acct-del-row{display:flex;gap:10px;flex-wrap:wrap}.acct-del-row button{flex:1 1 140px;padding:12px 16px;border-radius:14px;font:700 15px var(--sys,system-ui);cursor:pointer}.acct-del-yes{background:#d33a3a;color:#fff;border:0}.acct-del-yes:disabled{opacity:.55}.acct-field{display:grid;gap:6px}.acct-field input{font:600 17px var(--sys,system-ui);padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.06);color:inherit}
 .acct-list{display:grid;gap:8px}.acct-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}.acct-row small{grid-column:1/-1;opacity:.7}
 .hm-acct{font-weight:700}
 .tch-list{display:grid;gap:10px}.tch-st{border-radius:14px;background:rgba(127,127,127,.08);overflow:hidden}
@@ -1210,6 +1210,14 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
       <p class="label" style="margin:0" id="acctWho"></p>
       <div class="acct-list" id="acctList"></div>
       <button type="button" class="id-plain" id="acctOutBtn">Sign out</button>
+      <button type="button" class="acct-del-link" id="acctDelBtn">Delete my account</button>
+      <div class="acct-del" id="acctDelBox" hidden>
+        <h3>Delete your account?</h3>
+        <p id="acctDelWhat">This deletes your sign-in, every practice score and every username saved under this email, for everyone in your family who uses it. It can't be undone.</p>
+        <p>Your lessons and enrollment with Durham Music Academy aren't affected. If you sign in again later, you'll start with no saved scores.</p>
+        <div class="acct-del-row"><button type="button" class="id-plain" id="acctDelNo">Keep my account</button><button type="button" class="acct-del-yes" id="acctDelYes">Delete everything</button></div>
+        <p class="ng-feed" id="acctDelFeed" aria-live="polite"></p>
+      </div>
     </section>
   </div>
   <div id="libAbout" style="display:grid;gap:18px" hidden>
@@ -10317,6 +10325,35 @@ document.getElementById('acctVerify').addEventListener('click', async () => {
   opaFeed(''); document.getElementById('acctCode').value = ''; document.getElementById('acctCodeBox').hidden = true;
 });
 document.getElementById('acctOutBtn').addEventListener('click', () => { const sb = opaClient(); if (sb) sb.auth.signOut(); });
+// Delete my account: the delete-account function removes this email's sign-in, scores, usernames, visits and requests.
+function acctDelShow(on){
+  const box = document.getElementById('acctDelBox'); box.hidden = !on;
+  document.getElementById('acctDelBtn').hidden = on;
+  document.getElementById('acctDelFeed').textContent = '';
+  document.getElementById('acctDelYes').disabled = false;
+  if (on && opaUser) document.getElementById('acctDelWhat').textContent = 'This deletes your sign-in, every practice score and every username saved under ' + opaUser.email + ', for everyone in your family who uses it. It can\'t be undone.';
+  if (on && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+document.getElementById('acctDelBtn').addEventListener('click', () => acctDelShow(true));
+document.getElementById('acctDelNo').addEventListener('click', () => acctDelShow(false));
+document.getElementById('acctDelYes').addEventListener('click', async () => {
+  const sb = opaClient(), yes = document.getElementById('acctDelYes'), feed = document.getElementById('acctDelFeed');
+  if (!sb || !opaUser) return;
+  yes.disabled = true; feed.className = 'ng-feed'; feed.textContent = 'Deleting your account...';
+  let r;
+  try { r = await sb.functions.invoke('delete-account', { body: {} }); } catch (e) { r = { error: e }; }
+  const d = r && r.data;
+  if (!r || r.error || !d || !d.ok) {
+    yes.disabled = false; feed.className = 'ng-feed no';
+    feed.textContent = d && d.reason === 'teacher' ? "The teacher account can't be deleted here." : 'Your account could not be deleted just now. Check your connection and try again.';
+    return;
+  }
+  try { localStorage.removeItem(opaProfKey()); } catch (_) {}
+  try { await sb.auth.signOut(); } catch (_) {}
+  acctDelShow(false);
+  opaFeed('Your account and saved scores were deleted.', 'ok');
+  if (typeof gateFeed === 'function') gateFeed('Your account and saved scores were deleted.', 'ok');
+});
 function opaStart(){ if (!opaClient()) gateFail(); }
 if (document.readyState === 'complete') opaStart(); else addEventListener('load', opaStart);
 </script>
