@@ -5218,8 +5218,9 @@ function nameChord(midis, noSlash){
   found.sort((a, b) => ((a.r === bass ? 0 : 1) - (b.r === bass ? 0 : 1)) || a.idx - b.idx);
   // Bryant (Dec 16): a half-diminished chord is named as the minor 6 chord with the same notes, in its inversion
   // (E G Bb D reads as G minor 6 over E, not E half-diminished); the half-diminished name shows as the other reading
-  const hd = found.findIndex(x => x.name === 'half-diminished 7');
-  if (hd === 0) { const m6 = found.findIndex(x => x.name === 'minor 6'); if (m6 > 0) found.unshift(found.splice(m6, 1)[0]); }
+  // and the same for a minor 7: A C E G reads as C major 6 over A, not A minor 7
+  const SIX_OF = { 'half-diminished 7': 'minor 6', 'minor 7': 'major 6' };
+  if (SIX_OF[found[0].name]) { const s6 = found.findIndex(x => x.name === SIX_OF[found[0].name] && x.r === (found[0].r + 3) % 12); if (s6 > 0) found.unshift(found.splice(s6, 1)[0]); }
   const c = found[0], bassIv = (bass - c.r + 12) % 12;
   spell = chordSpell(c);
   toneSpell = spellChordTones(spell[c.r], c.r, c.iv, c.name);
@@ -5327,7 +5328,9 @@ function closestChord(midis){
     if (!best || (j >= 0 && k[j] < best.k[j])) best = { r, iv, name, sym, idx, out, k };
   } });
   // a half-diminished fit is named as its minor 6 chord (same notes), as Bryant asked
-  if (best.name === 'half-diminished 7') { const i6 = CHORDS.findIndex(x => x[1] === 'minor 6'); best = Object.assign({}, best, { r: (best.r + 3) % 12, iv: CHORDS[i6][0], name: 'minor 6', sym: 'm6', idx: i6 }); }
+  // (and a minor 7 fit as its major 6 chord)
+  const six = { 'half-diminished 7': 'minor 6', 'minor 7': 'major 6' }[best.name];
+  if (six) { const i6 = CHORDS.findIndex(x => x[1] === six); best = Object.assign({}, best, { r: (best.r + 3) % 12, iv: CHORDS[i6][0], name: six, sym: CHORDS[i6][2], idx: i6 }); }
   const c = best, bassIv = (bass - c.r + 12) % 12;
   spell = chordSpell(c); toneSpell = spellChordTones(spell[c.r], c.r, c.iv, c.name);
   return { title: nm(c.r) + ' ' + c.name + (c.iv.length === 3 && TRIADS.includes(c.name) ? ' triad' : ''), sub: nm(c.r) + c.sym + (bassIv && c.iv.some(x => (x + c.r) % 12 === bass) ? '/' + nm(bass) : '') + ' · closest fit' + (c.out.length ? ' · ' + list(c.out) + ' not in it' : '') };
