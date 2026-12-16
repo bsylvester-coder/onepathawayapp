@@ -12,14 +12,16 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "capacitor-ios", path: "symlinks/capacitor-ios"),
-        .package(name: "CapacitorMidi", path: "../../../plugins/capacitor-midi")
+        .package(name: "CapacitorMidi", path: "../../../plugins/capacitor-midi"),
+        .package(name: "CapacitorStore", path: "../../../plugins/capacitor-store")
     ],
     targets: [
         .target(
             name: "CapApp-SPM",
             dependencies: [
                 .product(name: "Capacitor", package: "capacitor-ios"),
-                .product(name: "CapacitorMidi", package: "CapacitorMidi")
+                .product(name: "CapacitorMidi", package: "CapacitorMidi"),
+                .product(name: "CapacitorStore", package: "CapacitorStore")
             ]
         )
     ]

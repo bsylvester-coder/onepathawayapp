@@ -87,3 +87,26 @@ Then press Play in Xcode.
 - `plugins/capacitor-midi/`: a small Swift plugin using CoreMIDI. It connects to every MIDI source (USB, Bluetooth and any network session that is on), shows `CABTMIDICentralViewController` for Bluetooth pairing, and sends `midiMessage` events (note on, note off, controllers) and `sourcesChanged` events to the page.
 - `ios/`: the Xcode project made by `npx cap add ios` (Capacitor 9, Swift Package Manager, iOS 16 and up). `Info.plist` has the Bluetooth and microphone permission messages.
 - Capacitor 9's command line tool needs Node 24 or newer.
+
+## The subscription (version 1.1)
+
+Durham Music Academy students sign in with their email code and never see a price.
+Everyone else sees Subscribe and Restore Purchases on the sign-in screen. Payment goes through Apple.
+
+- Product ID: `com.durhammusicacademy.onepathaway.monthly` ($19.99 a month, no free trial).
+- The price and length come from App Store Connect, so changing them there needs no new build.
+- Subscribers don't sign in. Their progress stays on their device.
+- The payment code is the small plugin in `plugins/capacitor-store` (Apple's StoreKit 2, no outside service).
+
+### Build it
+
+1. In GitHub Desktop, Fetch, then Pull this branch.
+2. In Terminal: `npm install`, then `npm run sync`, then `npm run open`.
+3. In Xcode, click `App`, then `Signing & Capabilities`, then `+ Capability`, and add `In-App Purchase`.
+4. The version is already 1.1 (build 2). Product, then Archive, then Distribute App to upload it.
+
+### Test a purchase before sending it to Apple
+
+1. In App Store Connect, go to Users and Access, then Sandbox, and add a test account with an email you don't use for anything else.
+2. Install the app on your iPhone from Xcode and tap Subscribe. Sign in with the test account when Apple asks. Test purchases cost nothing.
+3. On a test account, a month renews every few minutes, so you can watch it renew and expire.
