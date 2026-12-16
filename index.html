@@ -386,6 +386,7 @@ tr.on td{color:var(--tint)}
   #libIdent .ng-row .ng-chip{padding:5px 11px;font-size:13px}
   #libIdent .id-actions button{min-height:34px;font-size:14px;flex-basis:120px}
   #midiStatus{display:none}
+  #libIdent .kb-size-row{display:none}
 }
 /* Detached (floating) panels: right-click, or long-press on a phone, to pop out; drag the bar to move; Dock puts it back */
 .float-win{position:fixed;z-index:60;background:rgba(30,30,38,.62);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border-radius:24px;box-shadow:0 30px 70px -30px rgba(0,0,0,.55),inset 0 0 0 .5px rgba(255,255,255,.14);padding:0 10px 10px;max-width:96vw}
@@ -989,7 +990,7 @@ tr.on td{color:#f0b86a}
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Discovery Mode</span><span></span></nav>
     <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-staff" id="nameStaff" aria-hidden="true"></div><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
-    <div class="ng-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
+    <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
     <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in. Turn on Bluetooth on your keyboard, then pick it from the list that opens.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
     <p class="lib-count" id="midiStatus">Tap a key to hear and name it. Hold two or more at once to name an interval or chord, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
@@ -5366,12 +5367,15 @@ function drawKb(held, bass){
   // Dec 15: on his computer the Full 88 keys ran past the page (it scrolled) and the smaller sizes sat at the left with
   // an empty gap. Now every size fills the width, keeping a 28 px minimum key and scrolling only on a phone, and on a
   // computer Full always fits: narrower keys, black keys in proportion, labels hidden if the keys get too thin.
-  const [lo, hi] = KB_SIZES[kbSize];
+  // Bryant: a phone held upright shows the size picked below the keyboard; turned sideways it shows the whole piano
+  // (all 88 keys) fitted to the screen, with no scrolling
+  const sideways = innerHeight < 520 && innerWidth > innerHeight;
+  const [lo, hi] = KB_SIZES[sideways ? 'full' : kbSize];
   const BLACK = [1,3,6,8,10], whites = [];
   for (let m = lo; m <= hi; m++) if (!BLACK.includes(pc(m))) whites.push(m);
   // Bryant: on a computer the whole keyboard shows at once (Full included); on a phone (narrow screen) it scrolls sideways.
   const el = document.getElementById('midiKb'), avail = Math.max(280, (el.clientWidth || 0) - 28 || 340);
-  const full = avail >= 700; // a computer: every size fits the width; a phone: keys stay at least 34 px and it scrolls
+  const full = avail >= 700 || sideways; // a computer: every size fits the width; a phone: keys stay at least 34 px and it scrolls
   // every size draws 124 px high, so switching sizes doesn't make the keyboard jump
   // Bryant: stretch the keyboard out a little so each letter in the bar has room: keys at least 34 px wide (was 28)
   // a phone turned sideways is short, so the keys are lower there (Bryant: make Discovery fit an iPhone in landscape)
@@ -5381,7 +5385,7 @@ function drawKb(held, bass){
   // Bryant: the letter names go in a black bar right above the keyboard (like the strip above a piano's keys), bold and
   // big, each one straight above its key, all on one level row (Bryant: black-key names level with the white-key names,
   // not higher up). Two pressed neighbours whose names would touch, like C and C#, slide apart a little (see below). The bar is always there, so the keyboard doesn't move when notes light up.
-  const keyPx = drawnW / whites.length, u = W / keyPx, tiny = keyPx < 12;
+  const keyPx = drawnW / whites.length, u = W / keyPx, tiny = keyPx < (sideways ? 9 : 12);
   // Dec 15: Bryant asked for the letters twice as big: 90% of a key's width, up to 36 px (was 60%, up to 18 px).
   // The sharp or flat sign is drawn a little smaller so two black-key names side by side still fit.
   const fs = Math.min(keyPx * 0.9, shortScreen ? 22 : 36) * u, fC = Math.min(keyPx * 0.44, 15) * u, T = Math.round(fs * 1.5);
