@@ -944,6 +944,21 @@ tr.on td{color:#f0b86a}
 .tp-pad{min-height:140px;border:0;border-radius:22px;background:linear-gradient(160deg,rgba(157,140,255,.35),rgba(98,184,240,.25));color:var(--fg);font:800 20px Montserrat,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;transition:transform .06s}
 .tp-pad.hit{transform:scale(.97);background:linear-gradient(160deg,rgba(111,224,176,.55),rgba(98,184,240,.4))}
 #libRhythm:has(#tpDrill:not([hidden])) > .lib-count{display:none}
+#libRhythm:has(#abDrill:not([hidden])) > .lib-count{display:none}
+/* Add the beats (Bryant, Dec 16): notes joined with plus signs, and the student picks how many beats they make */
+.ab-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 15px Montserrat,system-ui,sans-serif;color:var(--muted)}.ab-top b{color:var(--fg);font-size:18px}
+.ab-sum{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 4px;padding:18px 10px 12px;border-radius:20px;background:#fbfaf6;color:#1b1f4b;min-height:150px}
+.ab-note{display:grid;justify-items:center;gap:2px}.ab-note svg{display:block;width:58px;height:121px}
+.ab-note small{font:800 14px Montserrat,system-ui,sans-serif;color:#6b5bd6;min-height:18px}
+.ab-op{font:800 30px Montserrat,system-ui,sans-serif;color:#1b1f4b;padding:30px 2px 0}
+.ab-q{font:800 28px Montserrat,system-ui,sans-serif;color:#c2410c;padding:30px 2px 0}
+.ab-ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ab-ans button{min-height:58px;border:0;border-radius:16px;background:var(--glass2);color:var(--fg);font:800 22px Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.ab-ans button small{display:block;font:600 11px Montserrat,system-ui,sans-serif;color:var(--muted)}
+.ab-ans button.ok{background:linear-gradient(120deg,#1f8a5b,#43c08a);color:#fff}.ab-ans button.ok small{color:#e7fff3}
+.ab-ans button.no{background:linear-gradient(120deg,#c2334d,#e86a7e);color:#fff;opacity:.85}.ab-ans button.no small{color:#ffe7ec}
+.ab-key{margin:0;font:600 13px Montserrat,system-ui,sans-serif;color:var(--muted);text-align:center}
+.ab-done{display:grid;gap:10px;text-align:center}.ab-done .ab-pts{font:800 44px Montserrat,system-ui,sans-serif}.ab-done .id-actions{justify-content:center}
 .rh-btns .rh-word{font:italic 800 12px Montserrat,system-ui,sans-serif;color:#7c3aed}
 .ct-pad button{padding:0 6px}
 /* the pinned Play bar and the Options sheet on scale and arpeggio pages (Dec 16) */
@@ -1551,6 +1566,15 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
         <div class="ng-end" id="ctEnd" hidden></div>
         <div class="id-actions"><button type="button" id="ctHear" class="id-plain">Hear it</button></div>
       </div>
+    </div>
+    <div class="ng-drill" id="abDrill" hidden>
+      <div class="ng-drill-head"><button type="button" class="ng-gear" id="abBack">&larr; All levels</button><b id="abTitle"></b></div>
+      <div class="ab-top"><span id="abCount"></span><span>Points <b id="abPts">0</b></span></div>
+      <div class="ab-sum" id="abSum"></div>
+      <p class="ab-key">Each beat is one quarter note. A dot adds half the note's value.</p>
+      <div class="ng-feed" id="abFeed" aria-live="polite"></div>
+      <div class="ab-ans" id="abAns"></div>
+      <div class="ab-done" id="abDone" hidden></div>
     </div>
     <div class="ng-drill" id="tpDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="tpBack">&larr; All levels</button><div class="ng-level"><button type="button" id="tpLvDown" aria-label="Easier level">&larr;</button><span id="tpLevel">2/4</span><button type="button" id="tpLvUp" aria-label="Harder level">&rarr;</button></div></div>
@@ -9453,7 +9477,9 @@ function rhHome(){
   const home = document.getElementById('rhHome'); home.hidden = false;
   home.innerHTML = lvViewRow() + '<div class="lv-grid two">' + lvCard('Hear the rhythm', 'Hear a measure and name each rhythm.', '#1f8a5b', rhTiles()) +
     lvCard('Write the counts', 'See a measure and give the count under each note.', '#0e7490', ctTiles()) +
-    lvCard('Tap the rhythm', 'Tap the measure in time, one hand or two thumbs.', '#b45309', tpTiles()) + '</div>';
+    lvCard('Tap the rhythm', 'Tap the measure in time, one hand or two thumbs.', '#b45309', tpTiles()) +
+    (window.abReady ? lvCard('Add the beats', 'Add the notes together. How many beats do they make?', '#7c3aed', abTiles()) : '') + '</div>';
+  const ab = document.getElementById('abDrill'); if (ab && window.AB) { ab.hidden = true; window.AB.on = false; }
 }
 function rhEnter(){ if (!document.getElementById('tpDrill').hidden) { tpReset(); return; } if (!document.getElementById('ctDrill').hidden) { if (!CT.on) ctStart(); return; } if (document.getElementById('rhDrill').hidden) rhHome(); else if (!RH.on) rhStart(); }
 document.getElementById('libRhythm').addEventListener('click', e => {
@@ -9478,6 +9504,110 @@ window.addEventListener('keydown', e => {
   const i = '123456789'.indexOf(e.key), keys = RH_LEVELS[RH.level].keys; if (i >= 0 && i < keys.length) { e.preventDefault(); rhAnswer(keys[i]); }
 });
 function rhTiles(){ return RH_LEVELS.map((L, i) => { const best = rhBest(i); return lvRow('data-rhlv="' + i + '"', i, 'Rhythm', L.b + '/4, ' + (L.name || (L.b === 1 ? 'one beat' : L.b + ' beats')), best ? 'Best ' + best : '', best / ngRounds()); }).join(''); }
+
+// ===== Add the beats (Bryant, Dec 16): notes are added together and the student picks how many beats they make =====
+// Beats are quarter-note beats: whole 4, half 2, quarter 1, eighth ½, and a dot adds half the note's value (dotted whole
+// 6, dotted half 3, dotted quarter 1½). Ten sums a round; 10 points for a sum right the first time, 5 for the second try.
+// After each answer every note shows its value under it. Stars from the points, like every level road.
+const AB_NOTES = { w: { v: 4, n: 'whole note' }, h: { v: 2, n: 'half note' }, q: { v: 1, n: 'quarter note' }, e: { v: 0.5, n: 'eighth note' },
+  dw: { v: 6, n: 'dotted whole note' }, dh: { v: 3, n: 'dotted half note' }, dq: { v: 1.5, n: 'dotted quarter note' } };
+const AB_LEVELS = [
+  { t: 'Whole, half, quarter', pool: ['w', 'h', 'q'], n: 2 },
+  { t: 'Add eighth notes', pool: ['w', 'h', 'q', 'e'], n: 2, must: 'e' },
+  { t: 'Dotted half notes', pool: ['h', 'q', 'e', 'w'], n: 2, must: 'dh' },
+  { t: 'Dotted quarter notes', pool: ['q', 'e', 'h'], n: 2, must: 'dq' },
+  { t: 'Dotted whole notes', pool: ['w', 'h', 'q', 'e'], n: 2, must: 'dw' },
+  { t: 'Every note, two at a time', pool: ['w', 'h', 'q', 'e', 'dw', 'dh', 'dq'], n: 2 },
+  { t: 'Three notes', pool: ['w', 'h', 'q', 'e', 'dh', 'dq'], n: 3 },
+  { t: 'Four notes', pool: ['w', 'h', 'q', 'e', 'dw', 'dh', 'dq'], n: 4 }
+];
+const AB_N = 10;
+const AB = { on: false, lv: 0, i: 0, pts: 0, notes: [], tries: 0, lock: false };
+window.AB = AB;
+const abEl = id => document.getElementById(id);
+const abFmt = v => v === 0.5 ? '½' : Math.floor(v) + (v % 1 ? '½' : '');
+function abKey(){ let p = 'me'; try { const pr = typeof opaCurProfile === 'function' ? opaCurProfile() : null; if (pr && pr.id) p = pr.id; } catch (e) {} return 'ab1:' + p; }
+function abGet(){ let d = null; try { d = JSON.parse(localStorage.getItem(abKey())); } catch (e) {} return d && typeof d === 'object' ? d : {}; }
+function abTiles(){ const d = abGet(); return AB_LEVELS.map((L, i) => lvRow('data-ablv="' + i + '"', i, L.t, L.t, d[i] ? 'Best ' + d[i] + ' points' : '', (d[i] || 0) / (AB_N * 10))).join(''); }
+// one note drawn on its own: notehead from the music font, stem, eighth flag and dot drawn here
+function abNoteSVG(k){
+  const ink = '#1b1f4b', x = 12, y = 74, head = k === 'w' || k === 'dw' ? '\ue0a2' : k === 'h' || k === 'dh' ? '\ue0a3' : '\ue0a4';
+  const hw = k === 'w' || k === 'dw' ? 16.6 : 11.8, sx = x + hw - 0.6, top = y - 36;
+  let out = '<text x="' + x + '" y="' + y + '" font-family="OPA Music" font-size="40" fill="' + ink + '">' + head + '</text>';
+  if (k !== 'w' && k !== 'dw') out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (y - 2) + '" y2="' + top + '" stroke="' + ink + '" stroke-width="1.6"/>';
+  if (k === 'e') out += '<path d="M' + sx + ' ' + top + ' c1 7 12 10 9 23 c-1 -8 -5 -12 -9 -13 z" fill="' + ink + '"/>';
+  if (k[0] === 'd') out += '<circle cx="' + (x + hw + 6) + '" cy="' + (y - 4) + '" r="2.8" fill="' + ink + '"/>';
+  return '<svg viewBox="0 0 46 96" aria-hidden="true">' + out + '</svg>';
+}
+function abMake(L){
+  const pick = () => L.pool[Math.floor(Math.random() * L.pool.length)];
+  let notes;
+  do { notes = Array.from({ length: L.n }, pick); if (L.must) notes[Math.floor(Math.random() * L.n)] = L.must; }
+  while (AB.notes.length && notes.join() === AB.notes.join());
+  return notes;
+}
+function abChoices(sum){
+  const set = new Set([sum]), step = [0.5, 1, 1.5, 2, 3];
+  while (set.size < 6) { const d = step[Math.floor(Math.random() * step.length)] * (Math.random() < 0.5 ? -1 : 1), v = sum + d; if (v > 0) set.add(v); }
+  return [...set].sort((a, b) => a - b);
+}
+function abOpen(lv){
+  try { if (typeof rhStop === 'function') rhStop(); if (typeof tpStop === 'function') tpStop(); } catch (e) {}
+  ['rhHome', 'rhDrill', 'ctDrill', 'tpDrill'].forEach(id => { const el = abEl(id); if (el) el.hidden = true; });
+  try { CT.on = false; } catch (e) {}
+  Object.assign(AB, { on: true, lv, i: 0, pts: 0, notes: [], firsts: 0 });
+  abEl('abDrill').hidden = false; abEl('abDone').hidden = true; abEl('abAns').hidden = false;
+  abEl('abTitle').textContent = 'Level ' + (lv + 1) + ': ' + AB_LEVELS[lv].t;
+  abNext();
+  abEl('abDrill').scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function abNext(){
+  const L = AB_LEVELS[AB.lv];
+  AB.notes = abMake(L); AB.tries = 0; AB.lock = false;
+  const sum = AB.notes.reduce((t, k) => t + AB_NOTES[k].v, 0); AB.sum = sum;
+  abEl('abSum').innerHTML = AB.notes.map(k => '<div class="ab-note" aria-label="' + AB_NOTES[k].n + '">' + abNoteSVG(k) + '<small></small></div>').join('<span class="ab-op" aria-hidden="true">+</span>') + '<span class="ab-op" aria-hidden="true">=</span><span class="ab-q">?</span>';
+  abEl('abAns').innerHTML = abChoices(sum).map(v => '<button type="button" data-abv="' + v + '">' + abFmt(v) + '<small>' + (v === 1 ? 'beat' : 'beats') + '</small></button>').join('');
+  abEl('abCount').textContent = 'Sum ' + (AB.i + 1) + ' of ' + AB_N;
+  abEl('abPts').textContent = AB.pts;
+  abEl('abFeed').className = 'ng-feed'; abEl('abFeed').textContent = 'How many beats is ' + AB.notes.map(k => 'a ' + AB_NOTES[k].n).join(' plus ') + '?';
+}
+function abShow(){ abEl('abSum').querySelectorAll('.ab-note small').forEach((s, i) => { s.textContent = abFmt(AB_NOTES[AB.notes[i]].v); }); abEl('abSum').querySelector('.ab-q').textContent = abFmt(AB.sum); }
+function abAnswer(btn){
+  if (!AB.on || AB.lock) return;
+  const v = Number(btn.dataset.abv); AB.tries++;
+  if (v !== AB.sum) {
+    btn.classList.add('no'); btn.disabled = true;
+    abEl('abFeed').className = 'ng-feed no'; abEl('abFeed').textContent = 'Not ' + abFmt(v) + '. Add each note\'s beats and try again.';
+    if (AB.tries >= 2) { AB.lock = true; abShow(); abEl('abAns').querySelector('[data-abv="' + AB.sum + '"]').classList.add('ok'); abEl('abFeed').textContent = 'It\'s ' + AB.notes.map(k => abFmt(AB_NOTES[k].v)).join(' + ') + ' = ' + abFmt(AB.sum) + ' beats.'; setTimeout(abAfter, 1800); }
+    return;
+  }
+  AB.lock = true; btn.classList.add('ok');
+  const got = AB.tries === 1 ? 10 : 5; AB.pts += got; if (AB.tries === 1) AB.firsts++;
+  abShow(); abEl('abPts').textContent = AB.pts;
+  abEl('abFeed').className = 'ng-feed ok'; abEl('abFeed').textContent = 'Yes! ' + AB.notes.map(k => abFmt(AB_NOTES[k].v)).join(' + ') + ' = ' + abFmt(AB.sum) + (AB.sum === 1 ? ' beat' : ' beats') + '. +' + got + ' points';
+  try { tone(72, audio().currentTime + 0.01, 0.25); tone(79, audio().currentTime + 0.12, 0.35); } catch (e) {}
+  setTimeout(abAfter, 1300);
+}
+function abAfter(){ if (!AB.on) return; AB.i++; if (AB.i >= AB_N) abFinish(); else abNext(); }
+function abFinish(){
+  AB.on = false;
+  const d = abGet(), best = Math.max(d[AB.lv] || 0, AB.pts), L = AB_LEVELS[AB.lv]; d[AB.lv] = best;
+  try { localStorage.setItem(abKey(), JSON.stringify(d)); } catch (e) {}
+  try { opaRecord('rhythm-add', 'Level ' + (AB.lv + 1) + ': ' + L.t, AB.pts, AB_N * 10, { firstTry: AB.firsts }); } catch (e) {}
+  const stars = lvStars(AB.pts / (AB_N * 10)), next = AB.lv + 1 < AB_LEVELS.length;
+  abEl('abAns').hidden = true; abEl('abFeed').textContent = ''; abEl('abCount').textContent = 'Round done';
+  abEl('abDone').hidden = false;
+  abEl('abDone').innerHTML = '<div class="ab-pts">' + AB.pts + ' points</div><p class="label" style="margin:0">' + AB.firsts + ' of ' + AB_N + ' right the first time. ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) + (best > AB.pts ? ' Your best: ' + best + '.' : '') + '</p>' +
+    '<div class="id-actions"><button type="button" class="id-plain" data-ablv="' + AB.lv + '">Again</button>' + (next ? '<button type="button" class="id-main" data-ablv="' + (AB.lv + 1) + '">Next level</button>' : '') + '</div>';
+}
+document.getElementById('libRhythm').addEventListener('click', e => {
+  const t = e.target.closest('[data-ablv]'); if (t) { e.stopPropagation(); abOpen(Number(t.dataset.ablv)); return; }
+  const b = e.target.closest('[data-abv]'); if (b) { abAnswer(b); return; }
+  if (e.target.closest('#abBack')) { AB.on = false; abEl('abDrill').hidden = true; rhHome(); return; }
+});
+addEventListener('hashchange', () => { if (document.getElementById('libRhythm').hidden) AB.on = false; });
+window.abReady = true;
+if (!document.getElementById('libRhythm').hidden && !document.getElementById('rhHome').hidden) rhHome();
 
 // ===== Write the counts: a measure in a time signature, and the count under each note =====
 // Simple meters count 1 e & a on each quarter-note beat; compound meters count 1 & a on each dotted-quarter beat.
@@ -10545,7 +10675,7 @@ function opaRecord(section, level, score, outOf, detail){
     .then(r => { if (r.error) console.warn('score not saved', r.error.message); });
 }
 function opaFeed(t, cls){ const f = document.getElementById('acctFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-var OPA_SECTION = { 'scale-check': 'Check my playing', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'First Steps' };
+var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'First Steps' };
 function opaAcctRender(){
   const out = document.getElementById('acctOut'), inn = document.getElementById('acctIn');
   if (!out) return;
