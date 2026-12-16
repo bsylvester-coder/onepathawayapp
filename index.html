@@ -1196,7 +1196,6 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title" id="libNavTitle">Scales</span><span></span></nav>
     <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" data-ph="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
     <p class="lib-count" id="libCount"></p>
-    <div class="lv-viewrow" id="libViewRow"><span class="field-label">View</span><div class="lv-switch" role="group" aria-label="View"><button type="button" data-lvview="path">Path</button><button type="button" data-lvview="list">List</button></div></div>
     <div id="libPaths"></div>
     <div id="libGrid"></div>
   </div>
@@ -1288,7 +1287,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
       <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="pgKeyDown" aria-label="Previous key">&larr;</button><span id="pgKey">C</span><button type="button" id="pgKeyUp" aria-label="Next key">&rarr;</button></div></div>
       <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="pgSlower" aria-label="Slower">&larr;</button><span id="pgBpm">80</span><button type="button" id="pgFaster" aria-label="Faster">&rarr;</button></div></div>
     </div>
-    <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span><div class="lv-switch" role="group" aria-label="View"><button type="button" data-lvview="path">Path</button><button type="button" data-lvview="list">List</button></div></div><div class="kp" id="pgKeyPath"></div></div>
+    <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="pgKeyPath"></div></div>
     <div class="ng-row pg-style" id="pgStyleRow"><span class="field-label">Play as</span><button type="button" class="ng-chip on" data-style="mel">Melodic (arpeggio)</button><button type="button" class="ng-chip" data-style="harm">Harmonic (chords)</button></div>
     <div class="ng-row pg-style" id="pgRhyRow" hidden><span class="field-label">Rhythm</span><button type="button" class="ng-chip on" data-rhy="q">Quarter notes</button><button type="button" class="ng-chip" data-rhy="e">Eighth notes</button><button type="button" class="ng-chip" data-rhy="t">Eighth note triplets</button><button type="button" class="ng-chip" data-rhy="s">Sixteenth notes</button></div>
     <div class="ng-row pg-style" id="pgDrumRow"><span class="field-label">Drum loop</span><button type="button" class="ng-chip on" data-drums="1">On</button><button type="button" class="ng-chip" data-drums="0">Off</button></div>
@@ -1319,7 +1318,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
       </select></label>
       <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="arpSlower" aria-label="Slower">&larr;</button><span id="arpBpm">120</span><button type="button" id="arpFaster" aria-label="Faster">&rarr;</button></div></div>
     </div>
-    <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span><div class="lv-switch" role="group" aria-label="View"><button type="button" data-lvview="path">Path</button><button type="button" data-lvview="list">List</button></div></div><div class="kp" id="arpKeyPath"></div></div>
+    <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="arpKeyPath"></div></div>
   <section class="card path-sec" id="invPracCard">
     <h2 id="invPracTitle">Practice the inversions</h2>
     <p class="label" style="margin:0" id="invPracNote"></p>
@@ -1505,7 +1504,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
           <div class="tile-arrows"><button id="tempoDown" type="button" aria-label="Previous tempo">&larr;</button><button id="tempoUp" type="button" aria-label="Next tempo">&rarr;</button></div>
         </div>
       </div>
-      <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span><div class="lv-switch" role="group" aria-label="View"><button type="button" data-lvview="path">Path</button><button type="button" data-lvview="list">List</button></div></div><div class="kp" id="scaleKeyPath"></div></div>
+      <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="scaleKeyPath"></div></div>
       <!-- Learn, Practice, Play (Bryant, Dec 16): every scale is learned in small steps. Learn cuts it into chunks with
            the right fingering, each with Slow (60), Medium (80) and Fast (100) stars; Practice waits for each right note;
            Play is the whole scale, scored, with a play count, last score and high score. -->
@@ -6773,14 +6772,15 @@ function lvCard(title, sub, color, rows, extra){
   return '<section class="lv-card" style="--c:' + color + '"><div class="lv-head"><h3><i aria-hidden="true"></i>' + title + '</h3><p>' + sub + '</p>' + (extra || '') + '</div><div class="lv-path">' + (n ? (R => '<div class="lv-in" style="width:' + R.w + 'px">' + R.svg + rows + '</div>')(lvRoad(n)) : '') + '</div><div class="lv-rows">' + list + '</div></section>';
 }
 // Path or List (Bryant: keep both views). One choice for every levels page and key path, remembered on this device.
-function lvView(){ try { return localStorage.getItem('lvView') === 'list' ? 'list' : 'path'; } catch (e) { return 'path'; } }
+// Path view only (Bryant, Dec 16: "Let's only do the path view and then take out the list view option")
+function lvView(){ return 'path'; }
 function lvApplyView(){
   const v = lvView();
   document.documentElement.classList.toggle('lv-list', v === 'list');
   document.querySelectorAll('[data-lvview]').forEach(b => { const on = b.dataset.lvview === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 function lvSwitch(){ const v = lvView(), b = (k, t) => '<button type="button" data-lvview="' + k + '" class="' + (v === k ? 'on' : '') + '" aria-pressed="' + (v === k) + '">' + t + '</button>'; return '<div class="lv-switch" role="group" aria-label="View">' + b('path', 'Path') + b('list', 'List') + '</div>'; }
-function lvViewRow(){ return '<div class="lv-viewrow"><span class="field-label">View</span>' + lvSwitch() + '</div>'; }
+function lvViewRow(){ return ''; }
 lvApplyView();
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-lvview]'); if (!b) return;
