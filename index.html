@@ -7957,7 +7957,7 @@ try {
   if (LPP_TEMPOS.includes(Number(g('lppBpm')))) LPP.bpm = Number(g('lppBpm'));
 } catch (e) {}
 const lppEl = id => document.getElementById(id);
-const lppHandName = h => h === 'rh' ? 'Right hand' : 'Left hand';
+const lppHandName = h => h === 'rh' ? 'Right hand' : h === 'both' ? 'Both hands' : 'Left hand';
 const lppPcEq = (a, b) => ((a - b) % 12 + 12) % 12 === 0;
 function lppScaleShort(){ try { return earScaleName(Number(scaleSel.value)) || HOUSES[Number(scaleSel.value)].name; } catch (e) { return HOUSES[Number(scaleSel.value)].name; } }
 function lppTitle(){ return NAMES[Number(keySel.value)] + ' ' + lppScaleShort(); }
@@ -7995,7 +7995,18 @@ function lppSteps(hand){
   steps.push({ id: 'out', name: up, notes: out }, { id: 'back', name: down, notes: out.slice().reverse() });
   return steps;
 }
+// Bryant (Dec 16): the last steps of Learn are the right hand up and down, the left hand, then both hands at the same
+// time. Both hands go up and down together, the left hand two octaves below the right, each with its own fingers; as the
+// hands play the same note names, either hand's note (or both) on the beat counts.
+function lppBoth(){
+  const s = current(), m = handMap(s, 1), rh = lppNotes('rh'), lm = m.midis.lh, lf = m.fing.lh;
+  if (!lm || lm.length !== rh.length) return null;
+  const up = rh.map((x, k) => ({ m: x.m, m2: lm[k], f: x.f, f2: lf[k], n: x.n }));
+  return { id: 'whole', hand: 'both', name: 'Both hands together, up and down', notes: up.concat(up.slice(0, -1).reverse()) };
+}
+const lppHands = () => lppBoth() ? ['rh', 'lh', 'both'] : ['rh', 'lh'];
 function lppWhole(hand){
+  if (hand === 'both') return lppBoth();
   const out = lppNotes(hand);
   return { id: 'whole', name: lppHandName(hand) + (hand === 'rh' ? ', up and down' : ', down and back up'), notes: out.concat(out.slice(0, -1).reverse()) };
 }
@@ -8006,17 +8017,15 @@ function lppPut(d){ try { localStorage.setItem(lppKey(), JSON.stringify(d)); } c
 const lppBest = (d, h, id, t) => d.s[h + ':' + id + ':' + t] || 0;
 const lppGot = (d, h, id, t) => lppBest(d, h, id, t) >= LPP_PASS;
 function lppChopDone(d, h){ return lppSteps(h).every(st => LPP_TEMPOS.every(t => lppGot(d, h, st.id, t))); }
-function lppWholeDone(d){ return ['rh', 'lh'].every(h => LPP_TEMPOS.every(t => lppGot(d, h, 'whole', t))); }
+function lppWholeDone(d){ return lppHands().every(h => LPP_TEMPOS.every(t => lppGot(d, h, 'whole', t))); }
 function lppMastered(d){ return ['rh', 'lh'].every(h => d.play[h] && d.play[h].high >= 90); }
 function lppSummary(d){ d.chop = { rh: lppChopDone(d, 'rh'), lh: lppChopDone(d, 'lh') }; d.whole = lppWholeDone(d); d.master = lppMastered(d); }
 // the stars on the key path: one for all the small steps (both hands), one for the whole scale, one for 90% in Play with both hands
 function lppKeyStars(pc){ const d = lppGet(pc); return (d.chop && d.chop.rh && d.chop.lh ? 1 : 0) + (d.whole ? 1 : 0) + (d.master ? 1 : 0); }
 function lppPct(){
   const d = lppGet(); let got = 0, all = 0, wg = 0, wa = 0;
-  ['rh', 'lh'].forEach(h => {
-    lppSteps(h).forEach(st => LPP_TEMPOS.forEach(t => { all++; if (lppGot(d, h, st.id, t)) got++; }));
-    LPP_TEMPOS.forEach(t => { wa++; if (lppGot(d, h, 'whole', t)) wg++; });
-  });
+  ['rh', 'lh'].forEach(h => lppSteps(h).forEach(st => LPP_TEMPOS.forEach(t => { all++; if (lppGot(d, h, st.id, t)) got++; })));
+  lppHands().forEach(h => LPP_TEMPOS.forEach(t => { wa++; if (lppGot(d, h, 'whole', t)) wg++; }));
   return { chop: Math.round(100 * got / all), whole: Math.round(100 * wg / wa), all: Math.round(100 * (got + wg) / (all + wa)) };
 }
 // ----- drawing -----
@@ -8064,17 +8073,17 @@ function lppRender(){
 // three is green, and the next step to work on glows. Tap a step to go to it.
 function lppPath(d){
   const host = lppEl('lppPath'); if (!host) return;
-  const rows = lppSteps(LPP.hand).concat([lppWhole(LPP.hand)]), gap = 82, w = 40 + (rows.length - 1) * gap + 40;
+  const rows = lppSteps(LPP.hand).concat([lppWhole(LPP.hand)], lppBoth() ? [lppBoth()] : []), gap = 82, w = 40 + (rows.length - 1) * gap + 40;
   const y = i => Math.round(40 + 14 * Math.sin(i * 1.1));
-  const short = st => st.id === 'whole' ? 'Whole scale' : st.id === 'out' ? (LPP.hand === 'rh' ? 'Up' : 'Down') : st.id === 'back' ? (LPP.hand === 'rh' ? 'Down' : 'Back up') : st.name.replace(/^Thumb under: /, 'Thumb under ').replace(/^Cross over: /, 'Cross ').replace(/ notes$/, '');
+  const short = st => st.hand === 'both' ? 'Both hands' : st.id === 'whole' ? 'Whole scale' : st.id === 'out' ? (LPP.hand === 'rh' ? 'Up' : 'Down') : st.id === 'back' ? (LPP.hand === 'rh' ? 'Down' : 'Back up') : st.name.replace(/^Thumb under: /, 'Thumb under ').replace(/^Cross over: /, 'Cross ').replace(/ notes$/, '');
   let next = -1, dpath = '', done = '';
-  const got = rows.map(st => LPP_TEMPOS.filter(t => lppGot(d, LPP.hand, st.id, t)).length);
+  const got = rows.map(st => LPP_TEMPOS.filter(t => lppGot(d, st.hand || LPP.hand, st.id, t)).length);
   got.forEach((g, i) => { if (next < 0 && g < 3) next = i; });
-  const cur = LPP.run || LPP.shown, curId = cur && cur.step ? cur.step.id : null;
+  const cur = LPP.run || LPP.shown, curId = cur && cur.step ? (cur.hand === "both" ? "both" : cur.step.id) : null;
   rows.forEach((_, i) => { const x = 40 + i * gap; dpath += (i ? ' L' : 'M') + x + ' ' + y(i); if (i && got[i - 1] === 3) done += 'M' + (40 + (i - 1) * gap) + ' ' + y(i - 1) + ' L' + x + ' ' + y(i) + ' '; });
   const star = '<svg viewBox="0 0 48 46"><path d="M24 2.5l[REDACTED-PAN]L24 35.5l-13.2 7.3 2.9-14.7-11-10.2 14.9-1.8z"/></svg>';
   host.innerHTML = '<div class="lpp-path-in" style="width:' + w + 'px"><svg width="' + w + '" height="90" aria-hidden="true"><path d="' + dpath + '"/>' + (done ? '<path class="done" d="' + done + '"/>' : '') + '</svg>' +
-    rows.map((st, i) => '<button type="button" class="lpp-node' + (got[i] === 3 ? ' done' : '') + (i === next ? ' next' : '') + (st.id === curId ? ' cur' : '') + '" style="left:' + (40 + i * gap) + 'px;top:' + y(i) + 'px" data-lppnode="' + st.id + '" aria-label="Step ' + (i + 1) + ', ' + st.name + ', ' + got[i] + ' of 3 stars"><span class="ns">' + [0, 1, 2].map(k => star.replace('<svg', '<svg' + (k < got[i] ? ' class="on"' : ''))).join('') + '</span>' + (st.id === 'whole' ? '&#9733;' : i + 1) + '<i>' + short(st) + '</i></button>').join('') + '</div>';
+    rows.map((st, i) => '<button type="button" class="lpp-node' + (got[i] === 3 ? ' done' : '') + (i === next ? ' next' : '') + ((st.hand === 'both' ? 'both' : st.id) === curId ? ' cur' : '') + '" style="left:' + (40 + i * gap) + 'px;top:' + y(i) + 'px" data-lppnode="' + (st.hand === 'both' ? 'both' : st.id) + '" aria-label="Step ' + (i + 1) + ', ' + st.name + ', ' + got[i] + ' of 3 stars"><span class="ns">' + [0, 1, 2].map(k => star.replace('<svg', '<svg' + (k < got[i] ? ' class="on"' : ''))).join('') + '</span>' + (st.hand === 'both' ? '2' : st.id === 'whole' ? '&#9733;' : i + 1) + '<i>' + short(st) + '</i></button>').join('') + '</div>';
   const at = next >= 0 ? next : rows.length - 1;
   requestAnimationFrame(() => { host.scrollLeft = Math.max(0, 40 + at * gap - host.clientWidth / 2); });
 }
@@ -8082,7 +8091,7 @@ function lppRenderLearn(d, p){
   document.querySelectorAll('[data-lppsub]').forEach(b => { b.classList.toggle('on', b.dataset.lppsub === LPP.sub); b.setAttribute('aria-selected', String(b.dataset.lppsub === LPP.sub)); });
   lppEl('lppChopBar').style.width = p.chop + '%'; lppEl('lppChopPct').textContent = p.chop + '% complete';
   lppEl('lppWholeBar').style.width = p.whole + '%'; lppEl('lppWholePct').textContent = p.whole + '% complete';
-  const rows = LPP.sub === 'chop' ? lppSteps(LPP.hand).map(st => [LPP.hand, st]) : ['rh', 'lh'].map(h => [h, lppWhole(h)]);
+  const rows = LPP.sub === 'chop' ? lppSteps(LPP.hand).map(st => [LPP.hand, st]) : lppHands().map(h => [h, lppWhole(h)]);
   let here = false, h = '<span></span>' + LPP_TEMPOS.map((t, i) => '<span class="lpp-h">' + LPP_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
   rows.forEach(([hand, st], r) => {
     h += '<div class="lpp-step"><b>' + (r + 1) + '. ' + st.name + '</b><span>' + lppNoteLine(st) + '</span></div>';
@@ -8095,14 +8104,14 @@ function lppRenderLearn(d, p){
   lppEl('lppGrid').innerHTML = h;
 }
 function lppRenderPractice(d){
-  const list = lppSteps(LPP.hand).concat([lppWhole(LPP.hand)]), cur = LPP.run && LPP.run.kind === 'wait' ? LPP.run.step.id : null;
-  lppEl('lppPracPick').innerHTML = list.map(st => '<button type="button" class="ng-chip' + (st.id === cur ? ' on' : '') + ((d.p[LPP.hand + ':' + st.id] || 0) >= LPP_CLEAN ? ' done' : '') + '" data-lppprac="' + st.id + '">' + st.name + '</button>').join('');
+  const list = lppSteps(LPP.hand).concat([lppWhole(LPP.hand)], lppBoth() ? [lppBoth()] : []), cur = LPP.run && LPP.run.kind === 'wait' ? (LPP.run.hand === 'both' ? 'both' : LPP.run.step.id) : null;
+  lppEl('lppPracPick').innerHTML = list.map(st => { const id = st.hand === 'both' ? 'both' : st.id; return '<button type="button" class="ng-chip' + (id === cur ? ' on' : '') + ((d.p[(st.hand || LPP.hand) + ':' + st.id] || 0) >= LPP_CLEAN ? ' done' : '') + '" data-lppprac="' + id + '">' + st.name + '</button>'; }).join('');
 }
 // the on-screen keys: the notes of this hand's octave, with the next note to play outlined
 function lppKb(){
   const host = lppEl('lppKb'), show = !!LPP.tab && (LPP.input === 'screen' || !!(LPP.run || LPP.shown) || LPP.tab === 'practice');
   host.hidden = !show; if (!show) return;
-  const notes = lppNotes(LPP.hand), ms = notes.map(x => x.m), isB = m => BLACK_PCS.includes(((m % 12) + 12) % 12);
+  const rr = LPP.run || LPP.shown, notes = lppNotes(rr && rr.hand === 'both' ? 'rh' : LPP.hand), ms = notes.map(x => x.m), isB = m => BLACK_PCS.includes(((m % 12) + 12) % 12);
   let lo = Math.min(...ms), hi = Math.max(...ms); if (isB(lo)) lo--; if (isB(hi)) hi++;
   const r = LPP.run, tgt = r && r.notes ? (r.kind === 'wait' ? r.notes[r.at] : r.notes[Math.max(0, Math.min(r.notes.length - 1, r.cur || 0))]) : null;
   const inSet = new Set(ms.map(m => ((m % 12) + 12) % 12));
@@ -8122,7 +8131,7 @@ function lppKb(){
 // the key, with each finger number beside its note. Played notes turn green (amber if a little early or late, red if
 // wrong or missed), and the note to play next is orange. (Bryant, Dec 16: show the sheet music, not just the letters.)
 function lppStaffSVG(r){
-  const s = current(), hand = r.hand, hm = handMap(s, 1), up8 = hm.midis[hand].slice();
+  const s = current(), hand = r.hand === 'both' ? 'rh' : r.hand, hm = handMap(s, 1), up8 = hm.midis[hand].slice();
   const spelled = {}; scaleSpelling(s, up8).forEach(n => { spelled[n.m] = n; });
   const sp = 10, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', treble = hand === 'rh';
   const y0 = 110, base = treble ? 30 : 18, x0 = 66, dx = 40, W = Math.max(260, x0 + r.notes.length * dx + 12);
@@ -8148,7 +8157,11 @@ function lppStaffSVG(r){
   });
   const fy = treble ? hi - 9 : lo + 21;
   r.notes.forEach((x, i) => { out += '<text x="' + xs[i] + '" y="' + fy + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="#c2410c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + x.f + '</text>'; });
-  const top = Math.min(hi, fy) - 18, bottom = Math.max(lo, fy) + 10;
+  // both hands: the left hand's fingers sit under the staff, in blue, with RH and LH marked
+  const two = r.notes.some(x => x.f2 != null), fy2 = lo + 22;
+  if (two) { r.notes.forEach((x, i) => { out += '<text x="' + xs[i] + '" y="' + fy2 + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="#2f6fd6" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + x.f2 + '</text>'; });
+    out += '<text x="10" y="' + fy + '" font-family="Montserrat,system-ui,sans-serif" font-size="11" font-weight="800" fill="#c2410c">RH</text><text x="10" y="' + fy2 + '" font-family="Montserrat,system-ui,sans-serif" font-size="11" font-weight="800" fill="#2f6fd6">LH</text>'; }
+  const top = Math.min(hi, fy) - 18, bottom = Math.max(lo, two ? fy2 : fy) + 10;
   return '<svg viewBox="0 ' + top + ' ' + W + ' ' + (bottom - top) + '" style="width:100%;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="The notes on the ' + (treble ? 'treble' : 'bass') + ' staff with finger numbers: ' + r.notes.map(x => x.n + ' finger ' + x.f).join(', ') + '">' + out + '</svg>';
 }
 function lppStrip(){
@@ -8156,7 +8169,7 @@ function lppStrip(){
   const stf = lppEl('lppStaff'); if (stf) { try { stf.innerHTML = r.hand ? lppStaffSVG(r) : ''; stf.hidden = !r.hand; } catch (e) { stf.hidden = true; } }
   lppEl('lppStrip').innerHTML = r.notes.map((x, i) => {
     const res = r.res[i], now = LPP.run && (r.kind === 'wait' ? i === r.at : i === r.cur && r.started);
-    return '<span class="' + (res || '') + (now && !res ? ' now' : '') + '">' + x.n + '<i>' + x.f + '</i></span>';
+    return '<span class="' + (res || '') + (now && !res ? ' now' : '') + '">' + x.n + '<i>' + x.f + (x.f2 != null ? '·' + x.f2 : '') + '</i></span>';
   }).join('');
 }
 const lppFeed = (t, cls) => { const f = lppEl('lppFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.innerHTML = t; };
@@ -8169,7 +8182,7 @@ async function lppStart(kind, hand, step, bpm){
   LPP.run = r; LPP.shown = r;
   try { lppPath(lppGet()); } catch (e) {}
   lppEl('lppRun').hidden = false; lppEl('lppActions').innerHTML = '';
-  lppEl('lppRunName').textContent = lppHandName(hand) + ': ' + step.name + (kind === 'wait' ? '' : ', ' + r.bpm + ' BPM');
+  lppEl('lppRunName').textContent = (hand === 'both' ? '' : lppHandName(hand) + ': ') + step.name + (kind === 'wait' ? '' : ', ' + r.bpm + ' BPM');
   lppEl('lppCountIn').textContent = '';
   lppStrip(); lppKb();
   if (LPP.input === 'midi' && !window.kbConnected && kind !== 'wait') { lppFeed('Connect your keyboard first, then tap the star again.', 'no'); LPP.run = null; return; }
@@ -8194,7 +8207,7 @@ function lppTick(r){
     const k = r.next, when = r.t0 + k * r.beat;
     if (r.drums) beatDrum(when, k + 4, r.beat, 0.8);
     if (!r.drums || k < 0) woodBlock(when, (k + 4) % 4 === 0, 0.9);
-    if (r.withPiano && k >= 0) tone(r.notes[k].m, when, r.beat * 0.9);
+    if (r.withPiano && k >= 0) { tone(r.notes[k].m, when, r.beat * 0.9); if (r.notes[k].m2) tone(r.notes[k].m2, when, r.beat * 0.9); }
     r.next++;
   }
   const b = (now - r.t0) / r.beat, ci = lppEl('lppCountIn');
@@ -8310,7 +8323,7 @@ function lppFindStep(hand, id){ return id === 'whole' ? lppWhole(hand) : lppStep
 function lppStarName(code){ const [h, id, t] = code.split('|'), st = lppFindStep(h, id); return (st ? st.name : '') + ', ' + LPP_SPEED[LPP_TEMPOS.indexOf(Number(t))]; }
 // the next star to earn, in order: each step Slow, Medium, Fast, then the next step; small steps before the whole scale
 function lppNextStar(){
-  const d = lppGet(), rows = lppSteps(LPP.hand).map(s => [LPP.hand, s]).concat([[LPP.hand, lppWhole(LPP.hand)]]);
+  const d = lppGet(), rows = lppSteps(LPP.hand).map(s => [LPP.hand, s]).concat([[LPP.hand, lppWhole(LPP.hand)]], lppBoth() ? [['both', lppBoth()]] : []);
   for (const [h, st] of rows) for (const t of LPP_TEMPOS) if (!lppGot(d, h, st.id, t)) return h + '|' + st.id + '|' + t;
   return null;
 }
@@ -8322,7 +8335,7 @@ function lppStop(quiet){
   if (!quiet && r) { lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); }
 }
 function lppHear(notes){
-  try { const a = audio(), t0 = a.currentTime + 0.15; notes.forEach((x, i) => tone(x.m, t0 + i, 0.9)); LPP.quietUntil = performance.now() + 300 + notes.length * 1000; } catch (e) {}
+  try { const a = audio(), t0 = a.currentTime + 0.15; notes.forEach((x, i) => { tone(x.m, t0 + i, 0.9); if (x.m2) tone(x.m2, t0 + i, 0.9); }); LPP.quietUntil = performance.now() + 300 + notes.length * 1000; } catch (e) {}
 }
 // ----- the microphone: a note counts once its pitch holds steady for a moment -----
 async function lppMicOn(){
@@ -8385,11 +8398,11 @@ function lppClick(e){
   const sw = q('[data-lppswitch]'); if (sw) { if (LPP.tab !== sw.dataset.lppswitch) { if (LPP.run) lppStop(); LPP.tab = sw.dataset.lppswitch; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); } return; }
   const nd = q('[data-lppnode]');
   if (nd) {
-    const id = nd.dataset.lppnode;
+    const id = nd.dataset.lppnode, nh = id === 'both' ? 'both' : LPP.hand, sid = id === 'both' ? 'whole' : id;
     if (LPP.tab === 'practice') { const b = document.querySelector('[data-lppprac="' + id + '"]'); if (b) b.click(); return; }
     if (LPP.tab !== 'learn') { LPP.tab = 'learn'; }
-    LPP.sub = id === 'whole' ? 'whole' : 'chop'; lppRender();
-    const row = document.querySelector('[data-lppstar="' + LPP.hand + '|' + id + '|60"]'); if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    LPP.sub = sid === 'whole' ? 'whole' : 'chop'; lppRender();
+    const row = document.querySelector('[data-lppstar="' + nh + '|' + sid + '|60"]'); if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
   }
   const tab = q('[data-lpptab]');
@@ -8409,7 +8422,7 @@ function lppClick(e){
     if (LPP.tab !== 'learn') { LPP.tab = 'learn'; lppRender(); }
     lppStart('star', h, st, t); return;
   }
-  const pr = q('[data-lppprac]'); if (pr) { const st = lppFindStep(LPP.hand, pr.dataset.lppprac); if (st) { lppStart('wait', LPP.hand, st, 60).then(() => lppRenderPractice(lppGet())); } return; }
+  const pr = q('[data-lppprac]'); if (pr) { const ph = pr.dataset.lppprac === 'both' ? 'both' : LPP.hand, st = ph === 'both' ? lppBoth() : lppFindStep(LPP.hand, pr.dataset.lppprac); if (st) { lppStart('wait', ph, st, 60).then(() => lppRenderPractice(lppGet())); } return; }
   if (q('#lppPlayGo')) { lppStart('play', LPP.hand, lppWhole(LPP.hand), LPP.bpm); return; }
   if (q('[data-lppagain]')) { const r = LPP.shown; if (r && r.step) lppStart(r.kind, r.hand, lppFindStep(r.hand, r.step.id) || r.step, r.bpm); return; }
   if (q('[data-lpphear]')) { const r = LPP.shown; if (r && r.notes) lppHear(r.notes); return; }
