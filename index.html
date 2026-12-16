@@ -1024,6 +1024,17 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .lpp-pop-tabs{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:4px;border-radius:999px;background:rgba(255,255,255,.07)}
 .lpp-pop-tabs button{border:0;border-radius:999px;padding:9px 4px;background:transparent;color:var(--fg);font:800 15px Montserrat,system-ui,sans-serif;cursor:pointer;min-width:0}
 .lpp-pop-tabs button.on{background:#f6f3ff;color:#1b1f4b}
+/* Learn, Practice, Play sit at the bottom of every exercise (Bryant, Dec 16), the way they do under a scale */
+.lpp-pop-sp{flex:1}
+.lpp-dock{position:fixed;left:0;right:0;bottom:0;z-index:72;max-width:720px;margin:0 auto;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:#171826;box-shadow:0 -10px 24px -14px #000;border-top:1px solid rgba(255,255,255,.08)}
+#lppBody,#fsBody{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+@media (orientation:landscape) and (max-height:500px){.lpp-dock{bottom:6px;max-width:min(860px,96vw);border-radius:0 0 22px 22px}}
+.lpp-dock .lpp-pop-tabs{padding:5px;gap:4px}
+.lpp-dock .lpp-pop-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 4px;font-size:16px}
+.lpp-dock .lpp-ic{width:20px;height:20px}
+.fs-tick{display:none;font-style:normal;width:18px;height:18px;border-radius:50%;background:#34c759;color:#fff;font-size:11px;font-weight:800;place-items:center;flex:none}
+.lpp-dock button.done .fs-tick{display:inline-grid}.lpp-dock button.done .lpp-ic{display:none}
+@media (max-width:400px){.lpp-dock .lpp-pop-tabs button{font-size:14px;gap:4px}.lpp-dock .lpp-ic{width:17px;height:17px}}
 .lpp-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:var(--fg);font:400 28px/1 system-ui,sans-serif;cursor:pointer;padding:0}
 .lpp-path{position:relative;overflow-x:auto;overflow-y:hidden;padding:4px 2px 2px;-webkit-overflow-scrolling:touch}
 .lpp-path-in{position:relative;height:112px}
@@ -1058,6 +1069,18 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .fs-staff{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fbfaf7;border-radius:14px;padding:6px 0}
 .fs-staff svg{display:block}
 .fs-stars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+/* the step path in the First Steps pop-up (Bryant, Dec 16: Learn, Practice, Play was confusing): one row per hand,
+   three steps each, done steps ticked, the step you're on ringed, and one plain line saying what to do now */
+.fs-pop .lpp-tip{display:none}.fs-path:empty{display:none}#fsSetNoteRow[hidden]{display:none}
+.fs-path{display:grid;gap:6px}
+.fs-prow{display:grid;grid-template-columns:78px repeat(3,minmax(0,1fr));gap:6px;align-items:center}.fs-prow.solo{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fs-prow>span{font:800 13px Montserrat,system-ui,sans-serif;color:var(--muted)}
+.fs-pstep{border:0;border-radius:12px;padding:9px 4px;background:rgba(255,255,255,.07);color:var(--fg);font:800 13px Montserrat,system-ui,sans-serif;display:flex;gap:5px;align-items:center;justify-content:center;cursor:pointer;min-width:0;touch-action:manipulation}
+.fs-pstep i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;background:rgba(255,255,255,.16);font-size:11px}
+.fs-pstep.done i{background:#34c759;color:#fff}
+.fs-pstep.on{background:#f6f3ff;color:#1b1f4b;box-shadow:0 0 0 2.5px #f59e0b}.fs-pstep.on i{background:#f59e0b;color:#fff}.fs-pstep.on.done i{background:#34c759}
+.fs-what{margin:0;display:grid;gap:3px;padding:10px 12px;border-radius:14px;background:rgba(245,158,11,.12)}.fs-what b{font:800 16px Montserrat,system-ui,sans-serif}.fs-what span{color:var(--muted);font-size:14px;line-height:1.35}
+@media (max-width:420px){.fs-prow{grid-template-columns:62px repeat(3,minmax(0,1fr))}.fs-pstep{font-size:12px;gap:3px;padding:8px 2px}.fs-pstep i{width:17px;height:17px;font-size:10px}}
 .fs-st{display:grid;justify-items:center;gap:4px}.fs-st small{font:700 12px Montserrat,system-ui,sans-serif;color:var(--muted)}.fs-st .lpp-star{width:58px;height:56px}
 .fs-say{display:flex;align-items:baseline;gap:10px;min-height:30px}
 .fs-say b{font:800 26px Montserrat,system-ui,sans-serif;color:#f6c768}
@@ -1365,20 +1388,23 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
       <p class="ng-feed" id="nkFeed" aria-live="polite"></p>
       <div class="nk-done" id="nkDone" hidden></div>
     </section>
+    <div id="fsSongs"></div>
     <div class="fs-pick"><span class="field-label">Your note</span><div class="stepper"><button type="button" id="fsNoteDown" aria-label="Lower note">&larr;</button><span id="fsNote">C</span><button type="button" id="fsNoteUp" aria-label="Higher note">&rarr;</button></div></div>
     <div id="fsLevels"></div>
     <div class="ng-row fs-pairs"><span class="field-label">Interval fingers</span><button type="button" class="ng-chip" data-fspair="0">1 and 2</button><button type="button" class="ng-chip" data-fspair="1">2 and 3</button><button type="button" class="ng-chip" data-fspair="2">3 and 4</button><button type="button" class="ng-chip" data-fspair="3">4 and 5</button></div>
     <div id="fsLevels2"></div>
     <div class="lpp-shade" id="fsShade" hidden></div>
     <div class="lpp-body fs-pop" id="fsBody" hidden role="dialog" aria-modal="true" aria-labelledby="fsName">
-      <div class="lpp-pop-top"><div class="lpp-pop-tabs" role="tablist"><button type="button" data-fsswitch="learn">Learn</button><button type="button" data-fsswitch="practice">Practice</button><button type="button" data-fsswitch="play">Play</button></div><button type="button" class="lpp-gear" id="fsSetBtn" aria-label="Settings" aria-expanded="false" aria-controls="fsSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><button type="button" class="lpp-x" id="fsClose" aria-label="Close">&times;</button></div>
+      <div class="lpp-pop-top"><span class="lpp-pop-sp"></span><button type="button" class="lpp-gear" id="fsSetBtn" aria-label="Settings" aria-expanded="false" aria-controls="fsSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><button type="button" class="lpp-x" id="fsClose" aria-label="Close">&times;</button></div>
       <div class="lpp-set" id="fsSet" hidden>
         <div class="lpp-set-top"><b>Settings</b><button type="button" class="id-plain" id="fsSetDone">Done</button></div>
-        <div class="lpp-row"><span class="group-title">Note</span><div class="stepper"><button type="button" id="fsSetNoteDown" aria-label="Lower note">&larr;</button><span id="fsSetNote">C</span><button type="button" id="fsSetNoteUp" aria-label="Higher note">&rarr;</button></div></div>
+        <div class="lpp-row" id="fsSetNoteRow"><span class="group-title">Note</span><div class="stepper"><button type="button" id="fsSetNoteDown" aria-label="Lower note">&larr;</button><span id="fsSetNote">C</span><button type="button" id="fsSetNoteUp" aria-label="Higher note">&rarr;</button></div></div>
         <div class="lpp-row"><span class="group-title">Score me with</span><button type="button" class="ng-chip" data-fsin="midi">Keyboard (MIDI)</button><button type="button" class="ng-chip" data-fsin="mic">Piano (microphone)</button><button type="button" class="ng-chip" data-fsin="screen">On-screen keys</button><button type="button" class="id-main lpp-conn" id="fsMidi">Connect keyboard</button></div>
         <div class="lpp-row"><span class="group-title">Beat</span><button type="button" class="ng-chip" data-fsdrums="1">Drums</button><button type="button" class="ng-chip" data-fsdrums="0">Click</button></div>
       </div>
       <div class="lpp-head"><div class="lpp-name"><b id="fsName">Level 1</b><button type="button" class="lpp-mode" id="fsMode"></button></div></div>
+      <div class="fs-path" id="fsPath"></div>
+      <p class="fs-what" id="fsWhat"></p>
       <div id="fsLearn" hidden><button type="button" class="play-big lpp-go" id="fsLearnGo">&#9654; Watch and listen</button><p class="label lpp-tip">Hear it at 60 with the keys lighting up, and see which finger plays each note.</p></div>
       <div id="fsPractice" hidden>
         <div class="lpp-row"><span class="group-title">Your tempo</span><div class="stepper"><button type="button" id="fsPSlower" aria-label="Slower">&larr;</button><span id="fsPBpm">60</span><button type="button" id="fsPFaster" aria-label="Faster">&rarr;</button></div><small class="label" id="fsPracBest"></small></div>
@@ -1393,6 +1419,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
         <div class="lpp-actions" id="fsActions"></div>
       </div>
       <div class="lpp-kb" id="fsKb"></div>
+      <div class="lpp-dock"><div class="lpp-pop-tabs" role="tablist" aria-label="Learn, Practice, Play"><button type="button" data-fsswitch="learn"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Learn</button><button type="button" data-fsswitch="practice"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Practice</button><button type="button" data-fsswitch="play"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Play</button></div></div>
     </div>
   </div>
   <div id="libArp" style="display:grid;gap:18px" hidden>
@@ -1607,7 +1634,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
           <button type="button" class="lpp-tab" data-lpptab="play" role="tab" aria-selected="false"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play</button>
         </div>
         <div class="lpp-body" id="lppBody" hidden role="dialog" aria-modal="true" aria-labelledby="lppName">
-          <div class="lpp-pop-top"><div class="lpp-pop-tabs" role="tablist"><button type="button" data-lppswitch="learn">Learn</button><button type="button" data-lppswitch="practice">Practice</button><button type="button" data-lppswitch="play">Play</button></div><button type="button" class="lpp-gear" id="lppSetBtn" aria-label="Settings" aria-expanded="false" aria-controls="lppSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><button type="button" class="lpp-x" id="lppClose" aria-label="Close">&times;</button></div>
+          <div class="lpp-pop-top"><span class="lpp-pop-sp"></span><button type="button" class="lpp-gear" id="lppSetBtn" aria-label="Settings" aria-expanded="false" aria-controls="lppSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><button type="button" class="lpp-x" id="lppClose" aria-label="Close">&times;</button></div>
           <div class="lpp-set" id="lppSet" hidden>
             <div class="lpp-set-top"><b>Settings</b><button type="button" class="id-plain" id="lppSetDone">Done</button></div>
           <div class="lpp-row"><span class="group-title">Score me with</span><button type="button" class="ng-chip" data-lppin="midi">Keyboard (MIDI)</button><button type="button" class="ng-chip" data-lppin="mic">Piano (microphone)</button><button type="button" class="ng-chip" data-lppin="screen">On-screen keys</button><button type="button" class="id-main lpp-conn" id="lppMidi">Connect keyboard</button></div>
@@ -1648,6 +1675,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
             <div class="lpp-actions" id="lppActions"></div>
           </div>
           <div class="lpp-kb" id="lppKb" hidden></div>
+          <div class="lpp-dock"><div class="lpp-pop-tabs" role="tablist" aria-label="Learn, Practice, Play"><button type="button" data-lppswitch="learn"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Learn</button><button type="button" data-lppswitch="practice"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg>Practice</button><button type="button" data-lppswitch="play"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play</button></div></div>
         </div>
       </div>
     <div class="play-panel">
@@ -7929,7 +7957,7 @@ try {
   if (LPP_TEMPOS.includes(Number(g('lppBpm')))) LPP.bpm = Number(g('lppBpm'));
 } catch (e) {}
 const lppEl = id => document.getElementById(id);
-const lppHandName = h => h === 'rh' ? 'Right hand' : 'Left hand';
+const lppHandName = h => h === 'rh' ? 'Right hand' : h === 'both' ? 'Both hands' : 'Left hand';
 const lppPcEq = (a, b) => ((a - b) % 12 + 12) % 12 === 0;
 function lppScaleShort(){ try { return earScaleName(Number(scaleSel.value)) || HOUSES[Number(scaleSel.value)].name; } catch (e) { return HOUSES[Number(scaleSel.value)].name; } }
 function lppTitle(){ return NAMES[Number(keySel.value)] + ' ' + lppScaleShort(); }
@@ -7967,7 +7995,18 @@ function lppSteps(hand){
   steps.push({ id: 'out', name: up, notes: out }, { id: 'back', name: down, notes: out.slice().reverse() });
   return steps;
 }
+// Bryant (Dec 16): the last steps of Learn are the right hand up and down, the left hand, then both hands at the same
+// time. Both hands go up and down together, the left hand two octaves below the right, each with its own fingers; as the
+// hands play the same note names, either hand's note (or both) on the beat counts.
+function lppBoth(){
+  const s = current(), m = handMap(s, 1), rh = lppNotes('rh'), lm = m.midis.lh, lf = m.fing.lh;
+  if (!lm || lm.length !== rh.length) return null;
+  const up = rh.map((x, k) => ({ m: x.m, m2: lm[k], f: x.f, f2: lf[k], n: x.n }));
+  return { id: 'whole', hand: 'both', name: 'Both hands together, up and down', notes: up.concat(up.slice(0, -1).reverse()) };
+}
+const lppHands = () => lppBoth() ? ['rh', 'lh', 'both'] : ['rh', 'lh'];
 function lppWhole(hand){
+  if (hand === 'both') return lppBoth();
   const out = lppNotes(hand);
   return { id: 'whole', name: lppHandName(hand) + (hand === 'rh' ? ', up and down' : ', down and back up'), notes: out.concat(out.slice(0, -1).reverse()) };
 }
@@ -7978,17 +8017,15 @@ function lppPut(d){ try { localStorage.setItem(lppKey(), JSON.stringify(d)); } c
 const lppBest = (d, h, id, t) => d.s[h + ':' + id + ':' + t] || 0;
 const lppGot = (d, h, id, t) => lppBest(d, h, id, t) >= LPP_PASS;
 function lppChopDone(d, h){ return lppSteps(h).every(st => LPP_TEMPOS.every(t => lppGot(d, h, st.id, t))); }
-function lppWholeDone(d){ return ['rh', 'lh'].every(h => LPP_TEMPOS.every(t => lppGot(d, h, 'whole', t))); }
+function lppWholeDone(d){ return lppHands().every(h => LPP_TEMPOS.every(t => lppGot(d, h, 'whole', t))); }
 function lppMastered(d){ return ['rh', 'lh'].every(h => d.play[h] && d.play[h].high >= 90); }
 function lppSummary(d){ d.chop = { rh: lppChopDone(d, 'rh'), lh: lppChopDone(d, 'lh') }; d.whole = lppWholeDone(d); d.master = lppMastered(d); }
 // the stars on the key path: one for all the small steps (both hands), one for the whole scale, one for 90% in Play with both hands
 function lppKeyStars(pc){ const d = lppGet(pc); return (d.chop && d.chop.rh && d.chop.lh ? 1 : 0) + (d.whole ? 1 : 0) + (d.master ? 1 : 0); }
 function lppPct(){
   const d = lppGet(); let got = 0, all = 0, wg = 0, wa = 0;
-  ['rh', 'lh'].forEach(h => {
-    lppSteps(h).forEach(st => LPP_TEMPOS.forEach(t => { all++; if (lppGot(d, h, st.id, t)) got++; }));
-    LPP_TEMPOS.forEach(t => { wa++; if (lppGot(d, h, 'whole', t)) wg++; });
-  });
+  ['rh', 'lh'].forEach(h => lppSteps(h).forEach(st => LPP_TEMPOS.forEach(t => { all++; if (lppGot(d, h, st.id, t)) got++; })));
+  lppHands().forEach(h => LPP_TEMPOS.forEach(t => { wa++; if (lppGot(d, h, 'whole', t)) wg++; }));
   return { chop: Math.round(100 * got / all), whole: Math.round(100 * wg / wa), all: Math.round(100 * (got + wg) / (all + wa)) };
 }
 // ----- drawing -----
@@ -8036,17 +8073,17 @@ function lppRender(){
 // three is green, and the next step to work on glows. Tap a step to go to it.
 function lppPath(d){
   const host = lppEl('lppPath'); if (!host) return;
-  const rows = lppSteps(LPP.hand).concat([lppWhole(LPP.hand)]), gap = 82, w = 40 + (rows.length - 1) * gap + 40;
+  const rows = lppSteps(LPP.hand).concat([lppWhole(LPP.hand)], lppBoth() ? [lppBoth()] : []), gap = 82, w = 40 + (rows.length - 1) * gap + 40;
   const y = i => Math.round(40 + 14 * Math.sin(i * 1.1));
-  const short = st => st.id === 'whole' ? 'Whole scale' : st.id === 'out' ? (LPP.hand === 'rh' ? 'Up' : 'Down') : st.id === 'back' ? (LPP.hand === 'rh' ? 'Down' : 'Back up') : st.name.replace(/^Thumb under: /, 'Thumb under ').replace(/^Cross over: /, 'Cross ').replace(/ notes$/, '');
+  const short = st => st.hand === 'both' ? 'Both hands' : st.id === 'whole' ? 'Whole scale' : st.id === 'out' ? (LPP.hand === 'rh' ? 'Up' : 'Down') : st.id === 'back' ? (LPP.hand === 'rh' ? 'Down' : 'Back up') : st.name.replace(/^Thumb under: /, 'Thumb under ').replace(/^Cross over: /, 'Cross ').replace(/ notes$/, '');
   let next = -1, dpath = '', done = '';
-  const got = rows.map(st => LPP_TEMPOS.filter(t => lppGot(d, LPP.hand, st.id, t)).length);
+  const got = rows.map(st => LPP_TEMPOS.filter(t => lppGot(d, st.hand || LPP.hand, st.id, t)).length);
   got.forEach((g, i) => { if (next < 0 && g < 3) next = i; });
-  const cur = LPP.run || LPP.shown, curId = cur && cur.step ? cur.step.id : null;
+  const cur = LPP.run || LPP.shown, curId = cur && cur.step ? (cur.hand === "both" ? "both" : cur.step.id) : null;
   rows.forEach((_, i) => { const x = 40 + i * gap; dpath += (i ? ' L' : 'M') + x + ' ' + y(i); if (i && got[i - 1] === 3) done += 'M' + (40 + (i - 1) * gap) + ' ' + y(i - 1) + ' L' + x + ' ' + y(i) + ' '; });
   const star = '<svg viewBox="0 0 48 46"><path d="M24 2.5l[REDACTED-PAN]L24 35.5l-13.2 7.3 2.9-14.7-11-10.2 14.9-1.8z"/></svg>';
   host.innerHTML = '<div class="lpp-path-in" style="width:' + w + 'px"><svg width="' + w + '" height="90" aria-hidden="true"><path d="' + dpath + '"/>' + (done ? '<path class="done" d="' + done + '"/>' : '') + '</svg>' +
-    rows.map((st, i) => '<button type="button" class="lpp-node' + (got[i] === 3 ? ' done' : '') + (i === next ? ' next' : '') + (st.id === curId ? ' cur' : '') + '" style="left:' + (40 + i * gap) + 'px;top:' + y(i) + 'px" data-lppnode="' + st.id + '" aria-label="Step ' + (i + 1) + ', ' + st.name + ', ' + got[i] + ' of 3 stars"><span class="ns">' + [0, 1, 2].map(k => star.replace('<svg', '<svg' + (k < got[i] ? ' class="on"' : ''))).join('') + '</span>' + (st.id === 'whole' ? '&#9733;' : i + 1) + '<i>' + short(st) + '</i></button>').join('') + '</div>';
+    rows.map((st, i) => '<button type="button" class="lpp-node' + (got[i] === 3 ? ' done' : '') + (i === next ? ' next' : '') + ((st.hand === 'both' ? 'both' : st.id) === curId ? ' cur' : '') + '" style="left:' + (40 + i * gap) + 'px;top:' + y(i) + 'px" data-lppnode="' + (st.hand === 'both' ? 'both' : st.id) + '" aria-label="Step ' + (i + 1) + ', ' + st.name + ', ' + got[i] + ' of 3 stars"><span class="ns">' + [0, 1, 2].map(k => star.replace('<svg', '<svg' + (k < got[i] ? ' class="on"' : ''))).join('') + '</span>' + (st.hand === 'both' ? '2' : st.id === 'whole' ? '&#9733;' : i + 1) + '<i>' + short(st) + '</i></button>').join('') + '</div>';
   const at = next >= 0 ? next : rows.length - 1;
   requestAnimationFrame(() => { host.scrollLeft = Math.max(0, 40 + at * gap - host.clientWidth / 2); });
 }
@@ -8054,7 +8091,7 @@ function lppRenderLearn(d, p){
   document.querySelectorAll('[data-lppsub]').forEach(b => { b.classList.toggle('on', b.dataset.lppsub === LPP.sub); b.setAttribute('aria-selected', String(b.dataset.lppsub === LPP.sub)); });
   lppEl('lppChopBar').style.width = p.chop + '%'; lppEl('lppChopPct').textContent = p.chop + '% complete';
   lppEl('lppWholeBar').style.width = p.whole + '%'; lppEl('lppWholePct').textContent = p.whole + '% complete';
-  const rows = LPP.sub === 'chop' ? lppSteps(LPP.hand).map(st => [LPP.hand, st]) : ['rh', 'lh'].map(h => [h, lppWhole(h)]);
+  const rows = LPP.sub === 'chop' ? lppSteps(LPP.hand).map(st => [LPP.hand, st]) : lppHands().map(h => [h, lppWhole(h)]);
   let here = false, h = '<span></span>' + LPP_TEMPOS.map((t, i) => '<span class="lpp-h">' + LPP_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
   rows.forEach(([hand, st], r) => {
     h += '<div class="lpp-step"><b>' + (r + 1) + '. ' + st.name + '</b><span>' + lppNoteLine(st) + '</span></div>';
@@ -8067,14 +8104,14 @@ function lppRenderLearn(d, p){
   lppEl('lppGrid').innerHTML = h;
 }
 function lppRenderPractice(d){
-  const list = lppSteps(LPP.hand).concat([lppWhole(LPP.hand)]), cur = LPP.run && LPP.run.kind === 'wait' ? LPP.run.step.id : null;
-  lppEl('lppPracPick').innerHTML = list.map(st => '<button type="button" class="ng-chip' + (st.id === cur ? ' on' : '') + ((d.p[LPP.hand + ':' + st.id] || 0) >= LPP_CLEAN ? ' done' : '') + '" data-lppprac="' + st.id + '">' + st.name + '</button>').join('');
+  const list = lppSteps(LPP.hand).concat([lppWhole(LPP.hand)], lppBoth() ? [lppBoth()] : []), cur = LPP.run && LPP.run.kind === 'wait' ? (LPP.run.hand === 'both' ? 'both' : LPP.run.step.id) : null;
+  lppEl('lppPracPick').innerHTML = list.map(st => { const id = st.hand === 'both' ? 'both' : st.id; return '<button type="button" class="ng-chip' + (id === cur ? ' on' : '') + ((d.p[(st.hand || LPP.hand) + ':' + st.id] || 0) >= LPP_CLEAN ? ' done' : '') + '" data-lppprac="' + id + '">' + st.name + '</button>'; }).join('');
 }
 // the on-screen keys: the notes of this hand's octave, with the next note to play outlined
 function lppKb(){
   const host = lppEl('lppKb'), show = !!LPP.tab && (LPP.input === 'screen' || !!(LPP.run || LPP.shown) || LPP.tab === 'practice');
   host.hidden = !show; if (!show) return;
-  const notes = lppNotes(LPP.hand), ms = notes.map(x => x.m), isB = m => BLACK_PCS.includes(((m % 12) + 12) % 12);
+  const rr = LPP.run || LPP.shown, notes = lppNotes(rr && rr.hand === 'both' ? 'rh' : LPP.hand), ms = notes.map(x => x.m), isB = m => BLACK_PCS.includes(((m % 12) + 12) % 12);
   let lo = Math.min(...ms), hi = Math.max(...ms); if (isB(lo)) lo--; if (isB(hi)) hi++;
   const r = LPP.run, tgt = r && r.notes ? (r.kind === 'wait' ? r.notes[r.at] : r.notes[Math.max(0, Math.min(r.notes.length - 1, r.cur || 0))]) : null;
   const inSet = new Set(ms.map(m => ((m % 12) + 12) % 12));
@@ -8094,7 +8131,7 @@ function lppKb(){
 // the key, with each finger number beside its note. Played notes turn green (amber if a little early or late, red if
 // wrong or missed), and the note to play next is orange. (Bryant, Dec 16: show the sheet music, not just the letters.)
 function lppStaffSVG(r){
-  const s = current(), hand = r.hand, hm = handMap(s, 1), up8 = hm.midis[hand].slice();
+  const s = current(), hand = r.hand === 'both' ? 'rh' : r.hand, hm = handMap(s, 1), up8 = hm.midis[hand].slice();
   const spelled = {}; scaleSpelling(s, up8).forEach(n => { spelled[n.m] = n; });
   const sp = 10, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', treble = hand === 'rh';
   const y0 = 110, base = treble ? 30 : 18, x0 = 66, dx = 40, W = Math.max(260, x0 + r.notes.length * dx + 12);
@@ -8120,7 +8157,11 @@ function lppStaffSVG(r){
   });
   const fy = treble ? hi - 9 : lo + 21;
   r.notes.forEach((x, i) => { out += '<text x="' + xs[i] + '" y="' + fy + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="#c2410c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + x.f + '</text>'; });
-  const top = Math.min(hi, fy) - 18, bottom = Math.max(lo, fy) + 10;
+  // both hands: the left hand's fingers sit under the staff, in blue, with RH and LH marked
+  const two = r.notes.some(x => x.f2 != null), fy2 = lo + 22;
+  if (two) { r.notes.forEach((x, i) => { out += '<text x="' + xs[i] + '" y="' + fy2 + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="#2f6fd6" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + x.f2 + '</text>'; });
+    out += '<text x="10" y="' + fy + '" font-family="Montserrat,system-ui,sans-serif" font-size="11" font-weight="800" fill="#c2410c">RH</text><text x="10" y="' + fy2 + '" font-family="Montserrat,system-ui,sans-serif" font-size="11" font-weight="800" fill="#2f6fd6">LH</text>'; }
+  const top = Math.min(hi, fy) - 18, bottom = Math.max(lo, two ? fy2 : fy) + 10;
   return '<svg viewBox="0 ' + top + ' ' + W + ' ' + (bottom - top) + '" style="width:100%;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="The notes on the ' + (treble ? 'treble' : 'bass') + ' staff with finger numbers: ' + r.notes.map(x => x.n + ' finger ' + x.f).join(', ') + '">' + out + '</svg>';
 }
 function lppStrip(){
@@ -8128,7 +8169,7 @@ function lppStrip(){
   const stf = lppEl('lppStaff'); if (stf) { try { stf.innerHTML = r.hand ? lppStaffSVG(r) : ''; stf.hidden = !r.hand; } catch (e) { stf.hidden = true; } }
   lppEl('lppStrip').innerHTML = r.notes.map((x, i) => {
     const res = r.res[i], now = LPP.run && (r.kind === 'wait' ? i === r.at : i === r.cur && r.started);
-    return '<span class="' + (res || '') + (now && !res ? ' now' : '') + '">' + x.n + '<i>' + x.f + '</i></span>';
+    return '<span class="' + (res || '') + (now && !res ? ' now' : '') + '">' + x.n + '<i>' + x.f + (x.f2 != null ? '·' + x.f2 : '') + '</i></span>';
   }).join('');
 }
 const lppFeed = (t, cls) => { const f = lppEl('lppFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.innerHTML = t; };
@@ -8141,7 +8182,7 @@ async function lppStart(kind, hand, step, bpm){
   LPP.run = r; LPP.shown = r;
   try { lppPath(lppGet()); } catch (e) {}
   lppEl('lppRun').hidden = false; lppEl('lppActions').innerHTML = '';
-  lppEl('lppRunName').textContent = lppHandName(hand) + ': ' + step.name + (kind === 'wait' ? '' : ', ' + r.bpm + ' BPM');
+  lppEl('lppRunName').textContent = (hand === 'both' ? '' : lppHandName(hand) + ': ') + step.name + (kind === 'wait' ? '' : ', ' + r.bpm + ' BPM');
   lppEl('lppCountIn').textContent = '';
   lppStrip(); lppKb();
   if (LPP.input === 'midi' && !window.kbConnected && kind !== 'wait') { lppFeed('Connect your keyboard first, then tap the star again.', 'no'); LPP.run = null; return; }
@@ -8166,7 +8207,7 @@ function lppTick(r){
     const k = r.next, when = r.t0 + k * r.beat;
     if (r.drums) beatDrum(when, k + 4, r.beat, 0.8);
     if (!r.drums || k < 0) woodBlock(when, (k + 4) % 4 === 0, 0.9);
-    if (r.withPiano && k >= 0) tone(r.notes[k].m, when, r.beat * 0.9);
+    if (r.withPiano && k >= 0) { tone(r.notes[k].m, when, r.beat * 0.9); if (r.notes[k].m2) tone(r.notes[k].m2, when, r.beat * 0.9); }
     r.next++;
   }
   const b = (now - r.t0) / r.beat, ci = lppEl('lppCountIn');
@@ -8282,7 +8323,7 @@ function lppFindStep(hand, id){ return id === 'whole' ? lppWhole(hand) : lppStep
 function lppStarName(code){ const [h, id, t] = code.split('|'), st = lppFindStep(h, id); return (st ? st.name : '') + ', ' + LPP_SPEED[LPP_TEMPOS.indexOf(Number(t))]; }
 // the next star to earn, in order: each step Slow, Medium, Fast, then the next step; small steps before the whole scale
 function lppNextStar(){
-  const d = lppGet(), rows = lppSteps(LPP.hand).map(s => [LPP.hand, s]).concat([[LPP.hand, lppWhole(LPP.hand)]]);
+  const d = lppGet(), rows = lppSteps(LPP.hand).map(s => [LPP.hand, s]).concat([[LPP.hand, lppWhole(LPP.hand)]], lppBoth() ? [['both', lppBoth()]] : []);
   for (const [h, st] of rows) for (const t of LPP_TEMPOS) if (!lppGot(d, h, st.id, t)) return h + '|' + st.id + '|' + t;
   return null;
 }
@@ -8294,7 +8335,7 @@ function lppStop(quiet){
   if (!quiet && r) { lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); }
 }
 function lppHear(notes){
-  try { const a = audio(), t0 = a.currentTime + 0.15; notes.forEach((x, i) => tone(x.m, t0 + i, 0.9)); LPP.quietUntil = performance.now() + 300 + notes.length * 1000; } catch (e) {}
+  try { const a = audio(), t0 = a.currentTime + 0.15; notes.forEach((x, i) => { tone(x.m, t0 + i, 0.9); if (x.m2) tone(x.m2, t0 + i, 0.9); }); LPP.quietUntil = performance.now() + 300 + notes.length * 1000; } catch (e) {}
 }
 // ----- the microphone: a note counts once its pitch holds steady for a moment -----
 async function lppMicOn(){
@@ -8357,11 +8398,11 @@ function lppClick(e){
   const sw = q('[data-lppswitch]'); if (sw) { if (LPP.tab !== sw.dataset.lppswitch) { if (LPP.run) lppStop(); LPP.tab = sw.dataset.lppswitch; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); } return; }
   const nd = q('[data-lppnode]');
   if (nd) {
-    const id = nd.dataset.lppnode;
+    const id = nd.dataset.lppnode, nh = id === 'both' ? 'both' : LPP.hand, sid = id === 'both' ? 'whole' : id;
     if (LPP.tab === 'practice') { const b = document.querySelector('[data-lppprac="' + id + '"]'); if (b) b.click(); return; }
     if (LPP.tab !== 'learn') { LPP.tab = 'learn'; }
-    LPP.sub = id === 'whole' ? 'whole' : 'chop'; lppRender();
-    const row = document.querySelector('[data-lppstar="' + LPP.hand + '|' + id + '|60"]'); if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    LPP.sub = sid === 'whole' ? 'whole' : 'chop'; lppRender();
+    const row = document.querySelector('[data-lppstar="' + nh + '|' + sid + '|60"]'); if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
   }
   const tab = q('[data-lpptab]');
@@ -8381,7 +8422,7 @@ function lppClick(e){
     if (LPP.tab !== 'learn') { LPP.tab = 'learn'; lppRender(); }
     lppStart('star', h, st, t); return;
   }
-  const pr = q('[data-lppprac]'); if (pr) { const st = lppFindStep(LPP.hand, pr.dataset.lppprac); if (st) { lppStart('wait', LPP.hand, st, 60).then(() => lppRenderPractice(lppGet())); } return; }
+  const pr = q('[data-lppprac]'); if (pr) { const ph = pr.dataset.lppprac === 'both' ? 'both' : LPP.hand, st = ph === 'both' ? lppBoth() : lppFindStep(LPP.hand, pr.dataset.lppprac); if (st) { lppStart('wait', ph, st, 60).then(() => lppRenderPractice(lppGet())); } return; }
   if (q('#lppPlayGo')) { lppStart('play', LPP.hand, lppWhole(LPP.hand), LPP.bpm); return; }
   if (q('[data-lppagain]')) { const r = LPP.shown; if (r && r.step) lppStart(r.kind, r.hand, lppFindStep(r.hand, r.step.id) || r.step, r.bpm); return; }
   if (q('[data-lpphear]')) { const r = LPP.shown; if (r && r.notes) lppHear(r.notes); return; }
@@ -8437,7 +8478,7 @@ function fsTitle(L){
 }
 function fsShort(L){ return L.rh && L.lh ? (L.rh === L.lh ? 'Both, ' + FS_RN[L.rh].toLowerCase() : 'RH ' + FS_RN[L.rh].toLowerCase() + ' / LH ' + FS_RN[L.lh].toLowerCase()) : (L.rh ? 'RH ' : 'LH ') + FS_RN[L.rh || L.lh].toLowerCase(); }
 const FS_TEMPOS = [60, 80, 100], FS_SPEED = ['Slow', 'Medium', 'Fast'], FS_PASS = 80, FS_FINGERS = [1, 2, 3, 4, 5];
-const FS = { open: false, ex: 'one', pair: 0, lv: 0, pc: 0, tab: 'learn', bpm: 60, pbpm: 60, run: null, shown: null, set: false, lit: [], drums: true };
+const FS = { hand: 'rh', open: false, ex: 'one', pair: 0, lv: 0, pc: 0, tab: 'learn', bpm: 60, pbpm: 60, run: null, shown: null, set: false, lit: [], drums: true };
 window.FS = FS;
 try { const p = Number(localStorage.getItem('fsNote')); if (p >= 0 && p < 12) FS.pc = p; const pr = Number(localStorage.getItem('fsPair')); if (pr >= 0 && pr < 4) FS.pair = pr; FS.pbpm = Number(localStorage.getItem('fsPBpm')) || 60; FS.drums = localStorage.getItem('fsDrums') !== '0'; } catch (e) {}
 const fsEl = id => document.getElementById(id);
@@ -8456,6 +8497,44 @@ const FS_PAIRS = [[1, 2], [2, 3], [3, 4], [4, 5]];
 // and round, in each hand ("don't repeat the 5"). Four bars hold whole rounds in every rhythm, and the fifth bar is
 // one held note on finger 1, so each hand lands back on 1.
 const FS_ONE_SEQ = [1, 2, 3, 4, 5, 4, 3, 2];
+// Black Key Songs (Bryant, Dec 16): about ten little songs on three black keys, F♯ G♯ A♯, right hand fingers 2 3 4
+// (left hand mirrored: 4 3 2). Each song goes right hand, then left hand, then both hands an octave apart, and each
+// hand has Learn, Practice and Play. 1 2 3 stand for F♯ G♯ A♯; h is a half note, w a whole note, | a bar line.
+// The first, fourth and seventh are the folk tunes (Mary keeps to three notes: "little lamb" stays on the third key);
+// the rest are short practice songs made for these three keys.
+const FS_SONGS = [
+  { t: 'Hot Cross Buns', n: '3 2 1h | 3 2 1h | 1 1 1 1 | 2 2 2 2 | 3 2 1h' },
+  { t: 'Step Up, Step Down', n: '1 2 3h | 3 2 1h | 1 2 3 2 | 1w' },
+  { t: 'Echo', n: '1 2 3h | 1 2 3h | 3 2 1h | 3 2 1h' },
+  { t: 'Mary Had a Little Lamb', n: '3 2 1 2 | 3 3 3h | 2 2 2h | 3 3 3h | 3 2 1 2 | 3 3 3 3 | 2 2 3 2 | 1w' },
+  { t: 'Raindrops', n: '1 1 2 2 | 3 3 3h | 3 3 2 2 | 1 1 1h' },
+  { t: 'Big Bells', n: '1h 3h | 1h 3h | 2 2 3 2 | 1w' },
+  { t: 'Au Clair de la Lune', n: '1 1 1 2 | 3h 2h | 1 3 2 2 | 1w | 1 1 1 2 | 3h 2h | 1 3 2 2 | 1w' },
+  { t: 'Lullaby', n: '3h 2h | 1w | 3h 2h | 1w' },
+  { t: 'Marching', n: '1 1 3 3 | 2 2 2h | 1 1 3 3 | 2 2 1h' },
+  { t: 'Hopscotch', n: '1 3 1 3 | 2h 2h | 1 3 2 3 | 1w' }
+];
+const FS_BK = [66, 68, 70], FS_BK_NM = ['F♯', 'G♯', 'A♯'], FS_HANDS = ['rh', 'lh', 'both'], FS_HAND_NM = { rh: 'Right hand', lh: 'Left hand', both: 'Both hands' };
+const FS_STEPS = ['learn', 'practice', 'play'], FS_STEP_NM = { learn: 'Learn', practice: 'Practice', play: 'Play' };
+// the level a pop-up shows: a song's hand, or a row of the exercise
+function fsL(lv, ex){ ex = ex || FS.ex; if (ex !== 'song') return FS_LEVELS[lv]; return FS.hand === 'lh' ? { lh: 'q' } : FS.hand === 'both' ? { rh: 'q', lh: 'q' } : { rh: 'q' }; }
+function fsSongEvents(lv){
+  const L = fsL(lv, 'song'), ev = [];
+  let t = 0;
+  const notes = [];
+  FS_SONGS[lv].n.split('|').forEach(bar => bar.trim().split(/\s+/).forEach(tok => { const d = Number(tok[0]), dur = tok[1] === 'h' ? 2 : tok[1] === 'w' ? 4 : 1; notes.push({ d, dur, t }); t += dur; }));
+  ['lh', 'rh'].forEach(hand => {
+    if (!L[hand]) return;
+    notes.forEach(x => {
+      const m = FS_BK[x.d - 1] - (hand === 'lh' ? 12 : 0), oct = Math.floor(m / 12) - 1, letter = [3, 4, 5][x.d - 1];
+      ev.push({ t: x.t, hand, f: hand === 'rh' ? x.d + 1 : 5 - x.d, bar: Math.floor(x.t / 4 + 1e-9), m, sub: 1 / x.dur, whole: x.dur === 4, half: x.dur === 2, syl: '', lbl: '', dia: oct * 7 + letter, acc: 1, nm: FS_BK_NM[x.d - 1] });
+    });
+  });
+  ev.sort((a, b) => a.t - b.t || (a.hand === 'lh' ? -1 : 1));
+  ev.bars = Math.ceil(t / 4);
+  return ev;
+}
+function fsTitleNow(lv, ex){ ex = ex || FS.ex; return ex === 'song' ? FS_SONGS[lv].t + ', ' + FS_HAND_NM[FS.hand].toLowerCase() : fsTitle(FS_LEVELS[lv]); }
 const FS_NAT = [0, 2, 4, 5, 7, 9, 11];
 // a note's letter (0 = C), accidental and octave-aware staff step, from a MIDI number and the letter it should use
 function fsSpell(m, letter){
@@ -8471,6 +8550,7 @@ const fsStartLetter = () => 'CDEFGAB'.indexOf(fsName(FS.pc)[0]);
 // every note of a level in order of time: beat position, hand, finger, bar, pitch and spelling
 function fsEvents(lv, ex){
   ex = ex || FS.ex;
+  if (ex === 'song') return fsSongEvents(lv);
   const L = FS_LEVELS[lv], ev = [], letter = fsStartLetter();
   const bars = ex === 'int' ? (FS.pair === 0 ? 12 : 7) : 5;
   for (let bar = 0; bar < bars; bar++) ['lh', 'rh'].forEach(hand => {
@@ -8497,11 +8577,23 @@ function fsEvents(lv, ex){
   ev.bars = bars;
   return ev;
 }
-const fsKeyOf = (lv, ex) => (ex || FS.ex) === 'int' ? 'int:' + FS.pair + ':' + lv : 'one:' + lv;
+const fsKeyOf = (lv, ex, hand) => (ex || FS.ex) === 'song' ? 'song:' + lv + ':' + (hand || FS.hand) : (ex || FS.ex) === 'int' ? 'int:' + FS.pair + ':' + lv : 'one:' + lv;
 function fsKey(){ let p = 'me'; try { const pr = typeof opaCurProfile === 'function' ? opaCurProfile() : null; if (pr && pr.id) p = pr.id; } catch (e) {} return 'fs1:' + p; }
-function fsGet(){ let d = null; try { d = JSON.parse(localStorage.getItem(fsKey())); } catch (e) {} d = d && typeof d === 'object' ? d : {}; d.s = d.s || {}; d.p = d.p || {}; return d; }
+function fsGet(){ let d = null; try { d = JSON.parse(localStorage.getItem(fsKey())); } catch (e) {} d = d && typeof d === 'object' ? d : {}; d.s = d.s || {}; d.p = d.p || {}; d.l = d.l || {}; return d; }
 function fsPut(d){ try { localStorage.setItem(fsKey(), JSON.stringify(d)); } catch (e) {} }
-const fsStars = (d, lv, ex) => FS_TEMPOS.filter(t => (d.s[fsKeyOf(lv, ex) + ':' + t] || 0) >= FS_PASS).length;
+const fsStars = (d, lv, ex, hand) => FS_TEMPOS.filter(t => (d.s[fsKeyOf(lv, ex, hand) + ':' + t] || 0) >= FS_PASS).length;
+// a step is done when: Learn was watched (or anything after it is done), Practice reached 80%, Play earned a star
+function fsDone(d, lv, ex, hand, step){
+  const k = fsKeyOf(lv, ex, hand), play = fsStars(d, lv, ex, hand) > 0, prac = (d.p[k] || 0) >= FS_PASS;
+  return step === 'play' ? play : step === 'practice' ? prac || play : !!(d.l && d.l[k]) || prac || play;
+}
+function fsFirstStep(d, lv, h){ for (const st of FS_STEPS) if (!fsDone(d, lv, 'song', h, st)) return st; return 'play'; }
+// the first step not done yet, in order: right hand Learn, Practice, Play, then left hand, then both hands
+function fsFirstOpen(d, lv, ex){
+  const hands = ex === 'song' ? FS_HANDS : [FS.hand];
+  for (const h of hands) for (const st of FS_STEPS) if (!fsDone(d, lv, ex, h, st)) return [h, st];
+  return [hands[hands.length - 1], 'play'];
+}
 // ----- the page: the note and the level road -----
 function fsRender(){
   const host = fsEl('fsLevels'); if (!host) return;
@@ -8510,20 +8602,31 @@ function fsRender(){
   const d = fsGet(), card = (ex, title, sub, color) => lvCard(title, sub, color, FS_LEVELS.map((L, i) => { const n = fsStars(d, i, ex); return lvRow('data-fslv="' + ex + ':' + i + '"', i, fsTitle(L), fsShort(L), n ? n + ' of 3 stars' : '', [0, 0.34, 0.67, 1][n]); }).join(''));
   const [a, b] = FS_PAIRS[FS.pair];
   host.innerHTML = card('one', 'The One Note Exercise', 'One note, five fingers, four rhythms. Each note moves to a new finger: 1 2 3 4 5 4 3 2, then land on 1.', '#3fa36b');
+  const sh = fsEl('fsSongs');
+  if (sh) sh.innerHTML = lvCard('Black Key Songs', 'Three black keys, F♯ G♯ A♯, with fingers 2 3 4. Each song: right hand, then left hand, then both hands.', '#7b5bd6',
+    FS_SONGS.map((S, i) => { let n = 0; FS_HANDS.forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, i, 'song', h, st)) n++; })); return lvRow('data-fssong="' + i + '"', i, S.t, S.t, n ? n + ' of 9 steps' : '', n / 9); }).join(''));
   fsEl('fsLevels2').innerHTML = card('int', 'The Interval Exercise: fingers ' + a + ' and ' + b, 'Every interval up from ' + fsName(FS.pc) + (FS.pair === 0 ? ' to the octave' : ' to a perfect fifth') + '. Say the solfege and the finger numbers as you play.', '#2f6fd6');
 }
 // ----- the pop-up for one level -----
-function fsOpen(ex, lv){ fsStop(true); FS.ex = ex; FS.lv = lv; FS.open = true; FS.shown = null; FS.tab = 'learn'; fsEl('fsActions').innerHTML = ''; fsFeed(''); try { pianoLoad(); } catch (e) {} if (FS.drums) try { drumLoad(); } catch (e) {} fsPop(); }
+function fsOpen(ex, lv){ fsStop(true); FS.ex = ex; FS.lv = lv; FS.open = true; FS.shown = null; if (ex !== 'song') FS.hand = 'rh'; const fo = fsFirstOpen(fsGet(), lv, ex); FS.hand = fo[0]; FS.tab = fo[1]; fsEl('fsActions').innerHTML = ''; fsFeed(''); try { pianoLoad(); } catch (e) {} if (FS.drums) try { drumLoad(); } catch (e) {} fsPop(); }
 function fsClose(){ fsStop(true); FS.open = false; FS.set = false; FS.shown = null; fsPop(); fsRender(); }
 function fsPop(){
   const body = fsEl('fsBody'), shade = fsEl('fsShade'); if (!body) return;
   body.hidden = !FS.open; shade.hidden = !FS.open;
   document.documentElement.classList.toggle('lpp-open', FS.open);
   if (!FS.open) return;
-  const L = FS_LEVELS[FS.lv], d = fsGet();
-  fsEl('fsName').textContent = (FS.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join(' and ') : 'One note') + ', level ' + (FS.lv + 1) + ': ' + fsTitle(L);
+  const L = fsL(FS.lv), d = fsGet(), song = FS.ex === 'song';
+  fsEl('fsName').textContent = song ? FS_SONGS[FS.lv].t : (FS.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join(' and ') : 'One note') + ', level ' + (FS.lv + 1) + ': ' + fsTitle(L);
+  // the step path: tap any step to go there
+  // songs: right hand, then left hand, then both hands; each shows how many of its three steps are done
+  fsEl('fsPath').innerHTML = song ? '<div class="fs-prow solo">' + FS_HANDS.map((h, i) => { const n = FS_STEPS.filter(st => fsDone(d, FS.lv, 'song', h, st)).length, on = h === FS.hand;
+    return '<button type="button" class="fs-pstep' + (n === 3 ? ' done' : '') + (on ? ' on' : '') + '" data-fsgo="' + h + ':' + fsFirstStep(d, FS.lv, h) + '" aria-label="' + FS_HAND_NM[h] + ', ' + n + ' of 3 steps done"><i>' + (n === 3 ? '✓' : i + 1) + '</i>' + FS_HAND_NM[h] + '</button>'; }).join('') + '</div>' : '';
+  document.querySelectorAll('[data-fsswitch]').forEach(b => b.classList.toggle('done', fsDone(d, FS.lv, FS.ex, FS.hand, b.dataset.fsswitch)));
+  const what = { learn: 'Watch and listen. The keys light up and show the finger for each note.', practice: 'Play along at your own speed. 80% finishes this step.', play: 'Play with the beat. 80% at any speed earns a star and finishes the step.' }[FS.tab];
+  fsEl('fsWhat').innerHTML = '<b>' + (song ? FS_HAND_NM[FS.hand] + ' · ' : '') + 'Step ' + (FS_STEPS.indexOf(FS.tab) + 1) + ' of 3: ' + FS_STEP_NM[FS.tab] + '</b><span>' + what + (song ? ' Fingers ' + (FS.hand === 'lh' ? '4 3 2' : FS.hand === 'both' ? '2 3 4 in the right hand, 4 3 2 in the left' : '2 3 4') + ' on F♯ G♯ A♯.' : '') + '</span>';
+  fsEl('fsSetNoteRow').hidden = song;
   const inName = { midi: 'Keyboard (MIDI)', mic: 'Piano (microphone)', screen: 'On-screen keys' }[LPP.input] || 'On-screen keys', noKb = LPP.input === 'midi' && !window.kbConnected;
-  fsEl('fsMode').textContent = 'Note ' + fsName(FS.pc) + ' · ' + inName + (noKb ? ' · not connected' : '');
+  fsEl('fsMode').textContent = (song ? 'Black keys F♯ G♯ A♯' : 'Note ' + fsName(FS.pc)) + ' · ' + inName + (noKb ? ' · not connected' : '');
   fsEl('fsMode').classList.toggle('warn', noKb);
   document.querySelectorAll('[data-fsswitch]').forEach(b => b.classList.toggle('on', b.dataset.fsswitch === FS.tab));
   fsEl('fsSet').hidden = !FS.set; fsEl('fsSetBtn').setAttribute('aria-expanded', String(FS.set));
@@ -8543,7 +8646,7 @@ function fsPop(){
 // for the left (both when the hands play together), notes spaced by time so the two hands line up.
 function fsMusic(){
   const host = fsEl('fsStaff'); if (!host) return;
-  const L = FS_LEVELS[FS.lv], ev = fsEvents(FS.lv), bars = ev.bars, r = FS.run || FS.shown, res = r ? r.res : [];
+  const L = fsL(FS.lv), ev = fsEvents(FS.lv), bars = ev.bars, r = FS.run || FS.shown, res = r ? r.res : [];
   const sp = 10, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"';
   const staves = [L.rh ? 'rh' : null, L.lh ? 'lh' : null].filter(Boolean), gap = 100, top0 = 66;
   const maxSub = Math.max(...staves.map(h => FS_RHY[L[h]].sub)), barW = Math.max(150, 4 * maxSub * 17 + 34), x0 = 58, W = x0 + bars * barW + 10;
@@ -8579,7 +8682,7 @@ function fsMusic(){
       for (let k = 10; k <= step; k += 2) out += '<line x1="' + (cx - 4) + '" x2="' + (cx + w + 4) + '" y1="' + (yb - k * sp / 2) + '" y2="' + (yb - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
       if ((held[e.dia] || 0) !== e.acc || (e.acc && held[e.dia] === undefined)) { const g = e.acc < 0 ? '\ue260' : e.acc > 0 ? '\ue262' : '\ue261'; if (e.acc || held[e.dia] !== undefined) out += '<text x="' + (cx - (e.acc ? 11 : 9)) + '" y="' + y + '" ' + F + ' fill="' + col + '">' + g + '</text>'; }
       held[e.dia] = e.acc;
-      out += '<text x="' + cx + '" y="' + y + '" ' + F + ' fill="' + col + '">' + (e.whole ? '\ue0a2' : '\ue0a4') + '</text>';
+      out += '<text x="' + cx + '" y="' + y + '" ' + F + ' fill="' + col + '">' + (e.whole ? '\ue0a2' : e.half ? '\ue0a3' : '\ue0a4') + '</text>';
       const sx = up ? cx + w - 0.6 : cx + 0.6, tip = up ? Math.min(y - 3.5 * sp, yb - 4.5 * sp) : Math.max(y + 3.5 * sp, yb + 0.5 * sp);
       e._sx = sx; e._tip = tip; e._y = y;
       if (!e.whole) out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + tip + '" stroke="' + col + '" stroke-width="1.2"/>';
@@ -8598,7 +8701,7 @@ function fsMusic(){
     }
   });
   const H = top0 + 4 * sp + (staves.length - 1) * gap + 60;
-  host.innerHTML = '<svg viewBox="-6 -8 ' + (W + 6) + ' ' + (H + 8) + '" width="' + (W + 6) + '" height="' + (H + 8) + '" role="img" aria-label="' + fsTitle(L) + ' from ' + fsName(FS.pc) + '">' + out + '</svg>';
+  host.innerHTML = '<svg viewBox="-6 -8 ' + (W + 6) + ' ' + (H + 8) + '" width="' + (W + 6) + '" height="' + (H + 8) + '" role="img" aria-label="' + fsTitleNow(FS.lv) + '">' + out + '</svg>';
   host.hidden = false;
   if (curBar >= 0 && curBar !== FS.scrolledBar) { FS.scrolledBar = curBar; host.scrollTo({ left: Math.max(0, x0 + curBar * barW - 30), behavior: 'smooth' }); }
   // what to say now: the syllable and the finger of the note being played
@@ -8632,7 +8735,7 @@ async function fsStart(kind, bpm){
   fsStop(true);
   try { if (typeof playing !== 'undefined' && playing) stopPlayback(); } catch (e) {}
   const ev = fsEvents(FS.lv);
-  const r = { kind, ex: FS.ex, lv: FS.lv, bpm, beat: 60 / bpm, ev, res: [], wrong: 0, cur: -1, started: false, b: -4 };
+  const r = { kind, ex: FS.ex, lv: FS.lv, hand: FS.hand, bpm, beat: 60 / bpm, ev, res: [], wrong: 0, cur: -1, started: false, b: -4 };
   FS.run = r; FS.shown = r; FS.scrolledBar = -1; fsEl('fsActions').innerHTML = ''; fsEl('fsCount').textContent = ''; fsEl('fsRun').hidden = false;
   fsMusic(); fsKb();
   if (kind !== 'learn') {
@@ -8641,7 +8744,8 @@ async function fsStart(kind, bpm){
     if (FS.run !== r) return;
   }
   const a = audio(); r.t0 = a.currentTime + 0.35 + 4 * r.beat; r.next = -4; r.ni = 0;
-  fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then ' + (FS.ex === 'int' ? 'each interval in turn.' : 'every note on a new finger, up to 5 and back down, landing on 1.') : 'Four clicks, then play. ' + (FS.ex === 'int' ? 'Change interval at each bar.' : 'Move to a new finger on every note: 1 2 3 4 5 4 3 2, then land on 1.') + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
+  if (FS.ex === 'song') fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then the song, with each key lighting up.' : 'Four clicks, then play along. Keep your fingers over F♯ G♯ A♯.' + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
+  else fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then ' + (FS.ex === 'int' ? 'each interval in turn.' : 'every note on a new finger, up to 5 and back down, landing on 1.') : 'Four clicks, then play. ' + (FS.ex === 'int' ? 'Change interval at each bar.' : 'Move to a new finger on every note: 1 2 3 4 5 4 3 2, then land on 1.') + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   try { fsEl('fsRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
   r.timer = setInterval(() => fsTick(r), 25);
 }
@@ -8671,7 +8775,7 @@ function fsInput(m, lat){
   if (!FS.open) return;
   const r = FS.run;
   if (!r || r.kind === 'learn' || r.t0 == null) { fsLight(m, 'dn'); return; }
-  const b = (audio().currentTime - lat - r.t0) / r.beat, L = FS_LEVELS[r.lv];
+  const b = (audio().currentTime - lat - r.t0) / r.beat, L = fsL(r.lv, r.ex);
   const hands = LPP.input === 'mic' || !(L.rh && L.lh) ? ['rh', 'lh'] : [m >= 60 ? 'rh' : 'lh'];
   let best = -1, bd = 9;
   r.ev.forEach((e, i) => { if (r.res[i] && r.res[i] !== 'miss') return; if (!hands.includes(e.hand)) return; const dd = Math.abs(b - e.t); if (dd < bd) { bd = dd; best = i; } });
@@ -8684,17 +8788,28 @@ function fsInput(m, lat){
 }
 function fsFinish(r){
   clearInterval(r.timer); FS.run = null; lppMicOff(); fsEl('fsCount').textContent = '';
-  if (r.kind === 'learn') { fsFeed('Now try it in Practice.', 'ok'); fsEl('fsActions').innerHTML = '<button type="button" class="id-main" data-fsswitchgo="practice">Go to Practice</button><button type="button" class="id-plain" data-fsagain="1">Hear it again</button>'; fsMusic(); fsKb(); return; }
+  if (r.kind === 'learn') { const dl = fsGet(); dl.l[fsKeyOf(r.lv, r.ex, r.hand)] = 1; fsPut(dl); fsFeed('Learn is done. Now try it in Practice.', 'ok'); fsEl('fsActions').innerHTML = '<button type="button" class="id-main" data-fsswitchgo="practice">Next: Practice</button><button type="button" class="id-plain" data-fsagain="1">Hear it again</button>'; fsPop(); return; }
   const N = r.ev.length, on = r.res.filter(x => x === 'ok').length, near = r.res.filter(x => x === 'near').length;
   const score = Math.round(100 * (on + near * 0.5) / N * (N / (N + r.wrong)));
-  const d = fsGet(), L = FS_LEVELS[r.lv];
+  const d = fsGet(), L = fsL(r.lv, r.ex);
   let head = score + '%';
-  if (r.kind === 'play') { const k = fsKeyOf(r.lv, r.ex) + ':' + r.bpm, prev = d.s[k] || 0; d.s[k] = Math.max(prev, score); if (score >= FS_PASS && prev < FS_PASS) head = 'Star earned! ' + head; }
-  else { const pk = fsKeyOf(r.lv, r.ex), prev = d.p[pk] || 0; if (score > prev) { d.p[pk] = score; if (prev) head = 'New best! ' + head; } }
+  if (r.kind === 'play') { const k = fsKeyOf(r.lv, r.ex, r.hand) + ':' + r.bpm, prev = d.s[k] || 0; d.s[k] = Math.max(prev, score); if (score >= FS_PASS && prev < FS_PASS) head = 'Star earned! ' + head; }
+  else { const pk = fsKeyOf(r.lv, r.ex, r.hand), prev = d.p[pk] || 0; if (score > prev) { d.p[pk] = score; if (prev) head = 'New best! ' + head; } }
   fsPut(d);
-  if (typeof opaRecord === 'function') opaRecord('first-steps', (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L) + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input });
-  fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + head + '</b><span>' + on + ' of ' + N + ' notes right on time' + (near ? ', ' + near + ' a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong or extra' : '') + '.' + (r.kind === 'play' ? ' ' + FS_PASS + '% earns the star.' : '') + '</span></div></div><button type="button" class="id-main" data-fsagain="1">Try again</button>';
+  if (typeof opaRecord === 'function') opaRecord('first-steps', r.ex === 'song' ? 'Black key song: ' + FS_SONGS[r.lv].t + ', ' + FS_HAND_NM[r.hand].toLowerCase() + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM') : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L) + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input });
+  fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + head + '</b><span>' + on + ' of ' + N + ' notes right on time' + (near ? ', ' + near + ' a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong or extra' : '') + '.' + (r.kind === 'play' ? ' ' + FS_PASS + '% earns the star.' : ' ' + FS_PASS + '% finishes this step.') + '</span></div></div>' + fsNextBtn(r, score) + '<button type="button" class="' + (score >= FS_PASS ? 'id-plain' : 'id-main') + '" data-fsagain="1">Try again</button>';
   fsFeed(''); fsPop();
+}
+// after a passing Practice or Play: the next step on the path
+function fsNextBtn(r, score){
+  if (score < FS_PASS) return '';
+  if (r.kind === 'practice') return '<button type="button" class="id-main" data-fsswitchgo="play">Next: Play</button>';
+  if (r.ex === 'song') {
+    const hi = FS_HANDS.indexOf(r.hand);
+    if (hi < 2) return '<button type="button" class="id-main" data-fsgo="' + FS_HANDS[hi + 1] + ':learn">Next: ' + FS_HAND_NM[FS_HANDS[hi + 1]] + '</button>';
+    return r.lv + 1 < FS_SONGS.length ? '<button type="button" class="id-main" data-fsopen="song:' + (r.lv + 1) + '">Next song: ' + FS_SONGS[r.lv + 1].t + '</button>' : '';
+  }
+  return r.lv + 1 < FS_LEVELS.length ? '<button type="button" class="id-main" data-fsopen="' + r.ex + ':' + (r.lv + 1) + '">Next level</button>' : '';
 }
 function fsStop(quiet){ const r = FS.run; FS.run = null; if (r && r.timer) clearInterval(r.timer); try { lppMicOff(); } catch (e) {} if (fsEl('fsCount')) fsEl('fsCount').textContent = ''; if (!quiet && FS.open) { FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed('Stopped.'); fsPop(); } }
 function fsSetNote(pc){ fsStop(true); FS.pc = ((pc % 12) + 12) % 12; FS.shown = null; try { localStorage.setItem('fsNote', String(FS.pc)); } catch (e) {} fsRender(); if (FS.open) fsPop(); }
@@ -8704,7 +8819,9 @@ document.addEventListener('click', e => {
   if (!q('#libFirst') && !q('#fsBody') && !q('#fsShade')) return;
   if (q('#fsNoteDown') || q('#fsSetNoteDown')) { fsSetNote(FS.pc - 1); return; }
   if (q('#fsNoteUp') || q('#fsSetNoteUp')) { fsSetNote(FS.pc + 1); return; }
-  const lv = q('[data-fslv]'); if (lv) { const [ex, i] = lv.dataset.fslv.split(':'); fsOpen(ex, Number(i)); return; }
+  const lv = q('[data-fslv]') || q('[data-fsopen]'); if (lv) { const [ex, i] = (lv.dataset.fslv || lv.dataset.fsopen).split(':'); fsOpen(ex, Number(i)); return; }
+  const so = q('[data-fssong]'); if (so) { fsOpen('song', Number(so.dataset.fssong)); return; }
+  const go = q('[data-fsgo]'); if (go) { fsStop(true); const [h, st] = go.dataset.fsgo.split(':'); FS.hand = h; FS.tab = st; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); return; }
   const pp = q('[data-fspair]'); if (pp) { FS.pair = Number(pp.dataset.fspair); try { localStorage.setItem('fsPair', String(FS.pair)); } catch (er) {} fsRender(); return; }
   if (q('#fsClose') || q('#fsShade')) { fsClose(); return; }
   if (q('#fsSetBtn') || q('#fsMode')) { FS.set = !FS.set; fsPop(); if (FS.set) fsEl('fsBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
