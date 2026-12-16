@@ -937,6 +937,27 @@ tr.on td{color:#f0b86a}
 #libRhythm:has(#tpDrill:not([hidden])) > .lib-count{display:none}
 .rh-btns .rh-word{font:italic 800 12px Montserrat,system-ui,sans-serif;color:#7c3aed}
 .ct-pad button{padding:0 6px}
+/* the pinned Play bar and the Options sheet on scale and arpeggio pages (Dec 16) */
+.pbar{position:sticky;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);z-index:16;display:flex;align-items:center;gap:6px;margin:-4px -4px 10px;padding:6px;border-radius:999px;background:rgba(24,26,38,.86);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 12px 26px -14px rgba(0,0,0,.8)}
+.pbar-play{flex:1 1 0;min-width:84px}
+#practiceView .pbar .play-big{min-height:0;width:100%;margin:0;padding:11px 10px;font-size:17px;white-space:nowrap}
+.pbar-step{flex:none;display:flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.07)}
+.pbar-step button{border:0;padding:0;min-width:0;box-shadow:none;background:transparent;color:var(--fg);font:700 24px/1 Montserrat,system-ui,sans-serif;width:30px;height:42px;cursor:pointer;touch-action:manipulation}
+.pbar-step span{display:grid;justify-items:center;min-width:34px}
+.pbar-step small{font:700 9px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pbar-step b{font:800 16px/1.1 Montserrat,system-ui,sans-serif}
+.pbar-opt{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;border-radius:999px;padding:5px 10px;background:transparent;color:var(--fg);font:700 10px Montserrat,system-ui,sans-serif;cursor:pointer}
+.pbar-opt svg{width:22px;height:22px}
+.pbar-opt[aria-expanded="true"]{background:rgba(255,255,255,.14)}
+.psheet{position:fixed;left:0;right:0;bottom:0;z-index:55;max-height:min(48vh,520px);display:grid;grid-template-rows:auto minmax(0,1fr);margin:0 auto;max-width:760px;border-radius:24px 24px 0 0;background:rgba(22,23,33,.97);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 -20px 50px -20px #000,0 0 0 1px rgba(255,255,255,.08)}
+.psheet-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px}
+.psheet-head b{font:800 18px Montserrat,system-ui,sans-serif}
+.psheet-head .id-main{padding:8px 18px}
+.psheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;gap:10px;padding:4px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.psheet-body .tiles-params{margin:0}
+html.psheet-open #practiceView{padding-bottom:48vh}
+@media (orientation:landscape) and (max-height:500px){.psheet{max-height:62vh;left:auto;right:max(8px,env(safe-area-inset-right,0px));width:min(380px,48vw);bottom:8px;border-radius:22px}html.psheet-open #practiceView{padding-bottom:0}.pbar{top:calc(max(6px,env(safe-area-inset-top,0px)) + 56px)}}
+@media (max-width:480px){.pbar{gap:4px;padding:5px;margin:-6px -8px 10px}.pbar-step button{width:24px;font-size:22px}.pbar-step span{min-width:28px}.pbar-step b{font-size:15px}.pbar-opt{padding:4px 6px}#practiceView .pbar .play-big{font-size:15px;padding:11px 6px}}
 /* Learn, Practice, Play (Dec 16) */
 .lpp{display:grid;gap:12px;width:100%}
 .lpp-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;border-radius:999px;background:var(--glass2);box-shadow:inset 0 0 0 1px var(--line)}
@@ -3270,6 +3291,8 @@ function finishPlayback(){
 }
 // Repeat: the sounds are scheduled a little ahead, so the loop never stops or restarts
 let loopInfo = null; // { run(at), nextAt } for the generated sounds
+// the rest before a new rhythm or key in Play all four rhythms / all 12 keys: a full measure after the last note's beat
+const CHANGE_REST_BEATS = 4;
 let lastStartAt = 0;
 setInterval(() => {
   if (!playing) return;
@@ -3395,8 +3418,51 @@ playBtn.addEventListener('click', () => {
   scaleStart = Number(scaleSel.value);
   if (modesChk.checked) { modeParent = Number(keySel.value); modeIdx = 0; modeSet(); scaleSel.dispatchEvent(new Event('change')); keySel.dispatchEvent(new Event('change')); }
   paused = false; lastWhat = whatSel.value;
-  if (playSelected()) setPlaying(true);
+  if (playSelected()) { setPlaying(true); musicIntoView(document.querySelector('#adjustCard .kb-hero'), null, document.getElementById('playBar')); }
 });
+// Bryant (Dec 16): pressing Play (or starting a step) brings the sheet music and the keyboard into view on its own,
+// so nobody has to scroll back up. top: the first thing to show; bottom: the last (the keyboard); pin: a Play button
+// pinned above the music, which covers the top of the page while it sticks. Nothing moves when it all already shows.
+function musicIntoView(top, bottom, pin){
+  if (!top || !top.getBoundingClientRect || !top.offsetParent) return;
+  const view = top.closest('main, [id^="lib"]') || document, nav = view.querySelector('.navbar');
+  let head = 10; if (nav && nav.offsetParent) head += nav.getBoundingClientRect().bottom;
+  if (pin && pin.offsetParent) head += pin.offsetHeight + 8;
+  const r = top.getBoundingClientRect(), b = (bottom && bottom.offsetParent ? bottom : top).getBoundingClientRect(), vh = window.innerHeight;
+  if (r.top >= head - 2 && b.bottom <= vh - 4) return;
+  const y = window.scrollY + r.top - head;
+  try { window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); } catch (e) { window.scrollTo(0, Math.max(0, y)); }
+}
+// Bryant (Dec 16): Play sat too low and everything was stacked on one long page. Now a bar pinned under the top bar
+// holds Play/Stop, Key and Tempo, and an Options button opens a sheet from the bottom with the rest (scale, rhythm,
+// the play-through options, drums, volume), so the music, the keyboard and Play are all in one view.
+(function(){
+  const card = document.getElementById('adjustCard'), panel = card.querySelector('.play-panel'), view = document.getElementById('practiceView');
+  const step = (lbl, id, down, up) => '<div class="pbar-step"><button type="button" data-pbclick="' + down + '" aria-label="Lower ' + lbl.toLowerCase() + '">&lsaquo;</button><span><small>' + lbl + '</small><b id="' + id + '"></b></span><button type="button" data-pbclick="' + up + '" aria-label="Higher ' + lbl.toLowerCase() + '">&rsaquo;</button></div>';
+  const bar = document.createElement('div'); bar.className = 'pbar'; bar.id = 'playBar';
+  bar.innerHTML = '<div class="pbar-play"></div>' + step('Key', 'pbKey', 'keyDown', 'keyUp') + step('Tempo', 'pbTempo', 'tempoDown', 'tempoUp') +
+    '<button type="button" class="pbar-opt" id="pbOpt" aria-expanded="false" aria-controls="pSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Options</button>';
+  card.insertBefore(bar, card.firstChild);
+  bar.querySelector('.pbar-play').appendChild(playBtn);
+  const sheet = document.createElement('div'); sheet.className = 'psheet'; sheet.id = 'pSheet'; sheet.hidden = true;
+  sheet.innerHTML = '<div class="psheet-head"><b>Options</b><button type="button" class="id-main" id="pSheetDone">Done</button></div><div class="psheet-body"></div>';
+  view.appendChild(sheet);
+  const body = sheet.querySelector('.psheet-body');
+  // the scale, key and tempo tiles (with their reset buttons) go first, then everything the play panel held except
+  // its status line and Check my playing
+  body.appendChild(card.querySelector('.tiles-params'));
+  [...panel.children].forEach(el => { if (el.id !== 'playStatus' && el.id !== 'skCard') body.appendChild(el); });
+  const mirror = () => { document.getElementById('pbKey').textContent = document.getElementById('keyVal').textContent; document.getElementById('pbTempo').textContent = document.getElementById('tempoVal').textContent; };
+  ['keyVal', 'tempoVal'].forEach(id => { try { new MutationObserver(mirror).observe(document.getElementById(id), { childList: true, characterData: true, subtree: true }); } catch (e) {} });
+  mirror();
+  const open = on => { sheet.hidden = !on; document.getElementById('pbOpt').setAttribute('aria-expanded', String(on)); document.documentElement.classList.toggle('psheet-open', on); };
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('[data-pbclick]'); if (b) { document.getElementById(b.dataset.pbclick).click(); mirror(); return; }
+    if (e.target.closest('#pbOpt')) open(sheet.hidden);
+  });
+  document.getElementById('pSheetDone').addEventListener('click', () => open(false));
+  addEventListener('hashchange', () => setTimeout(() => { if (view.hidden) open(false); }, 0));
+})();
 // Adjust parameters: Pitch transposes what you hear (semitones from C); Tempo sets the beat for the patterns
 const tempoVal = document.getElementById('tempoVal');
 function showParams(){
@@ -3555,7 +3621,7 @@ function renderRhythmKb(){
   lab.textContent = ''; lab.hidden = true;
 }
 window.addEventListener('resize', () => {
-  if (pracView.hidden) return;
+  if (document.getElementById('practiceView').hidden) return;
   if (bigKbNarrow() !== bigWasNarrow) renderRhythmKb(); else sizeBigKb();
 });
 // Lights one key in the playing color (or puts it back), with its labels in white while lit
@@ -3660,7 +3726,9 @@ function playPattern(kind, at){
   // always had: the beat with the last note, one more beat, then the new pass. Ringing to the next bar line made it
   // 2 beats before the eighths, 1 before the triplets and 3 1/3 before the sixteenths.
   const lastOn = when(rh.length - 1) - t;
-  let fill = changing ? (Math.floor(lastOn / q + 1e-6) + 2) * q - sec
+  // Bryant (Dec 16): that one beat went by too fast. Now the last note's beat is followed by a full measure (4 beats,
+  // drums still going), then the next rhythm or key starts on beat 1 of a drum bar.
+  let fill = changing ? (Math.floor(lastOn / q + 1e-6) + 1 + CHANGE_REST_BEATS) * q - sec
     : repeatChk.checked ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
   if (fill < 1e-6) fill = 0;
   if (changing) regroove = true;
@@ -3846,7 +3914,7 @@ function setupChordPlayer(box){
       // same rest at every change (ringing to the next bar line of the drums made it different every time).
       if (changing) {
         const st = sq[0], m0 = Math.min(...[st.m].concat(st.notes || []));
-        const end = p.t0 + (Math.floor((t - p.t0) / q + 1e-6) + 2) * q, len = end - t;
+        const end = p.t0 + (Math.floor((t - p.t0) / q + 1e-6) + 1 + CHANGE_REST_BEATS) * q, len = end - t;
         tone(m0, t, len - 0.04);
         chordLight(p, gen, 0, st, t, len - 0.04);
         setTimeout(() => {
@@ -3895,6 +3963,7 @@ function setupChordPlayer(box){
     stopChordPlayer();
     chordNow = p; p.gen++;
     p.btn.innerHTML = '&#9632; Stop';
+    if (typeof musicIntoView === 'function') { const mb = card.querySelector('.kbox'); musicIntoView(mb || card, mb, mb ? p.btn : null); }
     const a = audio();
     let lead = 0;
     if (withCount) { const saved = bpm; bpm = p.bpm; lead = intoChordOut(() => countIn()); bpm = saved; }
@@ -7760,7 +7829,7 @@ async function lppStart(kind, hand, step, bpm){
   if (LPP.input === 'midi' && !window.kbConnected && kind !== 'wait') { lppFeed('Connect your keyboard first, then tap the star again.', 'no'); LPP.run = null; return; }
   if (LPP.input === 'mic' && !(await lppMicOn())) { if (LPP.run === r) LPP.run = null; return; }
   if (LPP.run !== r) return;
-  lppEl('lppRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  musicIntoView(lppEl('lppRun'), lppEl('lppKb').hidden ? lppEl('lppRun') : lppEl('lppKb'), document.getElementById('playBar'));
   if (kind === 'wait') {
     lppFeed((LPP.input === 'midi' && !window.kbConnected ? 'Connect your keyboard, then ' : '') + 'Play ' + r.notes[0].n + ' with finger ' + r.notes[0].f + '.');
     lppStrip(); return;
@@ -9110,6 +9179,7 @@ function pgStart(){
   PG.card = document.getElementById('pgCard'); PG.btn = document.getElementById('pgPlay');
   chordNow = PG; PG.gen++; PG.ui.forEach(clearTimeout); PG.ui = [];
   PG.btn.innerHTML = '&#9632; Stop';
+  if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('pgStaff'), document.getElementById('pgKb'), PG.btn);
   const a = audio(), q = 60 / PG.bpm;
   // a count-in of four clicks, then bar 1
   const c0 = a.currentTime + 0.1;
