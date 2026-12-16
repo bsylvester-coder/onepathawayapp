@@ -344,13 +344,13 @@ tr.on td{color:var(--tint)}
 .name-kb{background:#fff;border-radius:22px;padding:14px;overflow-x:auto;box-shadow:0 1px 2px rgba(0,0,0,.04),0 14px 32px -20px rgba(0,0,0,.22)}
 .name-kb svg{display:block;width:100%;min-width:520px;height:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer}
 .name-kb svg.kb-fixed{min-width:0;max-width:none;flex:none}
-.name-out .name-staff{grid-column:1;grid-row:1/span 6;align-self:center;width:170px;background:#fbfaf6;border-radius:16px;padding:6px 4px}
+.name-out .name-staff{grid-column:1;grid-row:1/span 6;align-self:center;width:170px;background:transparent;padding:0;opacity:.95}
 .name-out .name-staff svg{display:block;width:100%;height:auto;max-height:240px}
 .name-out:has(.name-staff){grid-template-columns:170px minmax(0,1fr);column-gap:18px}
 .name-out:has(.name-staff)>:not(.name-staff):not(.sus){grid-column:2}
 @media (max-width:560px){.name-out .name-staff{grid-row:auto;justify-self:center;width:150px}.name-out:has(.name-staff){grid-template-columns:minmax(0,1fr)}.name-out:has(.name-staff)>:not(.name-staff):not(.sus){grid-column:1}}
 /* Detached (floating) panels: right-click, or long-press on a phone, to pop out; drag the bar to move; Dock puts it back */
-.float-win{position:fixed;z-index:60;background:#1c1c25;border-radius:22px;box-shadow:0 24px 60px -20px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);padding:0 10px 10px;max-width:96vw}
+.float-win{position:fixed;z-index:60;background:rgba(30,30,38,.62);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border-radius:24px;box-shadow:0 30px 70px -30px rgba(0,0,0,.55),inset 0 0 0 .5px rgba(255,255,255,.14);padding:0 10px 10px;max-width:96vw}
 .float-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 6px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#d1d1d6;font:700 13px Montserrat,system-ui,sans-serif}
 .float-bar:active{cursor:grabbing}
 .float-bar button{border:0;border-radius:999px;padding:6px 14px;background:#2c2c36;color:#fff;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}
@@ -704,7 +704,9 @@ tr.on td{color:#f0b86a}
 .lrow .larr{color:rgba(236,236,241,.35)}
 /* discovery */
 #libIdent,#libNotes,#libRhythm,#libEar{background:transparent;box-shadow:none;padding:0}
-.name-kb{background:var(--glass);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.name-kb{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));box-shadow:none;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.float-win .name-kb,.float-win .name-out{box-shadow:none}
+.float-bar button{background:rgba(255,255,255,.12)}
 .ble-card{background:#1d1d27;color:var(--fg)}
 .ble-card p{color:var(--muted)}
 /* music on paper */
@@ -5170,7 +5172,8 @@ function closestChord(midis){
 const discName = m => String(nm(m)).replace('♯', '#').replace('♭', 'b');
 // Bryant: show the notes being played on a grand staff, left of the readout at the top of Discovery Mode
 function discStaffSVG(notes){
-  const sp = 9, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.69 * sp, W = 200; let yMin = 0, yMax = 150;
+  // Bryant wanted it to blend in ("like Apple designed it"): the staff is drawn straight onto the readout in white, with no box
+  const sp = 9, ink = 'rgba(255,255,255,.94)', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.69 * sp, W = 200; let yMin = 0, yMax = 150;
   const ST = [{ y0: 66, base: 30, clef: '', clefY: 66 - sp }, { y0: 134, base: 18, clef: '', clefY: 134 - 3 * sp }];
   let out = '';
   ST.forEach(st => {
@@ -5292,10 +5295,10 @@ function drawKb(held, bass){
   const fs = Math.min(keyPx * 0.9, 36) * u, fC = Math.min(keyPx * 0.44, 15) * u, T = Math.round(fs * 1.5);
   const BH = Math.round(H * 0.625);
   const labs = [], lab = (cx, row, m, b) => { labs.push({ cx, m, b, w: nm(m).length > 1 ? 1.12 : 0.72 }); return ''; };
-  let out = '', bar = '<rect x="0" y="0" width="' + (whites.length * W) + '" height="' + T + '" rx="' + Math.min(8 * u, T / 3) + '" fill="#111114"/>';
+  let out = '', bar = '<rect x="0" y="0" width="' + (whites.length * W) + '" height="' + T + '" rx="' + Math.min(8 * u, T / 3) + '" fill="rgba(0,0,0,.42)"/>' + '<defs><linearGradient id="kbW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ececf1"/></linearGradient><linearGradient id="kbB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a40"/><stop offset=".7" stop-color="#18181b"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>';
   whites.forEach((m, i) => {
     const on = held.has(m), b = m === bass;
-    out += '<rect data-n="' + m + '" x="' + (i * W + 1) + '" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="6" fill="' + (b ? '#7556dc' : on ? '#b39cf4' : '#ffffff') + '" stroke="#d1d1d6"/>';
+    out += '<rect data-n="' + m + '" x="' + (i * W + 1) + '" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="6" fill="' + (b ? '#7556dc' : on ? '#b39cf4' : 'url(#kbW)') + '" stroke="rgba(0,0,0,.14)"/>';
     if (on && !tiny) bar += lab(i * W + W / 2, 1, m, b);
     if (!on && m === 60) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - fC * 0.7) + '" text-anchor="middle" font-size="' + fC + '" font-weight="700" fill="#48484a" style="pointer-events:none">C4</text>';
   });
@@ -5303,7 +5306,7 @@ function drawKb(held, bass){
     if (!BLACK.includes(pc(m))) continue;
     const x = whites.filter(w => w < m).length * W - BW / 2, on = held.has(m), b = m === bass;
     // A pressed black key is teal with a dark ring, so it never blends into a lit white key next to it (A# beside B, D# beside E)
-    out += '<rect data-n="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" rx="4" fill="' + (b ? '#7556dc' : on ? '#3fbfb2' : '#1d1d1f') + '"' + (on ? ' stroke="#1b1f4b" stroke-width="3"' : '') + '/>';
+    out += '<rect data-n="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" rx="4" fill="' + (b ? '#7556dc' : on ? '#3fbfb2' : 'url(#kbB)') + '"' + (on ? ' stroke="#1b1f4b" stroke-width="3"' : '') + '/>';
     if (on && !tiny) bar += lab(x + BW / 2, 0, m, b);
   }
   // Bryant: neighbours (a white key and the black key beside it) keep their full size. When two names would touch,
