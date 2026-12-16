@@ -39,12 +39,12 @@
 </div>
 <div class="opa-gate" id="opaWho" role="dialog" aria-modal="true" aria-labelledby="whoTitle" hidden>
   <div class="opa-gate-card">
-    <h1 id="whoTitle">Who's practicing?</h1>
-    <p class="opa-sub">Pick your username. Each student keeps their own scores.</p>
-    <div class="opa-stack" id="whoList"></div>
+    <h1 id="whoTitle">Enter your username</h1>
+    <p class="opa-sub">Type the username your teacher gave you. Each student keeps their own scores.</p>
+    <div class="opa-stack" id="whoList" hidden></div>
     <div class="opa-stack">
-      <label><span class="opa-vh">New student's username</span><input type="text" id="whoName" maxlength="24" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="New student's username"></label>
-      <button type="button" class="opa-btn opa-btn-2" id="whoAdd">Add a student</button>
+      <label><span class="opa-vh">Username</span><input type="text" id="whoName" maxlength="24" autocapitalize="off" autocomplete="username" spellcheck="false" placeholder="Username"></label>
+      <button type="button" class="opa-btn" id="whoAdd">Continue</button>
     </div>
     <p class="ng-feed" id="whoFeed" aria-live="polite"></p>
     <button type="button" class="opa-link" id="whoKeep" hidden></button>
@@ -9979,10 +9979,9 @@ function opaProfLoad(){
     opaProfiles = r.error || !Array.isArray(r.data) ? [] : r.data.filter(p => p && p.id && p.username);
     let saved = null; try { saved = localStorage.getItem(opaProfKey()); } catch (e) {}
     opaProfile = opaProfiles.find(p => p.id === saved) || null;
-    // Bryant (Dec 16): one pass should land a student in the app. A family with one username goes straight in under it,
-    // and a family with none goes straight in under its sign-in; only a family with several picks who's practicing.
-    if (!opaProfile && opaProfiles.length === 1) { opaProfPick(opaProfiles[0]); return; }
-    opaProfShow(opaProfiles.length > 1 && !opaProfile);
+    // Bryant (Dec 16): each student types the username he gave them, once per device; after that this device goes
+    // straight in. A family he hasn't given a username yet goes in under its sign-in, so nobody is stuck.
+    opaProfShow(opaProfiles.length > 0 && !opaProfile);
   });
 }
 function opaProfShow(pick){
@@ -9996,10 +9995,12 @@ function opaProfShow(pick){
   document.documentElement.classList.toggle('gated', !opaUser || show);
   if (!show) return;
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
+  document.getElementById('whoName').value = '';
   document.getElementById('whoList').innerHTML = opaProfiles.map(p => '<button type="button" class="opa-who-btn' + (opaProfile && opaProfile.id === p.id ? ' on' : '') + '" data-pid="' + opaEsc(p.id) + '"><span class="opa-who-dot">' + opaEsc(p.username.trim().charAt(0)) + '</span>' + opaEsc(p.username) + '<i>›</i></button>').join('');
   document.getElementById('whoKeep').hidden = !opaProfile;
   if (opaProfile) document.getElementById('whoKeep').textContent = 'Keep practicing as ' + opaProfile.username;
-  const f = document.getElementById('whoFeed'); f.className = 'ng-feed'; f.textContent = opaProfiles.length ? '' : 'Add your username to get started.';
+  const f = document.getElementById('whoFeed'); f.className = 'ng-feed'; f.textContent = '';
+  setTimeout(() => { try { document.getElementById('whoName').focus(); } catch (e) {} }, 50);
 }
 function opaProfPick(p){
   opaProfile = p; try { localStorage.setItem(opaProfKey(), p.id); } catch (e) {}
@@ -10021,16 +10022,14 @@ function opaWhoPlace(){
 let opaWhoT = 0;
 new MutationObserver(() => { clearTimeout(opaWhoT); opaWhoT = setTimeout(opaWhoPlace, 0); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 document.getElementById('whoOut').addEventListener('click', () => { const sb = opaClient(); if (sb) sb.auth.signOut(); });
-async function opaProfAdd(){
+// Bryant (Dec 16): students don't make their own usernames. They type the one he assigned to their family's email.
+function opaProfAdd(){
   const f = document.getElementById('whoFeed'), name = document.getElementById('whoName').value.trim().replace(/\s+/g, ' ');
-  if (!/^[A-Za-z0-9 ._'-]{1,24}$/.test(name)) { f.className = 'ng-feed no'; f.textContent = 'Use up to 24 letters or numbers for the username.'; return; }
-  if ((opaProfiles || []).some(p => p.username.toLowerCase() === name.toLowerCase())) { f.className = 'ng-feed no'; f.textContent = name + ' is already here. Tap it above.'; return; }
-  const r = await opaClient().from('opa_profiles').insert({ user_id: opaUser.id, email: String(opaUser.email || '').toLowerCase(), username: name }).select('id,username,created_at').single();
-  if (r.error && r.error.code === '23505') { f.className = 'ng-feed no'; f.textContent = name + ' is already in your family.'; return; }
-  // never leave a student stuck on this screen: if the username can't be saved, they still go in under the family sign-in
-  if (r.error) { document.getElementById('whoName').value = ''; opaProfShow(false); return; }
+  if (!name) { f.className = 'ng-feed no'; f.textContent = 'Type your username.'; return; }
+  const p = (opaProfiles || []).find(x => x.username.trim().toLowerCase() === name.toLowerCase());
+  if (!p) { f.className = 'ng-feed no'; f.textContent = "That username isn't on this family's account. Check the username your teacher gave you and try again."; return; }
   document.getElementById('whoName').value = '';
-  opaProfiles.push(r.data); opaProfPick(r.data);
+  opaProfPick(p);
 }
 document.getElementById('whoAdd').addEventListener('click', opaProfAdd);
 document.getElementById('whoName').addEventListener('keydown', e => { if (e.key === 'Enter') opaProfAdd(); });
