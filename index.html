@@ -362,6 +362,31 @@ tr.on td{color:var(--tint)}
 .name-out .name-sub{min-height:2.9em}
 .name-out .name-staff svg{height:220px;max-height:none}
 @media (max-width:560px){.name-out{min-height:420px}.name-out .name-staff svg{height:170px}}
+/* Bryant: on an iPhone turned sideways, Discovery Mode didn't fit and the Home bar sat over the music. On a short,
+   wide screen everything is made compact so the readout, staff, keyboard and buttons fit on one screen, and the Home
+   bar stays at the top of the page instead of floating over it. */
+@media (orientation:landscape) and (max-height:520px){
+  body:has(#libIdent:not([hidden])){padding-block:max(4px,env(safe-area-inset-top,0px)) 4px}
+  #libIdent:not([hidden]){gap:6px!important;padding:6px 10px!important}
+  #libIdent .navbar{position:static;min-height:30px;padding:0 4px;margin:0}
+  #libIdent .nav-back{min-height:28px;padding:2px 8px;font-size:15px}
+  #libIdent .nav-title{font-size:14px}
+  .name-out{min-height:118px;padding:6px 14px 6px;gap:2px;border-radius:20px}
+  .name-out:has(.name-staff){grid-template-columns:110px minmax(0,1fr);column-gap:12px}
+  .name-out .name-staff{width:110px}
+  .name-out .name-staff svg{height:112px}
+  .name-out .sus{top:8px;right:12px}
+  .name-out .name-notes{min-height:24px;max-height:28px;margin-bottom:0}
+  .name-out .name-notes span{padding:2px 9px;font-size:13px;min-width:26px}
+  .name-out .name-main{font-size:24px;min-height:1.1em}
+  .name-out .name-sub{min-height:1.4em;font-size:12px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .name-out .name-kind{font-size:12px}
+  #libIdent .name-kb{padding:6px 8px;border-radius:16px}
+  #libIdent .ng-row{gap:6px}
+  #libIdent .ng-row .ng-chip{padding:5px 11px;font-size:13px}
+  #libIdent .id-actions button{min-height:34px;font-size:14px;flex-basis:120px}
+  #midiStatus{display:none}
+}
 /* Detached (floating) panels: right-click, or long-press on a phone, to pop out; drag the bar to move; Dock puts it back */
 .float-win{position:fixed;z-index:60;background:rgba(30,30,38,.62);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border-radius:24px;box-shadow:0 30px 70px -30px rgba(0,0,0,.55),inset 0 0 0 .5px rgba(255,255,255,.14);padding:0 10px 10px;max-width:96vw}
 .float-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 6px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#d1d1d6;font:700 13px Montserrat,system-ui,sans-serif}
@@ -5297,7 +5322,9 @@ function drawKb(held, bass){
   const full = avail >= 700; // a computer: every size fits the width; a phone: keys stay at least 34 px and it scrolls
   // every size draws 124 px high, so switching sizes doesn't make the keyboard jump
   // Bryant: stretch the keyboard out a little so each letter in the bar has room: keys at least 34 px wide (was 28)
-  const drawnW = full ? avail : Math.max(avail, whites.length * 34), hpx = 124;
+  // a phone turned sideways is short, so the keys are lower there (Bryant: make Discovery fit an iPhone in landscape)
+  const shortScreen = innerHeight < 520 && innerWidth > innerHeight;
+  const drawnW = full ? avail : Math.max(avail, whites.length * 34), hpx = shortScreen ? 68 : 124;
   const W = 36, BW = 22, H = Math.round(whites.length * W * hpx / drawnW);
   // Bryant: the letter names go in a black bar right above the keyboard (like the strip above a piano's keys), bold and
   // big, each one straight above its key, all on one level row (Bryant: black-key names level with the white-key names,
@@ -5305,7 +5332,7 @@ function drawKb(held, bass){
   const keyPx = drawnW / whites.length, u = W / keyPx, tiny = keyPx < 12;
   // Dec 15: Bryant asked for the letters twice as big: 90% of a key's width, up to 36 px (was 60%, up to 18 px).
   // The sharp or flat sign is drawn a little smaller so two black-key names side by side still fit.
-  const fs = Math.min(keyPx * 0.9, 36) * u, fC = Math.min(keyPx * 0.44, 15) * u, T = Math.round(fs * 1.5);
+  const fs = Math.min(keyPx * 0.9, shortScreen ? 22 : 36) * u, fC = Math.min(keyPx * 0.44, 15) * u, T = Math.round(fs * 1.5);
   const BH = Math.round(H * 0.625);
   const labs = [], lab = (cx, row, m, b) => { labs.push({ cx, m, b, w: nm(m).length > 1 ? 1.12 : 0.72 }); return ''; };
   let out = '', bar = '<rect x="0" y="0" width="' + (whites.length * W) + '" height="' + T + '" rx="' + Math.min(8 * u, T / 3) + '" fill="rgba(0,0,0,.42)"/>' + '<defs><linearGradient id="kbW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ececf1"/></linearGradient><linearGradient id="kbB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a40"/><stop offset=".7" stop-color="#18181b"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>';
