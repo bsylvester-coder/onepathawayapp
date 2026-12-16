@@ -1108,6 +1108,11 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .lpp-kb .in{background:#e8e4ff}.lpp-kb .b.in{background:#3b3570}
 .lpp-kb .tgt{box-shadow:inset 0 0 0 3px #f0a860}
 .lpp-kb .dn{background:#f6c768!important;color:#2a2108}
+/* every note played lights its key: green when it's the note asked for, red when it isn't (Bryant, Dec 16) */
+.lpp-kb .hit{background:#62c27e!important;color:#10261a}
+.lpp-kb .bad{background:#e05656!important;color:#fff}
+.lpp-kb em{position:absolute;top:6px;left:50%;transform:translateX(-50%);min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;background:#c2410c;color:#fff;font:800 13px/1 Montserrat,system-ui,sans-serif;font-style:normal;box-shadow:0 0 0 2px #fff}
+.lpp-kb .b em{top:auto;bottom:8px}
 .kp-stars{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);display:flex;gap:1px;pointer-events:none}
 .kp-stars svg{width:11px;height:11px;fill:rgba(255,255,255,.14)}
 .kp-stars svg.on{fill:#f6c768}
@@ -7945,17 +7950,21 @@ function lppRenderPractice(d){
 }
 // the on-screen keys: the notes of this hand's octave, with the next note to play outlined
 function lppKb(){
-  const host = lppEl('lppKb'), show = LPP.input === 'screen' && !!LPP.tab;
+  const host = lppEl('lppKb'), show = !!LPP.tab && (LPP.input === 'screen' || !!(LPP.run || LPP.shown) || LPP.tab === 'practice');
   host.hidden = !show; if (!show) return;
   const notes = lppNotes(LPP.hand), ms = notes.map(x => x.m), isB = m => BLACK_PCS.includes(((m % 12) + 12) % 12);
   let lo = Math.min(...ms), hi = Math.max(...ms); if (isB(lo)) lo--; if (isB(hi)) hi++;
   const r = LPP.run, tgt = r && r.notes ? (r.kind === 'wait' ? r.notes[r.at] : r.notes[Math.max(0, Math.min(r.notes.length - 1, r.cur || 0))]) : null;
   const inSet = new Set(ms.map(m => ((m % 12) + 12) % 12));
+  // the key just played: the same key if it's on this little keyboard, otherwise the same note nearest the one asked for
+  let lit = null;
+  if (LPP.lit) { const pc = ((LPP.lit.m % 12) + 12) % 12, near = tgt ? tgt.m : LPP.lit.m; for (let m = lo; m <= hi; m++) if (((m % 12) + 12) % 12 === pc && (lit == null || Math.abs(m - near) < Math.abs(lit - near))) lit = m; if (LPP.lit.m >= lo && LPP.lit.m <= hi) lit = LPP.lit.m; }
+  const fin = m => tgt && tgt.m === m ? '<em>' + tgt.f + '</em>' : '';
   let w = 0, h = '';
   for (let m = lo; m <= hi; m++) {
-    const cls = (inSet.has(((m % 12) + 12) % 12) ? ' in' : '') + (tgt && tgt.m === m ? ' tgt' : '');
-    if (isB(m)) h += '<button type="button" class="b' + cls + '" data-lk="' + m + '" style="left:' + (w * 46 - 16) + 'px" aria-label="' + NAMES[((m % 12) + 12) % 12] + '"></button>';
-    else { h += '<button type="button" class="w' + cls + '" data-lk="' + m + '">' + NAMES[((m % 12) + 12) % 12] + '</button>'; w++; }
+    const cls = (inSet.has(((m % 12) + 12) % 12) ? ' in' : '') + (tgt && tgt.m === m ? ' tgt' : '') + (lit === m ? ' ' + LPP.lit.cls : '');
+    if (isB(m)) h += '<button type="button" class="b' + cls + '" data-lk="' + m + '" style="left:' + (w * 46 - 16) + 'px" aria-label="' + NAMES[((m % 12) + 12) % 12] + '">' + fin(m) + '</button>';
+    else { h += '<button type="button" class="w' + cls + '" data-lk="' + m + '">' + fin(m) + NAMES[((m % 12) + 12) % 12] + '</button>'; w++; }
   }
   host.innerHTML = '<div class="lpp-kb-in" style="width:' + (w * 46) + 'px">' + h + '</div>';
 }
@@ -8049,8 +8058,15 @@ function lppTick(r){
   if (changed) lppStrip();
   if (b >= N - 0.4) lppFinish(r);
 }
+function lppLight(m, cls){
+  LPP.lit = { m, cls }; lppKb();
+  clearTimeout(LPP.litT); LPP.litT = setTimeout(() => { LPP.lit = null; lppKb(); }, 420);
+}
 function lppInput(m, lat){
-  const r = LPP.run; if (!r || lppEl('practiceView').hidden) return;
+  const r = LPP.run; if (lppEl('practiceView').hidden) return;
+  if (!r) { if (LPP.tab) lppLight(m, 'dn'); return; }
+  if (r.kind === 'wait') { if (!r.done) lppLight(m, lppPcEq(m, r.notes[r.at].m) ? 'hit' : 'bad'); }
+  else if (r.t0 != null) { const ib = Math.round((audio().currentTime - lat - r.t0) / r.beat); if (ib >= 0 && ib < r.notes.length) lppLight(m, lppPcEq(m, r.notes[ib].m) ? 'hit' : 'bad'); else lppLight(m, 'dn'); }
   if (r.kind === 'wait') return lppWaitNote(r, m);
   if (r.t0 == null) return;
   const b = (audio().currentTime - lat - r.t0) / r.beat, i = Math.round(b);
@@ -8188,7 +8204,12 @@ function lppMicOff(){
   k.stream.getTracks().forEach(t => t.stop());
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 }
-function lppMidiNote(m){ if (LPP.input === 'midi') lppInput(m, 0); }
+// A note from a plugged-in keyboard always counts: if the input was set to something else, switch it to the keyboard.
+function lppMidiNote(m){
+  if (!LPP.tab) return;
+  if (LPP.input !== 'midi') { if (LPP.input === 'mic') lppMicOff(); LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} lppRender(); }
+  lppInput(m, 0);
+}
 // ----- taps -----
 function lppClick(e){
   const t = e.target, q = s => t.closest(s);
@@ -8242,7 +8263,7 @@ lppEl('lppKb').addEventListener('pointerdown', e => {
   e.preventDefault();
   const m = Number(k.dataset.lk);
   try { tone(m, audio().currentTime + 0.005, 0.6); } catch (er) {}
-  k.classList.add('dn'); setTimeout(() => k.classList.remove('dn'), 220);
+  if (LPP.input === 'mic') return; // the microphone hears the tap's sound anyway
   lppInput(m, 0);
 });
 // a new scale, key or practicing profile means new notes and new progress
