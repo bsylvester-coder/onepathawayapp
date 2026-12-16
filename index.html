@@ -5187,9 +5187,11 @@ function drawKb(held, bass){
   // big, each one straight above its key: black-key names on the upper row, white-key names on the lower row, so two
   // keys side by side never cover each other. The bar is always there, so the keyboard doesn't move when notes light up.
   const keyPx = drawnW / whites.length, u = W / keyPx, tiny = keyPx < 12;
-  const fs = Math.min(keyPx * 0.6, 18) * u, fC = Math.min(keyPx * 0.44, 15) * u, T = Math.round(fs * 2.6);
+  // Dec 15: Bryant asked for the letters twice as big: 90% of a key's width, up to 36 px (was 60%, up to 18 px).
+  // The sharp or flat sign is drawn a little smaller so two black-key names side by side still fit.
+  const fs = Math.min(keyPx * 0.9, 36) * u, fC = Math.min(keyPx * 0.44, 15) * u, T = Math.round(fs * 2.6);
   const BH = Math.round(H * 0.625);
-  const lab = (cx, row, m, b) => '<text x="' + cx + '" y="' + (row ? fs * 2.25 : fs * 1.1) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + (b ? '#c9b8ff' : '#ffffff') + '" style="pointer-events:none">' + nm(m) + '</text>';
+  const lab = (cx, row, m, b) => '<text x="' + cx + '" y="' + (row ? fs * 2.25 : fs * 1.1) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + (b ? '#c9b8ff' : '#ffffff') + '" style="pointer-events:none">' + nm(m).replace(/([#b♯♭])/, '<tspan font-size="' + fs * 0.7 + '">$1</tspan>') + '</text>';
   let out = '', bar = '<rect x="0" y="0" width="' + (whites.length * W) + '" height="' + T + '" rx="' + Math.min(8 * u, T / 3) + '" fill="#111114"/>';
   whites.forEach((m, i) => {
     const on = held.has(m), b = m === bass;
