@@ -5166,13 +5166,6 @@ kbSizeChips();
 // redraw at the new width when the window or phone changes size, so Full keeps fitting
 let kbResizeQ = 0;
 addEventListener('resize', () => { if (kbResizeQ) return; kbResizeQ = requestAnimationFrame(() => { kbResizeQ = 0; const k = document.getElementById('midiKb'); if (k && k.offsetParent) renderIdent(); }); });
-// Bryant: put something black around the letters so they stand out. A pressed key's name sits white and bold on a
-// black rounded badge, centred low on the key.
-function keyBadge(cx, cy, fs, maxW, label){
-  const w = Math.min(maxW, fs * (0.62 * label.length + 0.55)), h = fs * 1.3;
-  return '<g style="pointer-events:none"><rect x="' + (cx - w / 2) + '" y="' + (cy - h / 2) + '" width="' + w + '" height="' + h + '" rx="' + (h * 0.3) + '" fill="#111114"/>'
-    + '<text x="' + cx + '" y="' + (cy + fs * 0.36) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#ffffff">' + label + '</text></g>';
-}
 function drawKb(held, bass){
   // Bryant: the Discovery keyboard kept changing size (it grew when a note was played outside C3 to C5). It now stays
   // the size picked under it: C2 to C6 (standard), C2 to C7 or the full 88 keys, keys the same width on every screen,
@@ -5183,32 +5176,35 @@ function drawKb(held, bass){
   const [lo, hi] = KB_SIZES[kbSize];
   const BLACK = [1,3,6,8,10], whites = [];
   for (let m = lo; m <= hi; m++) if (!BLACK.includes(pc(m))) whites.push(m);
-  // Bryant: on a computer Full shows the whole piano at once; on a phone (narrow screen) it scrolls sideways like the others.
+  // Bryant: on a computer the whole keyboard shows at once (Full included); on a phone (narrow screen) it scrolls sideways.
   const el = document.getElementById('midiKb'), avail = Math.max(280, (el.clientWidth || 0) - 28 || 340);
-  const full = kbSize === 'full' && avail >= 700;
+  const full = avail >= 700; // a computer: every size fits the width; a phone: keys stay at least 34 px and it scrolls
   // every size draws 124 px high, so switching sizes doesn't make the keyboard jump
-  const drawnW = full ? avail : Math.max(avail, whites.length * 28), hpx = 124;
+  // Bryant: stretch the keyboard out a little so each letter in the bar has room: keys at least 34 px wide (was 28)
+  const drawnW = full ? avail : Math.max(avail, whites.length * 34), hpx = 124;
   const W = 36, BW = 22, H = Math.round(whites.length * W * hpx / drawnW);
-  // Bryant: make the letters on the keys bigger and easier to see. Sizes follow the key's width on screen, so they stay
-  // readable on a phone and on Full: about 58% of a white key (up to 22 px), 46% on a black key (up to 16 px).
+  // Bryant: the letter names go in a black bar right above the keyboard (like the strip above a piano's keys), bold and
+  // big, each one straight above its key: black-key names on the upper row, white-key names on the lower row, so two
+  // keys side by side never cover each other. The bar is always there, so the keyboard doesn't move when notes light up.
   const keyPx = drawnW / whites.length, u = W / keyPx, tiny = keyPx < 12;
-  const fW = Math.min(keyPx * 0.58, 22) * u, fB = Math.min(keyPx * 0.46, 16) * u, fC = Math.min(keyPx * 0.44, 15) * u;
+  const fs = Math.min(keyPx * 0.6, 18) * u, fC = Math.min(keyPx * 0.44, 15) * u, T = Math.round(fs * 2.6);
   const BH = Math.round(H * 0.625);
-  let out = '';
+  const lab = (cx, row, m, b) => '<text x="' + cx + '" y="' + (row ? fs * 2.25 : fs * 1.1) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + (b ? '#c9b8ff' : '#ffffff') + '" style="pointer-events:none">' + nm(m) + '</text>';
+  let out = '', bar = '<rect x="0" y="0" width="' + (whites.length * W) + '" height="' + T + '" rx="' + Math.min(8 * u, T / 3) + '" fill="#111114"/>';
   whites.forEach((m, i) => {
     const on = held.has(m), b = m === bass;
     out += '<rect data-n="' + m + '" x="' + (i * W + 1) + '" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="6" fill="' + (b ? '#7556dc' : on ? '#b39cf4' : '#ffffff') + '" stroke="#d1d1d6"/>';
-    if (tiny) {} else if (on) out += keyBadge(i * W + W / 2, H - fW * 0.95, fW, W - 4, nm(m));
-    else if (m === 60) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - fC * 0.7) + '" text-anchor="middle" font-size="' + fC + '" font-weight="700" fill="#48484a" style="pointer-events:none">C4</text>';
+    if (on && !tiny) bar += lab(i * W + W / 2, 1, m, b);
+    if (!on && m === 60) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - fC * 0.7) + '" text-anchor="middle" font-size="' + fC + '" font-weight="700" fill="#48484a" style="pointer-events:none">C4</text>';
   });
   for (let m = lo; m <= hi; m++) {
     if (!BLACK.includes(pc(m))) continue;
     const x = whites.filter(w => w < m).length * W - BW / 2, on = held.has(m), b = m === bass;
     // A pressed black key is teal with a dark ring, so it never blends into a lit white key next to it (A# beside B, D# beside E)
     out += '<rect data-n="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" rx="4" fill="' + (b ? '#7556dc' : on ? '#3fbfb2' : '#1d1d1f') + '"' + (on ? ' stroke="#1b1f4b" stroke-width="3"' : '') + '/>';
-    if (on && !tiny) out += keyBadge(x + BW / 2, BH - fB * 0.95, fB, BW - 2, nm(m));
+    if (on && !tiny) bar += lab(x + BW / 2, 0, m, b);
   }
-  el.innerHTML = '<svg class="kb-fixed" viewBox="0 0 ' + (whites.length * W) + ' ' + H + '" style="width:100%;min-width:' + (full ? 0 : whites.length * 28) + 'px" role="img" aria-label="Keyboard: tap keys to add or remove notes">' + out + '</svg>';
+  el.innerHTML = '<svg class="kb-fixed" viewBox="0 0 ' + (whites.length * W) + ' ' + (H + T + 2 * u) + '" style="width:100%;min-width:' + (full ? 0 : whites.length * 34) + 'px" role="img" aria-label="Keyboard: tap keys to add or remove notes">' + bar + '<g transform="translate(0 ' + (T + 2 * u) + ')">' + out + '</g></svg>';
 }
 // After the first note, letting go of every key clears the readout (it stays while the sustain pedal holds the notes);
 // the "Play or tap" prompt shows only when the page opens or the Discovery Mode tab is opened again.
