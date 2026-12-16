@@ -1099,6 +1099,9 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .lpp-actions button{padding:10px 16px}
 .lpp-win{display:grid;justify-items:center;gap:4px;padding:10px;border-radius:14px;background:linear-gradient(120deg,rgba(246,199,104,.2),rgba(157,140,255,.2));text-align:center;font:700 14px Montserrat,system-ui,sans-serif;animation:lppPop .7s ease}
 .lpp-win b{font:800 18px Montserrat,system-ui,sans-serif}
+.lpp-psc{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);text-align:left;animation:lppPop .5s ease}
+.lpp-psc-n{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f6c768;color:#2a2108;font:800 20px Montserrat,system-ui,sans-serif}
+.lpp-psc div{display:grid;gap:2px}.lpp-psc b{font:800 16px Montserrat,system-ui,sans-serif}.lpp-psc span{font:600 13px Montserrat,system-ui,sans-serif;color:var(--muted)}
 .lpp-win .lpp-won{font-size:26px;letter-spacing:4px;color:#f6c768}
 .lpp-kb{position:relative;height:150px;overflow-x:auto;overflow-y:hidden;border-radius:12px;background:#0b0c12;padding:6px;-webkit-overflow-scrolling:touch}
 .lpp-kb-in{position:relative;height:100%;display:flex}
@@ -1525,7 +1528,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
             <p class="label lpp-tip">Tap a star. You hear four clicks, then play one note on each click. 80% or better earns the star. Earn Slow before Medium, and Medium before Fast.</p>
           </div>
           <div id="lppPractice" hidden>
-            <p class="label lpp-tip">Tap a step on the path. No clock: the app waits for each right note. Three clean times checks a step off.</p>
+            <p class="label lpp-tip">Tap a step on the path. No clock: the app waits for each right note. Your score is how quickly and cleanly you get through. Three clean times checks a step off.</p>
             <div class="lpp-chips" id="lppPracPick" hidden></div>
           </div>
           <div id="lppPlay" hidden>
@@ -8084,19 +8087,31 @@ function lppWaitNote(r, m){
     const cell = lppEl('lppStrip').children[r.at]; if (cell) { cell.classList.add('no'); setTimeout(() => cell.classList.remove('no'), 450); }
     lppFeed('That was ' + NAMES[((m % 12) + 12) % 12] + '. Play ' + want.n + ' with finger ' + want.f + '.', 'no'); return;
   }
+  if (r.at === 0) r.tw0 = performance.now(); // the time starts on the first right note
   r.res[r.at] = 'ok'; r.at++;
   if (r.at < r.notes.length) { const nx = r.notes[r.at]; lppFeed('Right, ' + want.n + '. Next: ' + nx.n + ' with finger ' + nx.f + '.', 'ok'); lppStrip(); lppKb(); return; }
   // through the step once
   const clean = !r.passWrong, d = lppGet(), k = r.hand + ':' + r.step.id, before = d.p[k] || 0;
-  if (clean) { d.p[k] = before + 1; lppPut(d); }
+  if (clean) d.p[k] = before + 1;
+  // A score with no metronome (Bryant, Dec 16): how long it took and how clean it was. Full marks for speed at about one
+  // note a second or quicker (the 60 BPM pace); slower takes off in step. Each wrong note takes off its share too.
+  const N = r.notes.length, secs = Math.max(0, (performance.now() - (r.tw0 || performance.now())) / 1000), per = secs / Math.max(1, N - 1);
+  const pace = per <= 1 ? 1 : 1 / per, acc = N / (N + r.passWrong), score = Math.round(100 * pace * acc);
+  d.pt = d.pt || {}; const pb = d.pt[k] || { best: 0, secs: 0 }, newBest = score > pb.best;
+  if (newBest) d.pt[k] = { best: score, secs: Math.round(secs * 10) / 10 };
+  lppPut(d);
   const total = d.p[k] || 0;
+  const tf = s => s < 60 ? s.toFixed(1) + ' seconds' : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s';
+  const card = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + (newBest && pb.best ? 'New best! ' : '') + 'Score ' + score + '</b><span>' + tf(secs) + ', ' + (r.passWrong ? r.passWrong + ' wrong ' + (r.passWrong === 1 ? 'note' : 'notes') : 'no wrong notes') + (pb.best && !newBest ? '. Best ' + pb.best : '') + '</span></div></div>';
+  if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name + ', untimed', score, 100, { seconds: Math.round(secs * 10) / 10, wrong: r.passWrong, input: LPP.input });
   lppStrip();
   if (clean && before < LPP_CLEAN && total >= LPP_CLEAN) {
     if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name, LPP_CLEAN, LPP_CLEAN, {});
     lppFeed('');
-    lppEl('lppActions').innerHTML = '<div class="lpp-win"><span class="lpp-won">&#10003;</span><b>' + r.step.name + ': checked off!</b><span>Three clean times through. Now earn its Slow star in Learn.</span></div><button type="button" class="id-main" data-lppgo="learn">Go to Learn</button><button type="button" class="id-plain" data-lppagain="1">Keep practicing</button>';
+    lppEl('lppActions').innerHTML = card + '<div class="lpp-win"><span class="lpp-won">&#10003;</span><b>' + r.step.name + ': checked off!</b><span>Three clean times through. Now earn its Slow star in Learn.</span></div><button type="button" class="id-main" data-lppgo="learn">Go to Learn</button><button type="button" class="id-plain" data-lppagain="1">Keep practicing</button>';
     r.done = true; lppRender(); return;
   }
+  lppEl('lppActions').innerHTML = card;
   lppFeed((clean ? 'Clean! ' : 'Through it, with ' + r.passWrong + ' wrong ' + (r.passWrong === 1 ? 'note' : 'notes') + '. ') + Math.min(total, LPP_CLEAN) + ' of ' + LPP_CLEAN + ' clean times. Again from ' + r.notes[0].n + '.', clean ? 'ok' : '');
   r.done = true;
   setTimeout(() => { if (LPP.run !== r) return; r.done = false; r.at = 0; r.res = []; r.passWrong = 0; lppStrip(); lppKb(); }, 700);
