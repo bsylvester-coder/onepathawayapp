@@ -1359,7 +1359,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
         <div class="lpp-row"><span class="group-title">Beat</span><button type="button" class="ng-chip" data-fsdrums="1">Drums</button><button type="button" class="ng-chip" data-fsdrums="0">Click</button></div>
       </div>
       <div class="lpp-head"><div class="lpp-name"><b id="fsName">Level 1</b><button type="button" class="lpp-mode" id="fsMode"></button></div></div>
-      <div id="fsLearn" hidden><button type="button" class="play-big lpp-go" id="fsLearnGo">&#9654; Watch and listen</button><p class="label lpp-tip">Hear it at 60 with the keys lighting up, and see which finger plays each bar.</p></div>
+      <div id="fsLearn" hidden><button type="button" class="play-big lpp-go" id="fsLearnGo">&#9654; Watch and listen</button><p class="label lpp-tip">Hear it at 60 with the keys lighting up, and see which finger plays each note.</p></div>
       <div id="fsPractice" hidden>
         <div class="lpp-row"><span class="group-title">Your tempo</span><div class="stepper"><button type="button" id="fsPSlower" aria-label="Slower">&larr;</button><span id="fsPBpm">60</span><button type="button" id="fsPFaster" aria-label="Faster">&rarr;</button></div><small class="label" id="fsPracBest"></small></div>
         <button type="button" class="play-big lpp-go" id="fsPracGo">&#9654; Practice it</button>
@@ -8426,6 +8426,9 @@ const FS_SYL = ['do', 'di', 're', 'ri', 'mi', 'fa', 'fi', 'sol', 'si', 'la', 'li
 const FS_SYL_STEP = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6, 7];
 const FS_IVN = ['unison', 'minor 2nd', 'major 2nd', 'minor 3rd', 'major 3rd', 'perfect 4th', 'tritone', 'perfect 5th', 'minor 6th', 'major 6th', 'minor 7th', 'major 7th', 'octave'];
 const FS_PAIRS = [[1, 2], [2, 3], [3, 4], [4, 5]];
+// The One Note Exercise (Bryant, Dec 16): every note moves to the next finger, 1 2 3 4 5, then back 5 4 3 2 1,
+// round and round, in each hand. Five bars hold a whole number of rounds in every rhythm, so it always ends on 1.
+const FS_ONE_SEQ = [1, 2, 3, 4, 5, 5, 4, 3, 2, 1];
 const FS_NAT = [0, 2, 4, 5, 7, 9, 11];
 // a note's letter (0 = C), accidental and octave-aware staff step, from a MIDI number and the letter it should use
 function fsSpell(m, letter){
@@ -8447,7 +8450,7 @@ function fsEvents(lv, ex){
     const r = L[hand]; if (!r) return;
     const sub = FS_RHY[r].sub, base = fsM(hand);
     for (let k = 0; k < 4 * sub; k++) {
-      let m = base, f = bar + 1, lbl = 'Finger ' + (bar + 1), syl = 'do', step = 0;
+      let m = base, f = FS_ONE_SEQ[(bar * 4 * sub + k) % FS_ONE_SEQ.length], lbl = '', syl = 'do', step = 0;
       if (ex === 'int') {
         const semi = bar + 1, [a, b] = FS_PAIRS[FS.pair], top = k % 2 === 1;
         m = base + (top ? semi : 0); syl = top ? FS_SYL[semi] : 'do'; step = top ? FS_SYL_STEP[semi] : 0;
@@ -8474,7 +8477,7 @@ function fsRender(){
   document.querySelectorAll('[data-fspair]').forEach(b => b.classList.toggle('on', Number(b.dataset.fspair) === FS.pair));
   const d = fsGet(), card = (ex, title, sub, color) => lvCard(title, sub, color, FS_LEVELS.map((L, i) => { const n = fsStars(d, i, ex); return lvRow('data-fslv="' + ex + ':' + i + '"', i, fsTitle(L), fsShort(L), n ? n + ' of 3 stars' : '', [0, 0.34, 0.67, 1][n]); }).join(''));
   const [a, b] = FS_PAIRS[FS.pair];
-  host.innerHTML = card('one', 'The One Note Exercise', 'One note, five fingers, four rhythms. One bar on each finger, 1 to 5.', '#3fa36b');
+  host.innerHTML = card('one', 'The One Note Exercise', 'One note, five fingers, four rhythms. Each note moves to the next finger: 1 2 3 4 5, then 5 4 3 2 1.', '#3fa36b');
   fsEl('fsLevels2').innerHTML = card('int', 'The Interval Exercise: fingers ' + a + ' and ' + b, 'Every interval up from ' + fsName(FS.pc) + (FS.pair === 0 ? ' to the octave' : ' to a perfect fifth') + '. Say the solfege and the finger numbers as you play.', '#2f6fd6');
 }
 // ----- the pop-up for one level -----
@@ -8548,6 +8551,8 @@ function fsMusic(){
       const sx = up ? cx + w - 0.6 : cx + 0.6, tip = up ? Math.min(y - 3.5 * sp, yb - 4.5 * sp) : Math.max(y + 3.5 * sp, yb + 0.5 * sp);
       e._sx = sx; e._tip = tip; e._y = y;
       out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + tip + '" stroke="' + col + '" stroke-width="1.2"/>';
+      // the One Note Exercise changes finger on every note, so each note carries its finger number, on the side away from the stem
+      if (FS.ex !== 'int') out += '<text x="' + (cx + w / 2) + '" y="' + (up ? Math.max(y, yb) + 17 : Math.min(y, yb - 4 * sp) - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-weight="800" fill="' + (now ? '#c2410c' : '#6b5bd6') + '">' + e.f + '</text>';
     });
     if (sub > 1) for (let beat = 0; beat < bars * 4; beat++) {
       const grp = mine.filter(([e]) => Math.floor(e.t + 1e-6) === beat); if (grp.length < 2) continue;
@@ -8574,7 +8579,9 @@ function fsKb(){
   const r = FS.run || FS.shown, isB = m => BLACK_PCS.includes(m % 12), ev = fsEvents(FS.lv);
   const ms = ev.map(e => e.m); let lo = Math.min(...ms), hi = Math.max(...ms); if (isB(lo)) lo--; if (isB(hi)) hi++; lo--; hi++; if (isB(lo)) lo--; if (isB(hi)) hi++;
   const cur = r && FS.run === r && r.cur >= 0 ? ev[r.cur] : null, bar = cur ? cur.bar : 0;
-  const tg = {}; ev.filter(e => e.bar === bar).forEach(e => { tg[e.m] = e.f; });
+  // each key shows the finger of the note due now (the One Note Exercise changes finger on every note), else the bar's first
+  const tg = {}; ev.filter(e => e.bar === bar).forEach(e => { if (!(e.m in tg)) tg[e.m] = e.f; });
+  if (cur) ev.filter(e => Math.abs(e.t - cur.t) < 1e-6).forEach(e => { tg[e.m] = e.f; });
   const due = {}; if (cur) ev.filter(e => Math.abs(e.t - cur.t) < 1e-6).forEach(e => { due[e.m] = 1; });
   const lit = {}; (FS.lit || []).forEach(x => { lit[x.m] = x.cls; });
   let w = 0, h = '';
@@ -8602,7 +8609,7 @@ async function fsStart(kind, bpm){
     if (FS.run !== r) return;
   }
   const a = audio(); r.t0 = a.currentTime + 0.35 + 4 * r.beat; r.next = -4; r.ni = 0;
-  fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then one bar on each finger, 1 to 5.' : 'Four clicks, then play. Change finger at each bar.' + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
+  fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then ' + (FS.ex === 'int' ? 'each interval in turn.' : 'every note on the next finger, 1 to 5 and back.') : 'Four clicks, then play. ' + (FS.ex === 'int' ? 'Change interval at each bar.' : 'Move to the next finger on every note: 1 2 3 4 5, 5 4 3 2 1.') + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   try { fsEl('fsRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
   r.timer = setInterval(() => fsTick(r), 25);
 }
