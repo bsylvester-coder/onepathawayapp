@@ -349,6 +349,19 @@ tr.on td{color:var(--tint)}
 .name-out:has(.name-staff){grid-template-columns:170px minmax(0,1fr);column-gap:18px}
 .name-out:has(.name-staff)>:not(.name-staff):not(.sus){grid-column:2}
 @media (max-width:560px){.name-out .name-staff{grid-row:auto;justify-self:center;width:150px}.name-out:has(.name-staff){grid-template-columns:minmax(0,1fr)}.name-out:has(.name-staff)>:not(.name-staff):not(.sus){grid-column:1}}
+/* Bryant: the chord box kept growing and shrinking as he played. It now keeps one steady size: room is set aside for
+   the staff, the note chips, a two-line name and a two-line description, and it no longer pulses when the name changes
+   (the words just fade in). */
+.name-out{min-height:300px;align-content:center}
+.name-out.pop{animation:none}
+.name-out.pop .name-main,.name-out.pop .name-sub{animation:nameFade .18s ease-out}
+@keyframes nameFade{from{opacity:.35}to{opacity:1}}
+.name-out .name-notes{min-height:34px;max-height:76px;overflow:hidden}
+.name-out .name-notes span{animation:none}
+.name-out .name-main{min-height:2.16em;display:flex;align-items:center;justify-content:center}
+.name-out .name-sub{min-height:2.9em}
+.name-out .name-staff svg{height:220px;max-height:none}
+@media (max-width:560px){.name-out{min-height:420px}.name-out .name-staff svg{height:170px}}
 /* Detached (floating) panels: right-click, or long-press on a phone, to pop out; drag the bar to move; Dock puts it back */
 .float-win{position:fixed;z-index:60;background:rgba(30,30,38,.62);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border-radius:24px;box-shadow:0 30px 70px -30px rgba(0,0,0,.55),inset 0 0 0 .5px rgba(255,255,255,.14);padding:0 10px 10px;max-width:96vw}
 .float-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 6px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#d1d1d6;font:700 13px Montserrat,system-ui,sans-serif}
@@ -5173,7 +5186,7 @@ const discName = m => String(nm(m)).replace('♯', '#').replace('♭', 'b');
 // Bryant: show the notes being played on a grand staff, left of the readout at the top of Discovery Mode
 function discStaffSVG(notes){
   // Bryant wanted it to blend in ("like Apple designed it"): the staff is drawn straight onto the readout in white, with no box
-  const sp = 9, ink = 'rgba(255,255,255,.94)', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.69 * sp, W = 200; let yMin = 0, yMax = 150;
+  const sp = 9, ink = 'rgba(255,255,255,.94)', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.69 * sp, W = 200; let yMin = -40, yMax = 190; // a steady frame (about four ledger lines each way) so the staff doesn't resize as notes change
   const ST = [{ y0: 66, base: 30, clef: '', clefY: 66 - sp }, { y0: 134, base: 18, clef: '', clefY: 134 - 3 * sp }];
   let out = '';
   ST.forEach(st => {
