@@ -854,6 +854,12 @@ tr.on td{color:#f0b86a}
 .st-dot.on{background:#fff;color:#111219}
 .st-nav button{background:var(--glass2)}
 .st-play.on{background:#4a55a8}
+/* the spoken count before a new rhythm or key, shown big in the middle of the screen */
+.count-big{position:fixed;left:0;right:0;top:40%;margin:0 auto;width:max-content;max-width:86vw;z-index:80;pointer-events:none;background:rgba(17,18,25,.86);color:#fff;border-radius:26px;padding:16px 30px;text-align:center;box-shadow:0 18px 40px -18px #000;min-width:150px}
+.count-big b{display:block;font:900 64px/1.05 Montserrat,system-ui,sans-serif}
+.count-big span{display:block;margin-top:6px;font:700 15px Montserrat,system-ui,sans-serif;color:#f6c768}
+.count-big.pop b{animation:cbPop .28s ease-out}
+@keyframes cbPop{from{transform:scale(1.35);opacity:.4}to{transform:scale(1);opacity:1}}
 /* the diminished chart (Step 5), laid out like Bryant's chart: one row per move, one column per inversion */
 .dc-fams .ng-chip.on{background:var(--c);color:#fff}
 .dc-rows{display:grid;gap:12px}
@@ -1755,6 +1761,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
         <label class="check"><input type="checkbox" id="modesChk"> <span id="modesLbl">Play the 7 modes of C major</span></label>
         <label class="check"><input type="checkbox" id="allKeysChk"> Play in all 12 keys</label>
         <label class="check"><input type="checkbox" id="allRhythmsChk"> Play all four rhythms</label>
+        <label class="check"><input type="checkbox" class="voice-chk" checked> Say &ldquo;1, 2, ready, go&rdquo; before each new rhythm or key</label>
       </div>
         <div class="group-title">Drum loop</div>
         <div class="tiles drum-pick">
@@ -3564,6 +3571,49 @@ function finishPlayback(){
 let loopInfo = null; // { run(at), nextAt } for the generated sounds
 // the rest before a new rhythm or key in Play all four rhythms / all 12 keys: a full measure after the last note's beat
 const CHANGE_REST_BEATS = 4;
+// Bryant (Dec 16): with all four rhythms on "it's hard to know when it's gonna start the next rhythm". In the rest measure
+// before each new rhythm or key a voice counts "1, 2, ready, go" on the four beats, the next rhythm comes in on the beat
+// after "go", and the same words show big on screen with what comes next. The voice is the phone's own speech, started a
+// moment early so each word lands on its beat; the words on screen are timed to the audio clock. A switch turns the voice off.
+let voiceOn = (() => { try { return localStorage.getItem('countVoice') !== '0'; } catch (e) { return true; } })();
+const VC_SHOW = ['1', '2', 'Ready', 'Go!'], VC_SAY = ['One', 'Two', 'Ready', 'Go'];
+let vcVoice = null;
+function vcPickVoice(){ try { const vs = speechSynthesis.getVoices(); vcVoice = vs.find(v => /^en[-_]US/i.test(v.lang) && v.localService) || vs.find(v => /^en/i.test(v.lang)) || null; } catch (e) {} }
+try { vcPickVoice(); speechSynthesis.addEventListener('voiceschanged', vcPickVoice); } catch (e) {}
+// iPhone only lets a page speak after a tap, so a silent word is said while the Play tap is happening
+function vcPrime(){ try { if (!voiceOn || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
+function vcSay(word, rate){
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(word); if (vcVoice) u.voice = vcVoice; u.lang = 'en-US'; u.rate = rate; speechSynthesis.speak(u); } catch (e) {}
+}
+function vcBox(){
+  let el = document.getElementById('countBig');
+  if (!el) { el = document.createElement('div'); el.id = 'countBig'; el.className = 'count-big'; el.hidden = true; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+  return el;
+}
+// T: when the next rhythm or key starts (audio time); q: one beat; alive(): still the same playing
+function voiceCount(T, q, label, alive){
+  const a = audio(), el = vcBox(), rate = Math.max(1, Math.min(1.8, 0.6 / q));
+  VC_SHOW.forEach((w, i) => {
+    const ms = (T - (4 - i) * q - a.currentTime) * 1000;
+    if (ms < -60) return;
+    setTimeout(() => { if (alive() && voiceOn) vcSay(VC_SAY[i], rate); }, Math.max(0, ms - 110));
+    setTimeout(() => {
+      if (!alive()) return;
+      el.innerHTML = '<b>' + w + '</b>' + (label ? '<span>Next: ' + label + '</span>' : '');
+      el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    }, Math.max(0, ms));
+  });
+  setTimeout(() => { if (alive()) el.hidden = true; }, Math.max(0, (T - a.currentTime) * 1000 + 400));
+}
+function voiceStop(){ try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} const el = document.getElementById('countBig'); if (el) el.hidden = true; }
+const VC_RHY = { quarter: 'quarter notes', eighth: 'eighth notes', triplets: 'eighth note triplets', sixteenth: 'sixteenth notes', half: 'half notes' };
+document.addEventListener('change', e => {
+  if (!e.target.classList || !e.target.classList.contains('voice-chk')) return;
+  voiceOn = e.target.checked; try { localStorage.setItem('countVoice', voiceOn ? '1' : '0'); } catch (er) {}
+  document.querySelectorAll('.voice-chk').forEach(c => { c.checked = voiceOn; });
+  if (!voiceOn) try { speechSynthesis.cancel(); } catch (er) {}
+});
+document.querySelectorAll('.voice-chk').forEach(c => { c.checked = voiceOn; });
 let lastStartAt = 0;
 setInterval(() => {
   if (!playing) return;
@@ -3684,6 +3734,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => {
   if ((e.key === ' ' || e.code === 'Space') && !isSpaceTyping(e.target)) e.preventDefault();
 });
+playBtn.addEventListener('click', vcPrime);
 playBtn.addEventListener('click', () => {
   if (playing) { stopPlayback(); return; }
   scaleStart = Number(scaleSel.value);
@@ -3914,6 +3965,7 @@ function flashKey(m, when, dur){
 }
 function clearRhythmLit(){
   litGen++;
+  if (typeof voiceStop === 'function') voiceStop();
   document.querySelectorAll('#bothKb rect[data-base]').forEach(r => r.setAttribute('fill', r.dataset.base));
   document.querySelectorAll('#bothKb text[data-fill]').forEach(t => labelLit(t, false));
   document.querySelectorAll('#bothStaff text.lit').forEach(t => t.classList.remove('lit'));
@@ -4005,6 +4057,14 @@ function playPattern(kind, at){
   if (changing) regroove = true;
   rh.forEach((_, i) => hitBoth([rh[i], lh[i]], when(i), i === rh.length - 1 && fill > 0 ? t + sec + fill - when(i) - 0.05 : dur));
   sec += fill;
+  if (changing) {
+    // what comes next, shown under the count
+    const nx = [];
+    if (allRhythmsChk.checked) { const ri = ALL_PATS.indexOf('pat-' + kind); if (ri >= 0) nx.push(VC_RHY[ALL_PATS[(ri + 1) % ALL_PATS.length].slice(4)]); }
+    if (lastInKey) nx.push(allKeysChk.checked ? 'the next key' : allScalesChk.checked || modesChk.checked ? 'the next scale' : 'the next inversion');
+    const lg = litGen, lab = nx.join(', ');
+    voiceCount(t + sec, q, lab ? lab[0].toUpperCase() + lab.slice(1) : '', () => playing && litGen === lg);
+  }
   if (!DRUM.on) for (let b = Math.ceil((t - grooveT0) / q - 1e-6); grooveT0 + b * q < t + sec - 1e-6; b++) woodBlock(grooveT0 + b * q, b % 4 === 0);
   grooveSchedule(grooveT0, t, t + sec, q);
   setEnd(lead + sec + 1);
@@ -4067,6 +4127,7 @@ function stopChordPlayer(){
   if (!chordNow) return;
   const p = chordNow; chordNow = null;
   clearTimeout(p.timer); p.gen++;
+  if (typeof voiceStop === 'function') voiceStop();
   if (chordOut) { chordOut.disconnect(); chordOut = null; }
   chordUnlight(p.card);
   const nw = p.card.querySelector('.arp-now'); if (nw) nw.textContent = 'Press Play to hear it.';
@@ -4133,6 +4194,7 @@ function setupChordPlayer(box){
     '<label class="check"><input type="checkbox" class="chord-repeat" checked> Repeat until I press Stop</label>' +
     '<label class="check"><input type="checkbox" class="chord-allkeys"> Play in all 12 keys</label>' +
     '<label class="check"><input type="checkbox" class="chord-allrhythms"> Play all the rhythms</label>' +
+    '<label class="check"><input type="checkbox" class="voice-chk"' + (voiceOn ? ' checked' : '') + '> Say &ldquo;1, 2, ready, go&rdquo; before each new rhythm or key</label>' +
     '<label class="check"><input type="checkbox" class="chord-drums" checked> Drum loop</label></div>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
   // Bryant: see the sheet music and Play/Stop at the same time. Play sits right above the music and stays pinned
@@ -4194,6 +4256,10 @@ function setupChordPlayer(box){
           const sn = p.card.querySelector('.seq-staff g[data-i="0"] g.sn[data-k="0"]'); if (sn) sn.classList.add('on');
         }, Math.max(0, (t - audio().currentTime) * 1000));
         t = end;
+        const ri = CHORD_RHYTHMS.findIndex(r => r[0] === p.rhythm), nx = [];
+        if (allR && allR.checked) nx.push(CHORD_RHYTHMS[(ri + 1) % CHORD_RHYTHMS.length][1]);
+        if (allK && allK.checked && (!(allR && allR.checked) || ri === CHORD_RHYTHMS.length - 1)) nx.push(nx.length ? 'the next key' : 'The next key');
+        voiceCount(end, q, nx.join(', '), () => chordNow === p && p.gen === gen);
       }
       // the click keeps a steady beat from the first pass, whatever the chords are doing
       if (!DRUM.on) for (let b = Math.ceil((at - p.t0) / q - 1e-6); p.t0 + b * q < t - 1e-6; b++) woodBlock(p.t0 + b * q, b % 4 === 0);
@@ -4230,6 +4296,7 @@ function setupChordPlayer(box){
     }, Math.max(0, (next - audio().currentTime) * 1000 - 1000)); // a second ahead, so a busy phone can't make it late
   }
   function start(withCount){
+    vcPrime();
     if (playing) stopPlayback();
     stopChordPlayer();
     chordNow = p; p.gen++;
