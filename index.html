@@ -548,7 +548,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .lpath .kp{border-radius:0;box-shadow:none;border-top:0}
 .lpath>.lcard{border-radius:0;min-height:0;padding:18px 18px 16px;gap:6px;box-shadow:none}
 .lpath>.lcard:hover,.lpath>.lcard:active{transform:none}
-/* Key path: the keys as stops on a road (circle of fourths for scales, fifths for progressions); tap one to play in that key */
+/* Key path: the keys as stops on a road (circle of fourths: C, F, B flat, E flat...); tap one to play in that key */
 .kp-wrap{display:grid;gap:8px;min-width:0}
 .kp{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:18px;background:#15161b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .kp::-webkit-scrollbar{display:none}
@@ -6583,12 +6583,11 @@ document.addEventListener('click', e => {
   try { localStorage.setItem('lvView', b.dataset.lvview); } catch (err) {}
   lvApplyView(); kpRefreshAll(); setTimeout(lvScrollNext, 0);
 });
-// Key path: the twelve keys as stops on a winding road, like the levels. Scales and arpeggios go around the
+// Key path: the twelve keys as stops on a winding road, like the levels. Every path goes around the
 // circle of fourths (C, F, B flat, E flat, A flat, D flat, G flat, B, E, A, D, G), the way the players move
-// (Bryant, Dec 16: "C, B flat, E flat, A flat ... right now it's kind of going backwards").
-// Progressions keep the circle of fifths order. The key playing now is lit; tap a stop to move to that key.
+// (Bryant, Dec 16: "C, B flat, E flat, A flat ... right now it's kind of going backwards"). The key playing now is lit; tap a stop to move to that key.
 var KP_ORDER = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5], KP_FOURTHS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7], KP_GAP = 96, KP_H = 150;
-function kpOrderFor(id){ return id === 'pgKeyPath' ? KP_ORDER : KP_FOURTHS; }
+function kpOrderFor(id){ return KP_FOURTHS; }
 var KP = {};
 function kpY(i){ return Math.round(52 + 18 * Math.sin(i * 0.95 - 0.6)); }
 function kpRoad(){
