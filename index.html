@@ -986,6 +986,17 @@ html.psheet-open #practiceView,html.psheet-open #libProg{padding-bottom:48vh}
 .nav-home{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--tint);text-decoration:none;flex:none}
 .nav-home svg{width:22px;height:22px}
 .nav-home:active{background:rgba(255,255,255,.1)}
+/* On a phone the top bar holds Back, Home, the title and the profile badge without overlapping (Bryant, Dec 16):
+   the title takes the room that's left and trims with "...", a bar with a Home button shows only the Back arrow,
+   and there the profile badge shows just its letter. */
+@media (max-width:600px){
+  .navbar{grid-template-columns:auto minmax(0,1fr) auto;gap:4px}
+  .navbar .nav-title{max-width:none;min-width:0}
+  .navbar.has-home .nav-back .nb-t{display:none}
+  .navbar.has-home .nav-back{padding:8px 8px}
+  .navbar.has-home > .opa-who-badge b{display:none}
+  .navbar.has-home > .opa-who-badge{padding:0 6px 0 4px}
+}
 /* the 100% celebration (Dec 16) */
 .cele-canvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:9500;pointer-events:none}
 .cele-banner{position:fixed;left:50%;top:38%;z-index:9501;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;padding:22px 34px;border-radius:28px;background:linear-gradient(135deg,#f6c768,#ff7eb6 55%,#9d8cff);color:#1b1f4b;box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 0 4px rgba(255,255,255,.6);pointer-events:none;animation:celeIn .9s cubic-bezier(.2,1.6,.4,1) both,celeOut .5s ease-in 3.6s forwards;text-align:center}
@@ -6119,7 +6130,12 @@ document.querySelectorAll('.navbar').forEach(nav => {
   const back = nav.querySelector(':scope > .nav-back');
   if (!back || back.getAttribute('href') === '#home' || nav.querySelector('.nav-home')) return;
   const wrap = document.createElement('span'); wrap.className = 'nav-left';
-  nav.insertBefore(wrap, back); wrap.appendChild(back);
+  nav.insertBefore(wrap, back); wrap.appendChild(back); nav.classList.add('has-home');
+  // the Back label sits in its own span so a narrow phone can show just the arrow (Bryant, Dec 16: the top bar crumpled)
+  const label = [...back.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
+  if (label.length) { const t = document.createElement('span'); t.className = 'nb-t'; t.textContent = label.map(n => n.textContent).join('').trim(); label.forEach(n => n.remove()); back.appendChild(t); }
+  else back.querySelectorAll(':scope > span').forEach(sp => sp.classList.add('nb-t'));
+  back.setAttribute('aria-label', 'Back');
   wrap.insertAdjacentHTML('beforeend', '<a class="nav-home" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></a>');
 });
 // Keys pressed together show together: a key going down starts a short window (35 ms, too short to notice) and
