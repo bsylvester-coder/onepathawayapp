@@ -6995,6 +6995,7 @@ function ngFinish(){
   const more = NG.level < ngLevelCount() - 1 && !NG.custom, again = (more ? '<button type="button" class="id-plain" id="ngAgain">Again</button><button type="button" class="id-main" id="ngUpLevel">Next level</button>' : '<button type="button" class="id-main" id="ngAgain">Again</button>');
   if (!NG.timed) {
     // practice mode: no clock and no score, just how many came right the first time
+    if (NG.clean >= ngRounds()) opaCelebrate(); // every one right the first time (Bryant: confetti on every perfect round)
     const e = document.getElementById('ngEnd');
     e.innerHTML = '<span>Practice round done</span><b>' + NG.clean + ' of ' + ngRounds() + '</b><span>right the first time</span>' +
       '<div class="ng-stats" style="grid-template-columns:repeat(2,1fr)"><div><b>' + NG.clean + '</b><span>Right first time</span></div><div><b class="ng-red">' + NG.red + '</b><span>Red notes</span></div></div>' +
@@ -7009,6 +7010,7 @@ function ngFinish(){
   const best = ngGet('Best', 0), isBest = score > best;
   if (isBest) ngSet('Best', score);
   if (typeof opaRecord === 'function') opaRecord('notes', (NG.custom ? 'custom' : NG.pat) + ' level ' + (NG.level + 1), score, 100, { red: NG.red, secs: +secs.toFixed(1) });
+  if (!NG.red) opaCelebrate(); // every note right, even if the clock cost points
   const e = document.getElementById('ngEnd');
   e.innerHTML = '<span>' + (isBest ? 'New best score' : 'Score') + '</span><b>' + score + ' / 100</b>' +
     '<div class="ng-stats"><div><b>' + score + '</b><span>Score</span></div><div><b class="ng-red">' + NG.red + '</b><span>Red notes</span></div>' +
@@ -8504,6 +8506,7 @@ function lppWaitNote(r, m){
   const tf = s => s < 60 ? s.toFixed(1) + ' seconds' : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s';
   const card = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + (newBest && pb.best ? 'New best! ' : '') + 'Score ' + score + '</b><span>' + tf(secs) + ', ' + (r.passWrong ? r.passWrong + ' wrong ' + (r.passWrong === 1 ? 'note' : 'notes') : 'no wrong notes') + (pb.best && !newBest ? '. Best ' + pb.best : '') + '</span></div></div>';
   if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name + ', untimed', score, 100, { seconds: Math.round(secs * 10) / 10, wrong: r.passWrong, input: LPP.input });
+  if (clean) opaCelebrate(); // no wrong notes, however long it took
   lppStrip();
   if (clean && before < LPP_CLEAN && total >= LPP_CLEAN) {
     if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name, LPP_CLEAN, LPP_CLEAN, {});
@@ -8533,6 +8536,7 @@ function lppFinish(r){
     pl.n++; pl.last = score; newHigh = score > pl.high; pl.high = Math.max(pl.high, score);
     if (typeof opaRecord === 'function') opaRecord('scale-play', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.bpm + ' BPM', score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input, drums: !!r.drums });
   }
+  if (on + near === N && !r.wrong) opaCelebrate(); // every note played and none wrong, even if a few were a touch early or late
   lppSummary(d); lppPut(d);
   const res = score + '%. ' + on + ' of ' + N + ' notes right on the click' + (near ? ', ' + near + ' right but a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong ' + (r.wrong === 1 ? 'note' : 'notes') : '') + '.';
   let win = '';
@@ -9051,6 +9055,7 @@ function fsFinish(r){
   if (r.kind === 'learn') { const dl = fsGet(); dl.l[fsKeyOf(r.lv, r.ex, r.hand)] = 1; fsPut(dl); fsFeed('Learn is done. Now try it in Practice.', 'ok'); fsEl('fsActions').innerHTML = '<button type="button" class="id-main" data-fsswitchgo="practice">Next: Practice</button><button type="button" class="id-plain" data-fsagain="1">Hear it again</button>'; fsPop(); return; }
   const N = r.ev.length, on = r.res.filter(x => x === 'ok').length, near = r.res.filter(x => x === 'near').length;
   const score = Math.round(100 * (on + near * 0.5) / N * (N / (N + r.wrong)));
+  if (on + near === N && !r.wrong) opaCelebrate(); // every note played and none wrong
   const d = fsGet(), L = fsL(r.lv, r.ex);
   let head = score + '%';
   if (r.kind === 'play') { const k = fsKeyOf(r.lv, r.ex, r.hand) + ':' + r.bpm, prev = d.s[k] || 0; d.s[k] = Math.max(prev, score); if (score >= FS_PASS && prev < FS_PASS) head = 'Star earned! ' + head; }
@@ -9218,6 +9223,7 @@ function nkFinish(){
   const d = nkGet(), best = r.peek ? (d[r.lv] || 0) : Math.max(d[r.lv] || 0, score);
   if (!r.peek) { d[r.lv] = best; try { localStorage.setItem(nkKey(), JSON.stringify(d)); } catch (e) {}
     try { opaRecord('key-names', 'Level ' + (r.lv + 1) + ': ' + L.t, score, 100, { seconds: Math.round(secs), wrong: r.wrong }); } catch (e) {} }
+  if (r.right >= NK_N) opaCelebrate(); // 10 out of 10, answer key or not
   NK.run = null; try { lppMicOff(); } catch (e) {}
   nkEl('nkAns').hidden = true; nkEl('nkFeed').textContent = ''; nkEl('nkCount').textContent = '';
   const stars = lvStars(score / 100), next = r.lv + 1 < NK_LEVELS.length;
@@ -10039,6 +10045,7 @@ function tpScore(){
   const pct = Math.round(ok / all * 100), best = tpBest(TP.level);
   if (pct > best) { try { localStorage.setItem('tpBest:' + TP.level, String(pct)); } catch (e) {} }
   if (typeof opaRecord === 'function') opaRecord('rhythm-tap', 'level ' + (TP.level + 1), pct, 100);
+  if (ok + early + late === all && !extra) opaCelebrate(); // every note tapped, no extra taps
   document.getElementById('tpScore').textContent = pct + '% on time' + (pct > best ? ' (new best)' : '');
   if (!taps) { tpFeed('No taps came in. Tap the big pad (or the space bar) on each note. Next rhythm coming up…', 'no'); }
   else tpFeed((pct === 100 ? 'All ' + all + ' on time (✓)' : ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '')) + '. Next rhythm coming up…', pct >= 80 ? 'ok' : 'no');
