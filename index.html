@@ -461,24 +461,28 @@ tr.on td{color:var(--tint)}
 .lv-head p{margin:0;font:400 13px/1.35 var(--sys);color:#6e6e73}
 .lv-head label{margin-top:6px;display:flex;align-items:center;gap:8px;font:600 13px var(--sys);color:#6e6e73}
 .lv-head select{flex:1;min-width:0;width:100%;font:600 15px var(--sys);color:#1d1d1f;padding:7px 10px;border:0;border-radius:10px;background:#f2f2f7}
-/* Level path (Bryant): each level is a round stop on a winding road, its number inside and up to three stars under it */
-.lv-path{position:relative;padding:6px 0 10px}
-.lv-road{position:absolute;left:0;top:6px;width:100%;pointer-events:none;overflow:visible}
+/* Level path (Bryant): each level is a round stop on a winding road that runs sideways, like his picture:
+   the number inside, three stars under it and what it covers under the stars. The road scrolls sideways on a phone. */
+.lv-path{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#15161b;border-top:1px solid rgba(255,255,255,.06)}
+.lv-path::-webkit-scrollbar{display:none}
+.lv-in{position:relative;height:196px}
+.lv-road{position:absolute;left:0;top:0;pointer-events:none}
 .lv-road path{fill:none;stroke:#3a3b42;stroke-width:3;stroke-linecap:round}
-.lv-node{position:relative;display:block;width:100%;height:100px;border:0;margin:0;padding:0;background:none;cursor:pointer;font-family:var(--sys);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.lv-dot{position:absolute;top:4px;left:calc(var(--x) - 30px);width:60px;height:60px;border-radius:50%;display:grid;place-content:center;background:#262c2d;color:#62c27e;font:800 23px/1 Montserrat,var(--sys);letter-spacing:-.02em;box-shadow:0 6px 14px -8px rgba(0,0,0,.6);transition:transform .15s}
+.lv-node{position:absolute;width:96px;height:170px;margin:-34px 0 0 -48px;border:0;padding:0;background:none;cursor:pointer;font-family:var(--sys);touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center}
+.lv-dot{flex:none;margin-top:4px;width:60px;height:60px;border-radius:50%;display:grid;place-content:center;background:#262c2d;color:#62c27e;font:800 23px/1 Montserrat,var(--sys);letter-spacing:-.02em;box-shadow:0 6px 14px -8px rgba(0,0,0,.6);transition:transform .15s}
 .lv-node:hover .lv-dot{transform:scale(1.05)}.lv-node:active .lv-dot{transform:scale(.95)}
 .lv-node:focus-visible{outline:none}.lv-node:focus-visible .lv-dot{box-shadow:0 0 0 3px var(--c)}
 .lv-node.lv-next .lv-dot{box-shadow:0 0 0 3px var(--c),0 0 18px -2px var(--c)}
-.lv-stars{position:absolute;top:68px;left:calc(var(--x) - 30px);width:60px;display:flex;justify-content:center;align-items:flex-end;gap:1px}
+.lv-stars{flex:none;margin-top:6px;display:flex;justify-content:center;align-items:flex-end;gap:1px}
 .lv-stars svg{width:15px;height:15px;fill:rgba(255,255,255,.13)}
 .lv-stars svg:nth-child(2){width:19px;height:19px;margin-bottom:-3px}
 .lv-stars svg.on{fill:#f6c768}
-.lv-cap{position:absolute;top:8px;height:52px;display:flex;flex-direction:column;justify-content:center;gap:2px;font:400 12.5px/1.3 var(--sys);color:#98989f;text-align:left}
-.lv-node.r .lv-cap{left:calc(var(--x) + 40px);right:10px}
-.lv-node.l .lv-cap{left:10px;right:calc(100% - var(--x) + 40px);text-align:right}
+.lv-cap{margin-top:6px;width:92px;display:grid;gap:1px;font:400 11.5px/1.25 var(--sys);color:#98989f;text-align:center}
 .lv-cap span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.lv-cap small{font:600 11px var(--sys);color:#62c27e}
+.lv-cap small{font:600 10.5px var(--sys);color:#62c27e}
+/* in Path view each card takes the full width, so more of its road shows at once */
+html:not(.lv-list) .lv-grid,html:not(.lv-list) .lv-grid.two{grid-template-columns:minmax(0,1fr)}
+html:not(.lv-list) .lv-grid.one{max-width:none}
 /* List view (the original rows) */
 .lv-rows{border-top:1px solid #e5e5ea}
 .lv-row{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;border:0;margin:0;padding:9px 10px 9px 12px;background:#fff;text-align:left;cursor:pointer;position:relative;font-family:var(--sys);touch-action:manipulation}
@@ -502,14 +506,16 @@ html:not(.lv-list) .lv-rows,html.lv-list .lv-path,html.lv-list .kp{display:none}
 .kp-wrap{display:grid;gap:8px;min-width:0}
 .kp{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:18px;background:#15161b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .kp::-webkit-scrollbar{display:none}
-.kp-in{position:relative;height:132px}
+.kp-in{position:relative;height:150px}
 .kp-in svg{position:absolute;left:0;top:0;pointer-events:none}
 .kp-in svg path{fill:none;stroke:#3a3b42;stroke-width:3;stroke-linecap:round}
 .kp-stop{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:0;border-radius:50%;background:#262c2d;color:#62c27e;font:800 22px/1 Montserrat,system-ui,sans-serif;letter-spacing:-.02em;cursor:pointer;box-shadow:0 6px 14px -8px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;gap:1px;padding:0;touch-action:manipulation;transition:transform .15s}
 .kp-stop small{font-size:.62em}
 .kp-stop:active{transform:scale(.94)}
 .kp-stop.on{background:#62c27e;color:#14201a;box-shadow:0 0 0 3px rgba(98,194,126,.35),0 0 20px -2px #62c27e}
-.kp-stop i{position:absolute;top:70px;left:50%;transform:translateX(-50%);font:600 11px -apple-system,system-ui,sans-serif;font-style:normal;color:#8e8e96;white-space:nowrap}
+.kp-stop i{position:absolute;top:70px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:1px;font:600 11px/1.2 -apple-system,system-ui,sans-serif;font-style:normal;color:#8e8e96;white-space:nowrap}
+.kp-stop i b{font:600 11.5px/1.2 -apple-system,system-ui,sans-serif;color:#c7c7cc}
+.kp-stop.on i b{color:#62c27e}
 .lv-picks{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lv-picks .ng-chip{font:600 13px var(--sys);padding:7px 12px;box-shadow:none;background:#f2f2f7;color:#1d1d1f}
 .lv-picks .ng-chip.on{background:var(--c);color:#fff}
@@ -3200,7 +3206,7 @@ playBtn.addEventListener('click', () => {
 const tempoVal = document.getElementById('tempoVal');
 function showParams(){
   document.getElementById('keyVal').textContent = NAMES[Number(keySel.value)];
-  if (typeof kpRender === 'function') kpRender('scaleKeyPath', Number(keySel.value), pc => NAMES[pc], pc => setKeyFromPitch(pc));
+  if (typeof kpRender === 'function' && typeof kpScaleArgs === 'function') kpRender('scaleKeyPath', Number(keySel.value), pc => NAMES[pc], pc => setKeyFromPitch(pc), ...kpScaleArgs());
   allScalesLabel(); modesLabel();
   tempoVal.textContent = bpm;
 }
@@ -4388,7 +4394,7 @@ function renderArp(){
   kpRender('arpKeyPath', Number(keySel.value), pc => NAMES[pc], pc => {
     if (chordNow && chordNow.card.closest('#libArp')) stopChordPlayer();
     keySel.value = String(pc); keySel.dispatchEvent(new Event('change')); renderArp();
-  });
+  }, ...kpScaleArgs());
   [['seq', 'seqTitle'], ['fifth', 'fifthTitle'], ['four', 'fourTitle']].forEach(([id, from]) => {
     document.getElementById(id + 'PathTitle').textContent = document.getElementById(from).textContent;
   });
@@ -6226,39 +6232,47 @@ document.getElementById('libNotes').addEventListener('click', e => {
 // One level stop and one track card, shared by every levels page. The levels sit on a winding road (Bryant's ask):
 // a round stop per level with its number, three stars under it, and what it covers beside it.
 const LV_CHEV = '<svg class="lv-chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 6.5 7l-5 5.5" fill="none" stroke="#c7c7cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const LV_H = 100, LV_CY = 34;
+const LV_GAP = 104, LV_H = 196;
 const LV_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1L1.8 9.3l7.1-.9z"/></svg>';
-// how far across the card each stop sits, in percent: a gentle wave down the card
-function lvX(i){ return Math.round((50 + 24 * Math.sin(i * 0.95 - 0.6)) * 10) / 10; }
+// where each stop sits: left to right, rising and falling in a gentle wave
+function lvX(i){ return 56 + i * LV_GAP; }
+function lvY(i){ return Math.round(52 + 16 * Math.sin(i * 0.95 - 0.6)); }
 // stars from the best score as a share of full marks: one for finishing the level, two at 60%, three at 90%
 function lvStars(frac){ return !(frac > 0) ? 0 : frac >= 0.9 ? 3 : frac >= 0.6 ? 2 : 1; }
 function lvRow(attrs, i, track, detail, best, frac){
-  const x = lvX(i), n = lvStars(frac), side = x > 50 ? 'l' : 'r';
+  const n = lvStars(frac);
   const stars = [0, 1, 2].map(k => LV_STAR.replace('<svg', '<svg' + (k < n ? ' class="on"' : ''))).join('');
   const label = 'Level ' + (i + 1) + ' ' + track + (best ? ', ' + best : '') + ', ' + n + (n === 1 ? ' star' : ' stars');
-  const node = '<button type="button" class="lv-node ' + side + (n ? '' : ' todo') + '" style="--x:' + x + '%" ' + attrs + ' aria-label="' + label + '"><span class="lv-dot" aria-hidden="true">' + (i + 1) + '</span><span class="lv-stars" aria-hidden="true">' + stars + '</span><span class="lv-cap" aria-hidden="true"><span>' + detail + '</span>' + (best ? '<small>' + best + '</small>' : '') + '</span></button>';
+  const node = '<button type="button" class="lv-node' + (n ? '' : ' todo') + '" style="left:' + lvX(i) + 'px;top:' + lvY(i) + 'px" ' + attrs + ' aria-label="' + label + '"><span class="lv-dot" aria-hidden="true">' + (i + 1) + '</span><span class="lv-stars" aria-hidden="true">' + stars + '</span><span class="lv-cap" aria-hidden="true"><span>' + detail + '</span>' + (best ? '<small>' + best + '</small>' : '') + '</span></button>';
   const row = '<button type="button" class="lv-row" ' + attrs + ' aria-label="Level ' + (i + 1) + ' ' + track + (best ? ', ' + best : '') + '"><span class="lv-num" aria-hidden="true">' + (i + 1) + '</span><span class="lv-txt"><b>Level ' + (i + 1) + '</b><span>' + detail + '</span></span>' + (best ? '<span class="lv-best">' + best + '</span>' : '') + LV_CHEV + '</button>';
   return '<!--P-->' + node + '<!--L-->' + row + '<!--E-->';
 }
-// the road through every stop's centre, drawn as one smooth curve behind them
+// the road through every stop's centre, drawn as one smooth curve behind them, running off both edges
 function lvRoad(n){
-  if (n < 2) return '';
-  const P = Array.from({ length: n }, (_, i) => [lvX(i), i * LV_H + LV_CY]);
-  let d = 'M' + P[0][0] + ' ' + P[0][1];
+  const P = Array.from({ length: n }, (_, i) => [lvX(i), lvY(i)]), w = lvX(n - 1) + 56;
+  let d = 'M0 ' + (P[0][1] + 6) + ' L' + P[0].join(' ');
   for (let i = 0; i < n - 1; i++) {
     const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)];
     const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
     d += ' C' + c1.map(v => +v.toFixed(1)).join(' ') + ' ' + c2.map(v => +v.toFixed(1)).join(' ') + ' ' + p2.join(' ');
   }
-  const h = n * LV_H;
-  return '<svg class="lv-road" viewBox="0 0 100 ' + h + '" height="' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" vector-effect="non-scaling-stroke"/></svg>';
+  d += ' L' + w + ' ' + (P[n - 1][1] - 6);
+  return { w, svg: '<svg class="lv-road" width="' + w + '" height="' + LV_H + '" viewBox="0 0 ' + w + ' ' + LV_H + '" aria-hidden="true"><path d="' + d + '"/></svg>' };
+}
+// after a levels page draws, slide each road so its glowing next stop is in view
+function lvScrollNext(){
+  document.querySelectorAll('.lv-path').forEach(el => {
+    const nx = el.querySelector('.lv-next'); if (!nx || !el.clientWidth) return;
+    el.scrollLeft = Math.max(0, nx.offsetLeft - el.clientWidth / 2);
+  });
 }
 function lvCard(title, sub, color, rows, extra){
   const parts = [...rows.matchAll(/<!--P-->([\s\S]*?)<!--L-->([\s\S]*?)<!--E-->/g)], n = parts.length, list = parts.map(m => m[2]).join('');
   rows = parts.map(m => m[1]).join('');
   // the first level without a star glows, so the next stop on the road is easy to find
   rows = rows.replace(' todo"', ' todo lv-next"');
-  return '<section class="lv-card" style="--c:' + color + '"><div class="lv-head"><h3><i aria-hidden="true"></i>' + title + '</h3><p>' + sub + '</p>' + (extra || '') + '</div><div class="lv-path">' + lvRoad(n) + rows + '</div><div class="lv-rows">' + list + '</div></section>';
+  setTimeout(lvScrollNext, 0);
+  return '<section class="lv-card" style="--c:' + color + '"><div class="lv-head"><h3><i aria-hidden="true"></i>' + title + '</h3><p>' + sub + '</p>' + (extra || '') + '</div><div class="lv-path">' + (n ? (R => '<div class="lv-in" style="width:' + R.w + 'px">' + R.svg + rows + '</div>')(lvRoad(n)) : '') + '</div><div class="lv-rows">' + list + '</div></section>';
 }
 // Path or List (Bryant: keep both views). One choice for every levels page and key path, remembered on this device.
 function lvView(){ try { return localStorage.getItem('lvView') === 'list' ? 'list' : 'path'; } catch (e) { return 'path'; } }
@@ -6273,11 +6287,11 @@ lvApplyView();
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-lvview]'); if (!b) return;
   try { localStorage.setItem('lvView', b.dataset.lvview); } catch (err) {}
-  lvApplyView(); kpRefreshAll();
+  lvApplyView(); kpRefreshAll(); setTimeout(lvScrollNext, 0);
 });
 // Key path: the twelve keys around the circle of fifths (C, G, D, A, E, B, F sharp, D flat, A flat, E flat, B flat, F)
 // as stops on a winding road, like the levels. The key playing now is lit; tap a stop to move to that key.
-var KP_ORDER = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5], KP_GAP = 92, KP_H = 132;
+var KP_ORDER = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5], KP_GAP = 96, KP_H = 150;
 var KP = {};
 function kpY(i){ return Math.round(52 + 18 * Math.sin(i * 0.95 - 0.6)); }
 function kpRoad(){
@@ -6291,23 +6305,31 @@ function kpRoad(){
   d += ' L' + w + ' ' + (P[n - 1][1] - 6);
   return { w, P, svg: '<svg width="' + w + '" height="' + KP_H + '" viewBox="0 0 ' + w + ' ' + KP_H + '" aria-hidden="true"><path d="' + d + '"/></svg>' };
 }
-// id: the box on the page; cur: the key now (0 = C); nameOf: how this page spells a key; pick: what a tap does
-function kpRender(id, cur, nameOf, pick){
+// id: the box on the page; cur: the key now (0 = C); nameOf: how this page spells a key; pick: what a tap does;
+// title: the words over the path; full: the name under each stop (Bryant: pick Major and walk all the major scales,
+// pick Dorian and walk all the Dorian scales)
+function kpRender(id, cur, nameOf, pick, title, full){
   const host = document.getElementById(id); if (!host || !KP_ORDER) return;
-  KP[id] = { cur, nameOf, pick };
+  KP[id] = { cur, nameOf, pick, title, full };
+  const lab = host.parentElement && host.parentElement.querySelector('.field-label'); if (lab) lab.textContent = title || 'Key path';
   const R = kpRoad();
-  const nm = pc => nameOf(pc).replace(/([A-G])b/, '$1♭').replace(/([A-G])#/, '$1♯');
+  const sp = t => String(t).replace(/([A-G])b/, '$1♭').replace(/([A-G])#/, '$1♯'), nm = pc => sp(nameOf(pc));
   host.innerHTML = '<div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_ORDER.map((pc, i) =>
-    '<button type="button" class="kp-stop' + (pc === cur ? ' on' : '') + '" style="left:' + R.P[i][0] + 'px;top:' + R.P[i][1] + 'px" data-kp="' + pc + '" aria-pressed="' + (pc === cur) + '" aria-label="Key of ' + nameOf(pc) + '">' + nm(pc).replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + (i + 1) + '</i></button>').join('') + '</div>';
+    '<button type="button" class="kp-stop' + (pc === cur ? ' on' : '') + '" style="left:' + R.P[i][0] + 'px;top:' + R.P[i][1] + 'px" data-kp="' + pc + '" aria-pressed="' + (pc === cur) + '" aria-label="' + (full ? full(pc) : 'Key of ' + nameOf(pc)) + '">' + nm(pc).replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + (full ? '<b>' + sp(full(pc)) + '</b>' : '') + (i + 1) + '</i></button>').join('') + '</div>';
   // bring the lit key into view sideways, without moving the page up or down
   const at = R.P[KP_ORDER.indexOf(cur)];
   let tries = 0;
   const centre = () => { if (host.clientWidth) host.scrollLeft = Math.max(0, at[0] - host.clientWidth / 2); else if (++tries < 40) setTimeout(centre, 150); };
   if (at) centre();
 }
+// the scale's short name ("Major", "Dorian", "Harmonic minor", "Major triad") for its path
+function kpScaleName(){ try { return earScaleName(Number(scaleSel.value)); } catch (e) { return ''; } }
+function kpScaleArgs(){ const sn = kpScaleName(); return sn ? [sn + ' path: all 12 keys', pc => NAMES[pc] + ' ' + sn] : ['Key path', null]; }
 // keys that change on their own (all 12 keys playing through) move the lit stop too
-keySel.addEventListener('change', () => ['scaleKeyPath', 'arpKeyPath'].forEach(id => { const k = KP[id]; if (k) kpRender(id, Number(keySel.value), k.nameOf, k.pick); }));
-function kpRefreshAll(){ Object.keys(KP).forEach(id => { const k = KP[id]; kpRender(id, k.cur, k.nameOf, k.pick); }); }
+const kpScaleRefresh = () => ['scaleKeyPath', 'arpKeyPath'].forEach(id => { const k = KP[id]; if (k) kpRender(id, Number(keySel.value), k.nameOf, k.pick, ...kpScaleArgs()); });
+keySel.addEventListener('change', kpScaleRefresh);
+scaleSel.addEventListener('change', kpScaleRefresh);
+function kpRefreshAll(){ Object.keys(KP).forEach(id => { const k = KP[id]; kpRender(id, k.cur, k.nameOf, k.pick, k.title, k.full); }); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-kp]'); if (!b) return;
   const host = b.closest('.kp'), k = host && KP[host.id]; if (k) k.pick(Number(b.dataset.kp));
@@ -8349,7 +8371,7 @@ function pgFollow(i){
 function pgRender(){
   const P = PG_LIST[PG.prog], ch = pgChords(PG.prog, PG.key);
   document.getElementById('pgKey').textContent = (P.minor ? PG_MIN : PG_MAJ)[PG.key] + (P.minor ? 'm' : '');
-  kpRender('pgKeyPath', PG.key, pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : ''), pc => { if (PG.pickKey) PG.pickKey(pc); });
+  kpRender('pgKeyPath', PG.key, pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : ''), pc => { if (PG.pickKey) PG.pickKey(pc); }, 'Key path: all 12 keys', pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? ' minor' : ' Major'));
   document.getElementById('pgBpm').textContent = PG.bpm;
   document.getElementById('pgTitle').textContent = (PG.prog + 1) + '. ' + P.name + (P.oneRoot ? ' on ' + PG_MAJ[PG.key].replace('b', '♭') + (PG.inv && PG.inv < 4 && !(PG.inv === 3 && !/Seventh/.test(P.name)) ? ', ' + ['', '1st', '2nd', '3rd'][PG.inv] + ' inversion' : '') : ' in ' + pgKeyName(PG.key, P.minor));
   // the Position row shows only on the chord quality drills; 3rd inversion only where the chords have four notes
