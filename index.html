@@ -461,6 +461,25 @@ tr.on td{color:var(--tint)}
 .lv-head p{margin:0;font:400 13px/1.35 var(--sys);color:#6e6e73}
 .lv-head label{margin-top:6px;display:flex;align-items:center;gap:8px;font:600 13px var(--sys);color:#6e6e73}
 .lv-head select{flex:1;min-width:0;width:100%;font:600 15px var(--sys);color:#1d1d1f;padding:7px 10px;border:0;border-radius:10px;background:#f2f2f7}
+/* Level path (Bryant): each level is a round stop on a winding road, its number inside and up to three stars under it */
+.lv-path{position:relative;padding:6px 0 10px}
+.lv-road{position:absolute;left:0;top:6px;width:100%;pointer-events:none;overflow:visible}
+.lv-road path{fill:none;stroke:#3a3b42;stroke-width:3;stroke-linecap:round}
+.lv-node{position:relative;display:block;width:100%;height:100px;border:0;margin:0;padding:0;background:none;cursor:pointer;font-family:var(--sys);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.lv-dot{position:absolute;top:4px;left:calc(var(--x) - 30px);width:60px;height:60px;border-radius:50%;display:grid;place-content:center;background:#262c2d;color:#62c27e;font:800 23px/1 Montserrat,var(--sys);letter-spacing:-.02em;box-shadow:0 6px 14px -8px rgba(0,0,0,.6);transition:transform .15s}
+.lv-node:hover .lv-dot{transform:scale(1.05)}.lv-node:active .lv-dot{transform:scale(.95)}
+.lv-node:focus-visible{outline:none}.lv-node:focus-visible .lv-dot{box-shadow:0 0 0 3px var(--c)}
+.lv-node.lv-next .lv-dot{box-shadow:0 0 0 3px var(--c),0 0 18px -2px var(--c)}
+.lv-stars{position:absolute;top:68px;left:calc(var(--x) - 30px);width:60px;display:flex;justify-content:center;align-items:flex-end;gap:1px}
+.lv-stars svg{width:15px;height:15px;fill:rgba(255,255,255,.13)}
+.lv-stars svg:nth-child(2){width:19px;height:19px;margin-bottom:-3px}
+.lv-stars svg.on{fill:#f6c768}
+.lv-cap{position:absolute;top:8px;height:52px;display:flex;flex-direction:column;justify-content:center;gap:2px;font:400 12.5px/1.3 var(--sys);color:#98989f;text-align:left}
+.lv-node.r .lv-cap{left:calc(var(--x) + 40px);right:10px}
+.lv-node.l .lv-cap{left:10px;right:calc(100% - var(--x) + 40px);text-align:right}
+.lv-cap span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lv-cap small{font:600 11px var(--sys);color:#62c27e}
+/* List view (the original rows) */
 .lv-rows{border-top:1px solid #e5e5ea}
 .lv-row{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;border:0;margin:0;padding:9px 10px 9px 12px;background:#fff;text-align:left;cursor:pointer;position:relative;font-family:var(--sys);touch-action:manipulation}
 .lv-row+.lv-row::before{content:"";position:absolute;top:0;left:50px;right:0;height:1px;background:#e5e5ea}
@@ -472,6 +491,25 @@ tr.on td{color:var(--tint)}
 .lv-txt span{font:400 12.5px/1.3 var(--sys);color:#6e6e73;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lv-best{flex:none;font:600 11.5px var(--sys);color:#6e6e73;background:#f2f2f7;border-radius:999px;padding:3px 7px;white-space:nowrap}
 .lv-chev{flex:none;width:8px;height:14px}
+/* Two views (Bryant): the winding path, or the plain list of rows. One switch for the whole app, remembered */
+html:not(.lv-list) .lv-rows,html.lv-list .lv-path,html.lv-list .kp{display:none}
+.lv-switch{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);justify-self:start}
+.lv-switch button{border:0;border-radius:999px;padding:6px 14px;background:none;color:#c7c7cc;font:600 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
+.lv-switch button.on{background:#262c2d;color:#62c27e}
+.lv-viewrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.lv-viewrow .field-label{margin:0}
+/* Key path: the keys around the circle of fifths as stops on a road, C, G, D, A, E, B and on; tap one to play in that key */
+.kp-wrap{display:grid;gap:8px;min-width:0}
+.kp{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:18px;background:#15161b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.kp::-webkit-scrollbar{display:none}
+.kp-in{position:relative;height:132px}
+.kp-in svg{position:absolute;left:0;top:0;pointer-events:none}
+.kp-in svg path{fill:none;stroke:#3a3b42;stroke-width:3;stroke-linecap:round}
+.kp-stop{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:0;border-radius:50%;background:#262c2d;color:#62c27e;font:800 22px/1 Montserrat,system-ui,sans-serif;letter-spacing:-.02em;cursor:pointer;box-shadow:0 6px 14px -8px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;gap:1px;padding:0;touch-action:manipulation;transition:transform .15s}
+.kp-stop small{font-size:.62em}
+.kp-stop:active{transform:scale(.94)}
+.kp-stop.on{background:#62c27e;color:#14201a;box-shadow:0 0 0 3px rgba(98,194,126,.35),0 0 20px -2px #62c27e}
+.kp-stop i{position:absolute;top:70px;left:50%;transform:translateX(-50%);font:600 11px -apple-system,system-ui,sans-serif;font-style:normal;color:#8e8e96;white-space:nowrap}
 .lv-picks{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lv-picks .ng-chip{font:600 13px var(--sys);padding:7px 12px;box-shadow:none;background:#f2f2f7;color:#1d1d1f}
 .lv-picks .ng-chip.on{background:var(--c);color:#fff}
@@ -727,12 +765,12 @@ tr.on td{color:#f0b86a}
 .lv-head h3,.lv-txt b,.lv-head select{color:#f2f2f7}
 .lv-head p,.lv-head label,.lv-txt span{color:#98989f}
 .lv-head select,.lv-best,.lv-picks .ng-chip{background:#2c2c36;color:#d1d1d6}
-.lv-picks .ng-chip.on{background:var(--c);color:#fff}
 .lv-rows{border-top-color:rgba(255,255,255,.08)}
 .lv-row{background:transparent}
 .lv-row+.lv-row::before{background:rgba(255,255,255,.08)}
 .lv-row:hover{background:rgba(255,255,255,.04)}.lv-row:active{background:rgba(255,255,255,.08)}
 .lv-chev path{stroke:#636370}
+.lv-picks .ng-chip.on{background:var(--c);color:#fff}
 /* understanding the path story */
 .st-title{color:#f2f2f7}
 .st-story{color:#c7c7cc}
@@ -986,6 +1024,7 @@ tr.on td{color:#f0b86a}
       <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="pgKeyDown" aria-label="Previous key">&larr;</button><span id="pgKey">C</span><button type="button" id="pgKeyUp" aria-label="Next key">&rarr;</button></div></div>
       <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="pgSlower" aria-label="Slower">&larr;</button><span id="pgBpm">80</span><button type="button" id="pgFaster" aria-label="Faster">&rarr;</button></div></div>
     </div>
+    <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span><div class="lv-switch" role="group" aria-label="View"><button type="button" data-lvview="path">Path</button><button type="button" data-lvview="list">List</button></div></div><div class="kp" id="pgKeyPath"></div></div>
     <div class="ng-row pg-style" id="pgStyleRow"><span class="field-label">Play as</span><button type="button" class="ng-chip on" data-style="mel">Melodic (arpeggio)</button><button type="button" class="ng-chip" data-style="harm">Harmonic (chords)</button></div>
     <div class="ng-row pg-style" id="pgRhyRow" hidden><span class="field-label">Rhythm</span><button type="button" class="ng-chip on" data-rhy="q">Quarter notes</button><button type="button" class="ng-chip" data-rhy="e">Eighth notes</button><button type="button" class="ng-chip" data-rhy="t">Eighth note triplets</button><button type="button" class="ng-chip" data-rhy="s">Sixteenth notes</button></div>
     <div class="ng-row pg-style" id="pgDrumRow"><span class="field-label">Drum loop</span><button type="button" class="ng-chip on" data-drums="1">On</button><button type="button" class="ng-chip" data-drums="0">Off</button></div>
@@ -1016,6 +1055,7 @@ tr.on td{color:#f0b86a}
       </select></label>
       <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="arpSlower" aria-label="Slower">&larr;</button><span id="arpBpm">120</span><button type="button" id="arpFaster" aria-label="Faster">&rarr;</button></div></div>
     </div>
+    <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span><div class="lv-switch" role="group" aria-label="View"><button type="button" data-lvview="path">Path</button><button type="button" data-lvview="list">List</button></div></div><div class="kp" id="arpKeyPath"></div></div>
   <section class="card path-sec" id="invPracCard">
     <h2 id="invPracTitle">Practice the inversions</h2>
     <p class="label" style="margin:0" id="invPracNote"></p>
@@ -1201,6 +1241,7 @@ tr.on td{color:#f0b86a}
           <div class="tile-arrows"><button id="tempoDown" type="button" aria-label="Previous tempo">&larr;</button><button id="tempoUp" type="button" aria-label="Next tempo">&rarr;</button></div>
         </div>
       </div>
+      <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span><div class="lv-switch" role="group" aria-label="View"><button type="button" data-lvview="path">Path</button><button type="button" data-lvview="list">List</button></div></div><div class="kp" id="scaleKeyPath"></div></div>
     <div class="play-panel">
       <button class="play-big" id="playBtn" type="button">&#9654; Play</button>
       <span class="label" id="playStatus"></span>
@@ -3159,6 +3200,7 @@ playBtn.addEventListener('click', () => {
 const tempoVal = document.getElementById('tempoVal');
 function showParams(){
   document.getElementById('keyVal').textContent = NAMES[Number(keySel.value)];
+  if (typeof kpRender === 'function') kpRender('scaleKeyPath', Number(keySel.value), pc => NAMES[pc], pc => setKeyFromPitch(pc));
   allScalesLabel(); modesLabel();
   tempoVal.textContent = bpm;
 }
@@ -4343,6 +4385,10 @@ arpScale.innerHTML = pathScale.innerHTML;
 function renderArp(){
   arpScale.value = scaleSel.value;
   document.getElementById('arpKey').textContent = NAMES[Number(keySel.value)];
+  kpRender('arpKeyPath', Number(keySel.value), pc => NAMES[pc], pc => {
+    if (chordNow && chordNow.card.closest('#libArp')) stopChordPlayer();
+    keySel.value = String(pc); keySel.dispatchEvent(new Event('change')); renderArp();
+  });
   [['seq', 'seqTitle'], ['fifth', 'fifthTitle'], ['four', 'fourTitle']].forEach(([id, from]) => {
     document.getElementById(id + 'PathTitle').textContent = document.getElementById(from).textContent;
   });
@@ -6177,14 +6223,95 @@ document.getElementById('libNotes').addEventListener('click', e => {
   if (e.target.closest('#ngUpLevel')) { NG.level++; ngStart(); return; }
   if (e.target.closest('#ngMidi')) { if (window.connectKeyboard) window.connectKeyboard(); }
 });
-// One level row and one track card, shared by every levels page
+// One level stop and one track card, shared by every levels page. The levels sit on a winding road (Bryant's ask):
+// a round stop per level with its number, three stars under it, and what it covers beside it.
 const LV_CHEV = '<svg class="lv-chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 6.5 7l-5 5.5" fill="none" stroke="#c7c7cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function lvRow(attrs, i, track, detail, best){
-  return '<button type="button" class="lv-row" ' + attrs + ' aria-label="Level ' + (i + 1) + ' ' + track + (best ? ', ' + best : '') + '"><span class="lv-num" aria-hidden="true">' + (i + 1) + '</span><span class="lv-txt"><b>Level ' + (i + 1) + '</b><span>' + detail + '</span></span>' + (best ? '<span class="lv-best">' + best + '</span>' : '') + LV_CHEV + '</button>';
+const LV_H = 100, LV_CY = 34;
+const LV_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1L1.8 9.3l7.1-.9z"/></svg>';
+// how far across the card each stop sits, in percent: a gentle wave down the card
+function lvX(i){ return Math.round((50 + 24 * Math.sin(i * 0.95 - 0.6)) * 10) / 10; }
+// stars from the best score as a share of full marks: one for finishing the level, two at 60%, three at 90%
+function lvStars(frac){ return !(frac > 0) ? 0 : frac >= 0.9 ? 3 : frac >= 0.6 ? 2 : 1; }
+function lvRow(attrs, i, track, detail, best, frac){
+  const x = lvX(i), n = lvStars(frac), side = x > 50 ? 'l' : 'r';
+  const stars = [0, 1, 2].map(k => LV_STAR.replace('<svg', '<svg' + (k < n ? ' class="on"' : ''))).join('');
+  const label = 'Level ' + (i + 1) + ' ' + track + (best ? ', ' + best : '') + ', ' + n + (n === 1 ? ' star' : ' stars');
+  const node = '<button type="button" class="lv-node ' + side + (n ? '' : ' todo') + '" style="--x:' + x + '%" ' + attrs + ' aria-label="' + label + '"><span class="lv-dot" aria-hidden="true">' + (i + 1) + '</span><span class="lv-stars" aria-hidden="true">' + stars + '</span><span class="lv-cap" aria-hidden="true"><span>' + detail + '</span>' + (best ? '<small>' + best + '</small>' : '') + '</span></button>';
+  const row = '<button type="button" class="lv-row" ' + attrs + ' aria-label="Level ' + (i + 1) + ' ' + track + (best ? ', ' + best : '') + '"><span class="lv-num" aria-hidden="true">' + (i + 1) + '</span><span class="lv-txt"><b>Level ' + (i + 1) + '</b><span>' + detail + '</span></span>' + (best ? '<span class="lv-best">' + best + '</span>' : '') + LV_CHEV + '</button>';
+  return '<!--P-->' + node + '<!--L-->' + row + '<!--E-->';
+}
+// the road through every stop's centre, drawn as one smooth curve behind them
+function lvRoad(n){
+  if (n < 2) return '';
+  const P = Array.from({ length: n }, (_, i) => [lvX(i), i * LV_H + LV_CY]);
+  let d = 'M' + P[0][0] + ' ' + P[0][1];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ' C' + c1.map(v => +v.toFixed(1)).join(' ') + ' ' + c2.map(v => +v.toFixed(1)).join(' ') + ' ' + p2.join(' ');
+  }
+  const h = n * LV_H;
+  return '<svg class="lv-road" viewBox="0 0 100 ' + h + '" height="' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" vector-effect="non-scaling-stroke"/></svg>';
 }
 function lvCard(title, sub, color, rows, extra){
-  return '<section class="lv-card" style="--c:' + color + '"><div class="lv-head"><h3><i aria-hidden="true"></i>' + title + '</h3><p>' + sub + '</p>' + (extra || '') + '</div><div class="lv-rows">' + rows + '</div></section>';
+  const parts = [...rows.matchAll(/<!--P-->([\s\S]*?)<!--L-->([\s\S]*?)<!--E-->/g)], n = parts.length, list = parts.map(m => m[2]).join('');
+  rows = parts.map(m => m[1]).join('');
+  // the first level without a star glows, so the next stop on the road is easy to find
+  rows = rows.replace(' todo"', ' todo lv-next"');
+  return '<section class="lv-card" style="--c:' + color + '"><div class="lv-head"><h3><i aria-hidden="true"></i>' + title + '</h3><p>' + sub + '</p>' + (extra || '') + '</div><div class="lv-path">' + lvRoad(n) + rows + '</div><div class="lv-rows">' + list + '</div></section>';
 }
+// Path or List (Bryant: keep both views). One choice for every levels page and key path, remembered on this device.
+function lvView(){ try { return localStorage.getItem('lvView') === 'list' ? 'list' : 'path'; } catch (e) { return 'path'; } }
+function lvApplyView(){
+  const v = lvView();
+  document.documentElement.classList.toggle('lv-list', v === 'list');
+  document.querySelectorAll('[data-lvview]').forEach(b => { const on = b.dataset.lvview === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+function lvSwitch(){ const v = lvView(), b = (k, t) => '<button type="button" data-lvview="' + k + '" class="' + (v === k ? 'on' : '') + '" aria-pressed="' + (v === k) + '">' + t + '</button>'; return '<div class="lv-switch" role="group" aria-label="View">' + b('path', 'Path') + b('list', 'List') + '</div>'; }
+function lvViewRow(){ return '<div class="lv-viewrow"><span class="field-label">View</span>' + lvSwitch() + '</div>'; }
+lvApplyView();
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-lvview]'); if (!b) return;
+  try { localStorage.setItem('lvView', b.dataset.lvview); } catch (err) {}
+  lvApplyView(); kpRefreshAll();
+});
+// Key path: the twelve keys around the circle of fifths (C, G, D, A, E, B, F sharp, D flat, A flat, E flat, B flat, F)
+// as stops on a winding road, like the levels. The key playing now is lit; tap a stop to move to that key.
+var KP_ORDER = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5], KP_GAP = 92, KP_H = 132;
+var KP = {};
+function kpY(i){ return Math.round(52 + 18 * Math.sin(i * 0.95 - 0.6)); }
+function kpRoad(){
+  const P = KP_ORDER.map((_, i) => [46 + i * KP_GAP, kpY(i)]), n = P.length, w = 46 * 2 + (n - 1) * KP_GAP;
+  let d = 'M0 ' + (P[0][1] + 6) + ' L' + P[0].join(' ');
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ' C' + c1.map(v => +v.toFixed(1)).join(' ') + ' ' + c2.map(v => +v.toFixed(1)).join(' ') + ' ' + p2.join(' ');
+  }
+  d += ' L' + w + ' ' + (P[n - 1][1] - 6);
+  return { w, P, svg: '<svg width="' + w + '" height="' + KP_H + '" viewBox="0 0 ' + w + ' ' + KP_H + '" aria-hidden="true"><path d="' + d + '"/></svg>' };
+}
+// id: the box on the page; cur: the key now (0 = C); nameOf: how this page spells a key; pick: what a tap does
+function kpRender(id, cur, nameOf, pick){
+  const host = document.getElementById(id); if (!host || !KP_ORDER) return;
+  KP[id] = { cur, nameOf, pick };
+  const R = kpRoad();
+  const nm = pc => nameOf(pc).replace(/([A-G])b/, '$1♭').replace(/([A-G])#/, '$1♯');
+  host.innerHTML = '<div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_ORDER.map((pc, i) =>
+    '<button type="button" class="kp-stop' + (pc === cur ? ' on' : '') + '" style="left:' + R.P[i][0] + 'px;top:' + R.P[i][1] + 'px" data-kp="' + pc + '" aria-pressed="' + (pc === cur) + '" aria-label="Key of ' + nameOf(pc) + '">' + nm(pc).replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + (i + 1) + '</i></button>').join('') + '</div>';
+  // bring the lit key into view sideways, without moving the page up or down
+  const at = R.P[KP_ORDER.indexOf(cur)];
+  let tries = 0;
+  const centre = () => { if (host.clientWidth) host.scrollLeft = Math.max(0, at[0] - host.clientWidth / 2); else if (++tries < 40) setTimeout(centre, 150); };
+  if (at) centre();
+}
+// keys that change on their own (all 12 keys playing through) move the lit stop too
+keySel.addEventListener('change', () => ['scaleKeyPath', 'arpKeyPath'].forEach(id => { const k = KP[id]; if (k) kpRender(id, Number(keySel.value), k.nameOf, k.pick); }));
+function kpRefreshAll(){ Object.keys(KP).forEach(id => { const k = KP[id]; kpRender(id, k.cur, k.nameOf, k.pick); }); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-kp]'); if (!b) return;
+  const host = b.closest('.kp'), k = host && KP[host.id]; if (k) k.pick(Number(b.dataset.kp));
+});
 // The opening page: six levels each of notes, intervals and chords, and a pick of chord types
 function ngHome(){
   const home = document.getElementById('ngHome');
@@ -6193,7 +6320,7 @@ function ngHome(){
   const tile = (track, i, label, what) => {
     NG.pat = track === 'notes' ? NG.notePat : track; NG.custom = null;
     const best = ngGet('Best', 0, i);
-    return lvRow('data-go="' + track + '" data-lv="' + i + '"', i, label, what, best ? 'Best ' + best : '');
+    return lvRow('data-go="' + track + '" data-lv="' + i + '"', i, label, what, best ? 'Best ' + best : '', best / 100);
   };
   const lv = ngLevels(NG.clef, NG.notePat);
   const notes = lv.map((g, i) => tile('notes', i, 'Notes', i === lv.length - 1 ? 'Every note' : g.map(ngName).join(' '))).join('');
@@ -6204,7 +6331,7 @@ function ngHome(){
   const pick = Object.keys(NG_CHORDS).map(k => '<button type="button" class="ng-chip' + (picked.has(k) ? ' on' : '') + '" data-pickchord="' + k + '" aria-pressed="' + picked.has(k) + '">' + NG_CHORDS[k].name + '</button>').join('');
   const clefName = { treble: 'treble staff (C4 to C6)', bass: 'bass staff (C2 to C4)', grand: 'grand staff (C2 to C6)' }[NG.clef];
   // three cards side by side, Notes, Intervals and Chords, each with its levels going down (Rhythm has its own page)
-  home.innerHTML = '<div class="lv-grid">' +
+  home.innerHTML = lvViewRow() + '<div class="lv-grid">' +
     lvCard('Notes', 'One note at a time on the ' + clefName + '.', '#7b3f9e', notes) +
     lvCard('Intervals', 'Name the distance between two notes, or play them in.', '#2f6fd6', ints) +
     lvCard('Chords', 'Name the chord, or play it in.', '#d9771e', chords) + '</div>' +
@@ -6961,15 +7088,15 @@ function earRender(){
 function earHome(){
   const tiles = (mode, lvs, what) => lvs.map((g, i) => {
     const best = earBest(mode, i);
-    return lvRow('data-earmode="' + mode + '" data-earlv="' + i + '"', i, what, earSylList(g), best ? (mode === 'listen' ? 'Best ' + best : 'Best ' + best) : '');
+    return lvRow('data-earmode="' + mode + '" data-earlv="' + i + '"', i, what, earSylList(g), best ? 'Best ' + best : '', mode === 'sing' ? best / 100 : best / ngRounds());
   }).join('');
   const opts = pick => HOUSES.map((h, i) => h.arp ? '' : '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
-  document.getElementById('earHome').innerHTML = '<div class="lv-grid two">' +
+  document.getElementById('earHome').innerHTML = lvViewRow() + '<div class="lv-grid two">' +
     lvCard('Listen', 'Hear a pitch over the drone and name it by syllable or number.', '#0f8b8d', tiles('listen', earListenSets(), 'Listen'), '<label>Scale <select id="earLScale">' + opts(EAR.lscale) + '</select></label>') +
     lvCard('Sing', 'See the syllable and sing it. One new pitch joins each time.', '#c2410c', tiles('sing', earSingLevels(EAR.scale), 'Sing'), '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>') + '</div>' +
     '<div class="lv-grid one">' + lvCard('Play it back', 'Hear a short pattern from a song, play it back, then play it in every key.', '#7556dc', EAR_PLAY.map((lv, i) => {
       const best = earBest('play', i);
-      return lvRow('data-earmode="play" data-earlv="' + i + '"', i, 'Play it back', 'Five songs by ear', best ? 'Best ' + best : '');
+      return lvRow('data-earmode="play" data-earlv="' + i + '"', i, 'Play it back', 'Five songs by ear', best ? 'Best ' + best : '', best / 5);
     }).join('')) + '</div>';
 }
 function earOpen(mode, level){
@@ -7564,7 +7691,7 @@ function rhShowHome(){
 }
 function rhHome(){
   const home = document.getElementById('rhHome'); home.hidden = false;
-  home.innerHTML = '<div class="lv-grid two">' + lvCard('Hear the rhythm', 'Hear a measure and name each rhythm.', '#1f8a5b', rhTiles()) +
+  home.innerHTML = lvViewRow() + '<div class="lv-grid two">' + lvCard('Hear the rhythm', 'Hear a measure and name each rhythm.', '#1f8a5b', rhTiles()) +
     lvCard('Write the counts', 'See a measure and give the count under each note.', '#0e7490', ctTiles()) +
     lvCard('Tap the rhythm', 'Tap the measure in time, one hand or two thumbs.', '#b45309', tpTiles()) + '</div>';
 }
@@ -7590,7 +7717,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Backspace') { e.preventDefault(); rhBackspace(); return; }
   const i = '123456789'.indexOf(e.key), keys = RH_LEVELS[RH.level].keys; if (i >= 0 && i < keys.length) { e.preventDefault(); rhAnswer(keys[i]); }
 });
-function rhTiles(){ return RH_LEVELS.map((L, i) => { const best = rhBest(i); return lvRow('data-rhlv="' + i + '"', i, 'Rhythm', L.b + '/4, ' + (L.name || (L.b === 1 ? 'one beat' : L.b + ' beats')), best ? 'Best ' + best : ''); }).join(''); }
+function rhTiles(){ return RH_LEVELS.map((L, i) => { const best = rhBest(i); return lvRow('data-rhlv="' + i + '"', i, 'Rhythm', L.b + '/4, ' + (L.name || (L.b === 1 ? 'one beat' : L.b + ' beats')), best ? 'Best ' + best : '', best / ngRounds()); }).join(''); }
 
 // ===== Write the counts: a measure in a time signature, and the count under each note =====
 // Simple meters count 1 e & a on each quarter-note beat; compound meters count 1 & a on each dotted-quarter beat.
@@ -7614,7 +7741,7 @@ function rhyCount(n, m){
   return ctCountOf(n.at, m);
 }
 function ctSay(c){ return c.replace(/^(\d+)(\D+)$/, '$1 $2'); }
-function ctTiles(){ return CT_LEVELS.map((L, i) => { const best = ctBest(i); return lvRow('data-ctlv="' + i + '"', i, 'Counts', RHY_SETS[L.set].name ? rhyLevelName(L) : L.n + '/' + L.d + (L.d === 8 ? ', counted 1 & a' : ', counted 1 e & a'), best ? 'Best ' + best : ''); }).join(''); }
+function ctTiles(){ return CT_LEVELS.map((L, i) => { const best = ctBest(i); return lvRow('data-ctlv="' + i + '"', i, 'Counts', RHY_SETS[L.set].name ? rhyLevelName(L) : L.n + '/' + L.d + (L.d === 8 ? ', counted 1 & a' : ', counted 1 e & a'), best ? 'Best ' + best : '', best / ngRounds()); }).join(''); }
 // the counts on the pad for each beat
 function ctSubs(){
   // the whole count is always offered (so the pad gives nothing away), plus trip and let when the level has triplets
@@ -7728,7 +7855,7 @@ const TP_LEVELS = [
 const TP = { level: 0, hands: 1, lines: null, on: false, t0: 0, res: null, timer: null, tries: 0, gen: 0 };
 const TP_ON = 0.09, TP_NEAR = 0.2; // seconds: on time, and close enough to count as early or late
 function tpBest(lv){ try { return Number(localStorage.getItem('tpBest:' + lv)) || 0; } catch (e) { return 0; } }
-function tpTiles(){ return TP_LEVELS.map((L, i) => { const best = tpBest(i); return lvRow('data-tplv="' + i + '"', i, 'Tap', rhyLevelName(L) + (i === 0 ? ', the easiest' : ''), best ? 'Best ' + best + '%' : ''); }).join(''); }
+function tpTiles(){ return TP_LEVELS.map((L, i) => { const best = tpBest(i); return lvRow('data-tplv="' + i + '"', i, 'Tap', rhyLevelName(L) + (i === 0 ? ', the easiest' : ''), best ? 'Best ' + best + '%' : '', best / 100); }).join(''); }
 function tpMeter(){ const L = TP_LEVELS[TP.level]; return meterOf(L.n, L.d); }
 function tpBeatSec(){ return 60 / rhBpm(); }
 function tpNewLines(){
@@ -8222,6 +8349,7 @@ function pgFollow(i){
 function pgRender(){
   const P = PG_LIST[PG.prog], ch = pgChords(PG.prog, PG.key);
   document.getElementById('pgKey').textContent = (P.minor ? PG_MIN : PG_MAJ)[PG.key] + (P.minor ? 'm' : '');
+  kpRender('pgKeyPath', PG.key, pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : ''), pc => { if (PG.pickKey) PG.pickKey(pc); });
   document.getElementById('pgBpm').textContent = PG.bpm;
   document.getElementById('pgTitle').textContent = (PG.prog + 1) + '. ' + P.name + (P.oneRoot ? ' on ' + PG_MAJ[PG.key].replace('b', '♭') + (PG.inv && PG.inv < 4 && !(PG.inv === 3 && !/Seventh/.test(P.name)) ? ', ' + ['', '1st', '2nd', '3rd'][PG.inv] + ' inversion' : '') : ' in ' + pgKeyName(PG.key, P.minor));
   // the Position row shows only on the chord quality drills; 3rd inversion only where the chords have four notes
@@ -8303,6 +8431,7 @@ function pgEnter(){ try { pianoLoad(); } catch (e) {} if (DRUM.on) drumLoad(); p
   sel.addEventListener('change', () => { PG.prog = Number(sel.value); restart(); });
   document.getElementById('pgKeyDown').addEventListener('click', () => { PG.key = (PG.key + 11) % 12; restart(); });
   document.getElementById('pgKeyUp').addEventListener('click', () => { PG.key = (PG.key + 1) % 12; restart(); });
+  PG.pickKey = pc => { PG.key = pc; restart(); };
   const tempo = d => { PG.bpm = Math.max(40, Math.min(160, PG.bpm + d)); try { localStorage.setItem('pgBpm', String(PG.bpm)); } catch (e) {} restart(); };
   document.getElementById('pgSlower').addEventListener('click', () => tempo(-5));
   document.getElementById('pgFaster').addEventListener('click', () => tempo(5));
