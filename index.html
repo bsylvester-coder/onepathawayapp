@@ -9979,7 +9979,10 @@ function opaProfLoad(){
     opaProfiles = r.error || !Array.isArray(r.data) ? [] : r.data.filter(p => p && p.id && p.username);
     let saved = null; try { saved = localStorage.getItem(opaProfKey()); } catch (e) {}
     opaProfile = opaProfiles.find(p => p.id === saved) || null;
-    opaProfShow(!opaProfile);
+    // Bryant (Dec 16): one pass should land a student in the app. A family with one username goes straight in under it,
+    // and a family with none goes straight in under its sign-in; only a family with several picks who's practicing.
+    if (!opaProfile && opaProfiles.length === 1) { opaProfPick(opaProfiles[0]); return; }
+    opaProfShow(opaProfiles.length > 1 && !opaProfile);
   });
 }
 function opaProfShow(pick){
@@ -10023,7 +10026,9 @@ async function opaProfAdd(){
   if (!/^[A-Za-z0-9 ._'-]{1,24}$/.test(name)) { f.className = 'ng-feed no'; f.textContent = 'Use up to 24 letters or numbers for the username.'; return; }
   if ((opaProfiles || []).some(p => p.username.toLowerCase() === name.toLowerCase())) { f.className = 'ng-feed no'; f.textContent = name + ' is already here. Tap it above.'; return; }
   const r = await opaClient().from('opa_profiles').insert({ user_id: opaUser.id, email: String(opaUser.email || '').toLowerCase(), username: name }).select('id,username,created_at').single();
-  if (r.error) { f.className = 'ng-feed no'; f.textContent = r.error.code === '23505' ? name + ' is already in your family.' : 'That username could not be added just now. Try again.'; return; }
+  if (r.error && r.error.code === '23505') { f.className = 'ng-feed no'; f.textContent = name + ' is already in your family.'; return; }
+  // never leave a student stuck on this screen: if the username can't be saved, they still go in under the family sign-in
+  if (r.error) { document.getElementById('whoName').value = ''; opaProfShow(false); return; }
   document.getElementById('whoName').value = '';
   opaProfiles.push(r.data); opaProfPick(r.data);
 }
@@ -10214,7 +10219,8 @@ var opaChecked = false;
 function opaGate(){
   const g = document.getElementById('opaGate'); if (!g) return;
   const open = !!opaUser;
-  g.hidden = open; document.documentElement.classList.toggle('gated', !open || !opaProfile);
+  const who = document.getElementById('opaWho');
+  g.hidden = open; document.documentElement.classList.toggle('gated', !open || !!(who && !who.hidden));
   if (open) return;
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
   if (!opaChecked) return;
