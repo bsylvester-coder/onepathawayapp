@@ -958,6 +958,22 @@ tr.on td{color:#f0b86a}
 html.psheet-open #practiceView{padding-bottom:48vh}
 @media (orientation:landscape) and (max-height:500px){.psheet{max-height:62vh;left:auto;right:max(8px,env(safe-area-inset-right,0px));width:min(380px,48vw);bottom:8px;border-radius:22px}html.psheet-open #practiceView{padding-bottom:0}.pbar{top:calc(max(6px,env(safe-area-inset-top,0px)) + 56px)}}
 @media (max-width:480px){.pbar{gap:4px;padding:5px;margin:-6px -8px 10px}.pbar-step button{width:24px;font-size:22px}.pbar-step span{min-width:28px}.pbar-step b{font-size:15px}.pbar-opt{padding:4px 6px}#practiceView .pbar .play-big{font-size:15px;padding:11px 6px}}
+/* Connect keyboard: a pill beside every Connect keyboard button that says plainly whether a keyboard is connected (Dec 16) */
+.kb-pill{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 12px;border-radius:999px;font:700 13px/1.2 Montserrat,system-ui,sans-serif;background:rgba(255,255,255,.08);color:rgba(236,236,241,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.kb-pill i{flex:none;width:10px;height:10px;border-radius:50%;background:currentColor;transition:transform .12s}
+.kb-pill.on{background:rgba(98,194,126,.2);color:#7fe0a0;box-shadow:inset 0 0 0 1.5px rgba(98,194,126,.55)}
+.kb-pill.warn{background:rgba(240,168,96,.18);color:#f6c768}
+.kb-pill.no{background:rgba(255,107,107,.16);color:#ff9b9b}
+.kb-pill.wait{background:rgba(157,140,255,.18);color:#c3b8ff}
+.kb-pill.wait i{animation:kbPulse 1s ease-in-out infinite}
+.kb-pill.hit i{transform:scale(1.7);box-shadow:0 0 10px currentColor}
+@keyframes kbPulse{50%{opacity:.25}}
+/* a Home button beside Back on pages whose Back goes somewhere else (Dec 16) */
+.nav-left{justify-self:start;display:inline-flex;align-items:center;gap:2px;min-width:0}
+.nav-left .nav-back{padding-right:6px}
+.nav-home{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--tint);text-decoration:none;flex:none}
+.nav-home svg{width:22px;height:22px}
+.nav-home:active{background:rgba(255,255,255,.1)}
 /* Learn, Practice, Play (Dec 16) */
 .lpp{display:grid;gap:12px;width:100%}
 .lpp-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;border-radius:999px;background:var(--glass2);box-shadow:inset 0 0 0 1px var(--line)}
@@ -5886,7 +5902,7 @@ onMidiMessage = function(e){
     if (!pedalDown) { [...midiState.held].forEach(n => { if (!fingersDown.has(n)) midiState.held.delete(n); }); discPedalUp(); [...discMidiRing.keys()].forEach(n => { if (!fingersDown.has(n)) discMidiOff(n); }); renderMidi(); }
     return;
   }
-  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); noteRun(note); discMidiOn(note, vel); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); if (typeof skMidiNote === 'function') skMidiNote(note); if (typeof lppMidiNote === 'function') lppMidiNote(note); }
+  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); kbNoteFlash(); noteRun(note); discMidiOn(note, vel); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); if (typeof skMidiNote === 'function') skMidiNote(note); if (typeof lppMidiNote === 'function') lppMidiNote(note); }
   else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) { fingersDown.delete(note); if (typeof ngMidiOff === 'function') ngMidiOff(note); if (pedalDown) return; discMidiOff(note); }
   midiBase(e);
 };
@@ -5909,6 +5925,26 @@ function parseBleMidi(dv, emit){
   }
 }
 const kbConn = { kind: null, dev: null };
+// Bryant (Dec 16): after Connect keyboard it was hard to tell whether the keyboard was connected. Every Connect
+// keyboard button now has a pill beside it: green "Connected: (keyboard's name)", amber "Keyboard unplugged", red
+// "No keyboard found", grey "Not connected". Its dot flashes with every note the keyboard sends.
+function kbPill(state, text){
+  document.querySelectorAll('.kb-pill').forEach(p => { p.className = 'kb-pill ' + state; p.textContent = ''; p.appendChild(document.createElement('i')); p.appendChild(document.createTextNode(text)); p.title = text; });
+  kbPill.state = state; kbPill.text = text;
+}
+function kbPillsAdd(){
+  ['midiBtn', 'ngMidi', 'earMidi', 'skMidi', 'lppMidi'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b && !(b.nextElementSibling && b.nextElementSibling.classList.contains('kb-pill'))) b.insertAdjacentHTML('afterend', '<span class="kb-pill off" role="status" aria-live="polite"></span>');
+  });
+  kbPill(kbPill.state || 'off', kbPill.text || 'Not connected');
+}
+let kbHitTimer = null;
+function kbNoteFlash(){
+  if (kbPill.state !== 'on') return;
+  document.querySelectorAll('.kb-pill').forEach(p => p.classList.add('hit'));
+  clearTimeout(kbHitTimer); kbHitTimer = setTimeout(() => document.querySelectorAll('.kb-pill').forEach(p => p.classList.remove('hit')), 160);
+}
 const kbStatus = t => { document.getElementById('midiStatus').textContent = t; const g = document.getElementById('ngMidiStatus'); if (g) g.textContent = t; const k = document.getElementById('skMidiStatus'); if (k) k.textContent = t; const ea = document.getElementById('earMidiStatus'); if (ea) ea.textContent = t; };
 function setConnected(kind, dev){
   kbConn.kind = kind; kbConn.dev = dev || null;
@@ -5919,6 +5955,7 @@ function setConnected(kind, dev){
   const skb = document.getElementById('skMidi'); if (skb) { skb.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard'; skb.className = kind ? 'id-plain' : 'id-main'; }
   // Ear Training had no word back when its keyboard connected, so it looked as if nothing happened
   const eab = document.getElementById('earMidi'); if (eab) eab.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard';
+  const lpb = document.getElementById('lppMidi'); if (lpb) { lpb.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard'; lpb.className = (kind ? 'id-plain' : 'id-main') + ' lpp-conn'; }
   btn.className = kind ? 'id-plain' : 'id-main';
 }
 function releaseAll(){
@@ -5939,8 +5976,10 @@ window.connectKeyboard = async () => {
     if (dev && dev.gatt.connected) dev.gatt.disconnect();
     releaseAll();
     kbStatus('Keyboard disconnected. Tap Connect keyboard to connect again.');
+    kbPill('off', 'Not connected');
     return;
   }
+  kbPill('wait', 'Looking for your keyboard...');
   if (navigator.requestMIDIAccess) {
     try {
       midiState.access = await navigator.requestMIDIAccess();
@@ -5948,11 +5987,12 @@ window.connectKeyboard = async () => {
       if (names.length) {
         setConnected('midi');
         kbStatus('Connected: ' + names.join(', ') + '. Play some notes.');
+        kbPill('on', 'Connected: ' + names.join(', '));
         midiState.access.onstatechange = () => {
           if (kbConn.kind !== 'midi') return;
           const n = hookMidi();
-          if (n.length) kbStatus('Connected: ' + n.join(', ') + '.');
-          else { kbStatus('Your keyboard was unplugged. Plug it back in to keep playing.'); releaseAll(); }
+          if (n.length) { kbStatus('Connected: ' + n.join(', ') + '.'); kbPill('on', 'Connected: ' + n.join(', ')); }
+          else { kbStatus('Your keyboard was unplugged. Plug it back in to keep playing.'); kbPill('warn', 'Keyboard unplugged'); releaseAll(); }
         };
         return;
       }
@@ -5962,12 +6002,13 @@ window.connectKeyboard = async () => {
     kbStatus(navigator.requestMIDIAccess
       ? 'No keyboard found. Plug your keyboard in by USB, then tap Connect keyboard again.'
       : "Keyboards connect in Chrome or Edge on a computer or an Android phone. iPhone, iPad and Firefox can't reach a keyboard from a web page, so tap the keys above instead.");
+    kbPill('no', navigator.requestMIDIAccess ? 'No keyboard found' : "Keyboards can't connect in this browser");
     return;
   }
   document.getElementById('bleSheet').hidden = false;
 };
-document.getElementById('bleCancel').addEventListener('click', () => { document.getElementById('bleSheet').hidden = true; });
-document.getElementById('bleSheet').addEventListener('click', e => { if (e.target.id === 'bleSheet') e.target.hidden = true; });
+document.getElementById('bleCancel').addEventListener('click', () => { document.getElementById('bleSheet').hidden = true; if (!kbConn.kind) kbPill('off', 'Not connected'); });
+document.getElementById('bleSheet').addEventListener('click', e => { if (e.target.id === 'bleSheet') { e.target.hidden = true; if (!kbConn.kind) kbPill('off', 'Not connected'); } });
 document.getElementById('bleGo').addEventListener('click', async () => {
   document.getElementById('bleSheet').hidden = true;
   try {
@@ -5982,13 +6023,26 @@ document.getElementById('bleGo').addEventListener('click', async () => {
       if (kbConn.dev !== dev) return;
       setConnected(null); releaseAll();
       kbStatus('Your Bluetooth keyboard disconnected. Tap Connect keyboard to connect again.');
+      kbPill('no', 'Bluetooth keyboard disconnected');
     });
     setConnected('ble', dev);
     kbStatus('Connected by Bluetooth: ' + (dev.name || 'your keyboard') + '. Play some notes.');
+    kbPill('on', 'Connected: ' + (dev.name || 'Bluetooth keyboard'));
   } catch (err) {
+    kbPill('no', err.name === 'NotFoundError' ? 'No keyboard picked' : "Couldn't connect");
     kbStatus(err.name === 'NotFoundError' ? 'No keyboard was picked. Turn on Bluetooth on your keyboard and try again.'
       : "Couldn't connect by Bluetooth (" + err.message + "). If you're in the Claude app, open the One Path Away website in Chrome or Edge instead.");
   }
+});
+kbPillsAdd();
+// Bryant (Dec 16): a way home from every page. Pages whose Back button goes somewhere other than Home (a scale, a scale
+// type's list, Sequences by scale) get a house button right beside Back that goes straight to the Home page.
+document.querySelectorAll('.navbar').forEach(nav => {
+  const back = nav.querySelector(':scope > .nav-back');
+  if (!back || back.getAttribute('href') === '#home' || nav.querySelector('.nav-home')) return;
+  const wrap = document.createElement('span'); wrap.className = 'nav-left';
+  nav.insertBefore(wrap, back); wrap.appendChild(back);
+  wrap.insertAdjacentHTML('beforeend', '<a class="nav-home" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></a>');
 });
 // Keys pressed together show together: a key going down starts a short window (35 ms, too short to notice) and
 // every key that lands in it is drawn and named at once, so a chord appears whole instead of its first note alone.
@@ -7770,7 +7824,8 @@ function lppRender(){
   document.querySelectorAll('[data-lpphand]').forEach(b => b.classList.toggle('on', b.dataset.lpphand === LPP.hand));
   document.querySelectorAll('[data-lppbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.lppbpm) === LPP.bpm));
   lppEl('lppMidi').hidden = LPP.input !== 'midi';
-  lppEl('lppMidi').textContent = window.kbConnected ? 'Keyboard connected' : 'Connect keyboard';
+  lppEl('lppMidi').textContent = window.kbConnected ? 'Disconnect keyboard' : 'Connect keyboard'; lppEl('lppMidi').className = (window.kbConnected ? 'id-plain' : 'id-main') + ' lpp-conn';
+  const lpill = lppEl('lppMidi').nextElementSibling; if (lpill && lpill.classList.contains('kb-pill')) lpill.hidden = LPP.input !== 'midi';
   ['learn', 'practice', 'play'].forEach(t => { lppEl('lpp' + t[0].toUpperCase() + t.slice(1)).hidden = LPP.tab !== t; });
   if (LPP.tab === 'learn') lppRenderLearn(d, p);
   if (LPP.tab === 'practice') lppRenderPractice(d);
@@ -8017,7 +8072,7 @@ lppEl('lppCard').addEventListener('click', e => {
   const hd = q('[data-lpphand]'); if (hd) { lppStop(); LPP.hand = hd.dataset.lpphand; try { localStorage.setItem('lppHand', LPP.hand); } catch (er) {} lppRender(); return; }
   const sb = q('[data-lppsub]'); if (sb) { LPP.sub = sb.dataset.lppsub; try { localStorage.setItem('lppSub', LPP.sub); } catch (er) {} lppRender(); return; }
   const bp = q('[data-lppbpm]'); if (bp) { LPP.bpm = Number(bp.dataset.lppbpm); try { localStorage.setItem('lppBpm', String(LPP.bpm)); } catch (er) {} lppRender(); return; }
-  if (q('#lppMidi')) { if (window.connectKeyboard) window.connectKeyboard(); setTimeout(lppRender, 1500); setTimeout(lppRender, 4000); return; }
+  if (q('#lppMidi')) { if (window.connectKeyboard) window.connectKeyboard(); return; }
   if (q('#lppStop')) { lppStop(); return; }
   const star = q('[data-lppstar]');
   if (star) {
