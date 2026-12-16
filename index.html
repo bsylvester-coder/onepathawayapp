@@ -5394,6 +5394,10 @@ document.getElementById('midiKb').addEventListener('pointerdown', e => {
   // about a second), and dies away when it is let go, or when the sustain pedal comes up if the pedal is down.
   try { discStop(n); discRing.set(n, discTone(n)); } catch (er) {}
   identPtr.set(e.pointerId, n);
+  // Bryant: with two or three keys held, letting go of one left it ringing and lit. Each press redraws the keyboard, so
+  // the key that was touched is replaced, and on a touch screen its lift-off could go to the old, removed key and never
+  // reach us. The keyboard box now holds on to every finger until it lifts, so each release always arrives.
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {}
   tapped.add(n); noteRun(n);
   renderIdent();
 });
@@ -5429,6 +5433,18 @@ function discPedalUp(){
   [...tapped].forEach(n => { if (!pressed.has(n)) { tapped.delete(n); discStop(n); } });
 }
 ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, identRelease));
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => document.getElementById('midiKb').addEventListener(t, identRelease));
+// safety net: when no finger is left on the screen, or the app is hidden, every on-screen key lets go
+// (unless the sustain pedal is down, which holds them as before)
+function identReleaseAll(){
+  if (!identPtr.size) return;
+  const held = [...identPtr.values()]; identPtr.clear();
+  if (!(typeof pedalDown !== 'undefined' && pedalDown)) held.forEach(n => { tapped.delete(n); discStop(n); });
+  renderIdent();
+}
+addEventListener('touchend', e => { if (!e.touches.length) identReleaseAll(); }, { passive: true });
+addEventListener('touchcancel', e => { if (!e.touches.length) identReleaseAll(); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) identReleaseAll(); });
 // leaving the page or the app lets every key up
 addEventListener('blur', () => { if (identPtr.size) { identPtr.clear(); [...tapped].forEach(discStop); tapped.clear(); renderIdent(); } });
 document.getElementById('nameClear').addEventListener('click', () => { [...tapped].forEach(discStop); tapped.clear(); startRun(); renderIdent(); });
@@ -5559,8 +5575,8 @@ document.getElementById('bleGo').addEventListener('click', async () => {
 });
 // Keys pressed together show together: a key going down starts a short window (35 ms, too short to notice) and
 // every key that lands in it is drawn and named at once, so a chord appears whole instead of its first note alone.
-// Letting go of some keys leaves the chord on screen; once every key is up (and the pedal is up), the keys and
-// readout clear together after a short grace.
+// Letting go of a key takes it off at once (the rest stay); once every key is up (and the pedal is up), the keys and
+// readout clear after a short grace.
 const CHORD_WINDOW = 35;
 let midiFrame = 0, groupTimer = null, lastCount = 0, clearTimer = null;
 function flushMidi(){
@@ -5571,7 +5587,8 @@ function flushMidi(){
   clearTimeout(clearTimer);
   // Everything let go (and no sustain): clear the keys and readout after a short grace, so quick re-presses don't flicker
   if (count === 0) clearTimer = setTimeout(() => { if (midiState.held.size + tapped.size === 0) renderIdent(); }, 80);
-  else if (count < lastCount) { /* some keys let go: the whole chord stays on screen until every key is up, then clears at once */ }
+  // Bryant: a key you let go of comes up right away, even while others are still held (it used to stay lit until every
+  // key was up), so the keyboard, staff, letters and name always show just the notes still down
   else renderIdent();
   lastCount = count;
 }
