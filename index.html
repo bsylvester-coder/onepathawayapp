@@ -5681,7 +5681,7 @@ function renderMenu(){
     }
   } catch (e) {}
   // the first route runs before the level lists further down are set up, so fall back to their sizes then
-  let rh = 41, listen = 7;
+  let rh = 45, listen = 7;
   try { rh = RH_LEVELS.length + CT_LEVELS.length + TP_LEVELS.length; listen = EAR_LISTEN.length; } catch (e) {}
   const lit = { notes: homeGems(notes.size, 36), rhythm: homeGems(rhythm.size, rh), ear: homeGems(ear.size, listen + 6) };
   document.querySelectorAll('#libMenu [data-gems]').forEach(g => {
@@ -9300,7 +9300,7 @@ const RHY_SETS = {
   cbasic: { keys: ['cdq', 'ce3', 'cqe', 'ceq'], easy: ['cdq', 'cqe'] },
   long: { name: 'Whole, half and dotted half', keys: ['q', 'e', 'h', 'dh', 'w'], focus: ['h', 'dh', 'w'] },
   rests: { name: 'Rests', keys: ['q', 'e', 'qr', 'er', 're', 'ress', 'hr', 'wr'], focus: ['qr', 'er', 're', 'ress', 'hr', 'wr'] },
-  hq: { name: 'Half and quarter notes', keys: ['q', 'h'], focus: ['h'], easy: ['q', 'h'] },
+  hq: { name: 'Whole, half and quarter notes', keys: ['q', 'h', 'w'], focus: ['h', 'w'], easy: ['q', 'h'] },
   dq: { name: 'Dotted quarter notes', keys: ['q', 'h', 'dqe'], focus: ['dqe'], easy: ['q', 'h'] },
   dotted: { name: 'Dotted rhythms', keys: ['q', 'e', 'ds', 'sd', 'dqe', 'dh'], focus: ['ds', 'sd', 'dqe', 'dh'] },
   sixteenths: { name: 'Sixteenth patterns', keys: ['e', 's', 'ess', 'sse', 'ses', 'ress', 'rsss', 'resr'], focus: ['ess', 'sse', 'ses', 'ress', 'rsss', 'resr'] },
@@ -9425,15 +9425,19 @@ function rhLineSVG(notes, m, y, colOf, labOf, opt){
   return o;
 }
 // ===== Hear the rhythm: hear a measure over the click and name each rhythm in it =====
+// id: where a level's best is kept, so levels added in the middle never move saved bests
+// Bryant (Dec 16): whole, half, quarter and dotted quarter levels in every Rhythm game, after the 4-beat level
 const RH_LEVELS = [
-  { b: 1, keys: ['q', 'e', 't', 's'] }, { b: 2, keys: ['q', 'e', 't', 's'] }, { b: 3, keys: ['q', 'e', 't', 's'] }, { b: 4, keys: ['q', 'e', 't', 's'] },
-  { b: 4, name: 'Rests', keys: ['q', 'e', 'qr', 'er', 're', 'ress', 'hr'], focus: ['qr', 'er', 're', 'ress', 'hr'] },
-  { b: 4, name: 'Half, dotted half, whole', keys: ['q', 'e', 'h', 'dh', 'w'], focus: ['h', 'dh', 'w'] },
-  { b: 4, name: 'Dotted rhythms', keys: ['q', 'e', 'ds', 'sd', 'dqe'], focus: ['ds', 'sd', 'dqe'] },
-  { b: 4, name: 'Sixteenth patterns', keys: ['e', 's', 'ess', 'sse', 'ses', 'ress', 'rsss', 'resr'], focus: ['ess', 'sse', 'ses', 'ress', 'rsss', 'resr'] },
-  { b: 4, name: 'Triplets', keys: ['q', 'e', 't', 'qt'], focus: ['t', 'qt'] },
-  { b: 4, name: 'Syncopation', keys: ['q', 'e', 'syn', 're', 'ses'], focus: ['syn', 're', 'ses'] },
-  { b: 4, name: 'Everything', keys: ['q', 'e', 's', 't', 'ess', 'sse', 'ses', 'ds', 'qr', 're', 'h', 'dqe', 'syn', 'qt', 'dh', 'w'] }
+  { b: 1, keys: ['q', 'e', 't', 's'], id: 0 }, { b: 2, keys: ['q', 'e', 't', 's'], id: 1 }, { b: 3, keys: ['q', 'e', 't', 's'], id: 2 }, { b: 4, keys: ['q', 'e', 't', 's'], id: 3 },
+  { b: 4, name: 'Whole, half and quarter notes', keys: ['q', 'h', 'w'], focus: ['h', 'w'], id: 11 },
+  { b: 4, name: 'Dotted quarter notes', keys: ['q', 'h', 'dqe'], focus: ['dqe'], id: 12 },
+  { b: 4, name: 'Rests', keys: ['q', 'e', 'qr', 'er', 're', 'ress', 'hr'], focus: ['qr', 'er', 're', 'ress', 'hr'], id: 4 },
+  { b: 4, name: 'Half, dotted half, whole', keys: ['q', 'e', 'h', 'dh', 'w'], focus: ['h', 'dh', 'w'], id: 5 },
+  { b: 4, name: 'Dotted rhythms', keys: ['q', 'e', 'ds', 'sd', 'dqe'], focus: ['ds', 'sd', 'dqe'], id: 6 },
+  { b: 4, name: 'Sixteenth patterns', keys: ['e', 's', 'ess', 'sse', 'ses', 'ress', 'rsss', 'resr'], focus: ['ess', 'sse', 'ses', 'ress', 'rsss', 'resr'], id: 7 },
+  { b: 4, name: 'Triplets', keys: ['q', 'e', 't', 'qt'], focus: ['t', 'qt'], id: 8 },
+  { b: 4, name: 'Syncopation', keys: ['q', 'e', 'syn', 're', 'ses'], focus: ['syn', 're', 'ses'], id: 9 },
+  { b: 4, name: 'Everything', keys: ['q', 'e', 's', 't', 'ess', 'sse', 'ses', 'ds', 'qr', 're', 'h', 'dqe', 'syn', 'qt', 'dh', 'w'], id: 10 }
 ];
 const RH = { level: 0, on: false, done: 0, red: 0, clean: 0, target: null, ans: [], marks: [], missed: false, lock: false, prev: '', clk: null };
 function rhBpm(){ try { const v = Number(localStorage.getItem('rhBpm')); return [60, 80, 100].includes(v) ? v : 80; } catch (e) { return 80; } }
@@ -9627,7 +9631,7 @@ function rhRender(){
   document.getElementById('rhLevel').textContent = 'Level ' + (RH.level + 1) + ' Rhythm';
   document.getElementById('rhLvDown').disabled = RH.level === 0;
   document.getElementById('rhLvUp').disabled = RH.level === RH_LEVELS.length - 1;
-  document.getElementById('rhNotes').textContent = beats + '/4' + (L.name ? ', ' + L.name : '') + ': ' + (beats === 1 ? 'one beat' : beats + ' beats') + '. The click keeps a steady beat the whole time: listen to the rhythm over it, then tap the tiles in order to fill the measure. Backspace takes back the last one. ' + (L.name ? 'The rhythms: ' + L.keys.map(k => RHY[k].short + (RHY[k].word ? ' (' + RHY[k].word + ')' : '')).join('; ') + '.' : 'Each beat is a Beet (quarter), Cherry (two eighths), Pineapple (triplet) or Avocado (four sixteenths).') + ' Best: ' + rhBest(RH.level) + ' right the first time.';
+  document.getElementById('rhNotes').textContent = beats + '/4' + (L.name ? ', ' + L.name : '') + ': ' + (beats === 1 ? 'one beat' : beats + ' beats') + '. The click keeps a steady beat the whole time: listen to the rhythm over it, then tap the tiles in order to fill the measure. Backspace takes back the last one. ' + (L.name ? 'The rhythms: ' + L.keys.map(k => RHY[k].short + (RHY[k].word ? ' (' + RHY[k].word + ')' : '')).join('; ') + '.' : 'Each beat is a Beet (quarter), Cherry (two eighths), Pineapple (triplet) or Avocado (four sixteenths).') + ' Best: ' + rhBest(RH_LEVELS[RH.level].id) + ' right the first time.';
   document.getElementById('rhSig').textContent = beats + '/4';
   document.getElementById('rhBpmSel').value = String(rhBpm());
   document.querySelectorAll('[data-rhrounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.rhrounds) === ngRounds()));
@@ -9641,8 +9645,8 @@ function rhStart(){
 }
 function rhFinish(){
   RH.on = false; RH.lock = true; rhClickStop(); rhDraw();
-  const best = rhBest(RH.level), more = RH.level < RH_LEVELS.length - 1;
-  if (RH.clean > best) { try { localStorage.setItem('rhBest:' + RH.level, String(RH.clean)); } catch (e) {} }
+  const best = rhBest(RH_LEVELS[RH.level].id), more = RH.level < RH_LEVELS.length - 1;
+  if (RH.clean > best) { try { localStorage.setItem('rhBest:' + RH_LEVELS[RH.level].id, String(RH.clean)); } catch (e) {} }
   if (typeof opaRecord === 'function') opaRecord('rhythm-hear', 'level ' + (RH.level + 1), RH.clean, ngRounds(), { red: RH.red });
   const e = document.getElementById('rhEnd');
   e.innerHTML = '<span>' + (RH.clean > best ? 'New best' : 'Round done') + '</span><b>' + RH.clean + ' of ' + ngRounds() + '</b><span>right the first time, ' + RH.red + ' red</span><div class="id-actions">' +
@@ -9696,7 +9700,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Backspace') { e.preventDefault(); rhBackspace(); return; }
   const i = '123456789'.indexOf(e.key), keys = RH_LEVELS[RH.level].keys; if (i >= 0 && i < keys.length) { e.preventDefault(); rhAnswer(keys[i]); }
 });
-function rhTiles(){ return RH_LEVELS.map((L, i) => { const best = rhBest(i); return lvRow('data-rhlv="' + i + '"', i, 'Rhythm', L.b + '/4, ' + (L.name || (L.b === 1 ? 'one beat' : L.b + ' beats')), best ? 'Best ' + best : '', best / ngRounds()); }).join(''); }
+function rhTiles(){ return RH_LEVELS.map((L, i) => { const best = rhBest(L.id); return lvRow('data-rhlv="' + i + '"', i, 'Rhythm', L.b + '/4, ' + (L.name || (L.b === 1 ? 'one beat' : L.b + ' beats')), best ? 'Best ' + best : '', best / ngRounds()); }).join(''); }
 
 // ===== Add the beats (Bryant, Dec 16): notes are added together and the student picks how many beats they make =====
 // Beats are quarter-note beats: whole 4, half 2, quarter 1, eighth ½, and a dot adds half the note's value (dotted whole
@@ -9704,15 +9708,19 @@ function rhTiles(){ return RH_LEVELS.map((L, i) => { const best = rhBest(i); ret
 // After each answer every note shows its value under it. Stars from the points, like every level road.
 const AB_NOTES = { w: { v: 4, n: 'whole note' }, h: { v: 2, n: 'half note' }, q: { v: 1, n: 'quarter note' }, e: { v: 0.5, n: 'eighth note' },
   dw: { v: 6, n: 'dotted whole note' }, dh: { v: 3, n: 'dotted half note' }, dq: { v: 1.5, n: 'dotted quarter note' } };
+// id: where a level's best is kept. Bryant (Dec 16): more whole, half and quarter practice, and dotted quarters, early on
 const AB_LEVELS = [
-  { t: 'Whole, half, quarter', pool: ['w', 'h', 'q'], n: 2 },
-  { t: 'Add eighth notes', pool: ['w', 'h', 'q', 'e'], n: 2, must: 'e' },
-  { t: 'Dotted half notes', pool: ['h', 'q', 'e', 'w'], n: 2, must: 'dh' },
-  { t: 'Dotted quarter notes', pool: ['q', 'e', 'h'], n: 2, must: 'dq' },
-  { t: 'Dotted whole notes', pool: ['w', 'h', 'q', 'e'], n: 2, must: 'dw' },
-  { t: 'Every note, two at a time', pool: ['w', 'h', 'q', 'e', 'dw', 'dh', 'dq'], n: 2 },
-  { t: 'Three notes', pool: ['w', 'h', 'q', 'e', 'dh', 'dq'], n: 3 },
-  { t: 'Four notes', pool: ['w', 'h', 'q', 'e', 'dw', 'dh', 'dq'], n: 4 }
+  { t: 'Whole, half, quarter', pool: ['w', 'h', 'q'], n: 2, id: 0 },
+  { t: 'Whole, half, quarter: three notes', pool: ['w', 'h', 'q'], n: 3, id: 8 },
+  { t: 'Whole, half, quarter: four notes', pool: ['w', 'h', 'q'], n: 4, id: 9 },
+  { t: 'Dotted quarter with whole, half, quarter', pool: ['w', 'h', 'q'], n: 3, must: 'dq', id: 10 },
+  { t: 'Add eighth notes', pool: ['w', 'h', 'q', 'e'], n: 2, must: 'e', id: 1 },
+  { t: 'Dotted half notes', pool: ['h', 'q', 'e', 'w'], n: 2, must: 'dh', id: 2 },
+  { t: 'Dotted quarter notes', pool: ['q', 'e', 'h'], n: 2, must: 'dq', id: 3 },
+  { t: 'Dotted whole notes', pool: ['w', 'h', 'q', 'e'], n: 2, must: 'dw', id: 4 },
+  { t: 'Every note, two at a time', pool: ['w', 'h', 'q', 'e', 'dw', 'dh', 'dq'], n: 2, id: 5 },
+  { t: 'Three notes', pool: ['w', 'h', 'q', 'e', 'dh', 'dq'], n: 3, id: 6 },
+  { t: 'Four notes', pool: ['w', 'h', 'q', 'e', 'dw', 'dh', 'dq'], n: 4, id: 7 }
 ];
 const AB_N = 10;
 const AB = { on: false, lv: 0, i: 0, pts: 0, notes: [], tries: 0, lock: false };
@@ -9721,7 +9729,7 @@ const abEl = id => document.getElementById(id);
 const abFmt = v => v === 0.5 ? '½' : Math.floor(v) + (v % 1 ? '½' : '');
 function abKey(){ let p = 'me'; try { const pr = typeof opaCurProfile === 'function' ? opaCurProfile() : null; if (pr && pr.id) p = pr.id; } catch (e) {} return 'ab1:' + p; }
 function abGet(){ let d = null; try { d = JSON.parse(localStorage.getItem(abKey())); } catch (e) {} return d && typeof d === 'object' ? d : {}; }
-function abTiles(){ const d = abGet(); return AB_LEVELS.map((L, i) => lvRow('data-ablv="' + i + '"', i, L.t, L.t, d[i] ? 'Best ' + d[i] + ' points' : '', (d[i] || 0) / (AB_N * 10))).join(''); }
+function abTiles(){ const d = abGet(); return AB_LEVELS.map((L, i) => lvRow('data-ablv="' + i + '"', i, L.t, L.t, d[L.id] ? 'Best ' + d[L.id] + ' points' : '', (d[L.id] || 0) / (AB_N * 10))).join(''); }
 // one note drawn on its own: notehead from the music font, stem, eighth flag and dot drawn here
 function abNoteSVG(k){
   const ink = '#1b1f4b', x = 12, y = 74, head = k === 'w' || k === 'dw' ? '\ue0a2' : k === 'h' || k === 'dh' ? '\ue0a3' : '\ue0a4';
@@ -9784,7 +9792,7 @@ function abAnswer(btn){
 function abAfter(){ if (!AB.on) return; AB.i++; if (AB.i >= AB_N) abFinish(); else abNext(); }
 function abFinish(){
   AB.on = false;
-  const d = abGet(), best = Math.max(d[AB.lv] || 0, AB.pts), L = AB_LEVELS[AB.lv]; d[AB.lv] = best;
+  const L = AB_LEVELS[AB.lv], d = abGet(), best = Math.max(d[L.id] || 0, AB.pts); d[L.id] = best;
   try { localStorage.setItem(abKey(), JSON.stringify(d)); } catch (e) {}
   try { opaRecord('rhythm-add', 'Level ' + (AB.lv + 1) + ': ' + L.t, AB.pts, AB_N * 10, { firstTry: AB.firsts }); } catch (e) {}
   const stars = lvStars(AB.pts / (AB_N * 10)), next = AB.lv + 1 < AB_LEVELS.length;
@@ -9804,10 +9812,13 @@ if (!document.getElementById('libRhythm').hidden && !document.getElementById('rh
 
 // ===== Write the counts: a measure in a time signature, and the count under each note =====
 // Simple meters count 1 e & a on each quarter-note beat; compound meters count 1 & a on each dotted-quarter beat.
+// id: where a level's best is kept; the whole/half/quarter and dotted quarter levels (Bryant, Dec 16) come after 4/4
 const CT_LEVELS = [
-  { n: 2, d: 4, set: 'basic' }, { n: 3, d: 4, set: 'basic' }, { n: 4, d: 4, set: 'basic' }, { n: 6, d: 8, set: 'cbasic' }, { n: 9, d: 8, set: 'cbasic' }, { n: 12, d: 8, set: 'cbasic' },
-  { n: 4, d: 4, set: 'long' }, { n: 4, d: 4, set: 'rests' }, { n: 4, d: 4, set: 'dotted' }, { n: 4, d: 4, set: 'sixteenths' }, { n: 4, d: 4, set: 'triplets' },
-  { n: 4, d: 4, set: 'sync' }, { n: 4, d: 4, set: 'ties' }, { n: 6, d: 8, set: 'compound' }, { n: 4, d: 4, set: 'all' }
+  { n: 2, d: 4, set: 'basic', id: 0 }, { n: 3, d: 4, set: 'basic', id: 1 }, { n: 4, d: 4, set: 'basic', id: 2 },
+  { n: 4, d: 4, set: 'hq', id: 15 }, { n: 4, d: 4, set: 'dq', id: 16 },
+  { n: 6, d: 8, set: 'cbasic', id: 3 }, { n: 9, d: 8, set: 'cbasic', id: 4 }, { n: 12, d: 8, set: 'cbasic', id: 5 },
+  { n: 4, d: 4, set: 'long', id: 6 }, { n: 4, d: 4, set: 'rests', id: 7 }, { n: 4, d: 4, set: 'dotted', id: 8 }, { n: 4, d: 4, set: 'sixteenths', id: 9 }, { n: 4, d: 4, set: 'triplets', id: 10 },
+  { n: 4, d: 4, set: 'sync', id: 11 }, { n: 4, d: 4, set: 'ties', id: 12 }, { n: 6, d: 8, set: 'compound', id: 13 }, { n: 4, d: 4, set: 'all', id: 14 }
 ];
 const CT = { level: 0, on: false, done: 0, red: 0, clean: 0, notes: null, hit: [], at: 0, missed: false, lock: false, prev: '' };
 function ctBest(lv){ try { return Number(localStorage.getItem('ctBest:' + lv)) || 0; } catch (e) { return 0; } }
@@ -9824,7 +9835,7 @@ function rhyCount(n, m){
   return ctCountOf(n.at, m);
 }
 function ctSay(c){ return c.replace(/^(\d+)(\D+)$/, '$1 $2'); }
-function ctTiles(){ return CT_LEVELS.map((L, i) => { const best = ctBest(i); return lvRow('data-ctlv="' + i + '"', i, 'Counts', RHY_SETS[L.set].name ? rhyLevelName(L) : L.n + '/' + L.d + (L.d === 8 ? ', counted 1 & a' : ', counted 1 e & a'), best ? 'Best ' + best : '', best / ngRounds()); }).join(''); }
+function ctTiles(){ return CT_LEVELS.map((L, i) => { const best = ctBest(L.id); return lvRow('data-ctlv="' + i + '"', i, 'Counts', RHY_SETS[L.set].name ? rhyLevelName(L) : L.n + '/' + L.d + (L.d === 8 ? ', counted 1 & a' : ', counted 1 e & a'), best ? 'Best ' + best : '', best / ngRounds()); }).join(''); }
 // the counts on the pad for each beat
 function ctSubs(){
   // the whole count is always offered (so the pad gives nothing away), plus trip and let when the level has triplets
@@ -9899,8 +9910,8 @@ function ctStart(){
 }
 function ctFinish(){
   CT.on = false; CT.lock = true;
-  const best = ctBest(CT.level), more = CT.level < CT_LEVELS.length - 1;
-  if (CT.clean > best) { try { localStorage.setItem('ctBest:' + CT.level, String(CT.clean)); } catch (e) {} }
+  const best = ctBest(CT_LEVELS[CT.level].id), more = CT.level < CT_LEVELS.length - 1;
+  if (CT.clean > best) { try { localStorage.setItem('ctBest:' + CT_LEVELS[CT.level].id, String(CT.clean)); } catch (e) {} }
   if (typeof opaRecord === 'function') opaRecord('rhythm-count', 'level ' + (CT.level + 1), CT.clean, ngRounds(), { red: CT.red });
   const e = document.getElementById('ctEnd');
   e.innerHTML = '<span>' + (CT.clean > best ? 'New best' : 'Round done') + '</span><b>' + CT.clean + ' of ' + ngRounds() + '</b><span>counted right the first time, ' + CT.red + ' red</span><div class="id-actions">' +
@@ -9931,7 +9942,7 @@ document.getElementById('libRhythm').addEventListener('click', e => {
 // ===== Tap the rhythm: after a count-in the beat clicks on, and each note is tapped in time on a pad =====
 // One hand: one line and one pad. Two hands: the right thumb taps the top line and the left thumb the bottom one.
 // id: where a level's best score is kept, so adding levels in the middle never moves anyone's saved bests
-// Bryant (Dec 16): plenty of half notes, quarter notes and dotted quarter notes, as two levels after 4/4
+// Bryant (Dec 16): plenty of whole, half, quarter and dotted quarter notes, as two levels after 4/4 (the same in every Rhythm game)
 const TP_LEVELS = [
   { n: 2, d: 4, set: 'basic', id: 0 }, { n: 3, d: 4, set: 'basic', id: 1 }, { n: 4, d: 4, set: 'basic', id: 2 },
   { n: 4, d: 4, set: 'hq', id: 13 }, { n: 4, d: 4, set: 'dq', id: 14 }, { n: 6, d: 8, set: 'cbasic', id: 3 },
