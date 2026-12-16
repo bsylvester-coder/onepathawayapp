@@ -1008,6 +1008,21 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .lpp-node .ns svg.on{fill:#f6c768}
 .lpp-node i{position:absolute;top:58px;left:50%;transform:translateX(-50%);font:700 10.5px/1.15 Montserrat,system-ui,sans-serif;font-style:normal;color:#a9acc4;white-space:nowrap}
 #lppBody #lppSub{display:none}
+/* Settings tucked behind the gear so the pop-up shows the steps first (Bryant, Dec 16: "the focus should be on the steps") */
+.lpp-gear{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:var(--fg);cursor:pointer;padding:0;display:grid;place-items:center}
+.lpp-gear svg{width:22px;height:22px;fill:currentColor}
+.lpp-gear[aria-expanded="true"]{background:#f6f3ff;color:#1b1f4b}
+.lpp-set{display:grid;gap:10px;padding:12px;border-radius:16px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.lpp-set[hidden]{display:none}
+#lppBody>*{min-width:0}
+#lppLearn{display:grid;gap:12px;min-width:0}
+#lppLearn[hidden]{display:none}
+.lpp-set-top{display:flex;align-items:center;justify-content:space-between}
+.lpp-set-top b{font:800 16px Montserrat,system-ui,sans-serif}
+.lpp-set-top .id-plain{padding:6px 14px;font-size:13px}
+.lpp-mode{justify-self:start;border:0;background:none;padding:2px 0;color:var(--muted);font:600 12.5px Montserrat,system-ui,sans-serif;cursor:pointer;text-align:left}
+.lpp-mode.warn{color:#f0a860}
+.lpp-mode::after{content:" \203A"}
 #lppBody .lpp-row .ng-chip{padding:7px 12px;font-size:13.5px}
 #lppBody .lpp-row .lpp-conn{padding:7px 12px;font-size:13px}
 #lppBody .lpp-row .group-title{font-size:11px}
@@ -1481,18 +1496,21 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
           <button type="button" class="lpp-tab" data-lpptab="play" role="tab" aria-selected="false"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play</button>
         </div>
         <div class="lpp-body" id="lppBody" hidden role="dialog" aria-modal="true" aria-labelledby="lppName">
-          <div class="lpp-pop-top"><div class="lpp-pop-tabs" role="tablist"><button type="button" data-lppswitch="learn">Learn</button><button type="button" data-lppswitch="practice">Practice</button><button type="button" data-lppswitch="play">Play</button></div><button type="button" class="lpp-x" id="lppClose" aria-label="Close">&times;</button></div>
+          <div class="lpp-pop-top"><div class="lpp-pop-tabs" role="tablist"><button type="button" data-lppswitch="learn">Learn</button><button type="button" data-lppswitch="practice">Practice</button><button type="button" data-lppswitch="play">Play</button></div><button type="button" class="lpp-gear" id="lppSetBtn" aria-label="Settings" aria-expanded="false" aria-controls="lppSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><button type="button" class="lpp-x" id="lppClose" aria-label="Close">&times;</button></div>
+          <div class="lpp-set" id="lppSet" hidden>
+            <div class="lpp-set-top"><b>Settings</b><button type="button" class="id-plain" id="lppSetDone">Done</button></div>
+          <div class="lpp-row"><span class="group-title">Score me with</span><button type="button" class="ng-chip" data-lppin="midi">Keyboard (MIDI)</button><button type="button" class="ng-chip" data-lppin="mic">Piano (microphone)</button><button type="button" class="ng-chip" data-lppin="screen">On-screen keys</button><button type="button" class="id-main lpp-conn" id="lppMidi">Connect keyboard</button></div>
+          <div class="lpp-row"><span class="group-title">Hand</span><button type="button" class="ng-chip" data-lpphand="rh">Right hand</button><button type="button" class="ng-chip" data-lpphand="lh">Left hand</button></div>
+          </div>
           <div class="lpp-path" id="lppPath" aria-label="Your steps"></div>
           <div class="lpp-head">
-            <div class="lpp-name"><b id="lppName">C Major</b><span id="lppSub">Learn it in small steps, then play it through.</span></div>
+            <div class="lpp-name"><b id="lppName">C Major</b><span id="lppSub">Learn it in small steps, then play it through.</span><button type="button" class="lpp-mode" id="lppMode"></button></div>
             <div class="lpp-stats" aria-label="Your Play scores">
               <div><span class="lpp-stat-c" id="lppCount">0</span><small>Play count</small></div>
               <div><span class="lpp-stat-s" id="lppLast">0</span><small>Last score</small></div>
               <div><span class="lpp-stat-s hi" id="lppHigh">0</span><small>High score</small></div>
             </div>
           </div>
-          <div class="lpp-row"><span class="group-title">Score me with</span><button type="button" class="ng-chip" data-lppin="midi">Keyboard (MIDI)</button><button type="button" class="ng-chip" data-lppin="mic">Piano (microphone)</button><button type="button" class="ng-chip" data-lppin="screen">On-screen keys</button><button type="button" class="id-main lpp-conn" id="lppMidi">Connect keyboard</button></div>
-          <div class="lpp-row"><button type="button" class="ng-chip" data-lpphand="rh">Right hand</button><button type="button" class="ng-chip" data-lpphand="lh">Left hand</button></div>
           <div id="lppLearn" hidden>
             <div class="lpp-sub" role="tablist">
               <button type="button" data-lppsub="chop" role="tab"><b>Small steps</b><span class="lpp-meter"><i id="lppChopBar"></i></span><small id="lppChopPct">0% complete</small></button>
@@ -7861,6 +7879,15 @@ function lppRender(){
   document.querySelectorAll('[data-lppswitch]').forEach(b => b.classList.toggle('on', b.dataset.lppswitch === LPP.tab));
   if (!LPP.tab) return;
   lppPath(d);
+  // Learn: Small steps / Whole scale on top, then the step path with its stars, then the step rows
+  const pathEl = lppEl('lppPath'), subEl = document.querySelector('#lppLearn .lpp-sub');
+  if (LPP.tab === 'learn' && subEl) { if (subEl.nextElementSibling !== pathEl) subEl.after(pathEl); }
+  else { const headEl = document.querySelector('#lppBody .lpp-head'); if (headEl && headEl.nextElementSibling !== pathEl) headEl.after(pathEl); }
+  lppEl('lppSet').hidden = !LPP.set; lppEl('lppSetBtn').setAttribute('aria-expanded', String(!!LPP.set));
+  const inName = { midi: 'Keyboard (MIDI)', mic: 'Piano (microphone)', screen: 'On-screen keys' }[LPP.input] || 'On-screen keys';
+  const noKb = LPP.input === 'midi' && !window.kbConnected;
+  lppEl('lppMode').textContent = (LPP.hand === 'lh' ? 'Left hand' : 'Right hand') + ' \u00b7 ' + inName + (noKb ? ' \u00b7 not connected' : '');
+  lppEl('lppMode').classList.toggle('warn', noKb);
   lppEl('lppName').textContent = lppTitle();
   document.querySelector('#lppBody .lpp-stats').hidden = LPP.tab !== 'play';
   lppEl('lppSub').textContent = LPP.tab === 'learn' ? 'Small steps first, then the whole scale. Slow, then Medium, then Fast.' : LPP.tab === 'practice' ? 'Take your time. The app waits for the right note.' : 'The whole scale up and down, scored.';
@@ -8165,7 +8192,9 @@ function lppMidiNote(m){ if (LPP.input === 'midi') lppInput(m, 0); }
 // ----- taps -----
 function lppClick(e){
   const t = e.target, q = s => t.closest(s);
-  if (q('#lppClose')) { lppStop(true); LPP.tab = null; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); return; }
+  if (q('#lppSetBtn') || q('#lppMode')) { LPP.set = !LPP.set; lppRender(); if (LPP.set) lppEl('lppBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (q('#lppSetDone')) { LPP.set = false; lppRender(); return; }
+  if (q('#lppClose')) { LPP.set = false; lppStop(true); LPP.tab = null; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); return; }
   const sw = q('[data-lppswitch]'); if (sw) { if (LPP.tab !== sw.dataset.lppswitch) { if (LPP.run) lppStop(); LPP.tab = sw.dataset.lppswitch; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); } return; }
   const nd = q('[data-lppnode]');
   if (nd) {
