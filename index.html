@@ -940,7 +940,7 @@ tr.on td{color:#f0b86a}
 /* the pinned Play bar and the Options sheet on scale and arpeggio pages (Dec 16) */
 .pbar{position:sticky;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);z-index:16;display:flex;align-items:center;gap:6px;margin:-4px -4px 10px;padding:6px;border-radius:999px;background:rgba(24,26,38,.86);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 12px 26px -14px rgba(0,0,0,.8)}
 .pbar-play{flex:1 1 0;min-width:84px}
-#practiceView .pbar .play-big{min-height:0;width:100%;margin:0;padding:11px 10px;font-size:17px;white-space:nowrap}
+#practiceView .pbar .play-big,#libProg .pbar .play-big{min-height:0;width:100%;margin:0;padding:11px 10px;font-size:17px;white-space:nowrap}
 .pbar-step{flex:none;display:flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.07)}
 .pbar-step button{border:0;padding:0;min-width:0;box-shadow:none;background:transparent;color:var(--fg);font:700 24px/1 Montserrat,system-ui,sans-serif;width:30px;height:42px;cursor:pointer;touch-action:manipulation}
 .pbar-step span{display:grid;justify-items:center;min-width:34px}
@@ -955,9 +955,21 @@ tr.on td{color:#f0b86a}
 .psheet-head .id-main{padding:8px 18px}
 .psheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;gap:10px;padding:4px 16px calc(18px + env(safe-area-inset-bottom,0px))}
 .psheet-body .tiles-params{margin:0}
-html.psheet-open #practiceView{padding-bottom:48vh}
-@media (orientation:landscape) and (max-height:500px){.psheet{max-height:62vh;left:auto;right:max(8px,env(safe-area-inset-right,0px));width:min(380px,48vw);bottom:8px;border-radius:22px}html.psheet-open #practiceView{padding-bottom:0}.pbar{top:calc(max(6px,env(safe-area-inset-top,0px)) + 56px)}}
-@media (max-width:480px){.pbar{gap:4px;padding:5px;margin:-6px -8px 10px}.pbar-step button{width:24px;font-size:22px}.pbar-step span{min-width:28px}.pbar-step b{font-size:15px}.pbar-opt{padding:4px 6px}#practiceView .pbar .play-big{font-size:15px;padding:11px 6px}}
+/* Progressions gets the scale page's layout (Bryant, Dec 16): Play, Key and Tempo pinned, the rest under Options */
+#libProg>.pbar{margin:0}
+/* less on screen at once (Bryant, Dec 16: "anybody can pick this up"): no Path/List row here, just the key road */
+#libProg .lv-viewrow{display:none}
+html.lv-list #libProg .kp{display:block}
+.psheet-body .path-pick{margin:0}
+.psheet-body .lib-count{margin:4px 0 0;font-size:13px}
+.psheet-body .path-next{margin:0}
+#pgSheet .path-next{display:flex}
+.pg-change{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;border:0;padding:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.pg-change h2{margin:0}
+.pg-change span{flex:none;font:700 13px Montserrat,system-ui,sans-serif;color:#9d8cff}
+html.psheet-open #practiceView,html.psheet-open #libProg{padding-bottom:48vh}
+@media (orientation:landscape) and (max-height:500px){.psheet{max-height:62vh;left:auto;right:max(8px,env(safe-area-inset-right,0px));width:min(380px,48vw);bottom:8px;border-radius:22px}html.psheet-open #practiceView,html.psheet-open #libProg{padding-bottom:0}.pbar{top:calc(max(6px,env(safe-area-inset-top,0px)) + 56px)}}
+@media (max-width:480px){.pbar{gap:4px;padding:5px;margin:-6px -8px 10px}.pbar-step button{width:24px;font-size:22px}.pbar-step span{min-width:28px}.pbar-step b{font-size:15px}.pbar-opt{padding:4px 6px}#practiceView .pbar .play-big,#libProg .pbar .play-big{font-size:15px;padding:11px 6px}}
 /* Connect keyboard: a pill beside every Connect keyboard button that says plainly whether a keyboard is connected (Dec 16) */
 .kb-pill{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 12px;border-radius:999px;font:700 13px/1.2 Montserrat,system-ui,sans-serif;background:rgba(255,255,255,.08);color:rgba(236,236,241,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .kb-pill i{flex:none;width:10px;height:10px;border-radius:50%;background:currentColor;transition:transform .12s}
@@ -1281,11 +1293,11 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
     <div class="ng-row pg-style" id="pgDrumRow"><span class="field-label">Drum loop</span><button type="button" class="ng-chip on" data-drums="1">On</button><button type="button" class="ng-chip" data-drums="0">Off</button></div>
     <div class="ng-row pg-style" id="pgInvRow" hidden><span class="field-label">Position</span><button type="button" class="ng-chip on" data-inv="0">Root</button><button type="button" class="ng-chip" data-inv="1">1st</button><button type="button" class="ng-chip" data-inv="2">2nd</button><button type="button" class="ng-chip" data-inv="3">3rd</button></div>
     <section class="card path-sec pg-card" id="pgCard">
-      <h2 id="pgTitle"></h2>
+      <button type="button" class="pg-change" id="pgChange" aria-controls="pgSheet"><h2 id="pgTitle"></h2><span>Change</span></button>
       <p class="pg-roman" id="pgRoman"></p>
-      <button class="play-big play-pin" id="pgPlay" type="button">&#9654; Play</button>
+      <button class="play-big" id="pgPlay" type="button">&#9654; Play</button>
       <div class="pg-staff" id="pgStaff"></div>
-      <p class="pg-now" id="pgNow" aria-live="polite">Tap a chord on the music to hear it.</p>
+      <p class="pg-now" id="pgNow" aria-live="polite">Tap a chord to hear it.</p>
       <div class="pg-kb" id="pgKb"></div>
       <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="pgAllKeys"> Play in all 12 keys</label></div>
     </section>
@@ -9365,7 +9377,7 @@ function pgRender(){
   document.getElementById('pgKey').textContent = (P.minor ? PG_MIN : PG_MAJ)[PG.key] + (P.minor ? 'm' : '');
   kpRender('pgKeyPath', PG.key, pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : ''), pc => { if (PG.pickKey) PG.pickKey(pc); }, 'Key path: all 12 keys', pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? ' minor' : ' Major'), null, pc => (window.KS_OF_MAJOR || {})[(pc + (P.minor ? 3 : 0)) % 12]);
   document.getElementById('pgBpm').textContent = PG.bpm;
-  document.getElementById('pgTitle').textContent = (PG.prog + 1) + '. ' + P.name + (P.oneRoot ? ' on ' + PG_MAJ[PG.key].replace('b', '♭') + (PG.inv && PG.inv < 4 && !(PG.inv === 3 && !/Seventh/.test(P.name)) ? ', ' + ['', '1st', '2nd', '3rd'][PG.inv] + ' inversion' : '') : ' in ' + pgKeyName(PG.key, P.minor));
+  document.getElementById('pgTitle').textContent = P.name + (P.oneRoot ? ' on ' + PG_MAJ[PG.key].replace('b', '♭') + (PG.inv && PG.inv < 4 && !(PG.inv === 3 && !/Seventh/.test(P.name)) ? ', ' + ['', '1st', '2nd', '3rd'][PG.inv] + ' inversion' : '') : ' in ' + pgKeyName(PG.key, P.minor));
   // the Position row shows only on the chord quality drills; 3rd inversion only where the chords have four notes
   const invRow = document.getElementById('pgInvRow'), four = P.oneRoot && ch.every(c => c.rh.length >= 4);
   invRow.hidden = !P.oneRoot;
@@ -9373,7 +9385,7 @@ function pgRender(){
   invRow.querySelector('[data-inv="3"]').hidden = !four;
   invRow.querySelectorAll('[data-inv]').forEach(b => b.classList.toggle('on', Number(b.dataset.inv) === PG.inv));
   // the chord quality drills show just their name (Bryant: "too many words"); the music carries the chord symbols
-  const rom = document.getElementById('pgRoman'); rom.hidden = !!P.oneRoot; rom.textContent = P.oneRoot ? '' : P.note + ': ' + ch.map(c => c.rn).join(' – ');
+  const rom = document.getElementById('pgRoman'); rom.hidden = !!P.oneRoot; rom.textContent = P.oneRoot ? '' : ch.map(c => c.rn).join(' – '); rom.title = P.note || '';
   document.getElementById('pgStaff').innerHTML = pgStaffSVG(ch, PG.cur, PG.style === 'mel');
   document.querySelectorAll('#pgStyleRow [data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === PG.style));
   // the rhythm row shows when the progression plays as an arpeggio
@@ -9425,7 +9437,7 @@ function pgStart(){
   PG.card = document.getElementById('pgCard'); PG.btn = document.getElementById('pgPlay');
   chordNow = PG; PG.gen++; PG.ui.forEach(clearTimeout); PG.ui = [];
   PG.btn.innerHTML = '&#9632; Stop';
-  if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('pgStaff'), document.getElementById('pgKb'), PG.btn);
+  if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('pgStaff'), document.getElementById('pgKb'), document.getElementById('pgBar') || PG.btn);
   const a = audio(), q = 60 / PG.bpm;
   // a count-in of four clicks, then bar 1
   const c0 = a.currentTime + 0.1;
@@ -9442,7 +9454,7 @@ function pgEnter(){ try { pianoLoad(); } catch (e) {} if (DRUM.on) drumLoad(); p
   const grp = (label, a, b) => '<optgroup label="' + label + '">' + PG_LIST.slice(a, b).map((P, i) => opt(P, i + a)).join('') + '</optgroup>';
   sel.innerHTML = grp('Progressions', 0, PG_PROGS) + grp('Chord qualities on one root', PG_PROGS, PG_PROGS + PG_QUALS) + grp('Chord sequences', PG_PROGS + PG_QUALS, PG_LIST.length);
   PG.bpm = pgBpmSaved();
-  const restart = () => { const was = chordNow === PG; pgStop(); PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = 'Tap a chord on the music to hear it.'; if (was) pgStart(); };
+  const restart = () => { const was = chordNow === PG; pgStop(); PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = 'Tap a chord to hear it.'; if (was) pgStart(); };
   sel.addEventListener('change', () => { PG.prog = Number(sel.value); restart(); });
   document.getElementById('pgKeyDown').addEventListener('click', () => { PG.key = (PG.key + 11) % 12; restart(); });
   document.getElementById('pgKeyUp').addEventListener('click', () => { PG.key = (PG.key + 1) % 12; restart(); });
@@ -9473,6 +9485,33 @@ function pgEnter(){ try { pianoLoad(); } catch (e) {} if (DRUM.on) drumLoad(); p
     pgShow(i);
     try { const a = audio(); pgSound(c, a.currentTime + 0.02, 1.6, 0.3); } catch (er) {}
   });
+  // Bryant (Dec 16): Progressions laid out like the scale pages. A bar pinned under the top bar holds Play/Stop, Key and
+  // Tempo; Options opens a sheet with the progression, Play as, rhythm, drums, position and the play-through options.
+  (function(){
+    const view = document.getElementById('libProg'), nav = view.querySelector('.navbar'), card = document.getElementById('pgCard');
+    const step = (lbl, id, down, up) => '<div class="pbar-step"><button type="button" data-pgclick="' + down + '" aria-label="Lower ' + lbl.toLowerCase() + '">&lsaquo;</button><span><small>' + lbl + '</small><b id="' + id + '"></b></span><button type="button" data-pgclick="' + up + '" aria-label="Higher ' + lbl.toLowerCase() + '">&rsaquo;</button></div>';
+    const bar = document.createElement('div'); bar.className = 'pbar'; bar.id = 'pgBar';
+    bar.innerHTML = '<div class="pbar-play"></div>' + step('Key', 'pgbKey', 'pgKeyDown', 'pgKeyUp') + step('Tempo', 'pgbTempo', 'pgSlower', 'pgFaster') +
+      '<button type="button" class="pbar-opt" id="pgOpt" aria-expanded="false" aria-controls="pgSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Options</button>';
+    nav.after(bar);
+    bar.querySelector('.pbar-play').appendChild(document.getElementById('pgPlay'));
+    const sheet = document.createElement('div'); sheet.className = 'psheet'; sheet.id = 'pgSheet'; sheet.hidden = true;
+    sheet.innerHTML = '<div class="psheet-head"><b>Options</b><button type="button" class="id-main" id="pgSheetDone">Done</button></div><div class="psheet-body"></div>';
+    view.appendChild(sheet);
+    const body = sheet.querySelector('.psheet-body');
+    [view.querySelector('.path-pick'), document.getElementById('pgStyleRow'), document.getElementById('pgRhyRow'), document.getElementById('pgDrumRow'), document.getElementById('pgInvRow'), card.querySelector('.chord-opts'), view.querySelector('.path-next'), view.querySelector('.lib-count')].forEach(el => { if (el) body.appendChild(el); });
+    const mirror = () => { document.getElementById('pgbKey').textContent = document.getElementById('pgKey').textContent; document.getElementById('pgbTempo').textContent = document.getElementById('pgBpm').textContent; };
+    ['pgKey', 'pgBpm'].forEach(id => { try { new MutationObserver(mirror).observe(document.getElementById(id), { childList: true, characterData: true, subtree: true }); } catch (e) {} });
+    mirror();
+    const open = on => { sheet.hidden = !on; document.getElementById('pgOpt').setAttribute('aria-expanded', String(on)); document.documentElement.classList.toggle('psheet-open', on); };
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-pgclick]'); if (b) { document.getElementById(b.dataset.pgclick).click(); mirror(); return; }
+      if (e.target.closest('#pgOpt')) open(sheet.hidden);
+    });
+    document.getElementById('pgChange').addEventListener('click', () => open(true));
+    document.getElementById('pgSheetDone').addEventListener('click', () => open(false));
+    addEventListener('hashchange', () => setTimeout(() => { if (view.hidden && !sheet.hidden) open(false); }, 0));
+  })();
   window.pgReady = true;
   if (!document.getElementById('libProg').hidden) pgEnter();
 })();
@@ -9499,7 +9538,7 @@ function opaToOverview(){
       rhHome();
     }
     if (h === 'ear' && window.earReady && !document.getElementById('earDrill').hidden) earShowHome();
-    if (h === 'progressions' && window.pgReady) { PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = 'Tap a chord on the music to hear it.'; }
+    if (h === 'progressions' && window.pgReady) { PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = 'Tap a chord to hear it.'; }
   } catch (e) {}
   window.scrollTo(0, 0);
 }
