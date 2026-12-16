@@ -34,7 +34,7 @@
     </div>
     <p class="ng-feed" id="gateFeed" aria-live="polite">Checking your sign-in...</p>
     <button type="button" class="opa-link" id="gateRetry" hidden>Try again</button>
-    <p class="opa-foot">We'll email you a sign-in code, so there's no password to remember.</p>
+    <p class="opa-foot">We'll email you a sign-in code, so there's no password to remember. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
   </div>
 </div>
 <div class="opa-gate" id="opaWho" role="dialog" aria-modal="true" aria-labelledby="whoTitle" hidden>
@@ -1217,6 +1217,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
     <section class="card about">
       <h2>One Path Away</h2>
       <p>Scales, chords, note reading and ear training from Durham Music Academy.</p>
+      <p><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
       <h3>Credits</h3>
       <p><b>Piano sound:</b> Salamander Grand Piano by Alexander Holm, used under the Creative Commons Attribution 3.0 license.</p>
       <p><b>Music symbols:</b> a subset of the Bravura font by Steinberg, used under the SIL Open Font License.</p>
@@ -10250,6 +10251,7 @@ document.getElementById('gateSend').addEventListener('click', async () => {
   const sb = opaClient(), email = document.getElementById('gateEmail').value.trim().toLowerCase();
   if (!sb) { gateFail(); return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { gateFeed('Type the email you use for the Durham Music Academy Hub.', 'no'); return; }
+  if (email === OPA_REVIEW_EMAIL) { document.getElementById('gateCodeBox').hidden = false; gateFeed('Type the review code.', 'ok'); document.getElementById('gateCode').focus(); return; }
   gateFeed('Sending...'); btn.disabled = true;
   // the server sends a code only to an email on the member list, and answers the same either way
   const r = await sb.functions.invoke('send-code', { body: { email } });
@@ -10259,11 +10261,14 @@ document.getElementById('gateSend').addEventListener('click', async () => {
   gateFeed('If ' + email + ' is on the Durham Music Academy member list, a code is on its way. Type it below. No email? Use the one you use for the Durham Music Academy Hub.', 'ok');
   document.getElementById('gateCode').focus();
 });
+// App Review: Apple's reviewers can't read a code from email, so one review account (and only that one) signs in
+// with a fixed code that is its password. Every other account has no password, so this opens nothing else.
+var OPA_REVIEW_EMAIL = 'appreview@durhammusicacademy.com';
 async function gateVerify(){
   const sb = opaClient(), email = document.getElementById('gateEmail').value.trim().toLowerCase(), token = document.getElementById('gateCode').value.replace(/\D/g, '');
   if (!sb || !token) return;
   gateFeed('Checking the code...');
-  const r = await sb.auth.verifyOtp({ email, token, type: 'email' });
+  let r = email === OPA_REVIEW_EMAIL ? await sb.auth.signInWithPassword({ email, password: token }) : await sb.auth.verifyOtp({ email, token, type: 'email' });
   if (r.error) { gateFeed('That code did not work. Only the code in the newest email works, so check that one and try again.', 'no'); return; }
   gateFeed(''); document.getElementById('gateCode').value = ''; document.getElementById('gateCodeBox').hidden = true;
 }
