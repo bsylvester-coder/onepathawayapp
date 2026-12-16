@@ -5681,7 +5681,7 @@ function renderMenu(){
     }
   } catch (e) {}
   // the first route runs before the level lists further down are set up, so fall back to their sizes then
-  let rh = 39, listen = 7;
+  let rh = 41, listen = 7;
   try { rh = RH_LEVELS.length + CT_LEVELS.length + TP_LEVELS.length; listen = EAR_LISTEN.length; } catch (e) {}
   const lit = { notes: homeGems(notes.size, 36), rhythm: homeGems(rhythm.size, rh), ear: homeGems(ear.size, listen + 6) };
   document.querySelectorAll('#libMenu [data-gems]').forEach(g => {
@@ -9300,6 +9300,8 @@ const RHY_SETS = {
   cbasic: { keys: ['cdq', 'ce3', 'cqe', 'ceq'], easy: ['cdq', 'cqe'] },
   long: { name: 'Whole, half and dotted half', keys: ['q', 'e', 'h', 'dh', 'w'], focus: ['h', 'dh', 'w'] },
   rests: { name: 'Rests', keys: ['q', 'e', 'qr', 'er', 're', 'ress', 'hr', 'wr'], focus: ['qr', 'er', 're', 'ress', 'hr', 'wr'] },
+  hq: { name: 'Half and quarter notes', keys: ['q', 'h'], focus: ['h'], easy: ['q', 'h'] },
+  dq: { name: 'Dotted quarter notes', keys: ['q', 'h', 'dqe'], focus: ['dqe'], easy: ['q', 'h'] },
   dotted: { name: 'Dotted rhythms', keys: ['q', 'e', 'ds', 'sd', 'dqe', 'dh'], focus: ['ds', 'sd', 'dqe', 'dh'] },
   sixteenths: { name: 'Sixteenth patterns', keys: ['e', 's', 'ess', 'sse', 'ses', 'ress', 'rsss', 'resr'], focus: ['ess', 'sse', 'ses', 'ress', 'rsss', 'resr'] },
   triplets: { name: 'Triplets', keys: ['q', 'e', 't', 'qt'], focus: ['t', 'qt'] },
@@ -9928,15 +9930,18 @@ document.getElementById('libRhythm').addEventListener('click', e => {
 
 // ===== Tap the rhythm: after a count-in the beat clicks on, and each note is tapped in time on a pad =====
 // One hand: one line and one pad. Two hands: the right thumb taps the top line and the left thumb the bottom one.
+// id: where a level's best score is kept, so adding levels in the middle never moves anyone's saved bests
+// Bryant (Dec 16): plenty of half notes, quarter notes and dotted quarter notes, as two levels after 4/4
 const TP_LEVELS = [
-  { n: 2, d: 4, set: 'basic' }, { n: 3, d: 4, set: 'basic' }, { n: 4, d: 4, set: 'basic' }, { n: 6, d: 8, set: 'cbasic' },
-  { n: 4, d: 4, set: 'long' }, { n: 4, d: 4, set: 'rests' }, { n: 4, d: 4, set: 'dotted' }, { n: 4, d: 4, set: 'sixteenths' }, { n: 4, d: 4, set: 'triplets' },
-  { n: 4, d: 4, set: 'sync' }, { n: 4, d: 4, set: 'ties' }, { n: 6, d: 8, set: 'compound' }, { n: 4, d: 4, set: 'all' }
+  { n: 2, d: 4, set: 'basic', id: 0 }, { n: 3, d: 4, set: 'basic', id: 1 }, { n: 4, d: 4, set: 'basic', id: 2 },
+  { n: 4, d: 4, set: 'hq', id: 13 }, { n: 4, d: 4, set: 'dq', id: 14 }, { n: 6, d: 8, set: 'cbasic', id: 3 },
+  { n: 4, d: 4, set: 'long', id: 4 }, { n: 4, d: 4, set: 'rests', id: 5 }, { n: 4, d: 4, set: 'dotted', id: 6 }, { n: 4, d: 4, set: 'sixteenths', id: 7 }, { n: 4, d: 4, set: 'triplets', id: 8 },
+  { n: 4, d: 4, set: 'sync', id: 9 }, { n: 4, d: 4, set: 'ties', id: 10 }, { n: 6, d: 8, set: 'compound', id: 11 }, { n: 4, d: 4, set: 'all', id: 12 }
 ];
 const TP = { level: 0, hands: 1, lines: null, on: false, t0: 0, res: null, timer: null, tries: 0, gen: 0 };
 const TP_ON = 0.09, TP_NEAR = 0.2; // seconds: on time, and close enough to count as early or late
 function tpBest(lv){ try { return Number(localStorage.getItem('tpBest:' + lv)) || 0; } catch (e) { return 0; } }
-function tpTiles(){ return TP_LEVELS.map((L, i) => { const best = tpBest(i); return lvRow('data-tplv="' + i + '"', i, 'Tap', rhyLevelName(L) + (i === 0 ? ', the easiest' : ''), best ? 'Best ' + best + '%' : '', best / 100); }).join(''); }
+function tpTiles(){ return TP_LEVELS.map((L, i) => { const best = tpBest(L.id); return lvRow('data-tplv="' + i + '"', i, 'Tap', rhyLevelName(L) + (i === 0 ? ', the easiest' : ''), best ? 'Best ' + best + '%' : '', best / 100); }).join(''); }
 function tpMeter(){ const L = TP_LEVELS[TP.level]; return meterOf(L.n, L.d); }
 function tpBeatSec(){ return 60 / rhBpm(); }
 function tpNewLines(){
@@ -10042,8 +10047,8 @@ function tpScore(){
     return r;
   });
   tpDraw();
-  const pct = Math.round(ok / all * 100), best = tpBest(TP.level);
-  if (pct > best) { try { localStorage.setItem('tpBest:' + TP.level, String(pct)); } catch (e) {} }
+  const pct = Math.round(ok / all * 100), best = tpBest(TP_LEVELS[TP.level].id);
+  if (pct > best) { try { localStorage.setItem('tpBest:' + TP_LEVELS[TP.level].id, String(pct)); } catch (e) {} }
   if (typeof opaRecord === 'function') opaRecord('rhythm-tap', 'level ' + (TP.level + 1), pct, 100);
   if (ok + early + late === all && !extra) opaCelebrate(); // every note tapped, no extra taps
   document.getElementById('tpScore').textContent = pct + '% on time' + (pct > best ? ' (new best)' : '');
