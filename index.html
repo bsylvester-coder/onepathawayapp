@@ -5184,14 +5184,15 @@ function drawKb(held, bass){
   const drawnW = full ? avail : Math.max(avail, whites.length * 34), hpx = 124;
   const W = 36, BW = 22, H = Math.round(whites.length * W * hpx / drawnW);
   // Bryant: the letter names go in a black bar right above the keyboard (like the strip above a piano's keys), bold and
-  // big, each one straight above its key: black-key names on the upper row, white-key names on the lower row, so two
-  // keys side by side never cover each other. The bar is always there, so the keyboard doesn't move when notes light up.
+  // big, each one straight above its key, all on one level row (Bryant: black-key names level with the white-key names,
+  // not higher up). Two pressed neighbours whose names would touch, like C and C#, are both drawn a little smaller to
+  // fit. The bar is always there, so the keyboard doesn't move when notes light up.
   const keyPx = drawnW / whites.length, u = W / keyPx, tiny = keyPx < 12;
   // Dec 15: Bryant asked for the letters twice as big: 90% of a key's width, up to 36 px (was 60%, up to 18 px).
   // The sharp or flat sign is drawn a little smaller so two black-key names side by side still fit.
-  const fs = Math.min(keyPx * 0.9, 36) * u, fC = Math.min(keyPx * 0.44, 15) * u, T = Math.round(fs * 2.6);
+  const fs = Math.min(keyPx * 0.9, 36) * u, fC = Math.min(keyPx * 0.44, 15) * u, T = Math.round(fs * 1.5);
   const BH = Math.round(H * 0.625);
-  const lab = (cx, row, m, b) => '<text x="' + cx + '" y="' + (row ? fs * 2.25 : fs * 1.1) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + (b ? '#c9b8ff' : '#ffffff') + '" style="pointer-events:none">' + nm(m).replace(/([#b♯♭])/, '<tspan font-size="' + fs * 0.7 + '">$1</tspan>') + '</text>';
+  const labs = [], lab = (cx, row, m, b) => { labs.push({ cx, m, b, w: nm(m).length > 1 ? 1.12 : 0.72 }); return ''; };
   let out = '', bar = '<rect x="0" y="0" width="' + (whites.length * W) + '" height="' + T + '" rx="' + Math.min(8 * u, T / 3) + '" fill="#111114"/>';
   whites.forEach((m, i) => {
     const on = held.has(m), b = m === bass;
@@ -5206,6 +5207,14 @@ function drawKb(held, bass){
     out += '<rect data-n="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" rx="4" fill="' + (b ? '#7556dc' : on ? '#3fbfb2' : '#1d1d1f') + '"' + (on ? ' stroke="#1b1f4b" stroke-width="3"' : '') + '/>';
     if (on && !tiny) bar += lab(x + BW / 2, 0, m, b);
   }
+  labs.sort((a, c) => a.cx - c.cx);
+  const k = labs.map(() => 1);
+  for (let i = 1; i < labs.length; i++) {
+    const need = (labs[i - 1].w + labs[i].w) / 2 * fs + 0.1 * fs, gap = labs[i].cx - labs[i - 1].cx;
+    if (need > gap) { const f = gap / need; k[i - 1] = Math.min(k[i - 1], f); k[i] = Math.min(k[i], f); }
+  }
+  labs.forEach((L, i) => { const f = fs * k[i];
+    bar += '<text x="' + L.cx + '" y="' + (T / 2 + f * 0.36) + '" text-anchor="middle" font-size="' + f + '" font-weight="800" fill="' + (L.b ? '#c9b8ff' : '#ffffff') + '" style="pointer-events:none">' + nm(L.m).replace(/([#b♯♭])/, '<tspan font-size="' + f * 0.7 + '">$1</tspan>') + '</text>'; });
   el.innerHTML = '<svg class="kb-fixed" viewBox="0 0 ' + (whites.length * W) + ' ' + (H + T + 2 * u) + '" style="width:100%;min-width:' + (full ? 0 : whites.length * 34) + 'px" role="img" aria-label="Keyboard: tap keys to add or remove notes">' + bar + '<g transform="translate(0 ' + (T + 2 * u) + ')">' + out + '</g></svg>';
 }
 // After the first note, letting go of every key clears the readout (it stays while the sustain pedal holds the notes);
