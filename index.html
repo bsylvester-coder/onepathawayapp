@@ -1013,7 +1013,7 @@ tr.on td{color:#f0b86a}
     <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-staff" id="nameStaff" aria-hidden="true"></div><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
     <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
-    <div class="id-actions"><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
+    <div class="id-actions"><button type="button" id="discSoundBtn" class="id-plain" aria-pressed="true">Piano sound: On</button><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in. Turn on Bluetooth on your keyboard, then pick it from the list that opens.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
     <p class="lib-count" id="midiStatus">Tap a key to hear and name it. Hold two or more at once to name an interval or chord, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
     <div id="midiPlayed" hidden></div>
@@ -5567,21 +5567,55 @@ document.getElementById('midiKb').addEventListener('pointerdown', e => {
 const identPtr = new Map();
 // A key held on screen: the piano sample plays on with no damper until it is let go (or the pedal lifts)
 const discRing = new Map();
-function discTone(m){
+// Bryant (Dec 16): the virtual piano sound plays in Discovery Mode for screen keys and for a connected keyboard, with a
+// switch to turn it off (a student on a digital piano already hears their own piano). The choice is remembered.
+let discSoundOn = (() => { try { return localStorage.getItem('discSound') !== 'off'; } catch (e) { return true; } })();
+function discSoundShow(){
+  const b = document.getElementById('discSoundBtn'); if (!b) return;
+  b.textContent = 'Piano sound: ' + (discSoundOn ? 'On' : 'Off');
+  b.setAttribute('aria-pressed', discSoundOn ? 'true' : 'false');
+}
+discSoundShow();
+document.getElementById('discSoundBtn').addEventListener('click', () => {
+  discSoundOn = !discSoundOn;
+  try { localStorage.setItem('discSound', discSoundOn ? 'on' : 'off'); } catch (e) {}
+  if (!discSoundOn) { [...discRing.keys()].forEach(discStop); discMidiStopAll(); }
+  else audio();
+  discSoundShow();
+});
+// keys played on a connected keyboard while Discovery Mode is open, ringing until let go (or the pedal lifts)
+const discMidiRing = new Map();
+function discMidiOn(m, vel){
+  if (!discSoundOn || document.getElementById('libIdent').hidden) return;
+  discMidiOff(m);
+  try { const r = discTone(m, vel); if (r) discMidiRing.set(m, r); } catch (e) {}
+}
+function discMidiOff(m){
+  const r = discMidiRing.get(m); discMidiRing.delete(m);
+  if (r) discFade(r);
+}
+function discMidiStopAll(){ [...discMidiRing.keys()].forEach(discMidiOff); }
+function discFade(r){
+  try { const t = audio().currentTime; r.g.gain.cancelScheduledValues(t); r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.setTargetAtTime(0.0001, t, 0.22); r.src.stop(t + 1.6); } catch (e) {}
+}
+function discTone(m, vel){
+  if (!discSoundOn) return null;
+  // how hard a keyboard key was struck sets its loudness (screen keys play at full piano level)
+  const lv = vel ? Math.max(0.25, Math.pow(vel / 127, 1.2)) : 1;
   let near = PIANO.notes[0];
   PIANO.notes.forEach(x => { if (Math.abs(x - m) < Math.abs(near - m)) near = x; });
   const buf = PIANO.bufs[near], a = audio(), t = a.currentTime + 0.01;
   if (!buf) { synthTone(m, t, 0.9); return null; }
   const src = a.createBufferSource(), g = a.createGain();
   src.buffer = buf; src.playbackRate.value = Math.pow(2, (m - near) / 12);
-  g.gain.setValueAtTime(PIANO_GAIN, t);
+  g.gain.setValueAtTime(PIANO_GAIN * lv, t);
   src.connect(g).connect(out); src.start(t, 0.008);
   return { src, g };
 }
 function discStop(m){
   const r = discRing.get(m); discRing.delete(m);
   if (!r) return;
-  try { const t = audio().currentTime; r.g.gain.cancelScheduledValues(t); r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.setTargetAtTime(0.0001, t, 0.22); r.src.stop(t + 1.6); } catch (e) {}
+  discFade(r);
 }
 function identRelease(e){
   if (!identPtr.has(e.pointerId)) return;
@@ -5607,7 +5641,7 @@ function identReleaseAll(){
 }
 addEventListener('touchend', e => { if (!e.touches.length) identReleaseAll(); }, { passive: true });
 addEventListener('touchcancel', e => { if (!e.touches.length) identReleaseAll(); }, { passive: true });
-document.addEventListener('visibilitychange', () => { if (document.hidden) identReleaseAll(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { identReleaseAll(); discMidiStopAll(); } });
 // leaving the page or the app lets every key up
 addEventListener('blur', () => { if (identPtr.size) { identPtr.clear(); [...tapped].forEach(discStop); tapped.clear(); renderIdent(); } });
 document.getElementById('nameClear').addEventListener('click', () => { [...tapped].forEach(discStop); tapped.clear(); startRun(); renderIdent(); });
@@ -5629,11 +5663,11 @@ onMidiMessage = function(e){
   if (cmd === 0xb0 && note === 64) {
     pedalDown = vel >= 64;
     document.getElementById('susDot').classList.toggle('on', pedalDown);
-    if (!pedalDown) { [...midiState.held].forEach(n => { if (!fingersDown.has(n)) midiState.held.delete(n); }); discPedalUp(); renderMidi(); }
+    if (!pedalDown) { [...midiState.held].forEach(n => { if (!fingersDown.has(n)) midiState.held.delete(n); }); discPedalUp(); [...discMidiRing.keys()].forEach(n => { if (!fingersDown.has(n)) discMidiOff(n); }); renderMidi(); }
     return;
   }
-  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); noteRun(note); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); if (typeof skMidiNote === 'function') skMidiNote(note); }
-  else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) { fingersDown.delete(note); if (typeof ngMidiOff === 'function') ngMidiOff(note); if (pedalDown) return; }
+  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); noteRun(note); discMidiOn(note, vel); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); if (typeof skMidiNote === 'function') skMidiNote(note); }
+  else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) { fingersDown.delete(note); if (typeof ngMidiOff === 'function') ngMidiOff(note); if (pedalDown) return; discMidiOff(note); }
   midiBase(e);
 };
 // Connect keyboard: a keyboard on a cable (or one the computer already paired by Bluetooth) connects straight away.
@@ -5668,7 +5702,7 @@ function setConnected(kind, dev){
   btn.className = kind ? 'id-plain' : 'id-main';
 }
 function releaseAll(){
-  midiState.held.clear(); fingersDown.clear(); pedalDown = false;
+  midiState.held.clear(); fingersDown.clear(); pedalDown = false; discMidiStopAll();
   document.getElementById('susDot').classList.remove('on');
   renderMidi();
 }
