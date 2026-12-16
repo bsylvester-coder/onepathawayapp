@@ -1247,7 +1247,7 @@ html.psheet-open #practiceView{padding-bottom:48vh}
   </section>
   <section class="card path-sec" id="arpSeqCard">
     <h2 id="seqPathTitle">The scale with its chords</h2>
-    <p class="label" style="margin:0" id="seqNote">Every note of the scale gets its own chord, with that note on top. Hear the whole pattern played on your scale page; here is each chord, one at a time.</p>
+    <p class="label" style="margin:0" id="seqNote">Every note of the scale gets its own chord, with that note on top. Press Play to hear the whole pattern; each chord is shown below.</p>
     <div class="kbox"><div class="kb-staff seq-staff" id="arpSeqStaff"></div><p class="pg-now arp-now">Press Play to hear it.</p><div class="kb" id="arpSeqKb"></div><div class="seq-strip" id="arpSeqStrip"></div></div>
     <div class="chord-ctrl" data-play="arpSeqPlay"></div>
     <div class="seq-grid" id="seqGrid"></div>
@@ -5330,7 +5330,9 @@ document.getElementById('invRow').addEventListener('click', e => {
 });
 function paintPractice(){
   const i = Number(scaleSel.value), h = HOUSES[i], p = libParts(h.name), g = libGrad(i);
-  ['seqCard', 'fifthCard', 'fourCard'].forEach(id => { const c = document.getElementById(id); if (c) c.hidden = !!h.arp; });
+  // Bryant (Dec 16): scale pages are scales only. The chord sequences (the scale with its chords, tonic to dominant,
+  // tonic to subdominant) live under Progressions, in Sequences by scale, for every scale and key.
+  ['seqCard', 'fifthCard', 'fourCard'].forEach(id => { const c = document.getElementById(id); if (c) c.hidden = true; });
   const ml = document.getElementById('modesChk').closest('label'); ml.hidden = !!h.arp; if (h.arp) document.getElementById('modesChk').checked = false;
   document.getElementById('houseTileTitle').textContent = h.arp ? 'Arpeggio' : 'Scale';
   document.getElementById('octRow').hidden = !h.arp; octLabels();
