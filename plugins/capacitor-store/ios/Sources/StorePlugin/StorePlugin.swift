@@ -10,7 +10,7 @@ import Capacitor
 /// passes their product IDs in, so nothing about price lives in this file.
 ///
 /// JavaScript side (window.Capacitor.Plugins.Store):
-///   products({ ids })   -> { products: [{ id, title, description, price, period, trial }] }
+///   products({ ids })   -> { products: [{ id, title, description, price, period, trial?, introPrice?, introPeriod?, introCount?, introUpFront? }] }
 ///   purchase({ id })    -> { status: "purchased" | "pending" | "cancelled", active, productId?, expires? }
 ///   restore()           -> { active, productId?, expires? }   syncs with the App Store first
 ///   status()            -> { active, productId?, expires? }   from the device, no sign-in prompt
@@ -142,9 +142,22 @@ public class StorePlugin: CAPPlugin, CAPBridgedPlugin {
         var d: [String: Any] = ["id": p.id, "title": p.displayName, "description": p.description, "price": p.displayPrice]
         if let sub = p.subscription {
             d["period"] = periodText(sub.subscriptionPeriod)
-            // A free trial shows only to people who can still get it.
-            if let offer = sub.introductoryOffer, offer.paymentMode == .freeTrial, await sub.isEligibleForIntroOffer {
-                d["trial"] = periodText(offer.period)
+            // An introductory offer (a free trial, or a lower first price) shows only to people who can still get it.
+            if let offer = sub.introductoryOffer, await sub.isEligibleForIntroOffer {
+                switch offer.paymentMode {
+                case .freeTrial:
+                    d["trial"] = periodText(offer.period)
+                case .payAsYouGo:
+                    // e.g. $9.99 for the first month: periodCount periods of offer.period, each at displayPrice.
+                    d["introPrice"] = offer.displayPrice
+                    d["introPeriod"] = periodText(offer.period)
+                    d["introCount"] = offer.periodCount
+                case .payUpFront:
+                    d["introPrice"] = offer.displayPrice
+                    d["introUpFront"] = periodText(offer.period)
+                default:
+                    break
+                }
             }
         }
         return d

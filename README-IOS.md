@@ -93,7 +93,7 @@ Then press Play in Xcode.
 Durham Music Academy students sign in with their email code and never see a price.
 Everyone else sees Subscribe and Restore Purchases on the sign-in screen. Payment goes through Apple.
 
-- Product ID: `com.durhammusicacademy.onepathaway.monthly` ($19.99 a month, no free trial).
+- Product ID: `com.durhammusicacademy.onepathaway.monthly` ($19.99 a month; new subscribers pay $9.99 for their first month; no free trial).
 - The price and length come from App Store Connect, so changing them there needs no new build.
 - Subscribers don't sign in. Their progress stays on their device.
 - The payment code is the small plugin in `plugins/capacitor-store` (Apple's StoreKit 2, no outside service).
