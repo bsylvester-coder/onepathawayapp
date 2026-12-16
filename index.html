@@ -5530,7 +5530,12 @@ function renderIdent(){
   spell = first == null ? FL : keySpell(first); toneSpell = null;
   openTarget = null;
   let r, ch;
-  if (pcs.length >= 3 && pcs.length <= 5 && (ch = nameChord(notes))) r = ['Chord', chordTitle(ch), ch.symbol + ' · ' + ch.inv + (ch.alt ? ' · also read as ' + ch.alt : '')];
+  if (pcs.length >= 3 && pcs.length <= 5 && (ch = nameChord(notes))) {
+    // Bryant (Dec 16): 6 chords go by their slash name, the bass note after the slash (Gm6/Bb, Gm6/D, Gm6/E, C6/A;
+    // plain Gm6 or C6 with the root in the bass), with the full name and inversion as the quiet line under it
+    if (!ch.slash && /^(major|minor) 6$/.test(ch.c.name)) r = ['Chord', ch.symbol, chordTitle(ch) + ' · ' + ch.inv + (ch.alt ? ' · also read as ' + ch.alt : '')];
+    else r = ['Chord', chordTitle(ch), ch.symbol + ' · ' + ch.inv + (ch.alt ? ' · also read as ' + ch.alt : '')];
+  }
   else if (pcs.length >= 5) r = scaleOut(nameScale(ordered), ordered);
   else if (SCALE_FROM_RUN && notes.length === 1 && runPcs.length >= 5) r = scaleOut(nameScale(runPcs), runPcs); // a scale shows only while a key is still down
   else if (!notes.length) r = ['Ready', 'Play or tap some notes', 'One note shows its letter, two held together name the interval, and three or more name the chord.'];
