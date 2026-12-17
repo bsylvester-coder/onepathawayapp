@@ -1124,7 +1124,17 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .fs-say{display:flex;align-items:baseline;gap:10px;min-height:30px}
 .fs-say b{font:800 26px Montserrat,system-ui,sans-serif;color:#f6c768}
 .fs-say span{font:700 15px Montserrat,system-ui,sans-serif;color:var(--muted)}
-.fs-kb-in .w{width:38px}.fs-kb-in .b{width:26px}
+/* (#fsKb outranks the shared .lpp-kb sizes, which made the white keys 44 wide while the black keys were placed for 38,
+   so the black keys sat off their gaps) */
+#fsKb .fs-kb-in .w{width:38px}#fsKb .fs-kb-in .b{width:22px;height:62%;background:linear-gradient(#2c2f40,#12131b);box-shadow:0 2px 3px rgba(0,0,0,.45)}
+/* First Steps keys (Bryant, Dec 17): a real piano look. Black keys stay black, slimmer, and a key in the song is
+   ringed rather than painted purple; the keyboard sits in the middle when it's narrower than the card */
+#fsKb .fs-kb-in{margin:0 auto}#fsKb .fs-kb-in .b.in{background:linear-gradient(#2c2f40,#12131b)}#fsKb .fs-kb-in .w.in{background:#ece8ff}
+#fsKb .fs-kb-in .b.tgt{box-shadow:inset 0 0 0 3px #f0a860,0 2px 3px rgba(0,0,0,.45)}
+#fsKb .fs-kb-in .b.dn{background:#f6c768}#fsKb .fs-kb-in .b.hit{background:#62c27e}#fsKb .fs-kb-in .b.bad{background:#e05656}
+/* nothing empty takes room above the music before it plays */
+#fsRun:not(.on) .fs-say:empty,#fsRun:not(.on) .lpp-count:empty,#fsRun .ng-feed:empty,#fsRun .lpp-actions:empty{display:none}
+#fsRun:not(.on) .lpp-run-top:has(.fs-say:empty){display:none}
 .lpp-kb .near{background:#f0c060!important;color:#2a2108}
 #lppBody>*{min-width:0}
 #lppLearn{display:grid;gap:12px;min-width:0}
@@ -9076,14 +9086,19 @@ function fsMusic(){
   const host = fsEl('fsStaff'); if (!host) return;
   const L = fsL(FS.lv), ev = fsEvents(FS.lv), bars = ev.bars, r = FS.run || FS.shown, res = r ? r.res : [];
   const sp = 10, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"';
-  const staves = [L.rh ? 'rh' : null, L.lh ? 'lh' : null].filter(Boolean), gap = 100, top0 = 66;
+  const staves = [L.rh ? 'rh' : null, L.lh ? 'lh' : null].filter(Boolean), gap = 100, top0 = ev.some(e => e.lbl) ? 66 : 50;
   const maxSub = Math.max(...staves.map(h => FS_RHY[L[h]].sub)), barW0 = Math.max(150, 4 * maxSub * 17 + 34), x0 = 58;
   // a bar whose notes carry sharps, flats or naturals gets wider, so each sign sits clear in front of its note
   // (Bryant, Dec 16: do–di was crammed, the signs on top of the noteheads)
-  const accN = Array(bars).fill(0);
-  staves.forEach(h => { let held = {}, lb = -1, n = 0; ev.forEach(e => { if (e.hand !== h) return; if (e.bar !== lb) { held = {}; lb = e.bar; n = 0; }
-    if (((held[e.dia] || 0) !== e.acc || (e.acc && held[e.dia] === undefined)) && (e.acc || held[e.dia] !== undefined)) { n++; accN[e.bar] = Math.max(accN[e.bar], n); } held[e.dia] = e.acc; }); });
-  const barWs = accN.map(n => barW0 + 15 * n), barX = [x0]; barWs.forEach((w, i) => barX.push(barX[i] + w));
+  // Bryant (Dec 17): First Steps is for beginners, so every sharp or flat note carries its sign, even when the same
+  // note came earlier in the bar; a natural shows when the letter was sharp or flat before it in the bar
+  const showAcc = (e, held) => e.acc ? true : !!held[e.dia];
+  const accN = Array(bars).fill(0), notesN = Array(bars).fill(0);
+  staves.forEach(h => { let held = {}, lb = -1, n = 0, c = 0; ev.forEach(e => { if (e.hand !== h) return; if (e.bar !== lb) { held = {}; lb = e.bar; n = 0; c = 0; }
+    c++; notesN[e.bar] = Math.max(notesN[e.bar], c);
+    if (showAcc(e, held)) { n++; accN[e.bar] = Math.max(accN[e.bar], n); } held[e.dia] = e.acc; }); });
+  // each note gets room for its notehead, and for its sign in front when it has one, so nothing touches
+  const barWs = accN.map((n, b) => Math.max(barW0 + 15 * n, notesN[b] * (n ? 38 : 26) + 44)), barX = [x0]; barWs.forEach((w, i) => barX.push(barX[i] + w));
   const W = barX[bars] + 10;
   const y0 = h => top0 + 4 * sp + staves.indexOf(h) * gap; // bottom line of each staff
   let out = '';
@@ -9095,8 +9110,8 @@ function fsMusic(){
   for (let b = 0; b <= bars; b++) { const x = barX[b] - 6; staves.forEach(h => { out += '<line x1="' + x + '" x2="' + x + '" y1="' + (y0(h) - 4 * sp) + '" y2="' + y0(h) + '" stroke="' + ink + '" stroke-width="' + (b === bars ? 2.4 : 1.1) + '"/>'; }); }
   const curBar = r && FS.run === r && r.started ? Math.min(bars - 1, Math.floor(Math.max(0, r.b || 0) / 4)) : -1;
   for (let bar = 0; bar < bars; bar++) {
-    const e = ev.find(x => x.bar === bar && x.hand === staves[0]), x = barX[bar] + barWs[bar] / 2 - 6;
-    out += '<text x="' + x + '" y="' + (top0 - 40) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="' + (bar === curBar ? '#c2410c' : '#6b5bd6') + '">' + (bar === curBar ? '\u25B6 ' : '') + (e ? e.lbl : '') + '</text>';
+    const e = ev.find(x => x.bar === bar && x.hand === staves[0]), x = barX[bar] + 8;
+    out += '<text x="' + x + '" y="' + (top0 - 40) + '" text-anchor="start" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="' + (bar === curBar ? '#c2410c' : '#6b5bd6') + '">' + (bar === curBar ? '\u25B6 ' : '') + (e ? e.lbl : '') + '</text>';
   }
   const lbl = h => '<text x="2" y="' + (y0(h) + 30) + '" font-family="Montserrat,system-ui,sans-serif" font-size="11" font-weight="700" fill="#6b6f85">' + (h === 'rh' ? 'RH' : 'LH') + '</text>';
   if (staves.length > 1) staves.forEach(h => { out += lbl(h); });
@@ -9104,7 +9119,7 @@ function fsMusic(){
   staves.forEach(h => {
     const yb = y0(h), base = h === 'rh' ? 30 : 18, w = 1.18 * sp, sub = FS_RHY[L[h]].sub;
     const mine = ev.map((e, i) => [e, i]).filter(([e]) => e.hand === h);
-    const xOf = e => { const b = Math.min(bars - 1, Math.floor(e.t / 4 + 1e-9)), w = barWs[b], pad = accN[b] ? 12 : 0; return barX[b] + pad + ((e.t % 4) / 4) * (w - 28 - pad) + 8; };
+    const xOf = e => { const b = Math.min(bars - 1, Math.floor(e.t / 4 + 1e-9)), w = barWs[b], pad = accN[b] ? 16 : 0; return barX[b] + pad + ((e.t % 4) / 4) * (w - 28 - pad) + 8; };
     const yOf = e => yb - (e.dia - base) * sp / 2;
     // stems all one way in a staff: up when the notes sit low, down when high
     const avg = mine.reduce((s2, [e]) => s2 + e.dia - base, 0) / Math.max(1, mine.length), up = avg < 4;
@@ -9115,7 +9130,8 @@ function fsMusic(){
       const col = st === 'ok' ? '#1f8a5b' : st === 'near' ? '#b7791f' : st === 'no' || st === 'miss' ? '#c53030' : now ? '#c2410c' : ink;
       for (let k = -2; k >= step; k -= 2) out += '<line x1="' + (cx - 4) + '" x2="' + (cx + w + 4) + '" y1="' + (yb - k * sp / 2) + '" y2="' + (yb - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
       for (let k = 10; k <= step; k += 2) out += '<line x1="' + (cx - 4) + '" x2="' + (cx + w + 4) + '" y1="' + (yb - k * sp / 2) + '" y2="' + (yb - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
-      if ((held[e.dia] || 0) !== e.acc || (e.acc && held[e.dia] === undefined)) { const g = e.acc < 0 ? '\ue260' : e.acc > 0 ? '\ue262' : '\ue261'; if (e.acc || held[e.dia] !== undefined) out += '<text x="' + (cx - (e.acc ? 11 : 9)) + '" y="' + y + '" ' + F + ' fill="' + col + '">' + g + '</text>'; }
+      // the sign sits a clear gap in front of the notehead (a sharp is about one staff space wide)
+      if (showAcc(e, held)) { const g = e.acc < 0 ? '\ue260' : e.acc > 0 ? '\ue262' : '\ue261'; out += '<text x="' + (cx - (e.acc > 0 ? 14 : e.acc < 0 ? 13 : 11)) + '" y="' + y + '" ' + F + ' fill="' + col + '">' + g + '</text>'; }
       held[e.dia] = e.acc;
       out += '<text x="' + cx + '" y="' + y + '" ' + F + ' fill="' + col + '">' + (e.whole ? '\ue0a2' : e.half ? '\ue0a3' : '\ue0a4') + '</text>';
       const sx = up ? cx + w - 0.6 : cx + 0.6, tip = up ? Math.min(y - 3.5 * sp, yb - 4.5 * sp) : Math.max(y + 3.5 * sp, yb + 0.5 * sp);
@@ -9135,7 +9151,7 @@ function fsMusic(){
       if (sub === 3) out += '<text x="' + ((a + z) / 2) + '" y="' + (up ? tip - 5 : tip + 16) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">3</text>';
     }
   });
-  const H = top0 + 4 * sp + (staves.length - 1) * gap + 60;
+  const H = top0 + 4 * sp + (staves.length - 1) * gap + 46;
   host.innerHTML = '<svg viewBox="-6 -8 ' + (W + 6) + ' ' + (H + 8) + '" width="' + (W + 6) + '" height="' + (H + 8) + '" role="img" aria-label="' + fsTitleNow(FS.lv) + '">' + out + '</svg>';
   host.hidden = false;
   if (curBar >= 0 && curBar !== FS.scrolledBar) { FS.scrolledBar = curBar; host.scrollTo({ left: Math.max(0, barX[curBar] - 30), behavior: 'smooth' }); }
@@ -9147,7 +9163,10 @@ function fsMusic(){
 function fsKb(){
   const host = fsEl('fsKb'); if (!host || !FS.open) return;
   const r = FS.run || FS.shown, isB = m => BLACK_PCS.includes(m % 12), ev = fsEvents(FS.lv);
-  const ms = ev.map(e => e.m); let lo = Math.min(...ms), hi = Math.max(...ms); if (isB(lo)) lo--; if (isB(hi)) hi++; lo--; hi++; if (isB(lo)) lo--; if (isB(hi)) hi++;
+  // Bryant (Dec 17): the keys looked off. Now the keyboard always runs from a C to a C (an octave or more), so the
+  // student sees where the notes sit among the groups of two and three black keys
+  const ms = ev.map(e => e.m), top = Math.max(...ms); let lo = Math.min(...ms); lo -= lo % 12;
+  let hi = lo + 12; while (hi < top || (hi === top && top % 12 !== 0)) hi += 12;
   const cur = r && FS.run === r && r.cur >= 0 ? ev[r.cur] : null, bar = cur ? cur.bar : 0;
   // each key shows the finger of the note due now (the One Note Exercise changes finger on every note), else the bar's first
   const tg = {}; ev.filter(e => e.bar === bar).forEach(e => { if (!(e.m in tg)) tg[e.m] = e.f; });
@@ -9157,10 +9176,11 @@ function fsKb(){
   let w = 0, h = '';
   for (let m = lo; m <= hi; m++) {
     const cls = (tg[m] ? ' in' : '') + (due[m] || (!cur && tg[m]) ? ' tgt' : '') + (lit[m] ? ' ' + lit[m] : ''), em = tg[m] ? '<em>' + tg[m] + '</em>' : '';
-    if (isB(m)) h += '<button type="button" class="b' + cls + '" data-fk="' + m + '" style="left:' + (w * 40 - 14) + 'px" aria-label="' + fsName(m) + '">' + em + '</button>';
+    if (isB(m)) h += '<button type="button" class="b' + cls + '" data-fk="' + m + '" style="left:' + (w * 40 - 12) + 'px" aria-label="' + fsName(m) + '">' + em + '</button>';
     else { h += '<button type="button" class="w' + cls + '" data-fk="' + m + '">' + em + fsName(m) + '</button>'; w++; }
   }
   if (fsEl('fsStopBtn')) fsEl('fsStopBtn').hidden = !FS.run;
+  if (fsEl('fsRun')) fsEl('fsRun').classList.toggle('on', !!FS.run);
   host.innerHTML = '<div class="lpp-kb-in fs-kb-in" style="width:' + (w * 40) + 'px">' + h + '</div>';
 }
 function fsLight(m, cls){ FS.lit = (FS.lit || []).filter(x => x.m !== m).concat([{ m, cls }]); fsKb(); setTimeout(() => { FS.lit = FS.lit.filter(x => !(x.m === m && x.cls === cls)); fsKb(); }, 320); }
