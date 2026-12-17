@@ -1,6 +1,6 @@
-# One Path Away on iPhone
+# Yay Piano on iPhone
 
-This branch wraps the One Path Away page in a real iPhone app.
+This branch wraps the Yay Piano page in a real iPhone app.
 Inside the app, Discovery Mode can hear USB and Bluetooth MIDI keyboards, which Safari can't do.
 
 The live website is not touched. Netlify publishes from `main`, and this work lives on its own branch.
@@ -30,7 +30,7 @@ The live website is not touched. Netlify publishes from `main`, and this work li
    npm run open
    ```
 
-   `npm run sync` copies the One Path Away page into the app. `npm run open` opens the app in Xcode.
+   `npm run sync` copies the Yay Piano page into the app. `npm run open` opens the app in Xcode.
 
 5. In Xcode, sign the app with your Apple ID:
    - In the left column, click the blue `App` icon at the top.
@@ -45,7 +45,7 @@ The live website is not touched. Netlify publishes from `main`, and this work li
 
 7. At the top of Xcode, pick your iPhone from the device list, then press the Play button.
 
-8. The first time, the iPhone may say the developer isn't trusted. Open Settings, then General, then VPN & Device Management, tap your Apple ID, and tap Trust. Then open One Path Away again.
+8. The first time, the iPhone may say the developer isn't trusted. Open Settings, then General, then VPN & Device Management, tap your Apple ID, and tap Trust. Then open Yay Piano again.
 
 ## Using a keyboard
 
@@ -81,7 +81,7 @@ Then press Play in Xcode.
 
 ## How it works (for whoever maintains this)
 
-- `capacitor.config.json`: Capacitor settings. App name One Path Away, id `com.durhammusicacademy.onepathaway`, web files from `www/`. `server.url` makes the app load the live Netlify site; `server.errorPath` shows the bundled copy in `www/` when the site can't load (offline).
+- `capacitor.config.json`: Capacitor settings. App name Yay Piano, id `com.durhammusicacademy.onepathaway`, web files from `www/`. `server.url` makes the app load the live Netlify site; `server.errorPath` shows the bundled copy in `www/` when the site can't load (offline).
 - `scripts/copy-web.js`: copies `index.html` into `www/` and adds one line, `<script src="capacitor-midi-bridge.js"></script>`, before `</head>`. The page on `main` never needs that line.
 - `web-bridge/capacitor-midi-bridge.js` (also served from `main` as `capacitor-midi-bridge.js`, which the live page loads only inside the app): in the app only, it supplies `navigator.requestMIDIAccess()` backed by the native plugin. Discovery Mode's existing MIDI code (`access.inputs`, `input.onmidimessage`, `e.data`, `onstatechange`, note on and off, and CC64 for the pedal) runs unchanged. If no keyboard is connected, Connect opens Apple's Bluetooth MIDI picker. In a normal browser the file does nothing.
 - `plugins/capacitor-midi/`: a small Swift plugin using CoreMIDI. It connects to every MIDI source (USB, Bluetooth and any network session that is on), shows `CABTMIDICentralViewController` for Bluetooth pairing, and sends `midiMessage` events (note on, note off, controllers) and `sourcesChanged` events to the page.
