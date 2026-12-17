@@ -1245,6 +1245,13 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .kb-hero>#lppRun .lpp-staff,.kb-hero>#lppRun .lpp-strip{display:none}
 .kb-hero>#lppRun .lpp-run-top b{font-size:16px}
 #bothStaff text.lpp-now{fill:#c2410c!important}
+/* Bryant (Dec 17): during a step the notes outside it fade, so the student sees only the step; a right note turns green
+   and a wrong one red, on the music and on the key */
+#bothStaff [data-gm]{transition:opacity .2s}
+#bothStaff.lpp-focus [data-gm]{opacity:.18}
+#bothStaff.lpp-focus [data-gm].in{opacity:1}
+#bothStaff g.ok text{fill:#1f9d55!important}
+#bothStaff g.bad text{fill:#e5484d!important}
 #bothKb rect[data-m]{cursor:pointer}
 .lpp-run-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .lpp-run-top b{font:800 15px Montserrat,system-ui,sans-serif}
@@ -4017,6 +4024,7 @@ function scaleStaffSVG(s, hm){
     if (st.hand === 'lh' && !hm.similar) { notes = notes.reverse(); fing = fing.reverse(); }
     notes.forEach((nt, i) => {
       const x = x0 + i * dx, step = nt.dia - st.base, y = st.y0 - step * sp / 2, w = 1.18 * sp;
+      out += '<g class="sn" data-gm="' + nt.m + '">';
       for (let k = -2; k >= step; k -= 2) out += '<line x1="' + (x - 4) + '" x2="' + (x + w + 4) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
       for (let k = 10; k <= step; k += 2) out += '<line x1="' + (x - 4) + '" x2="' + (x + w + 4) + '" y1="' + (st.y0 - k * sp / 2) + '" y2="' + (st.y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
       // write the sign when it changes what the letter would read as; a plain letter that the scale also uses with a flat or
@@ -4034,6 +4042,7 @@ function scaleStaffSVG(s, hm){
       const tip = up ? y - 3.5 * sp : y + 3.5 * sp;
       out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + tip + '" stroke="' + ink + '" stroke-width="1.2"/>';
       hi = Math.min(hi, up ? tip : y - 0.7 * sp); lo = Math.max(lo, up ? y + 0.7 * sp : tip);
+      out += '</g>';
       xs.push(x + w / 2);
     });
     // fingers sit in one even row, centered over each notehead and clear of every stem:
@@ -4041,7 +4050,7 @@ function scaleStaffSVG(s, hm){
     const fy = st.hand === 'rh' ? hi - 9 : lo + 9 + 12;
     if (st.hand === 'rh') top = Math.min(top, fy - 16); else bottom = Math.max(bottom, fy + 6);
     xs.forEach((fx, i) => {
-      out += '<text class="fg" x="' + fx + '" y="' + fy + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="#c2410c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + fing[i] + '</text>';
+      out += '<text class="fg" data-gm="' + notes[i].m + '" x="' + fx + '" y="' + fy + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="#c2410c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + fing[i] + '</text>';
     });
   });
   const H = bottom - top;
@@ -8611,11 +8620,21 @@ function lppPageRects(m){
 function lppPageLight(){
   document.querySelectorAll('#bothKb rect[data-lppon]').forEach(r => { r.removeAttribute('data-lppon'); r.setAttribute('fill', r.dataset.base); });
   document.querySelectorAll('#bothStaff text.lpp-now').forEach(t => t.classList.remove('lpp-now', 'lit'));
+  const staffEl = document.getElementById('bothStaff');
+  staffEl.querySelectorAll('[data-gm]').forEach(g => g.classList.remove('in', 'ok', 'bad'));
+  const fr = LPP.page ? (LPP.run || LPP.shown) : null;
+  staffEl.classList.toggle('lpp-focus', !!(fr && fr.notes));
+  if (fr && fr.notes) {
+    fr.notes.forEach(x => [x.m, x.m2].filter(v => v != null).forEach(m => staffEl.querySelectorAll('[data-gm="' + m + '"]').forEach(g => g.classList.add('in'))));
+    Object.entries(fr.marks || {}).forEach(([m, c]) => staffEl.querySelectorAll('g[data-gm="' + m + '"]').forEach(g => g.classList.add(c)));
+  }
+  // the key that was pressed, if it's on the page's keyboard: green when right, red when wrong (a wrong octave too)
+  if (LPP.lit && (LPP.lit.cls === 'hit' || LPP.lit.cls === 'bad')) document.querySelectorAll('#bothKb rect[data-m="' + LPP.lit.m + '"]').forEach(k => { k.setAttribute('data-lppon', '1'); k.setAttribute('fill', LPP.lit.cls === 'bad' ? '#e5484d' : '#34c759'); });
   const r = LPP.run; if (!LPP.page || !r || !r.notes) return;
   const tgt = r.kind === 'wait' ? r.notes[r.at] : r.started ? r.notes[Math.max(0, Math.min(r.notes.length - 1, r.cur || 0))] : r.notes[0];
   if (!tgt) return;
   [tgt.m, tgt.m2].filter(x => x != null).forEach(m => {
-    lppPageRects(m).forEach(k => { const svg = k.ownerSVGElement; k.setAttribute('data-lppon', '1'); k.setAttribute('fill', LPP.lit && LPP.lit.cls === 'bad' ? '#e5484d' : LPP.lit && LPP.lit.cls === 'hit' ? '#34c759' : (svg && svg.dataset.now) || '#f6c768'); });
+    lppPageRects(m).forEach(k => { if (LPP.lit && Number(k.dataset.m) === LPP.lit.m) return; const svg = k.ownerSVGElement; k.setAttribute('data-lppon', '1'); k.setAttribute('fill', (svg && svg.dataset.now) || '#f6c768'); });
     document.querySelectorAll('#bothStaff text[data-m="' + m + '"]').forEach(t => t.classList.add('lpp-now', 'lit'));
   });
 }
@@ -8742,29 +8761,34 @@ function lppLight(m, cls){
   LPP.lit = { m, cls }; lppKb();
   clearTimeout(LPP.litT); LPP.litT = setTimeout(() => { LPP.lit = null; lppKb(); }, 420);
 }
+// Bryant (Dec 17): the right key means the right octave too (C5 for C4 is wrong). The microphone can't always tell octaves
+// apart, so with it the note name is enough. In both hands together, either hand's key counts.
+function lppMatch(m, want){ return LPP.input === 'mic' ? lppPcEq(m, want.m) : m === want.m || (want.m2 != null && m === want.m2); }
+function lppMark(r, want, ok){ r.marks = r.marks || {}; [want.m, want.m2].filter(v => v != null).forEach(x => { r.marks[x] = ok ? 'ok' : 'bad'; }); }
 function lppInput(m, lat){
   if (window.NK && NK.run) return nkPlayed(m);
   if (window.FS && FS.run) return fsInput(m, lat);
   const r = LPP.run; if (lppEl('practiceView').hidden) return;
   if (!r) { if (LPP.tab) lppLight(m, 'dn'); return; }
-  if (r.kind === 'wait') { if (!r.done) lppLight(m, lppPcEq(m, r.notes[r.at].m) ? 'hit' : 'bad'); }
-  else if (r.t0 != null) { const ib = Math.round((audio().currentTime - lat - r.t0) / r.beat); if (ib >= 0 && ib < r.notes.length) lppLight(m, lppPcEq(m, r.notes[ib].m) ? 'hit' : 'bad'); else lppLight(m, 'dn'); }
+  if (r.kind === 'wait') { if (!r.done) { const ok = lppMatch(m, r.notes[r.at]); lppMark(r, r.notes[r.at], ok); lppLight(m, ok ? 'hit' : 'bad'); } }
+  else if (r.t0 != null) { const ib = Math.round((audio().currentTime - lat - r.t0) / r.beat); if (ib >= 0 && ib < r.notes.length) { const ok = lppMatch(m, r.notes[ib]); lppMark(r, r.notes[ib], ok); lppLight(m, ok ? 'hit' : 'bad'); } else lppLight(m, 'dn'); }
   if (r.kind === 'wait') return lppWaitNote(r, m);
   if (r.t0 == null) return;
   const b = (audio().currentTime - lat - r.t0) / r.beat, i = Math.round(b);
   if (i < 0 || i >= r.notes.length) return;
   const off = Math.abs(b - i) * r.beat, win = 0.18 * r.beat + 0.07 + (lat ? 0.05 : 0), prev = r.res[i];
-  if (lppPcEq(m, r.notes[i].m)) { if (!prev || prev === 'miss') r.res[i] = off <= win ? 'ok' : 'near'; else if (prev === 'no') r.res[i] = 'near'; }
+  if (lppMatch(m, r.notes[i])) { if (!prev || prev === 'miss') r.res[i] = off <= win ? 'ok' : 'near'; else if (prev === 'no') r.res[i] = 'near'; }
   else { r.wrong++; if (!prev) r.res[i] = 'no'; }
   lppStrip();
 }
 function lppWaitNote(r, m){
   if (r.done) return;
   const want = r.notes[r.at];
-  if (!lppPcEq(m, want.m)) {
+  if (!lppMatch(m, want)) {
     r.wrong++; r.passWrong++;
     const cell = lppEl('lppStrip').children[r.at]; if (cell) { cell.classList.add('no'); setTimeout(() => cell.classList.remove('no'), 450); }
-    lppFeed('That was ' + NAMES[((m % 12) + 12) % 12] + '. Play ' + want.n + ' with finger ' + want.f + '.', 'no'); return;
+    const oct = x => Math.floor(x / 12) - 1;
+    lppFeed(lppPcEq(m, want.m) ? 'Right note, wrong octave: that was ' + want.n + oct(m) + '. Play ' + want.n + oct(want.m) + ' with finger ' + want.f + '.' : 'That was ' + NAMES[((m % 12) + 12) % 12] + '. Play ' + want.n + ' with finger ' + want.f + '.', 'no'); return;
   }
   if (r.at === 0) r.tw0 = performance.now(); // the time starts on the first right note
   r.res[r.at] = 'ok'; r.at++;
