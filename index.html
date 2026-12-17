@@ -1096,7 +1096,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 @media (max-width:400px){.lpp-dock .lpp-pop-tabs button{font-size:14px;gap:4px}.lpp-dock .lpp-ic{width:17px;height:17px}}
 .lpp-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:var(--fg);font:400 28px/1 system-ui,sans-serif;cursor:pointer;padding:0}
 .lpp-path{position:relative;overflow-x:auto;overflow-y:hidden;padding:4px 2px 2px;-webkit-overflow-scrolling:touch}
-.lpp-path-in{position:relative;height:112px}
+.lpp-path-in{position:relative;height:128px}
 .lpp-path-in svg{position:absolute;left:0;top:0}
 .lpp-path-in svg path{fill:none;stroke:rgba(255,255,255,.14);stroke-width:14;stroke-linecap:round}
 .lpp-path-in svg path.done{stroke:rgba(98,194,126,.55)}
@@ -1108,7 +1108,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .lpp-node .ns{position:absolute;top:-15px;left:50%;transform:translateX(-50%);display:flex;gap:1px}
 .lpp-node .ns svg{width:11px;height:11px;fill:rgba(255,255,255,.16)}
 .lpp-node .ns svg.on{fill:#f6c768}
-.lpp-node i{position:absolute;top:58px;left:50%;transform:translateX(-50%);font:700 10.5px/1.15 Montserrat,system-ui,sans-serif;font-style:normal;color:#a9acc4;white-space:nowrap}
+.lpp-node i{position:absolute;top:58px;left:50%;transform:translateX(-50%);font:700 10.5px/1.2 Montserrat,system-ui,sans-serif;font-style:normal;color:#a9acc4;white-space:normal;width:84px;text-align:center;overflow-wrap:break-word}
 #lppBody #lppSub{display:none}
 /* Settings tucked behind the gear so the pop-up shows the steps first (Bryant, Dec 16: "the focus should be on the steps") */
 .lpp-gear{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:var(--fg);cursor:pointer;padding:0;display:grid;place-items:center}
@@ -1220,6 +1220,14 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .lpp-minis{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px}.lpp-mini{display:block;max-width:100%;height:auto}
 .lpp-sec{grid-column:1/-1;margin-top:10px;font:800 13px Montserrat,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f0a860}
 .lpp-sec.lh{color:#7fb3ff}.lpp-sec.both{color:#c9b8ff}
+/* Bryant (Dec 17): the finger number sits under each letter */
+.lpp-step .lpp-nl{display:flex;flex-wrap:wrap;gap:2px 9px;margin-top:2px}
+.lpp-step .lpp-nl>span{display:grid;justify-items:center;line-height:1.15;font:800 13.5px Montserrat,system-ui,sans-serif;color:var(--fg)}
+.lpp-step .lpp-nl i{font:800 12.5px Montserrat,system-ui,sans-serif;font-style:normal;color:#f0a860}.lpp-step .lpp-nl i.lh{color:#7fb3ff}
+.lpp-do{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lpp-do button{padding:6px 13px;font-size:13px}
+.lpp-pick{display:grid;gap:2px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.lpp-pick small{font:700 11.5px Montserrat,system-ui,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.lpp-pick b{font:800 16px Montserrat,system-ui,sans-serif}
+#lppPlay .ng-chip.lock{opacity:.4}#lppPlay{display:grid;gap:10px}#lppPlay[hidden]{display:none}
 .lpp-step{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
 .lpp-step b{font:800 15px Montserrat,system-ui,sans-serif}
 .lpp-step span{font:600 12.5px Montserrat,system-ui,sans-serif;color:var(--muted)}
@@ -1767,7 +1775,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
           <div class="lpp-set" id="lppSet" hidden>
             <div class="lpp-set-top"><b>Settings</b><button type="button" class="id-plain" id="lppSetDone">Done</button></div>
           <div class="lpp-row"><span class="group-title">Score me with</span><button type="button" class="ng-chip" data-lppin="midi">Keyboard (MIDI)</button><button type="button" class="ng-chip" data-lppin="mic">Piano (microphone)</button><button type="button" class="ng-chip" data-lppin="screen">On-screen keys</button><button type="button" class="id-main lpp-conn" id="lppMidi">Connect keyboard</button></div>
-          <div class="lpp-row"><span class="group-title">Hand</span><button type="button" class="ng-chip" data-lpphand="rh">Right hand</button><button type="button" class="ng-chip" data-lpphand="lh">Left hand</button></div>
+          <div class="lpp-row" hidden><span class="group-title">Hand</span><button type="button" class="ng-chip" data-lpphand="rh">Right hand</button><button type="button" class="ng-chip" data-lpphand="lh">Left hand</button></div>
           </div>
           <div class="lpp-path" id="lppPath" aria-label="Your steps"></div>
           <div class="lpp-head">
@@ -1784,16 +1792,18 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
               <button type="button" data-lppsub="whole" role="tab"><b>Whole scale</b><span class="lpp-meter"><i id="lppWholeBar"></i></span><small id="lppWholePct">0% complete</small></button>
             </div>
             <div class="lpp-grid" id="lppGrid"></div>
-            <p class="label lpp-tip">Lit keys show where your hand goes: orange for the right hand, blue for the left, with the finger number on each key. Tap a star. You hear four clicks, then play one note on each click. 80% or better earns the star. Earn Slow before Medium, and Medium before Fast.</p>
+            <p class="label lpp-tip">This is your map. Practice a step first with no clock: right notes, right fingers. Then Play it in time with the click. Only Play earns stars: 80% or better earns one, Slow, then Medium, then Fast. Lit keys show where your hand goes, orange for the right hand and blue for the left.</p>
           </div>
           <div id="lppPractice" hidden>
-            <p class="label lpp-tip">Tap a step on the path. No clock: the app waits for each right note. Your score is how quickly and cleanly you get through. Three clean times checks a step off.</p>
+            <p class="label lpp-tip">Tap a step on the path. No clock: the app waits for each right note, so take your time and use the right fingers. Practice never earns stars. When it feels easy, play it in time.</p>
             <div class="lpp-chips" id="lppPracPick" hidden></div>
           </div>
           <div id="lppPlay" hidden>
+            <div class="lpp-pick" id="lppPlayStep"></div>
             <div class="lpp-row"><span class="group-title">Tempo</span><button type="button" class="ng-chip" data-lppbpm="60">Slow 60</button><button type="button" class="ng-chip" data-lppbpm="80">Medium 80</button><button type="button" class="ng-chip" data-lppbpm="100">Fast 100</button></div>
-            <div class="lpp-row"><label class="check"><input type="checkbox" id="lppDrums" checked> Drums</label><label class="check"><input type="checkbox" id="lppWith"> Play the piano with me</label></div>
-            <button type="button" class="play-big lpp-go" id="lppPlayGo">&#9654; Play the whole scale</button>
+            <div class="lpp-row"><label class="check"><input type="checkbox" id="lppDrums"> Drums instead of the click</label><label class="check"><input type="checkbox" id="lppWith"> Play the piano with me</label></div>
+            <button type="button" class="play-big lpp-go" id="lppPlayGo">&#9654; Play it in time</button>
+            <p class="label lpp-tip">Tap a step on the path to pick it. Four clicks, then one note on each click. 80% or better earns the star.</p>
           </div>
           <div class="lpp-run" id="lppRun" hidden>
             <div class="lpp-run-top"><b id="lppRunName"></b><button type="button" class="id-plain" id="lppStop">Stop</button></div>
@@ -8533,7 +8543,31 @@ function lppMiniFor(hand, st){
   if (hand === 'both') return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', '#f0a860') + lppMiniKb(st.notes, 'm2', 'f2', '#7fb3ff') + '</span>';
   return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', hand === 'lh' ? '#7fb3ff' : '#f0a860') + '</span>';
 }
-function lppNoteLine(st){ return st.notes.map(x => x.n).join(' ') + ' <em>' + st.notes.map(x => x.f).join(' ') + '</em>'; }
+function lppNoteLine(st, hand){
+  return '<span class="lpp-nl">' + st.notes.map(x => '<span>' + x.n + '<i' + (hand === 'lh' ? ' class="lh"' : '') + '>' + x.f + '</i>' + (hand === 'both' && x.f2 != null ? '<i class="lh">' + x.f2 + '</i>' : '') + '</span>').join('') + '</span>';
+}
+// Bryant (Dec 17): Practice is untimed and earns nothing; Play is the same steps in time and earns the stars; Learn is
+// the map of the steps. The step picked for Play (hand|id), and the first tempo whose star isn't earned yet.
+function lppSelRow(){
+  const rows = lppLearnRows(), id = ([h, st]) => h + '|' + st.id;
+  let s = LPP.sel && rows.find(r => id(r) === LPP.sel);
+  if (!s) { const nx = lppNextStar(); s = (nx && rows.find(r => id(r) === nx.split('|').slice(0, 2).join('|'))) || rows[0]; }
+  return s;
+}
+function lppOpenTempo(h, id){ const d = lppGet(); return LPP_TEMPOS.find(t => !lppGot(d, h, id, t)) || LPP_TEMPOS[LPP_TEMPOS.length - 1]; }
+function lppSelect(h, id){ LPP.sel = h + '|' + id; if (h !== 'both') LPP.hand = h; LPP.bpm = lppOpenTempo(h, id); }
+function lppRenderPlay(d){
+  const [h, st] = lppSelRow(), rows = lppLearnRows(), n = rows.findIndex(([a, b]) => a === h && b.id === st.id) + 1;
+  if (LPP.sel !== h + '|' + st.id) lppSelect(h, st.id);
+  lppEl('lppPlayStep').innerHTML = '<small>Step ' + n + (h === 'both' ? '' : ' \u00b7 ' + lppHandName(h)) + '</small><b>' + st.name + '</b>';
+  document.querySelectorAll('#lppPlay [data-lppbpm]').forEach((b, i) => {
+    const t = Number(b.dataset.lppbpm), got = lppGot(d, h, st.id, t), lock = i > 0 && !lppGot(d, h, st.id, LPP_TEMPOS[i - 1]);
+    b.classList.toggle('lock', lock); b.textContent = LPP_SPEED[i] + ' ' + t + (got ? ' \u2605' : '');
+  });
+  const pl = d.play[h] || { n: 0, last: 0, high: 0 };
+  document.querySelector('#lppBody .lpp-stats').hidden = !(st.id === 'whole' && h !== 'both');
+  lppEl('lppCount').textContent = pl.n; lppEl('lppLast').textContent = pl.last; lppEl('lppHigh').textContent = pl.high;
+}
 function lppRender(){
   if (!lppEl('lppCard')) return;
   const p = lppPct(), d = lppGet(), ring = document.querySelector('#lppRing .lpp-ring-on');
@@ -8554,14 +8588,12 @@ function lppRender(){
   lppEl('lppSet').hidden = !LPP.set; lppEl('lppSetBtn').setAttribute('aria-expanded', String(!!LPP.set));
   const inName = { midi: 'Keyboard (MIDI)', mic: 'Piano (microphone)', screen: 'On-screen keys' }[LPP.input] || 'On-screen keys';
   const noKb = LPP.input === 'midi' && !window.kbConnected;
-  lppEl('lppMode').textContent = (LPP.tab === 'learn' ? '' : (LPP.hand === 'lh' ? 'Left hand' : 'Right hand') + ' \u00b7 ') + inName + (noKb ? ' \u00b7 not connected' : '');
+  lppEl('lppMode').textContent = inName + (noKb ? ' \u00b7 not connected' : '');
   lppEl('lppMode').classList.toggle('warn', noKb);
   lppEl('lppConnTop').hidden = !noKb; // Bryant (Dec 17): connect right here, not only in Settings
   lppEl('lppName').textContent = lppTitle();
-  document.querySelector('#lppBody .lpp-stats').hidden = LPP.tab !== 'play';
-  lppEl('lppSub').textContent = LPP.tab === 'learn' ? 'Right hand, then left hand, then both together. Slow, then Medium, then Fast.' : LPP.tab === 'practice' ? 'Take your time. The app waits for the right note.' : 'The whole scale up and down, scored.';
-  const pl = d.play[LPP.hand] || { n: 0, last: 0, high: 0 };
-  lppEl('lppCount').textContent = pl.n; lppEl('lppLast').textContent = pl.last; lppEl('lppHigh').textContent = pl.high;
+  document.querySelector('#lppBody .lpp-stats').hidden = true;
+  lppEl('lppSub').textContent = LPP.tab === 'learn' ? 'Your steps. A step is done when you play it in time.' : LPP.tab === 'practice' ? 'No clock. Right notes, right fingers. No stars here.' : 'Play a step in time with the click to earn its stars.';
   document.querySelectorAll('[data-lppin]').forEach(b => b.classList.toggle('on', b.dataset.lppin === LPP.input));
   document.querySelectorAll('[data-lpphand]').forEach(b => b.classList.toggle('on', b.dataset.lpphand === LPP.hand));
   document.querySelectorAll('[data-lppbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.lppbpm) === LPP.bpm));
@@ -8571,6 +8603,7 @@ function lppRender(){
   ['learn', 'practice', 'play'].forEach(t => { lppEl('lpp' + t[0].toUpperCase() + t.slice(1)).hidden = LPP.tab !== t; });
   if (LPP.tab === 'learn') lppRenderLearn(d, p);
   if (LPP.tab === 'practice') lppRenderPractice(d);
+  if (LPP.tab === 'play') lppRenderPlay(d);
   lppKb();
 }
 // The step path at the top of the pop-up (Bryant, Dec 16: "you can kind of see the path where you are"): each step of
@@ -8578,9 +8611,9 @@ function lppRender(){
 // three is green, and the next step to work on glows. Tap a step to go to it.
 function lppPath(d){
   const host = lppEl('lppPath'); if (!host) return;
-  const learn = LPP.tab === 'learn';
+  const learn = true; // Bryant (Dec 17): the same path of steps on Learn, Practice and Play
   const pairs = learn ? lppLearnRows() : lppSteps(LPP.hand).map(st => [LPP.hand, st]).concat([[LPP.hand, lppWhole(LPP.hand)]], lppBoth() ? [['both', lppBoth()]] : []);
-  const rows = pairs.map(([h, st]) => Object.assign({}, st, { hand: h })), gap = 82, w = 40 + (rows.length - 1) * gap + 40;
+  const rows = pairs.map(([h, st]) => Object.assign({}, st, { hand: h })), gap = 94, w = 40 + (rows.length - 1) * gap + 40;
   const nodeId = st => learn ? st.hand + '|' + st.id : st.hand === 'both' ? 'both' : st.id;
   const y = i => Math.round(40 + 14 * Math.sin(i * 1.1));
   const short0 = st => st.hand === 'both' ? 'Both hands' : st.id === 'whole' ? 'Whole scale' : st.id === 'out' ? (st.hand === 'rh' ? 'Up' : 'Down') : st.id === 'back' ? (st.hand === 'rh' ? 'Down' : 'Back up') : st.name.replace(/^Thumb under: /, 'Thumb under ').replace(/^Cross over: /, 'Cross ').replace(/ notes$/, '');
@@ -8588,7 +8621,7 @@ function lppPath(d){
   let next = -1, dpath = '', done = '';
   const got = rows.map(st => LPP_TEMPOS.filter(t => lppGot(d, st.hand, st.id, t)).length);
   got.forEach((g, i) => { if (next < 0 && g < 3) next = i; });
-  const cur = LPP.run || LPP.shown, curId = cur && cur.step ? nodeId(Object.assign({}, cur.step, { hand: cur.hand })) : null;
+  const cur = LPP.run || LPP.shown, curId = cur && cur.step ? nodeId(Object.assign({}, cur.step, { hand: cur.hand })) : LPP.tab === 'play' ? (s => s[0] + '|' + s[1].id)(lppSelRow()) : null;
   rows.forEach((_, i) => { const x = 40 + i * gap; dpath += (i ? ' L' : 'M') + x + ' ' + y(i); if (i && got[i - 1] === 3) done += 'M' + (40 + (i - 1) * gap) + ' ' + y(i - 1) + ' L' + x + ' ' + y(i) + ' '; });
   const star = LPP_STAR.replace(' aria-hidden="true"', ''); // the same star as the step rows
   host.innerHTML = '<div class="lpp-path-in" style="width:' + w + 'px"><svg width="' + w + '" height="90" aria-hidden="true"><path d="' + dpath + '"/>' + (done ? '<path class="done" d="' + done + '"/>' : '') + '</svg>' +
@@ -8604,7 +8637,7 @@ function lppRenderLearn(d, p){
   let here = false, sec = null, h = '<span></span>' + LPP_TEMPOS.map((t, i) => '<span class="lpp-h">' + LPP_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
   rows.forEach(([hand, st], r) => {
     if (hand !== sec) { sec = hand; h += '<div class="lpp-sec ' + hand + '">' + secName[hand] + '</div>'; }
-    h += '<div class="lpp-step"><b>' + (r + 1) + '. ' + st.name + '</b>' + lppMiniFor(hand, st) + '<span>' + lppNoteLine(st) + '</span></div>';
+    h += '<div class="lpp-step"><b>' + (r + 1) + '. ' + st.name + '</b>' + lppMiniFor(hand, st) + lppNoteLine(st, hand) + '<div class="lpp-do"><button type="button" class="id-plain" data-lppdo="practice" data-step="' + hand + '|' + st.id + '">Practice</button><button type="button" class="id-main" data-lppdo="play" data-step="' + hand + '|' + st.id + '">Play in time</button></div></div>';
     LPP_TEMPOS.forEach((t, i) => {
       const best = lppBest(d, hand, st.id, t), got = best >= LPP_PASS, lock = i > 0 && !lppGot(d, hand, st.id, LPP_TEMPOS[i - 1]);
       const mark = !got && !lock && !here; if (mark) here = true;
@@ -8726,7 +8759,8 @@ async function lppStart(kind, hand, step, bpm){
   lppRender();
   try { renderRhythmKb(); } catch (e) {}
   try { lppEl('lppRun').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
-  lppEl('lppRunName').textContent = (hand === 'both' ? '' : lppHandName(hand) + ': ') + step.name + (kind === 'wait' ? '' : ', ' + r.bpm + ' BPM');
+  lppEl('lppRunName').textContent = (kind === 'wait' ? 'Practice: ' : 'Play in time: ') + (hand === 'both' ? '' : lppHandName(hand) + ', ') + step.name + (kind === 'wait' ? '' : ', ' + LPP_SPEED[Math.max(0, LPP_TEMPOS.indexOf(r.bpm))] + ' ' + r.bpm);
+  if (kind !== 'play') lppSelect(hand, step.id), LPP.bpm = kind === 'wait' ? LPP.bpm : r.bpm;
   lppEl('lppCountIn').textContent = '';
   lppStrip(); lppKb();
   if (LPP.input === 'midi' && !window.kbConnected && kind !== 'wait') { LPP.pendingStart = [kind, hand, step, bpm]; lppFeed('Connect your keyboard first. It starts as soon as it\'s connected.<button type="button" class="id-main lpp-feed-conn" data-lppconnect="1">Connect keyboard</button>', 'no'); LPP.run = null; return; }
@@ -8740,7 +8774,7 @@ async function lppStart(kind, hand, step, bpm){
   const a = audio();
   r.t0 = a.currentTime + 0.3 + 4 * r.beat; r.next = -4;
   voiceCount(r.t0, r.beat, '', () => LPP.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
-  r.drums = kind === 'play' && lppEl('lppDrums').checked; r.withPiano = kind === 'play' && lppEl('lppWith').checked;
+  r.drums = lppEl('lppDrums').checked; r.withPiano = lppEl('lppWith').checked;
   lppFeed('Four clicks, then play one note on each click.' + (LPP.input === 'mic' && (r.drums || r.withPiano) ? ' Headphones help the microphone hear only your piano.' : ''));
   r.timer = setInterval(() => lppTick(r), 30);
 }
@@ -8814,18 +8848,20 @@ function lppWaitNote(r, m){
   lppPut(d);
   const total = d.p[k] || 0;
   const tf = s => s < 60 ? s.toFixed(1) + ' seconds' : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s';
-  const card = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + (newBest && pb.best ? 'New best! ' : '') + 'Score ' + score + '</b><span>' + tf(secs) + ', ' + (r.passWrong ? r.passWrong + ' wrong ' + (r.passWrong === 1 ? 'note' : 'notes') : 'no wrong notes') + (pb.best && !newBest ? '. Best ' + pb.best : '') + '</span></div></div>';
-  if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name + ', untimed', score, 100, { seconds: Math.round(secs * 10) / 10, wrong: r.passWrong, input: LPP.input });
-  if (clean) opaCelebrate(); // no wrong notes, however long it took
+  // Bryant (Dec 17): practice isn't the final score, so no score here; the stars come from playing it in time
+  const playIt = '<button type="button" class="id-main lpp-next" data-lppstar="' + r.hand + '|' + r.step.id + '|' + lppOpenTempo(r.hand, r.step.id) + '">Play it in time</button>';
+  const card = '<div class="lpp-psc"><span class="lpp-psc-n">' + (clean ? '&#10003;' : Math.min(total, LPP_CLEAN) + '/' + LPP_CLEAN) + '</span><div><b>' + (clean ? 'Clean, ' : '') + Math.min(total, LPP_CLEAN) + ' of ' + LPP_CLEAN + ' clean times</b><span>' + tf(secs) + ', ' + (r.passWrong ? r.passWrong + ' wrong ' + (r.passWrong === 1 ? 'note' : 'notes') : 'no wrong notes') + '. Practice has no score.</span></div></div>' + playIt;
+  if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name + ', untimed', score, null, { seconds: Math.round(secs * 10) / 10, wrong: r.passWrong, input: LPP.input });
+  // (no 100% celebration here: practice has no score, Bryant Dec 17; it comes when the step is played in time)
   lppStrip();
   if (clean && before < LPP_CLEAN && total >= LPP_CLEAN) {
-    if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name, LPP_CLEAN, LPP_CLEAN, {});
+    if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name + ', ready to play in time', LPP_CLEAN, null, {});
     lppFeed('');
-    lppEl('lppActions').innerHTML = card + '<div class="lpp-win"><span class="lpp-won">&#10003;</span><b>' + r.step.name + ': checked off!</b><span>Three clean times through. Now earn its Slow star in Learn.</span></div><button type="button" class="id-main" data-lppgo="learn">Go to Learn</button><button type="button" class="id-plain" data-lppagain="1">Keep practicing</button>';
+    lppEl('lppActions').innerHTML = '<div class="lpp-win"><span class="lpp-won">&#10003;</span><b>' + r.step.name + ': ready!</b><span>Three clean times through. Now play it in time with the click.</span></div>' + playIt + '<button type="button" class="id-plain" data-lppagain="1">Keep practicing</button>';
     r.done = true; lppRender(); return;
   }
   lppEl('lppActions').innerHTML = card;
-  lppFeed((clean ? 'Clean! ' : 'Through it, with ' + r.passWrong + ' wrong ' + (r.passWrong === 1 ? 'note' : 'notes') + '. ') + Math.min(total, LPP_CLEAN) + ' of ' + LPP_CLEAN + ' clean times. Again from ' + r.notes[0].n + '.', clean ? 'ok' : '');
+  lppFeed('Again from ' + r.notes[0].n + ' with finger ' + r.notes[0].f + '.', clean ? 'ok' : '');
   r.done = true;
   setTimeout(() => { if (LPP.run !== r) return; r.done = false; r.at = 0; r.res = []; r.passWrong = 0; lppStrip(); lppKb(); }, 700);
   lppRenderPractice(lppGet());
@@ -8841,6 +8877,7 @@ function lppFinish(r){
     const k = r.hand + ':' + r.step.id + ':' + r.bpm, prev = d.s[k] || 0;
     d.s[k] = Math.max(prev, score); earned = score >= LPP_PASS && prev < LPP_PASS;
     if (typeof opaRecord === 'function') opaRecord('scale-steps', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name + ', ' + r.bpm + ' BPM', score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input });
+    if (r.step.id === 'whole' && r.hand !== 'both') { const pl = d.play[r.hand] = d.play[r.hand] || { n: 0, last: 0, high: 0 }; pl.n++; pl.last = score; newHigh = score > pl.high; pl.high = Math.max(pl.high, score); }
   } else {
     const pl = d.play[r.hand] = d.play[r.hand] || { n: 0, last: 0, high: 0 };
     pl.n++; pl.last = score; newHigh = score > pl.high; pl.high = Math.max(pl.high, score);
@@ -8848,13 +8885,15 @@ function lppFinish(r){
   }
   if (on + near === N && !r.wrong) opaCelebrate(); // every note played and none wrong, even if a few were a touch early or late
   lppSummary(d); lppPut(d);
+  if (r.kind === 'star' && LPP.sel === r.hand + '|' + r.step.id) LPP.bpm = lppOpenTempo(r.hand, r.step.id); // Play moves on to the next tempo once a star is earned
   const res = score + '%. ' + on + ' of ' + N + ' notes right on the click' + (near ? ', ' + near + ' right but a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong ' + (r.wrong === 1 ? 'note' : 'notes') : '') + '.';
   let win = '';
   if (r.kind === 'star') {
     const i = LPP_TEMPOS.indexOf(r.bpm);
     if (earned) win = '<b>' + LPP_SPEED[i] + ' star earned!</b><span class="lpp-won">&#9733;</span>';
     if (!was.chopR && d.chop.rh || !was.chopL && d.chop.lh) win = '<b>Every small step done with the ' + (r.hand === 'rh' ? 'right' : 'left') + ' hand!</b><span class="lpp-won">&#9733;&#9733;&#9733;</span><span>' + (d.chop.rh && d.chop.lh ? 'Now try the whole scale.' : 'Now the other hand.') + '</span>';
-    if (!was.whole && d.whole) win = '<b>You can play the whole ' + lppTitle() + ' scale!</b><span class="lpp-won">&#9733;&#9733;&#9733;</span><span>Now play it through in Play.</span>';
+    if (!was.whole && d.whole) win = '<b>You can play the whole ' + lppTitle() + ' scale!</b><span class="lpp-won">&#9733;&#9733;&#9733;</span>';
+    if (!was.master && d.master) win += '<span>' + lppTitle() + ' mastered with both hands!</span>';
     lppFeed(earned ? res : res + (score >= LPP_PASS ? '' : ' ' + LPP_PASS + '% earns the star.'), score >= LPP_PASS ? 'ok' : 'no');
   } else {
     const st = score >= 95 ? 3 : score >= 80 ? 2 : score >= 60 ? 1 : 0;
@@ -8957,7 +8996,8 @@ function lppClick(e){
   if (nd) {
     const raw = nd.dataset.lppnode, two = raw.includes('|'), id = two ? raw.split('|')[1] : raw;
     const nh = two ? raw.split('|')[0] : id === 'both' ? 'both' : LPP.hand, sid = id === 'both' ? 'whole' : id;
-    if (LPP.tab === 'practice') { const b = document.querySelector('[data-lppprac="' + id + '"]'); if (b) b.click(); return; }
+    if (LPP.tab === 'practice') { const st = lppFindStep(nh, sid); if (st) lppStart('wait', nh, st, 60); return; }
+    if (LPP.tab === 'play') { lppSelect(nh, sid); lppRender(); return; }
     if (LPP.tab !== 'learn') { LPP.tab = 'learn'; }
     LPP.sub = sid === 'whole' ? 'whole' : 'chop'; lppRender();
     const row = document.querySelector('[data-lppstar="' + nh + '|' + sid + '|60"]'); if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -8965,12 +9005,19 @@ function lppClick(e){
   }
   const tab = q('[data-lpptab]');
   if (tab) { const v = tab.dataset.lpptab; if (LPP.run) lppStop(true); LPP.tab = LPP.tab === v && !LPP.page ? null : v; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
-  if (q('[data-lppsteps]')) { if (LPP.run) lppStop(true); LPP.page = false; LPP.tab = LPP.tab || 'learn'; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
+  const dob = q('[data-lppdo]');
+  if (dob) {
+    const [h, id] = dob.dataset.step.split('|'), st = lppFindStep(h, id); if (!st) return;
+    lppSelect(h, id); LPP.tab = dob.dataset.lppdo;
+    if (LPP.tab === 'practice') { lppStart('wait', h, st, 60); return; }
+    lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppEl('lppBody').scrollTo({ top: 0, behavior: 'smooth' }); return;
+  }
+  if (q('[data-lppsteps]')) { if (LPP.run) lppStop(true); LPP.page = false; LPP.tab = 'learn'; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
   const go = q('[data-lppgo]'); if (go) { lppStop(true); LPP.page = false; LPP.tab = go.dataset.lppgo; LPP.sub = 'chop'; lppEl('lppRun').hidden = true; lppRender(); return; }
   const inp = q('[data-lppin]'); if (inp) { lppStop(); LPP.input = inp.dataset.lppin; try { localStorage.setItem('lppIn', LPP.input); } catch (er) {} lppRender(); return; }
   const hd = q('[data-lpphand]'); if (hd) { lppStop(); LPP.hand = hd.dataset.lpphand; try { localStorage.setItem('lppHand', LPP.hand); } catch (er) {} lppRender(); return; }
   const sb = q('[data-lppsub]'); if (sb) { LPP.sub = sb.dataset.lppsub; try { localStorage.setItem('lppSub', LPP.sub); } catch (er) {} lppRender(); return; }
-  const bp = q('[data-lppbpm]'); if (bp) { LPP.bpm = Number(bp.dataset.lppbpm); try { localStorage.setItem('lppBpm', String(LPP.bpm)); } catch (er) {} lppRender(); return; }
+  const bp = q('[data-lppbpm]'); if (bp) { if (bp.classList.contains('lock')) { const i = LPP_TEMPOS.indexOf(Number(bp.dataset.lppbpm)); lppEl('lppSub').textContent = 'Earn the ' + LPP_SPEED[i - 1] + ' star first.'; return; } LPP.bpm = Number(bp.dataset.lppbpm); try { localStorage.setItem('lppBpm', String(LPP.bpm)); } catch (er) {} lppRender(); return; }
   if (q('#lppMidi')) { if (window.connectKeyboard) window.connectKeyboard(); return; }
   if (q('#lppStop')) { lppStop(); return; }
   const star = q('[data-lppstar]');
@@ -8978,11 +9025,11 @@ function lppClick(e){
     const [h, id, tt] = star.dataset.lppstar.split('|'), t = Number(tt), i = LPP_TEMPOS.indexOf(t), st = lppFindStep(h, id);
     if (!st) return;
     if (i > 0 && !lppGot(lppGet(), h, id, LPP_TEMPOS[i - 1])) { lppEl('lppSub').textContent = st.name + ': earn the ' + LPP_SPEED[i - 1] + ' star first (' + LPP_TEMPOS[i - 1] + ' BPM).'; return; }
-    if (LPP.tab !== 'learn') { LPP.tab = 'learn'; lppRender(); }
+    LPP.tab = 'play'; lppSelect(h, id); LPP.bpm = t;
     lppStart('star', h, st, t); return;
   }
   const pr = q('[data-lppprac]'); if (pr) { const ph = pr.dataset.lppprac === 'both' ? 'both' : LPP.hand, st = ph === 'both' ? lppBoth() : lppFindStep(LPP.hand, pr.dataset.lppprac); if (st) { lppStart('wait', ph, st, 60).then(() => lppRenderPractice(lppGet())); } return; }
-  if (q('#lppPlayGo')) { lppStart('play', LPP.hand, lppWhole(LPP.hand), LPP.bpm); return; }
+  if (q('#lppPlayGo')) { const [h, st] = lppSelRow(); lppStart('star', h, lppFindStep(h, st.id) || st, LPP.bpm); return; }
   if (q('[data-lppagain]')) { const r = LPP.shown; if (r && r.step) lppStart(r.kind, r.hand, lppFindStep(r.hand, r.step.id) || r.step, r.bpm); return; }
   if (q('[data-lpphear]')) { const r = LPP.shown; if (r && r.notes) lppHear(r.notes); return; }
 }
