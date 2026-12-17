@@ -1,6 +1,6 @@
-# One Path Away on Android
+# Yay Piano on Android
 
-This branch (`claude/project-thread-6agkdk`) adds an Android version of the One Path Away app, next to the iPhone app.
+This branch (`claude/project-thread-6agkdk`) adds an Android version of the Yay Piano app, next to the iPhone app.
 It works the same way as the iPhone app: it opens the live site, https://dmaonepathaway.netlify.app, so every change that goes live on Netlify shows up the next time the app is opened. No new Android build is needed for website changes.
 
 The live website is not touched. Netlify publishes from `main`, and this work lives on its own branch.
@@ -33,7 +33,7 @@ The subscription on the iPhone (Apple's In-App Purchase) is iPhone only. On Andr
    npm run open:android
    ```
 
-   `npm run sync:android` copies the One Path Away page into the app. `npm run open:android` opens the app in Android Studio.
+   `npm run sync:android` copies the Yay Piano page into the app. `npm run open:android` opens the app in Android Studio.
 
 5. The first time, Android Studio spends a few minutes on "Gradle sync" (the progress bar at the bottom). Wait until it finishes. If it offers to update the Android Gradle Plugin, choose Don't remind me for this project.
 
@@ -71,7 +71,7 @@ Google Play signs the app for phones with its own key (Play App Signing, which i
 
 ## How it works (for whoever maintains this)
 
-- `capacitor.config.json`: shared by iPhone and Android. App name One Path Away, id `com.durhammusicacademy.onepathaway` (the same on both), web files from `www/`, `server.url` set to the live Netlify site, `server.errorPath` shows the bundled copy when offline.
+- `capacitor.config.json`: shared by iPhone and Android. App name Yay Piano, id `com.durhammusicacademy.onepathaway` (the same on both), web files from `www/`, `server.url` set to the live Netlify site, `server.errorPath` shows the bundled copy when offline.
 - `android/`: the Android Studio project made by `npx cap add android` (Capacitor 9.1, minimum Android 8.0, target SDK 37, Android Gradle Plugin 9.4).
   - `app/src/main/AndroidManifest.xml`: internet and microphone permissions.
   - `app/build.gradle`: version, and the release signing that reads `android/keystore.properties` when it exists.
