@@ -1227,7 +1227,10 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .lpp-do{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lpp-do button{padding:6px 13px;font-size:13px}
 .lpp-pick{display:grid;gap:2px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 .lpp-pick small{font:700 11.5px Montserrat,system-ui,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.lpp-pick b{font:800 16px Montserrat,system-ui,sans-serif}
-#lppPlay .ng-chip.lock{opacity:.4}#lppPlay{display:grid;gap:10px}#lppPlay[hidden]{display:none}
+#lppPlay .ng-chip.lock{opacity:.4}
+/* Bryant (Dec 17): the small Connect keyboard button squeezed in beside Play */
+.lpp-gorow{display:flex;gap:8px;align-items:center}.lpp-gorow .lpp-go{flex:1;min-width:0;width:auto}
+#lppBody button.id-main.lpp-conn-side{flex:none;width:auto;min-width:0;min-height:0;height:auto;max-width:88px;padding:6px 10px;font-size:12px;line-height:1.15;white-space:normal;text-align:center;border-radius:14px}.lpp-conn-side[hidden]{display:none}#lppPlay{display:grid;gap:10px}#lppPlay[hidden]{display:none}
 .lpp-step{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
 .lpp-step b{font:800 15px Montserrat,system-ui,sans-serif}
 .lpp-step span{font:600 12.5px Montserrat,system-ui,sans-serif;color:var(--muted)}
@@ -1256,6 +1259,15 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .kb-hero>#lppRun{width:100%;text-align:left;scroll-margin-top:150px;border:2px solid rgba(245,158,11,.55);background:rgba(245,158,11,.08)}
 .kb-hero>#lppRun .lpp-staff,.kb-hero>#lppRun .lpp-strip{display:none}
 .kb-hero>#lppRun .lpp-run-top b{font-size:16px}
+/* Bryant (Dec 17): the step box on the scale page was so big the keyboard under it was off the screen, so it's compact */
+.kb-hero>#lppRun{gap:6px;padding:8px 10px;border-radius:14px}
+.kb-hero>#lppRun .lpp-run-top b{font-size:14px;line-height:1.2}.kb-hero>#lppRun .lpp-run-top .id-plain{padding:5px 12px;font-size:13px;min-height:0}
+.kb-hero>#lppRun .lpp-count{font-size:26px}.kb-hero>#lppRun .ng-feed{margin:0;font-size:13.5px;line-height:1.3}
+.kb-hero>#lppRun .lpp-actions{gap:6px}.kb-hero>#lppRun .lpp-actions button{padding:6px 12px;font-size:13px;min-height:0}
+.kb-hero>#lppRun .lpp-actions .lpp-next{padding:9px 14px;font-size:15px}
+.kb-hero>#lppRun .lpp-psc{flex-basis:100%;padding:5px 8px;gap:8px;border-radius:10px}.kb-hero>#lppRun .lpp-psc-n{width:30px;height:30px;font-size:14px}
+.kb-hero>#lppRun .lpp-psc b{font-size:13px}.kb-hero>#lppRun .lpp-psc span{font-size:11.5px}
+.kb-hero>#lppRun .lpp-win{flex-basis:100%;flex-direction:row;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 8px;padding:5px 8px;font-size:12px}.kb-hero>#lppRun .lpp-win b{font-size:14px}.kb-hero>#lppRun .lpp-win .lpp-won{font-size:16px;letter-spacing:2px}
 #bothStaff text.lpp-now{fill:#c2410c!important}
 /* Bryant (Dec 17): during a step the notes outside it fade, so the student sees only the step; a right note turns green
    and a wrong one red, on the music and on the key */
@@ -1802,7 +1814,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
             <div class="lpp-pick" id="lppPlayStep"></div>
             <div class="lpp-row"><span class="group-title">Tempo</span><button type="button" class="ng-chip" data-lppbpm="60">Slow 60</button><button type="button" class="ng-chip" data-lppbpm="80">Medium 80</button><button type="button" class="ng-chip" data-lppbpm="100">Fast 100</button></div>
             <div class="lpp-row"><label class="check"><input type="checkbox" id="lppDrums"> Drums instead of the click</label><label class="check"><input type="checkbox" id="lppWith"> Play the piano with me</label></div>
-            <button type="button" class="play-big lpp-go" id="lppPlayGo">&#9654; Play it in time</button>
+            <div class="lpp-gorow"><button type="button" class="play-big lpp-go" id="lppPlayGo">&#9654; Play it in time</button><button type="button" class="id-main lpp-conn lpp-conn-side" id="lppConnPlay" data-lppconnect="1" hidden>Connect keyboard</button></div>
             <p class="label lpp-tip">Tap a step on the path to pick it. Four clicks, then one note on each click. 80% or better earns the star.</p>
           </div>
           <div class="lpp-run" id="lppRun" hidden>
@@ -8590,7 +8602,8 @@ function lppRender(){
   const noKb = LPP.input === 'midi' && !window.kbConnected;
   lppEl('lppMode').textContent = inName + (noKb ? ' \u00b7 not connected' : '');
   lppEl('lppMode').classList.toggle('warn', noKb);
-  lppEl('lppConnTop').hidden = !noKb; // Bryant (Dec 17): connect right here, not only in Settings
+  lppEl('lppConnTop').hidden = !noKb || LPP.tab === 'play'; // Bryant (Dec 17): connect right here, not only in Settings
+  lppEl('lppConnPlay').hidden = !noKb; // on Play it sits beside the Play button
   lppEl('lppName').textContent = lppTitle();
   document.querySelector('#lppBody .lpp-stats').hidden = true;
   lppEl('lppSub').textContent = LPP.tab === 'learn' ? 'Your steps. A step is done when you play it in time.' : LPP.tab === 'practice' ? 'No clock. Right notes, right fingers. No stars here.' : 'Play a step in time with the click to earn its stars.';
