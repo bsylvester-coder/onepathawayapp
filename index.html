@@ -3622,6 +3622,10 @@ function vcPrime(){
   // wake the speech engine inside the tap, so iPhone lets it speak later on its own
   try { if (window.speechSynthesis) { speechSynthesis.getVoices(); const gb = vcGbVoice(); if (gb) { const u = new SpeechSynthesisUtterance(' '); u.voice = gb; u.volume = 0; speechSynthesis.speak(u); } } } catch (e) {}
 }
+// the games start their count-in after a wait (a microphone prompt, a piano sample), outside the tap, so the first
+// tap anywhere wakes the British voice once for the whole visit
+let vcPrimed = false;
+document.addEventListener('pointerdown', () => { if (vcPrimed) return; try { if (vcGbVoice()) { vcPrimed = true; vcPrime(); } } catch (e) {} }, true);
 function vcSpeak(word, at, alive){
   const a = audio(), gb = vcGbVoice(); if (!gb) return false;
   const u = new SpeechSynthesisUtterance(word);
@@ -3637,13 +3641,14 @@ function vcBox(){
   return el;
 }
 // T: when the next rhythm or key starts (audio time); q: one beat; alive(): still the same playing
-function voiceCount(T, q, label, alive){
-  const a = audio(), el = vcBox();
+// n: how many beats it counts (Bryant, Dec 17: the games count in to their own meter, so 3/4 hears "One, Ready, Go")
+function voiceCount(T, q, label, alive, n){
+  const a = audio(), el = vcBox(), pick = n === 3 ? [0, 2, 3] : n === 2 ? [2, 3] : [0, 1, 2, 3], cnt = pick.length;
   vcLoad();
   if (!vcOut) { vcOut = a.createGain(); vcOut.connect(masterOut()); }
   vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
-  VC_SHOW.forEach((w, i) => {
-    const at = T - (4 - i) * q, ms = (at - a.currentTime) * 1000;
+  pick.forEach((i, j) => {
+    const w = VC_SHOW[i], at = T - (cnt - j) * q, ms = (at - a.currentTime) * 1000;
     if (ms < -60) return;
     // each word starts a hair before its beat, so its vowel lands on the beat; it stops before the next word
     // (set on the audio clock a little ahead of time, once the clips are ready and if this is still the same playing)
@@ -6983,6 +6988,8 @@ function ngClickStart(){
   ngClickStop();
   if (!ngClickOn()) return;
   const c = { next: audio().currentTime + 0.1, n: 0 };
+  // the voice counts the first four clicks of a round (Bryant, Dec 17)
+  { const q0 = 60 / ngClickBpm(); voiceCount(c.next + 4 * q0, q0, '', () => ngClk === c && NG.on && !NG.paused, 4); }
   c.timer = setInterval(() => {
     if (ngClk !== c) { clearInterval(c.timer); return; }
     if (!NG.on || document.getElementById('libNotes').hidden) { ngClickStop(); return; }
@@ -7814,6 +7821,10 @@ function earPlayNext(){
   const turn = Math.ceil((4 + L) / 4) * 4;
   earPlayTune(song, t0 + 4 * EAR_BEAT);
   f.textContent = 'Count in: 1, 2, 3, 4. Then listen.';
+  // Bryant (Dec 17): the British voice counts in the tune and the student's turn; it is quiet while the tune plays
+  const live = () => EAR.on && EAR.gen === gen && EAR.target === song.p && !EAR.lock && !EAR.demo;
+  voiceCount(t0 + 4 * EAR_BEAT, EAR_BEAT, '', live, 4);
+  voiceCount(t0 + (turn + 4) * EAR_BEAT, EAR_BEAT, '', () => live() && EAR.got === 0, 4);
   const at = (beats, txt) => setTimeout(() => { if (EAR.on && EAR.gen === gen && EAR.target === song.p && EAR.got === 0 && !EAR.lock && !EAR.demo) f.textContent = txt; }, Math.max(0, (t0 + beats * EAR_BEAT - a.currentTime) * 1000));
   at(4, 'Listen.'); at(turn, 'Your turn: 1, 2, 3, 4...'); at(turn + 4, 'Play it back now, with the click.');
 }
@@ -8594,6 +8605,7 @@ async function lppStart(kind, hand, step, bpm){
   }
   const a = audio();
   r.t0 = a.currentTime + 0.3 + 4 * r.beat; r.next = -4;
+  voiceCount(r.t0, r.beat, '', () => LPP.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
   r.drums = kind === 'play' && lppEl('lppDrums').checked; r.withPiano = kind === 'play' && lppEl('lppWith').checked;
   lppFeed('Four clicks, then play one note on each click.' + (LPP.input === 'mic' && (r.drums || r.withPiano) ? ' Headphones help the microphone hear only your piano.' : ''));
   r.timer = setInterval(() => lppTick(r), 30);
@@ -9167,6 +9179,7 @@ async function fsStart(kind, bpm){
     if (FS.run !== r) return;
   }
   const a = audio(); r.t0 = a.currentTime + 0.35 + 4 * r.beat; r.next = -4; r.ni = 0;
+  voiceCount(r.t0, r.beat, '', () => FS.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
   if (FS.ex === 'song') fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then the song, with each key lighting up.' : 'Four clicks, then play along. Keep your fingers over F♯ G♯ A♯.' + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   else fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then ' + (FS.ex === 'int' ? 'each interval in turn.' : 'every note on a new finger, up to 5 and back down, landing on 1.') : 'Four clicks, then play. ' + (FS.ex === 'int' ? 'Change interval at each bar.' : 'Move to a new finger on every note: 1 2 3 4 5 4 3 2, then land on 1.') + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   try { fsEl('fsRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
@@ -9467,6 +9480,12 @@ const RHY_SETS = {
   sync: { name: 'Syncopation', keys: ['q', 'e', 'syn', 'ses', 're'], focus: ['syn', 'ses', 're'] },
   ties: { name: 'Ties', keys: ['q', 'e', 'tie', 'tq', 'th'], focus: ['tie', 'tq', 'th'] },
   compound: { name: 'rests and ties', keys: ['cdq', 'ce3', 'cqe', 'ceq', 'cr', 'cere', 'cree', 'cqr', 'cdh', 'ctie'], focus: ['cr', 'cere', 'cree', 'cqr', 'cdh', 'ctie'] },
+  // Bryant (Dec 17): Tap the rhythm opens with four levels of 4/4 using only beet, lemon, strawberry and watermelon
+  tq1: { name: 'Quarter, half and dotted half notes', keys: ['q', 'q', 'h', 'h', 'dh'], focus: ['h', 'dh'], easy: ['q', 'h'] },
+  tq2: { name: 'Whole notes', keys: ['q', 'h', 'w', 'w'], easy: ['q', 'h'] },
+  tq3: { name: 'Dotted half notes', keys: ['q', 'h', 'dh', 'w'], focus: ['dh'], easy: ['q', 'h'] },
+  tq4: { name: 'Quarter, half, dotted half and whole', keys: ['q', 'q', 'h', 'h', 'dh', 'w'], easy: ['q', 'h'] },
+  e16: { name: 'Eighth and sixteenth notes', keys: ['q', 'e', 's', 'ess', 'sse', 'h'], focus: ['e', 's', 'ess', 'sse'], easy: ['q', 'e', 'h'] },
   all: { name: 'Everything', keys: ['q', 'e', 's', 't', 'ess', 'sse', 'ses', 'ds', 'sd', 'qr', 'er', 're', 'ress', 'h', 'hr', 'dqe', 'syn', 'qt', 'tie', 'dh', 'w'] }
 };
 function rhyLen(k){ return RHY[k].p.reduce((a, x) => a + Number(String(x).replace(/\D/g, '')), 0); }
@@ -9587,11 +9606,17 @@ function rhLineSVG(notes, m, y, colOf, labOf, opt){
 // id: where a level's best is kept, so levels added in the middle never move saved bests
 // Bryant (Dec 16): whole, half, quarter and dotted quarter levels in every Rhythm game, after the 4-beat level
 const RH_LEVELS = [
-  { b: 1, keys: ['q', 'e', 't', 's'], id: 0 }, { b: 2, keys: ['q', 'e', 't', 's'], id: 1 }, { b: 3, keys: ['q', 'e', 't', 's'], id: 2 }, { b: 4, keys: ['q', 'e', 't', 's'], id: 3 },
-  { b: 4, name: 'Whole, half and quarter notes', keys: ['q', 'h', 'w'], focus: ['h', 'w'], id: 11 },
+  // Bryant (Dec 17): the same layout as Tap the rhythm and Write the counts. Levels 1-4 are 4/4 with quarter, half,
+  // dotted half and whole notes only; eighths and sixteenths come in at level 5, then the other rhythms
+  { b: 4, name: 'Quarter, half and dotted half notes', keys: ['q', 'h', 'dh'], focus: ['h', 'dh'], id: 13 },
+  { b: 4, name: 'Whole notes', keys: ['q', 'h', 'w'], id: 14 },
+  { b: 4, name: 'Dotted half notes', keys: ['q', 'h', 'dh', 'w'], focus: ['dh'], id: 15 },
+  { b: 4, name: 'Quarter, half, dotted half and whole', keys: ['q', 'h', 'dh', 'w'], id: 16 },
+  { b: 4, name: 'Eighth and sixteenth notes', keys: ['q', 'e', 's', 'ess', 'sse', 'h'], focus: ['e', 's', 'ess', 'sse'], id: 17 },
+  { b: 2, name: 'Eighth and sixteenth notes', keys: ['q', 'e', 's', 'ess', 'sse', 'h'], id: 18 },
+  { b: 3, name: 'Eighth and sixteenth notes', keys: ['q', 'e', 's', 'ess', 'sse', 'h'], id: 19 },
   { b: 4, name: 'Dotted quarter notes', keys: ['q', 'h', 'dqe'], focus: ['dqe'], id: 12 },
   { b: 4, name: 'Rests', keys: ['q', 'e', 'qr', 'er', 're', 'ress', 'hr'], focus: ['qr', 'er', 're', 'ress', 'hr'], id: 4 },
-  { b: 4, name: 'Half, dotted half, whole', keys: ['q', 'e', 'h', 'dh', 'w'], focus: ['h', 'dh', 'w'], id: 5 },
   { b: 4, name: 'Dotted rhythms', keys: ['q', 'e', 'ds', 'sd', 'dqe'], focus: ['ds', 'sd', 'dqe'], id: 6 },
   { b: 4, name: 'Sixteenth patterns', keys: ['e', 's', 'ess', 'sse', 'ses', 'ress', 'rsss', 'resr'], focus: ['ess', 'sse', 'ses', 'ress', 'rsss', 'resr'], id: 7 },
   { b: 4, name: 'Triplets', keys: ['q', 'e', 't', 'qt'], focus: ['t', 'qt'], id: 8 },
@@ -9718,6 +9743,8 @@ function rhPlay(target){
     const count = c.bar === 3 ? 3 : 4, earliest = first ? c.t0 + Math.ceil(count / c.bar) * barLen - 0.01 : now + Math.max(0.5, c.q);
     const start = c.t0 + Math.ceil((earliest - c.t0) / barLen) * barLen;
     c.win = [start, start + barLen];
+    // the voice counts in the first measure only, in the level's meter; later measures come in on the click alone
+    if (first) voiceCount(start, c.q, '', () => RH.on && gen === rhSoundGen && RH.clk === c, count);
     rhySched(rhyNotes(target), start, c.q / 12, target === RH.target && RH.mel ? RH.mel : RH_HI);
   });
 }
@@ -9973,10 +10000,12 @@ if (!document.getElementById('libRhythm').hidden && !document.getElementById('rh
 // Simple meters count 1 e & a on each quarter-note beat; compound meters count 1 & a on each dotted-quarter beat.
 // id: where a level's best is kept; the whole/half/quarter and dotted quarter levels (Bryant, Dec 16) come after 4/4
 const CT_LEVELS = [
-  { n: 2, d: 4, set: 'basic', id: 0 }, { n: 3, d: 4, set: 'basic', id: 1 }, { n: 4, d: 4, set: 'basic', id: 2 },
-  { n: 4, d: 4, set: 'hq', id: 15 }, { n: 4, d: 4, set: 'dq', id: 16 },
-  { n: 6, d: 8, set: 'cbasic', id: 3 }, { n: 9, d: 8, set: 'cbasic', id: 4 }, { n: 12, d: 8, set: 'cbasic', id: 5 },
-  { n: 4, d: 4, set: 'long', id: 6 }, { n: 4, d: 4, set: 'rests', id: 7 }, { n: 4, d: 4, set: 'dotted', id: 8 }, { n: 4, d: 4, set: 'sixteenths', id: 9 }, { n: 4, d: 4, set: 'triplets', id: 10 },
+  // Bryant (Dec 17): the same layout as Tap the rhythm and Hear the rhythm. Levels 1-4 are 4/4 with quarter, half,
+  // dotted half and whole notes only; eighths and sixteenths come in at level 5, then the other meters and rhythms
+  { n: 4, d: 4, set: 'tq1', id: 17 }, { n: 4, d: 4, set: 'tq2', id: 18 }, { n: 4, d: 4, set: 'tq3', id: 19 }, { n: 4, d: 4, set: 'tq4', id: 20 },
+  { n: 4, d: 4, set: 'e16', id: 2 }, { n: 2, d: 4, set: 'basic', id: 0 }, { n: 3, d: 4, set: 'basic', id: 1 },
+  { n: 4, d: 4, set: 'dq', id: 16 }, { n: 6, d: 8, set: 'cbasic', id: 3 }, { n: 9, d: 8, set: 'cbasic', id: 4 }, { n: 12, d: 8, set: 'cbasic', id: 5 },
+  { n: 4, d: 4, set: 'rests', id: 7 }, { n: 4, d: 4, set: 'dotted', id: 8 }, { n: 4, d: 4, set: 'sixteenths', id: 9 }, { n: 4, d: 4, set: 'triplets', id: 10 },
   { n: 4, d: 4, set: 'sync', id: 11 }, { n: 4, d: 4, set: 'ties', id: 12 }, { n: 6, d: 8, set: 'compound', id: 13 }, { n: 4, d: 4, set: 'all', id: 14 }
 ];
 const CT = { level: 0, on: false, done: 0, red: 0, clean: 0, notes: null, hit: [], at: 0, missed: false, lock: false, prev: '' };
@@ -10103,9 +10132,12 @@ document.getElementById('libRhythm').addEventListener('click', e => {
 // id: where a level's best score is kept, so adding levels in the middle never moves anyone's saved bests
 // Bryant (Dec 16): plenty of whole, half, quarter and dotted quarter notes, as two levels after 4/4 (the same in every Rhythm game)
 const TP_LEVELS = [
-  { n: 2, d: 4, set: 'basic', id: 0 }, { n: 3, d: 4, set: 'basic', id: 1 }, { n: 4, d: 4, set: 'basic', id: 2 },
-  { n: 4, d: 4, set: 'hq', id: 13 }, { n: 4, d: 4, set: 'dq', id: 14 }, { n: 6, d: 8, set: 'cbasic', id: 3 },
-  { n: 4, d: 4, set: 'long', id: 4 }, { n: 4, d: 4, set: 'rests', id: 5 }, { n: 4, d: 4, set: 'dotted', id: 6 }, { n: 4, d: 4, set: 'sixteenths', id: 7 }, { n: 4, d: 4, set: 'triplets', id: 8 },
+  // Bryant (Dec 17): levels 1-4 are 4/4 with quarter, half, dotted half and whole notes only; from level 5 the
+  // eighths and sixteenths come in (cherry, avocado, blueberry, coconut), then the other meters and rhythms
+  { n: 4, d: 4, set: 'tq1', id: 15 }, { n: 4, d: 4, set: 'tq2', id: 16 }, { n: 4, d: 4, set: 'tq3', id: 17 }, { n: 4, d: 4, set: 'tq4', id: 18 },
+  { n: 4, d: 4, set: 'e16', id: 2 }, { n: 2, d: 4, set: 'basic', id: 0 }, { n: 3, d: 4, set: 'basic', id: 1 },
+  { n: 4, d: 4, set: 'dq', id: 14 }, { n: 6, d: 8, set: 'cbasic', id: 3 },
+  { n: 4, d: 4, set: 'rests', id: 5 }, { n: 4, d: 4, set: 'dotted', id: 6 }, { n: 4, d: 4, set: 'sixteenths', id: 7 }, { n: 4, d: 4, set: 'triplets', id: 8 },
   { n: 4, d: 4, set: 'sync', id: 9 }, { n: 4, d: 4, set: 'ties', id: 10 }, { n: 6, d: 8, set: 'compound', id: 11 }, { n: 4, d: 4, set: 'all', id: 12 }
 ];
 const TP = { level: 0, hands: 1, lines: null, on: false, t0: 0, res: null, timer: null, tries: 0, gen: 0 };
@@ -10167,6 +10199,8 @@ function tpGo(){
     while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) { rhBeat(TP.clickT0 + TP.nextBeat * beat, TP.nextBeat, beat, 0.6, tpMeter().beats); TP.nextBeat++; }
   };
   tick(); TP.metro = setInterval(tick, 100);
+  // the voice counts the first measure of clicks in the level's meter (Bryant, Dec 17), then the click goes on alone
+  { const nb = tpMeter().beats; voiceCount(TP.clickT0 + nb * beat, beat, '', () => TP.gen === gen && TP.on && TP.waiting, nb); }
   tpFeed('The click keeps going until you press Pause. Tap the rhythm whenever you are ready, starting on any beat.');
   const g = document.getElementById('tpGo'); g.textContent = 'Pause'; g.className = 'id-plain';
   tpRender();
