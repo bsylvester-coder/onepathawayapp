@@ -1113,7 +1113,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .fs-vid i::before{content:attr(data-t);position:absolute;left:10px;right:10px;top:8px;font:900 15px/1.1 Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
 .fs-vid i::after{content:'';position:absolute;right:10px;bottom:9px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='%23c2410c'/%3E%3C/svg%3E") center/18px no-repeat}
 .fs-vpage{position:fixed;inset:0;z-index:80;background:var(--bg,#0f1018);overflow-y:auto;padding:max(12px,env(safe-area-inset-top,0px)) 16px 24px;display:grid;gap:16px;align-content:start}
-.fs-vpage[hidden]{display:none}
+.fs-vpage[hidden]{display:none}.fs-vlesson{justify-self:center;max-width:900px;width:100%}.fs-vlesson[hidden]{display:none}.fs-watch{margin-top:6px;display:inline-flex}
 .fs-vplay{position:relative;width:100%;max-width:900px;margin:0 auto;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.fs-vplay iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .fs-stars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 /* the step path in the First Steps pop-up (Bryant, Dec 16: Learn, Practice, Play was confusing): one row per hand,
@@ -8961,16 +8961,36 @@ const FS_SONGS = [
   { t: 'Au Clair de la Lune', n: '1 1 1 2 | 3h 2h | 1 3 2 2 | 1w | 1 1 1 2 | 3h 2h | 1 3 2 2 | 1w' },
   { t: 'Lullaby', n: '3h 2h | 1w | 3h 2h | 1w' },
   { t: 'Marching', n: '1 1 3 3 | 2 2 2h | 1 1 3 3 | 2 2 1h' },
-  { t: 'Hopscotch', n: '1 3 1 3 | 2h 2h | 1 3 2 3 | 1w' }
+  { t: 'Hopscotch', n: '1 3 1 3 | 2h 2h | 1 3 2 3 | 1w' },
+  // Engine Engine Number 9 (Bryant, Dec 17): the lesson that goes with the Engine Engine video, and the first song on
+  // the list ("we'll make that as the number one song"). The words are the playground rhyme Bryant gave; w holds one
+  // syllable per note, shown under the notes. Two black keys, C♯ and
+  // D♯ (right hand fingers 2 3, left hand 3 2, an octave lower). The right hand and left hand take turns, a line each,
+  // then "Yes, no, maybe so" goes back and forth one word at a time. R or L after a note says which hand plays it when
+  // the hands take turns; on the Right hand and Left hand steps that hand plays every note.
+  { t: 'Engine Engine Number 9', vid: 'engine', k: [61, 63], nm: ['C♯', 'D♯'], lt: [0, 1], fr: [2, 3], fl: [3, 2], both: 'Hands take turns',
+    w: 'En- gine, en- gine, num- ber nine, go- ing down Chi- ca- go line. If the train falls off the tracks, will I get my mon- ey back? Yes, no, may- be so!',
+    n: '1R 2R 1R 2R | 1R 1R 2Rh | 2L 1L 2L 1L | 2L 2L 1Lh | 1R 2R 1R 2R | 1R 1R 2Rh | 2L 1L 2L 1L | 2L 2L 1Lh | 2R 1L 2R 2R | 1Lw' }
 ];
+// a song's keys, names, staff letters and fingers (the Black Key Songs use F♯ G♯ A♯ with 2 3 4)
+function fsSong(lv){ const S = FS_SONGS[lv] || {}; return { k: S.k || [66, 68, 70], nm: S.nm || ['F♯', 'G♯', 'A♯'], lt: S.lt || [3, 4, 5], fr: S.fr || [2, 3, 4], fl: S.fl || [4, 3, 2], both: S.both }; }
+// the order on the page: the songs with a video lesson come first (Engine Engine Number 9 is song number one), then
+// the rest; each keeps its place in FS_SONGS (ix), so saved stars stay with the right song
+const fsSongOrder = () => FS_SONGS.map((S, ix) => Object.assign({ ix }, S)).sort((a, b) => (b.vid ? 1 : 0) - (a.vid ? 1 : 0));
+const fsHandNm = (lv, h) => h === 'both' && fsSong(lv).both ? fsSong(lv).both : FS_HAND_NM[h];
+const fsSongKeys = lv => fsSong(lv).nm.join(' ');
+const fsSongFing = (lv, h) => { const g = fsSong(lv); return h === 'lh' ? g.fl.join(' ') : h === 'both' ? g.fr.join(' ') + ' · ' + g.fl.join(' ') : g.fr.join(' '); };
 // Song videos (Bryant, Dec 17): each opens on its own page. src is the video's embed address from the Hub.
 const FS_VIDEOS = [{ id: 'engine', t: 'Engine Engine', src: 'https://app.membership.io/file/w2Va5ZmRqM/embed' }];
 // the videos sit on a road like every other First Steps card (Bryant: "it needs to flow with the rest of the page")
-function fsVidsRender(){ const el = document.getElementById('fsVids'); if (el) el.innerHTML = lvCard('Song videos', 'Tap a song to watch it on its own page, then play along.', '#e0763c', FS_VIDEOS.map((v, i) => lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, '', 0)).join('')); }
-function fsVidOpen(id){ const v = FS_VIDEOS.find(x => x.id === id); if (!v) return; document.getElementById('fsVTitle').textContent = v.t; document.getElementById('fsVFrame').src = v.src; document.getElementById('fsVPage').hidden = false; }
+// a video with a lesson (a song in FS_SONGS with the same vid) shows the lesson's steps on its row and a button under the video
+const fsVidSong = id => FS_SONGS.findIndex(S => S.vid === id);
+function fsVidsRender(){ const el = document.getElementById('fsVids'); if (!el) return; const d = fsGet();
+  el.innerHTML = lvCard('Song videos', 'Tap a song to watch it on its own page, then learn it step by step.', '#e0763c', FS_VIDEOS.map((v, i) => { const si = fsVidSong(v.id); let n = 0; if (si >= 0) FS_HANDS.forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, si, 'song', h, st)) n++; })); return lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, n ? n + ' of 9 steps' : '', n / 9); }).join('')); }
+function fsVidOpen(id){ const v = FS_VIDEOS.find(x => x.id === id); if (!v) return; document.getElementById('fsVTitle').textContent = v.t; document.getElementById('fsVFrame').src = v.src; const si = fsVidSong(id), b = document.getElementById('fsVLesson'); b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : ''; document.getElementById('fsVPage').hidden = false; }
 // leaving the page unloads the video, so it stops playing
 function fsVidClose(){ const p = document.getElementById('fsVPage'); if (!p || p.hidden) return; p.hidden = true; document.getElementById('fsVFrame').src = 'about:blank'; }
-document.addEventListener('click', e => { const t = e.target.closest('[data-fsvid]'); if (t) { fsVidOpen(t.dataset.fsvid); return; } if (e.target.closest('#fsVBack')) fsVidClose(); });
+document.addEventListener('click', e => { const t = e.target.closest('[data-fsvid]'); if (t) { if (t.closest('#fsBody')) fsStop(true); fsVidOpen(t.dataset.fsvid); return; } if (e.target.closest('#fsVBack')) fsVidClose(); const ls = e.target.closest('#fsVLesson'); if (ls) { const si = Number(ls.dataset.fsvsong); fsVidClose(); fsOpen('song', si); } });
 window.addEventListener('hashchange', fsVidClose);
 const FS_BK = [66, 68, 70], FS_BK_NM = ['F♯', 'G♯', 'A♯'], FS_HANDS = ['rh', 'lh', 'both'], FS_HAND_NM = { rh: 'Right hand', lh: 'Left hand', both: 'Both hands' };
 const FS_STEPS = ['learn', 'practice', 'play'], FS_STEP_NM = { learn: 'Learn', practice: 'Practice', play: 'Play' };
@@ -8980,19 +9000,21 @@ function fsSongEvents(lv){
   const L = fsL(lv, 'song'), ev = [];
   let t = 0;
   const notes = [];
-  FS_SONGS[lv].n.split('|').forEach(bar => bar.trim().split(/\s+/).forEach(tok => { const d = Number(tok[0]), dur = tok[1] === 'h' ? 2 : tok[1] === 'w' ? 4 : 1; notes.push({ d, dur, t }); t += dur; }));
+  const g = fsSong(lv), turns = FS.hand === 'both' && !!g.both, words = (FS_SONGS[lv].w || '').split(' ');
+  FS_SONGS[lv].n.split('|').forEach(bar => bar.trim().split(/\s+/).forEach(tok => { const d = Number(tok[0]), dur = /h/.test(tok) ? 2 : /w/.test(tok) ? 4 : 1, who = /R/.test(tok) ? 'rh' : /L/.test(tok) ? 'lh' : ''; notes.push({ d, dur, t, who, ly: words[notes.length] || '' }); t += dur; }));
   ['lh', 'rh'].forEach(hand => {
     if (!L[hand]) return;
     notes.forEach(x => {
-      const m = FS_BK[x.d - 1] - (hand === 'lh' ? 12 : 0), oct = Math.floor(m / 12) - 1, letter = [3, 4, 5][x.d - 1];
-      ev.push({ t: x.t, hand, f: hand === 'rh' ? x.d + 1 : 5 - x.d, bar: Math.floor(x.t / 4 + 1e-9), m, sub: 1 / x.dur, whole: x.dur === 4, half: x.dur === 2, syl: '', lbl: '', dia: oct * 7 + letter, acc: 1, nm: FS_BK_NM[x.d - 1] });
+      if (turns && x.who && x.who !== hand) return; // the hands take turns: only the hand marked on the note plays it
+      const m = g.k[x.d - 1] - (hand === 'lh' ? 12 : 0), oct = Math.floor(m / 12) - 1, letter = g.lt[x.d - 1];
+      ev.push({ t: x.t, hand, f: (hand === 'rh' ? g.fr : g.fl)[x.d - 1], bar: Math.floor(x.t / 4 + 1e-9), m, sub: 1 / x.dur, whole: x.dur === 4, half: x.dur === 2, syl: '', lbl: '', ly: x.ly, dia: oct * 7 + letter, acc: 1, nm: g.nm[x.d - 1] });
     });
   });
   ev.sort((a, b) => a.t - b.t || (a.hand === 'lh' ? -1 : 1));
   ev.bars = Math.ceil(t / 4);
   return ev;
 }
-function fsTitleNow(lv, ex){ ex = ex || FS.ex; return ex === 'song' ? FS_SONGS[lv].t + ', ' + FS_HAND_NM[FS.hand].toLowerCase() : fsTitle(FS_LEVELS[lv]); }
+function fsTitleNow(lv, ex){ ex = ex || FS.ex; return ex === 'song' ? FS_SONGS[lv].t + ', ' + fsHandNm(lv, FS.hand).toLowerCase() : fsTitle(FS_LEVELS[lv]); }
 const FS_NAT = [0, 2, 4, 5, 7, 9, 11];
 // a note's letter (0 = C), accidental and octave-aware staff step, from a MIDI number and the letter it should use
 function fsSpell(m, letter){
@@ -9062,8 +9084,8 @@ function fsRender(){
   const [a, b] = FS_PAIRS[FS.pair];
   host.innerHTML = card('one', 'The One Note Exercise', 'One note, five fingers, four rhythms. Each note moves to a new finger: 1 2 3 4 5 4 3 2, then land on 1.', '#3fa36b');
   const sh = fsEl('fsSongs');
-  if (sh) sh.innerHTML = lvCard('Black Key Songs', 'Three black keys, F♯ G♯ A♯, with fingers 2 3 4. Each song: right hand, then left hand, then both hands.', '#7b5bd6',
-    FS_SONGS.map((S, i) => { let n = 0; FS_HANDS.forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, i, 'song', h, st)) n++; })); return lvRow('data-fssong="' + i + '"', i, S.t, S.t, n ? n + ' of 9 steps' : '', n / 9); }).join(''));
+  if (sh) sh.innerHTML = lvCard('Black Key Songs', 'Songs on the black keys, with the music and the words. Each song: right hand, then left hand, then both hands.', '#7b5bd6',
+    fsSongOrder().map((S, i) => { let n = 0; FS_HANDS.forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, S.ix, 'song', h, st)) n++; })); return lvRow('data-fssong="' + S.ix + '"', i, S.t, S.t, n ? n + ' of 9 steps' : '', n / 9); }).join(''));
   fsEl('fsLevels2').innerHTML = card('int', 'The Interval Exercise: fingers ' + a + ' and ' + b, 'Every interval up from ' + fsName(FS.pc) + (FS.pair === 0 ? ' to the octave' : ' to a perfect fifth') + '. Say the solfege and the finger numbers as you play.', '#2f6fd6');
 }
 // ----- the pop-up for one level -----
@@ -9079,13 +9101,13 @@ function fsPop(){
   // the step path: tap any step to go there
   // songs: right hand, then left hand, then both hands; each shows how many of its three steps are done
   fsEl('fsPath').innerHTML = song ? '<div class="fs-prow solo">' + FS_HANDS.map((h, i) => { const n = FS_STEPS.filter(st => fsDone(d, FS.lv, 'song', h, st)).length, on = h === FS.hand;
-    return '<button type="button" class="fs-pstep' + (n === 3 ? ' done' : '') + (on ? ' on' : '') + '" data-fsgo="' + h + ':' + fsFirstStep(d, FS.lv, h) + '" aria-label="' + FS_HAND_NM[h] + ', ' + n + ' of 3 steps done"><i>' + (n === 3 ? '✓' : i + 1) + '</i>' + FS_HAND_NM[h] + '</button>'; }).join('') + '</div>' : '';
+    return '<button type="button" class="fs-pstep' + (n === 3 ? ' done' : '') + (on ? ' on' : '') + '" data-fsgo="' + h + ':' + fsFirstStep(d, FS.lv, h) + '" aria-label="' + fsHandNm(FS.lv, h) + ', ' + n + ' of 3 steps done"><i>' + (n === 3 ? '✓' : i + 1) + '</i>' + fsHandNm(FS.lv, h) + '</button>'; }).join('') + '</div>' : '';
   document.querySelectorAll('[data-fsswitch]').forEach(b => b.classList.toggle('done', fsDone(d, FS.lv, FS.ex, FS.hand, b.dataset.fsswitch)));
   const what = { learn: 'Watch and listen. The keys light up and show the finger for each note.', practice: 'Play along at your own speed. 80% finishes this step.', play: 'Play with the beat. 80% at any speed earns a star and finishes the step.' }[FS.tab];
-  fsEl('fsWhat').innerHTML = '<b>' + (song ? FS_HAND_NM[FS.hand] + ' · ' : '') + 'Step ' + (FS_STEPS.indexOf(FS.tab) + 1) + ' of 3: ' + FS_STEP_NM[FS.tab] + '</b><span>' + what + (song ? ' Fingers ' + (FS.hand === 'lh' ? '4 3 2' : FS.hand === 'both' ? '2 3 4 in the right hand, 4 3 2 in the left' : '2 3 4') + ' on F♯ G♯ A♯.' : '') + '</span>';
+  fsEl('fsWhat').innerHTML = '<b>' + (song ? fsHandNm(FS.lv, FS.hand) + ' · ' : '') + 'Step ' + (FS_STEPS.indexOf(FS.tab) + 1) + ' of 3: ' + FS_STEP_NM[FS.tab] + '</b><span>' + what + (song ? ' Fingers ' + (FS.hand === 'both' ? fsSong(FS.lv).fr.join(' ') + ' in the right hand, ' + fsSong(FS.lv).fl.join(' ') + ' in the left' : fsSongFing(FS.lv, FS.hand)) + ' on ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' The hands take turns: right hand, then left hand, then back and forth.' : '') : '') + (song && FS_SONGS[FS.lv].vid ? ' <button type="button" class="ng-chip fs-watch" data-fsvid="' + FS_SONGS[FS.lv].vid + '">Watch the video</button>' : '') + '</span>';
   fsEl('fsSetNoteRow').hidden = song;
   const inName = { midi: 'Keyboard (MIDI)', mic: 'Piano (microphone)', screen: 'On-screen keys' }[LPP.input] || 'On-screen keys', noKb = LPP.input === 'midi' && !window.kbConnected;
-  fsEl('fsMode').textContent = (song ? 'Black keys F♯ G♯ A♯' : 'Note ' + fsName(FS.pc)) + ' · ' + inName + (noKb ? ' · not connected' : '');
+  fsEl('fsMode').textContent = (song ? 'Black keys ' + fsSongKeys(FS.lv) : 'Note ' + fsName(FS.pc)) + ' · ' + inName + (noKb ? ' · not connected' : '');
   fsEl('fsMode').classList.toggle('warn', noKb);
   document.querySelectorAll('[data-fsswitch]').forEach(b => b.classList.toggle('on', b.dataset.fsswitch === FS.tab));
   fsEl('fsSet').hidden = !FS.set; fsEl('fsSetBtn').setAttribute('aria-expanded', String(FS.set));
@@ -9101,14 +9123,14 @@ function fsPop(){
   // one row per hand (songs have right, left and both), the notes and fingers under each name, "Start here" on the next star
   {
     const song = FS.ex === 'song', hands = song ? FS_HANDS : [FS.hand], L = FS_LEVELS[FS.lv] || {};
-    const sub = hd => song ? (hd === 'lh' ? 'F♯ G♯ A♯ <em>4 3 2</em>' : hd === 'both' ? 'F♯ G♯ A♯ <em>2 3 4 · 4 3 2</em>' : 'F♯ G♯ A♯ <em>2 3 4</em>')
+    const sub = hd => song ? fsSongKeys(FS.lv) + ' <em>' + fsSongFing(FS.lv, hd) + '</em>'
       : FS.ex === 'int' ? fsName(FS.pc) + ' <em>fingers ' + FS_PAIRS[FS.pair].join(' and ') + '</em>' : fsName(FS.pc) + ' <em>' + FS_ONE_SEQ.join(' ') + ' 1</em>';
     let here = false, g = '<span></span>' + FS_TEMPOS.map((t, i) => '<span class="lpp-h">' + FS_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
     hands.forEach((hd, r) => {
-      g += '<div class="lpp-step"><b>' + (r + 1) + '. ' + (song ? FS_HAND_NM[hd] : fsTitle(L)) + '</b><span>' + sub(hd) + '</span></div>';
+      g += '<div class="lpp-step"><b>' + (r + 1) + '. ' + (song ? fsHandNm(FS.lv, hd) : fsTitle(L)) + '</b><span>' + sub(hd) + '</span></div>';
       FS_TEMPOS.forEach((t, i) => {
         const best = d.s[fsKeyOf(FS.lv, FS.ex, hd) + ':' + t] || 0, got = best >= FS_PASS, mark = !got && !here; if (mark) here = true;
-        g += '<div class="lpp-cell"><button type="button" class="lpp-star' + (got ? ' got' : '') + '" data-fsbpm="' + t + '" data-fshand="' + hd + '" aria-label="' + (song ? FS_HAND_NM[hd] + ', ' : '') + FS_SPEED[i] + ' ' + t + ' BPM' + (got ? ', star earned' : '') + ', best ' + best + '%">' + LPP_STAR + '<b>' + best + '</b></button>' + (mark ? '<span class="lpp-here">Start here</span>' : '') + '</div>';
+        g += '<div class="lpp-cell"><button type="button" class="lpp-star' + (got ? ' got' : '') + '" data-fsbpm="' + t + '" data-fshand="' + hd + '" aria-label="' + (song ? fsHandNm(FS.lv, hd) + ', ' : '') + FS_SPEED[i] + ' ' + t + ' BPM' + (got ? ', star earned' : '') + ', best ' + best + '%">' + LPP_STAR + '<b>' + best + '</b></button>' + (mark ? '<span class="lpp-here">Start here</span>' : '') + '</div>';
       });
     });
     fsEl('fsStars').innerHTML = g;
@@ -9176,6 +9198,13 @@ function fsMusic(){
       // the One Note Exercise changes finger on every note, so each note carries its finger number, on the side away from the stem
       if (FS.ex !== 'int') out += '<text x="' + (cx + w / 2) + '" y="' + (up ? Math.max(y, yb) + 17 : Math.min(y, yb - 4 * sp) - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-weight="800" fill="' + (now ? '#c2410c' : '#6b5bd6') + '">' + e.f + '</text>';
     });
+    // the words under the notes (songs with words), and a whole rest in a bar where this hand waits its turn
+    mine.forEach(([e, i]) => { if (e.ly) out += '<text x="' + (e._sx - (up ? w / 2 : -w / 2)) + '" y="' + (yb + (h === 'rh' ? 46 : 40)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="13" font-weight="600" fill="' + (r && FS.run === r && r.cur === i ? '#c2410c' : '#3a3f63') + '">' + e.ly + '</text>'; });
+    for (let b = 0; b < bars; b++) if (!mine.some(([e]) => e.bar === b)) out += '<rect x="' + (barX[b] + barWs[b] / 2 - 12) + '" y="' + (yb - 3 * sp) + '" width="' + (1.3 * sp) + '" height="' + (0.55 * sp) + '" fill="' + ink + '"/>'; // a whole rest hangs from the fourth line
+    // in a song, a beat where this hand waits inside a bar it plays in gets a quarter rest
+    if (FS.ex === 'song') for (let b = 0; b < bars; b++) { const inBar = mine.filter(([e]) => e.bar === b); if (!inBar.length) continue;
+      for (let k = 0; k < 4; k++) { const t = b * 4 + k; if (inBar.some(([e]) => e.t <= t + 1e-6 && e.t + 1 / e.sub > t + 1e-6)) continue;
+        const rx = xOf({ t }) + 6, ry = yb - 2 * sp; out += '<path d="M' + rx + ' ' + (ry - 15) + 'l6 7-4 6 5 7c-4-2-8 0-5 6-6-4-4-10 1-9l-5-7 4-6z" fill="' + ink + '"/>'; } }
     if (sub > 1) for (let beat = 0; beat < bars * 4; beat++) {
       const grp = mine.filter(([e]) => Math.floor(e.t + 1e-6) === beat); if (grp.length < 2) continue;
       // one straight beam across the beat at the outermost stem tip
@@ -9187,7 +9216,7 @@ function fsMusic(){
       if (sub === 3) out += '<text x="' + ((a + z) / 2) + '" y="' + (up ? tip - 5 : tip + 16) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">3</text>';
     }
   });
-  const H = top0 + 4 * sp + (staves.length - 1) * gap + 46;
+  const H = top0 + 4 * sp + (staves.length - 1) * gap + 46 + (ev.some(e => e.ly) ? 10 : 0);
   host.innerHTML = '<svg viewBox="-6 -8 ' + (W + 6) + ' ' + (H + 8) + '" width="' + (W + 6) + '" height="' + (H + 8) + '" role="img" aria-label="' + fsTitleNow(FS.lv) + '">' + out + '</svg>';
   host.hidden = false;
   if (curBar >= 0 && curBar !== FS.scrolledBar) { FS.scrolledBar = curBar; host.scrollTo({ left: Math.max(0, barX[curBar] - 30), behavior: 'smooth' }); }
@@ -9236,7 +9265,7 @@ async function fsStart(kind, bpm){
   }
   const a = audio(); r.t0 = a.currentTime + 0.35 + 4 * r.beat; r.next = -4; r.ni = 0;
   voiceCount(r.t0, r.beat, '', () => FS.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
-  if (FS.ex === 'song') fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then the song, with each key lighting up.' : 'Four clicks, then play along. Keep your fingers over F♯ G♯ A♯.' + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
+  if (FS.ex === 'song') fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then the song, with each key lighting up.' : 'Four clicks, then play along. Keep your fingers over ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' The hands take turns.' : '') + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   else fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then ' + (FS.ex === 'int' ? 'each interval in turn.' : 'every note on a new finger, up to 5 and back down, landing on 1.') : 'Four clicks, then play. ' + (FS.ex === 'int' ? 'Change interval at each bar.' : 'Move to a new finger on every note: 1 2 3 4 5 4 3 2, then land on 1.') + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   try { fsEl('fsRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
   r.timer = setInterval(() => fsTick(r), 25);
@@ -9289,7 +9318,7 @@ function fsFinish(r){
   if (r.kind === 'play') { const k = fsKeyOf(r.lv, r.ex, r.hand) + ':' + r.bpm, prev = d.s[k] || 0; d.s[k] = Math.max(prev, score); if (score >= FS_PASS && prev < FS_PASS) head = 'Star earned! ' + head; }
   else { const pk = fsKeyOf(r.lv, r.ex, r.hand), prev = d.p[pk] || 0; if (score > prev) { d.p[pk] = score; if (prev) head = 'New best! ' + head; } }
   fsPut(d);
-  if (typeof opaRecord === 'function') opaRecord('first-steps', r.ex === 'song' ? 'Black key song: ' + FS_SONGS[r.lv].t + ', ' + FS_HAND_NM[r.hand].toLowerCase() + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM') : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L) + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input });
+  if (typeof opaRecord === 'function') opaRecord('first-steps', r.ex === 'song' ? (FS_SONGS[r.lv].vid ? 'Song: ' : 'Black key song: ') + FS_SONGS[r.lv].t + ', ' + fsHandNm(r.lv, r.hand).toLowerCase() + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM') : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L) + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input });
   fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + head + '</b><span>' + on + ' of ' + N + ' notes right on time' + (near ? ', ' + near + ' a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong or extra' : '') + '.' + (r.kind === 'play' ? ' ' + FS_PASS + '% earns the star.' : ' ' + FS_PASS + '% finishes this step.') + '</span></div></div>' + fsNextBtn(r, score) + '<button type="button" class="' + (score >= FS_PASS ? 'id-plain' : 'id-main') + '" data-fsagain="1">Try again</button>';
   fsFeed(''); fsPop();
 }
@@ -9299,8 +9328,9 @@ function fsNextBtn(r, score){
   if (r.kind === 'practice') return '<button type="button" class="id-main" data-fsswitchgo="play">Next: Play</button>';
   if (r.ex === 'song') {
     const hi = FS_HANDS.indexOf(r.hand);
-    if (hi < 2) return '<button type="button" class="id-main" data-fsgo="' + FS_HANDS[hi + 1] + ':learn">Next: ' + FS_HAND_NM[FS_HANDS[hi + 1]] + '</button>';
-    return r.lv + 1 < FS_SONGS.length ? '<button type="button" class="id-main" data-fsopen="song:' + (r.lv + 1) + '">Next song: ' + FS_SONGS[r.lv + 1].t + '</button>' : '';
+    if (hi < 2) return '<button type="button" class="id-main" data-fsgo="' + FS_HANDS[hi + 1] + ':learn">Next: ' + fsHandNm(r.lv, FS_HANDS[hi + 1]) + '</button>';
+    const ord = fsSongOrder(), nx = ord[ord.findIndex(S => S.ix === r.lv) + 1];
+    return nx ? '<button type="button" class="id-main" data-fsopen="song:' + nx.ix + '">Next song: ' + nx.t + '</button>' : '';
   }
   return r.lv + 1 < FS_LEVELS.length ? '<button type="button" class="id-main" data-fsopen="' + r.ex + ':' + (r.lv + 1) + '">Next level</button>' : '';
 }
@@ -11288,6 +11318,7 @@ if (document.readyState === 'complete') opaStart(); else addEventListener('load'
 <div class="fs-vpage" id="fsVPage" hidden role="dialog" aria-modal="true" aria-labelledby="fsVTitle">
   <nav class="navbar"><button type="button" class="nav-back" id="fsVBack"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>First Steps</button><span class="nav-title" id="fsVTitle"></span><span></span></nav>
   <div class="fs-vplay"><iframe id="fsVFrame" title="Song video" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-  <p class="label" id="fsVNote">Watch it, then play along.</p>
+  <p class="label" id="fsVNote">Watch it, then learn it: right hand, left hand, then the hands take turns.</p>
+  <button type="button" class="id-main fs-vlesson" id="fsVLesson" hidden></button>
 </div>
 </body></html>
