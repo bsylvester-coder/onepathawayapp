@@ -8968,14 +8968,14 @@ const FS_SONGS = [
   { t: 'Marching', n: '1 1 3 3 | 2 2 2h | 1 1 3 3 | 2 2 1h' },
   { t: 'Hopscotch', n: '1 3 1 3 | 2h 2h | 1 3 2 3 | 1w' },
   // Engine Engine Number 9 (Bryant, Dec 17): the lesson that goes with the Engine Engine video, and the first song on
-  // the list ("we'll make that as the number one song"). The words are the playground rhyme Bryant gave; w holds one
-  // syllable per note, shown under the notes. Two black keys, C♯ and
-  // D♯ (right hand fingers 2 3, left hand 3 2, an octave lower). The right hand and left hand take turns, a line each,
-  // then "Yes, no, maybe so" goes back and forth one word at a time. R or L after a note says which hand plays it when
-  // the hands take turns; on the Right hand and Left hand steps that hand plays every note.
-  { t: 'Engine Engine Number 9', vid: 'engine', k: [61, 63], nm: ['C♯', 'D♯'], lt: [0, 1], fr: [2, 3], fl: [3, 2], both: 'Hands take turns',
+  // the list ("we'll make that as the number one song"). Every word plays all three black keys at once, F♯ G♯ A♯
+  // (right hand 2 3 4, left hand 4 3 2 an octave lower), and the hands take turns on every word, left hand first:
+  // "En-" left, "-gine" right, and so on, back and forth. The words are the playground rhyme Bryant gave; w holds one
+  // syllable per chord, shown under the notes. 123 is a chord of keys 1, 2 and 3; L or R says which hand plays it
+  // when the hands take turns; on the Right hand and Left hand steps that hand plays every chord.
+  { t: 'Engine Engine Number 9', vid: 'engine', both: 'Hands take turns',
     w: 'En- gine, en- gine, num- ber nine, go- ing down Chi- ca- go line. If the train falls off the tracks, will I get my mon- ey back? Yes, no, may- be so!',
-    n: '1R 2R 1R 2R | 1R 1R 2Rh | 2L 1L 2L 1L | 2L 2L 1Lh | 1R 2R 1R 2R | 1R 1R 2Rh | 2L 1L 2L 1L | 2L 2L 1Lh | 2R 1L 2R 2R | 1Lw' }
+    n: '123L 123R 123L 123R | 123L 123R 123Lh | 123R 123L 123R 123L | 123R 123L 123Rh | 123L 123R 123L 123R | 123L 123R 123Lh | 123R 123L 123R 123L | 123R 123L 123Rh | 123L 123R 123L 123R | 123Lw' }
 ];
 // a song's keys, names, staff letters and fingers (the Black Key Songs use F♯ G♯ A♯ with 2 3 4)
 function fsSong(lv){ const S = FS_SONGS[lv] || {}; return { k: S.k || [66, 68, 70], nm: S.nm || ['F♯', 'G♯', 'A♯'], lt: S.lt || [3, 4, 5], fr: S.fr || [2, 3, 4], fl: S.fl || [4, 3, 2], both: S.both }; }
@@ -9005,8 +9005,8 @@ function fsSongEvents(lv){
   const L = fsL(lv, 'song'), ev = [];
   let t = 0;
   const notes = [];
-  const g = fsSong(lv), turns = FS.hand === 'both' && !!g.both, words = (FS_SONGS[lv].w || '').split(' ');
-  FS_SONGS[lv].n.split('|').forEach(bar => bar.trim().split(/\s+/).forEach(tok => { const d = Number(tok[0]), dur = /h/.test(tok) ? 2 : /w/.test(tok) ? 4 : 1, who = /R/.test(tok) ? 'rh' : /L/.test(tok) ? 'lh' : ''; notes.push({ d, dur, t, who, ly: words[notes.length] || '' }); t += dur; }));
+  const g = fsSong(lv), turns = FS.hand === 'both' && !!g.both, words = (FS_SONGS[lv].w || '').split(' '); let nw = 0;
+  FS_SONGS[lv].n.split('|').forEach(bar => bar.trim().split(/\s+/).forEach(tok => { const ds = (tok.match(/^\d+/) || ['1'])[0].split('').map(Number), dur = /h/.test(tok) ? 2 : /w/.test(tok) ? 4 : 1, who = /R/.test(tok) ? 'rh' : /L/.test(tok) ? 'lh' : ''; const ly = words[nw++] || ''; ds.forEach(d => notes.push({ d, dur, t, who, ly })); t += dur; }));
   ['lh', 'rh'].forEach(hand => {
     if (!L[hand]) return;
     notes.forEach(x => {
@@ -9109,7 +9109,7 @@ function fsPop(){
     return '<button type="button" class="fs-pstep' + (n === 3 ? ' done' : '') + (on ? ' on' : '') + '" data-fsgo="' + h + ':' + fsFirstStep(d, FS.lv, h) + '" aria-label="' + fsHandNm(FS.lv, h) + ', ' + n + ' of 3 steps done"><i>' + (n === 3 ? '✓' : i + 1) + '</i>' + fsHandNm(FS.lv, h) + '</button>'; }).join('') + '</div>' : '';
   document.querySelectorAll('[data-fsswitch]').forEach(b => b.classList.toggle('done', fsDone(d, FS.lv, FS.ex, FS.hand, b.dataset.fsswitch)));
   const what = { learn: 'Watch and listen. The keys light up and show the finger for each note.', practice: 'Play along at your own speed. 80% finishes this step.', play: 'Play with the beat. 80% at any speed earns a star and finishes the step.' }[FS.tab];
-  fsEl('fsWhat').innerHTML = '<b>' + (song ? fsHandNm(FS.lv, FS.hand) + ' · ' : '') + 'Step ' + (FS_STEPS.indexOf(FS.tab) + 1) + ' of 3: ' + FS_STEP_NM[FS.tab] + '</b><span>' + what + (song ? ' Fingers ' + (FS.hand === 'both' ? fsSong(FS.lv).fr.join(' ') + ' in the right hand, ' + fsSong(FS.lv).fl.join(' ') + ' in the left' : fsSongFing(FS.lv, FS.hand)) + ' on ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' The hands take turns: right hand, then left hand, then back and forth.' : '') : '') + (song && FS_SONGS[FS.lv].vid ? ' <button type="button" class="ng-chip fs-watch" data-fsvid="' + FS_SONGS[FS.lv].vid + '">Watch the video</button>' : '') + '</span>';
+  fsEl('fsWhat').innerHTML = '<b>' + (song ? fsHandNm(FS.lv, FS.hand) + ' · ' : '') + 'Step ' + (FS_STEPS.indexOf(FS.tab) + 1) + ' of 3: ' + FS_STEP_NM[FS.tab] + '</b><span>' + what + (song ? ' Fingers ' + (FS.hand === 'both' ? fsSong(FS.lv).fr.join(' ') + ' in the right hand, ' + fsSong(FS.lv).fl.join(' ') + ' in the left' : fsSongFing(FS.lv, FS.hand)) + ' on ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' Play all three keys together on every word. The hands take turns: left hand, right hand, back and forth.' : '') : '') + (song && FS_SONGS[FS.lv].vid ? ' <button type="button" class="ng-chip fs-watch" data-fsvid="' + FS_SONGS[FS.lv].vid + '">Watch the video</button>' : '') + '</span>';
   fsEl('fsSetNoteRow').hidden = song;
   const inName = { midi: 'Keyboard (MIDI)', mic: 'Piano (microphone)', screen: 'On-screen keys' }[LPP.input] || 'On-screen keys', noKb = LPP.input === 'midi' && !window.kbConnected;
   fsEl('fsMode').textContent = (song ? 'Black keys ' + fsSongKeys(FS.lv) : 'Note ' + fsName(FS.pc)) + ' · ' + inName + (noKb ? ' · not connected' : '');
@@ -9149,7 +9149,8 @@ function fsMusic(){
   const host = fsEl('fsStaff'); if (!host) return;
   const L = fsL(FS.lv), ev = fsEvents(FS.lv), bars = ev.bars, r = FS.run || FS.shown, res = r ? r.res : [];
   const sp = 10, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"';
-  const staves = [L.rh ? 'rh' : null, L.lh ? 'lh' : null].filter(Boolean), gap = 100, top0 = ev.some(e => e.lbl) ? 66 : 50;
+  const chordN = Math.max(1, ...ev.map(e => ev.filter(x => x.hand === e.hand && Math.abs(x.t - e.t) < 1e-6).length));
+  const staves = [L.rh ? 'rh' : null, L.lh ? 'lh' : null].filter(Boolean), gap = chordN > 1 ? 150 : 100, top0 = ev.some(e => e.lbl) ? 66 : 50;
   const maxSub = Math.max(...staves.map(h => FS_RHY[L[h]].sub)), barW0 = Math.max(150, 4 * maxSub * 17 + 34), x0 = 58;
   // a bar whose notes carry sharps, flats or naturals gets wider, so each sign sits clear in front of its note
   // (Bryant, Dec 16: do–di was crammed, the signs on top of the noteheads)
@@ -9157,11 +9158,12 @@ function fsMusic(){
   // note came earlier in the bar; a natural shows when the letter was sharp or flat before it in the bar
   const showAcc = (e, held) => e.acc ? true : !!held[e.dia];
   const accN = Array(bars).fill(0), notesN = Array(bars).fill(0);
-  staves.forEach(h => { let held = {}, lb = -1, n = 0, c = 0; ev.forEach(e => { if (e.hand !== h) return; if (e.bar !== lb) { held = {}; lb = e.bar; n = 0; c = 0; }
-    c++; notesN[e.bar] = Math.max(notesN[e.bar], c);
+  staves.forEach(h => { let held = {}, lb = -1, n = 0, c = 0, lt = -1; ev.forEach(e => { if (e.hand !== h) return; if (e.bar !== lb) { held = {}; lb = e.bar; n = 0; c = 0; lt = -1; }
+    if (Math.abs(e.t - lt) > 1e-6) { c++; lt = e.t; } notesN[e.bar] = Math.max(notesN[e.bar], chordN > 1 ? 4 : c); // chords sit by the beat, so every beat gets room
     if (showAcc(e, held)) { n++; accN[e.bar] = Math.max(accN[e.bar], n); } held[e.dia] = e.acc; }); });
   // each note gets room for its notehead, and for its sign in front when it has one, so nothing touches
-  const barWs = accN.map((n, b) => Math.max(barW0 + 15 * n, notesN[b] * (n ? 38 : 26) + 44)), barX = [x0]; barWs.forEach((w, i) => barX.push(barX[i] + w));
+  const cPad = chordN > 1 ? 12 * (chordN - 1) + 12 : 0; // stacked signs and a notehead across the stem
+  const barWs = accN.map((n, b) => Math.max(chordN > 1 ? 0 : barW0 + 15 * n, notesN[b] * ((n ? 38 : 26) + cPad) + 44 + cPad)), barX = [x0]; barWs.forEach((w, i) => barX.push(barX[i] + w));
   const W = barX[bars] + 10;
   const y0 = h => top0 + 4 * sp + staves.indexOf(h) * gap; // bottom line of each staff
   let out = '';
@@ -9182,29 +9184,45 @@ function fsMusic(){
   staves.forEach(h => {
     const yb = y0(h), base = h === 'rh' ? 30 : 18, w = 1.18 * sp, sub = FS_RHY[L[h]].sub;
     const mine = ev.map((e, i) => [e, i]).filter(([e]) => e.hand === h);
-    const xOf = e => { const b = Math.min(bars - 1, Math.floor(e.t / 4 + 1e-9)), w = barWs[b], pad = accN[b] ? 16 : 0; return barX[b] + pad + ((e.t % 4) / 4) * (w - 28 - pad) + 8; };
+    const xOf = e => { const b = Math.min(bars - 1, Math.floor(e.t / 4 + 1e-9)), w = barWs[b], pad = accN[b] ? 16 + cPad : 0; return barX[b] + pad + ((e.t % 4) / 4) * (w - 28 - pad) + 8; };
     const yOf = e => yb - (e.dia - base) * sp / 2;
     // stems all one way in a staff: up when the notes sit low, down when high
     const avg = mine.reduce((s2, [e]) => s2 + e.dia - base, 0) / Math.max(1, mine.length), up = avg < 4;
+    // Bryant (Dec 17): a chord (notes of one hand at the same time, like the three black keys in Engine Engine) shares
+    // one stem; a note a second away from its neighbour sits on the other side of the stem; the signs step left in
+    // columns so they don't overlap; the fingers stack, top note's finger on top; the word shows once
+    const groups = []; mine.forEach(p => { const g = groups.find(G => Math.abs(G[0][0].t - p[0].t) < 1e-6); if (g) g.push(p); else groups.push([p]); });
     let held = {}, lastBar = -1;
-    mine.forEach(([e, i]) => {
-      if (e.bar !== lastBar) { held = {}; lastBar = e.bar; }
-      const cx = xOf(e), y = yOf(e), step = e.dia - base, st = res[i], now = r && FS.run === r && r.cur === i;
-      const col = st === 'ok' ? '#1f8a5b' : st === 'near' ? '#b7791f' : st === 'no' || st === 'miss' ? '#c53030' : now ? '#c2410c' : ink;
-      for (let k = -2; k >= step; k -= 2) out += '<line x1="' + (cx - 4) + '" x2="' + (cx + w + 4) + '" y1="' + (yb - k * sp / 2) + '" y2="' + (yb - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
-      for (let k = 10; k <= step; k += 2) out += '<line x1="' + (cx - 4) + '" x2="' + (cx + w + 4) + '" y1="' + (yb - k * sp / 2) + '" y2="' + (yb - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
-      // the sign sits a clear gap in front of the notehead (a sharp is about one staff space wide)
-      if (showAcc(e, held)) { const g = e.acc < 0 ? '\ue260' : e.acc > 0 ? '\ue262' : '\ue261'; out += '<text x="' + (cx - (e.acc > 0 ? 14 : e.acc < 0 ? 13 : 11)) + '" y="' + y + '" ' + F + ' fill="' + col + '">' + g + '</text>'; }
-      held[e.dia] = e.acc;
-      out += '<text x="' + cx + '" y="' + y + '" ' + F + ' fill="' + col + '">' + (e.whole ? '\ue0a2' : e.half ? '\ue0a3' : '\ue0a4') + '</text>';
-      const sx = up ? cx + w - 0.6 : cx + 0.6, tip = up ? Math.min(y - 3.5 * sp, yb - 4.5 * sp) : Math.max(y + 3.5 * sp, yb + 0.5 * sp);
-      e._sx = sx; e._tip = tip; e._y = y;
-      if (!e.whole) out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? y - 1.7 : y + 1.7) + '" y2="' + tip + '" stroke="' + col + '" stroke-width="1.2"/>';
+    groups.forEach(G => {
+      G.sort((a, b) => a[0].dia - b[0].dia);
+      const e0 = G[0][0];
+      if (e0.bar !== lastBar) { held = {}; lastBar = e0.bar; }
+      const cx = xOf(e0), now = r && FS.run === r && G.some(([, i]) => r.cur === i);
+      const colOf = i => { const st = res[i]; return st === 'ok' ? '#1f8a5b' : st === 'near' ? '#b7791f' : st === 'no' || st === 'miss' ? '#c53030' : now ? '#c2410c' : ink; };
+      // which noteheads move across the stem: stems up, the upper note of a second goes right; stems down, the lower one goes left
+      const shift = new Map(), ord = up ? G : G.slice().reverse();
+      ord.forEach(([e], k) => { const prev = ord[k - 1]; const s = prev && Math.abs(e.dia - prev[0].dia) === 1 && !shift.get(prev[0]) ? (up ? w : -w) : 0; shift.set(e, s); });
+      let accCol = 0;
+      G.slice().reverse().forEach(([e, i]) => { // top note first: its sign sits nearest the note
+        const x = cx + shift.get(e), y = yOf(e), step = e.dia - base, col = colOf(i);
+        for (let k = -2; k >= step; k -= 2) out += '<line x1="' + (Math.min(cx, x) - 4) + '" x2="' + (Math.max(cx, x) + w + 4) + '" y1="' + (yb - k * sp / 2) + '" y2="' + (yb - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
+        for (let k = 10; k <= step; k += 2) out += '<line x1="' + (Math.min(cx, x) - 4) + '" x2="' + (Math.max(cx, x) + w + 4) + '" y1="' + (yb - k * sp / 2) + '" y2="' + (yb - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
+        // the sign sits a clear gap in front of the notehead (a sharp is about one staff space wide)
+        if (showAcc(e, held)) { const g = e.acc < 0 ? '\ue260' : e.acc > 0 ? '\ue262' : '\ue261'; out += '<text x="' + (Math.min(cx, cx + Math.min(0, ...G.map(([q]) => shift.get(q)))) - (e.acc > 0 ? 14 : e.acc < 0 ? 13 : 11) - accCol * 12) + '" y="' + y + '" ' + F + ' fill="' + col + '">' + g + '</text>'; if (G.length > 1) accCol++; }
+        held[e.dia] = e.acc;
+        out += '<text x="' + x + '" y="' + y + '" ' + F + ' fill="' + col + '">' + (e.whole ? '\ue0a2' : e.half ? '\ue0a3' : '\ue0a4') + '</text>';
+      });
+      const lo = yOf(G[0][0]), hi = yOf(G[G.length - 1][0]);
+      const sx = up ? cx + w - 0.6 : cx + 0.6, tip = up ? Math.min(hi - 3.5 * sp, yb - 4.5 * sp) : Math.max(lo + 3.5 * sp, yb + 0.5 * sp);
+      G.forEach(([e]) => { e._sx = sx; e._tip = tip; e._y = yOf(e); });
+      if (!e0.whole) out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? lo - 1.7 : hi + 1.7) + '" y2="' + tip + '" stroke="' + colOf(G[0][1]) + '" stroke-width="1.2"/>';
       // the One Note Exercise changes finger on every note, so each note carries its finger number, on the side away from the stem
-      if (FS.ex !== 'int') out += '<text x="' + (cx + w / 2) + '" y="' + (up ? Math.max(y, yb) + 17 : Math.min(y, yb - 4 * sp) - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-weight="800" fill="' + (now ? '#c2410c' : '#6b5bd6') + '">' + e.f + '</text>';
+      if (FS.ex !== 'int') G.slice().reverse().forEach(([e], k) => { out += '<text x="' + (cx + w / 2) + '" y="' + (up ? Math.max(lo, yb) + 17 + k * 12 : Math.min(hi, yb - 4 * sp) - 8 - (G.length - 1 - k) * 12) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-weight="800" fill="' + (now ? '#c2410c' : '#6b5bd6') + '">' + e.f + '</text>'; });
+      // the words under the notes (songs with words), once for a chord, below its fingers
+      // with both staves the words make one line under the lower staff, so the rhyme reads in order
+      if (e0.ly) out += '<text x="' + (cx + w / 2) + '" y="' + (staves.length > 1 ? y0(staves[staves.length - 1]) + 40 + (up && h === staves[staves.length - 1] ? (G.length - 1) * 12 : 0) : yb + (h === 'rh' ? 46 + (up ? (G.length - 1) * 12 : 0) : 40)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="13" font-weight="600" fill="' + (now ? '#c2410c' : '#3a3f63') + '">' + e0.ly + '</text>';
     });
-    // the words under the notes (songs with words), and a whole rest in a bar where this hand waits its turn
-    mine.forEach(([e, i]) => { if (e.ly) out += '<text x="' + (e._sx - (up ? w / 2 : -w / 2)) + '" y="' + (yb + (h === 'rh' ? 46 : 40)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="13" font-weight="600" fill="' + (r && FS.run === r && r.cur === i ? '#c2410c' : '#3a3f63') + '">' + e.ly + '</text>'; });
+    // a whole rest in a bar where this hand waits its turn
     for (let b = 0; b < bars; b++) if (!mine.some(([e]) => e.bar === b)) out += '<rect x="' + (barX[b] + barWs[b] / 2 - 12) + '" y="' + (yb - 3 * sp) + '" width="' + (1.3 * sp) + '" height="' + (0.55 * sp) + '" fill="' + ink + '"/>'; // a whole rest hangs from the fourth line
     // in a song, a beat where this hand waits inside a bar it plays in gets a quarter rest
     if (FS.ex === 'song') for (let b = 0; b < bars; b++) { const inBar = mine.filter(([e]) => e.bar === b); if (!inBar.length) continue;
@@ -9221,13 +9239,14 @@ function fsMusic(){
       if (sub === 3) out += '<text x="' + ((a + z) / 2) + '" y="' + (up ? tip - 5 : tip + 16) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">3</text>';
     }
   });
-  const H = top0 + 4 * sp + (staves.length - 1) * gap + 46 + (ev.some(e => e.ly) ? 10 : 0);
+  const H = top0 + 4 * sp + (staves.length - 1) * gap + 46 + (ev.some(e => e.ly) ? 10 : 0) + (chordN > 1 ? 34 : 0);
   host.innerHTML = '<svg viewBox="-6 -8 ' + (W + 6) + ' ' + (H + 8) + '" width="' + (W + 6) + '" height="' + (H + 8) + '" role="img" aria-label="' + fsTitleNow(FS.lv) + '">' + out + '</svg>';
   host.hidden = false;
   if (curBar >= 0 && curBar !== FS.scrolledBar) { FS.scrolledBar = curBar; host.scrollTo({ left: Math.max(0, barX[curBar] - 30), behavior: 'smooth' }); }
   // what to say now: the syllable and the finger of the note being played
   const now = fsEl('fsSay'), ce = r && FS.run === r && r.cur >= 0 ? ev[r.cur] : null;
-  if (now) now.innerHTML = ce ? (FS.ex === 'int' ? '<b>' + ce.syl + '</b>' : '<b>' + ce.nm + '</b>') + '<span>finger ' + ce.f + '</span>' : '';
+  const cg = ce ? ev.filter(x => x.hand === ce.hand && Math.abs(x.t - ce.t) < 1e-6).sort((a, b) => a.m - b.m) : [];
+  if (now) now.innerHTML = ce ? (cg.length > 1 ? '<b>' + cg.map(x => x.nm).join(' ') + '</b><span>' + (ce.hand === 'rh' ? 'right' : 'left') + ' hand, fingers ' + cg.map(x => x.f).join(' ') + '</span>' : (FS.ex === 'int' ? '<b>' + ce.syl + '</b>' : '<b>' + ce.nm + '</b>') + '<span>finger ' + ce.f + '</span>') : '';
 }
 // the keys: the range the hands play in, the bar's notes outlined with their fingers, the note due now marked
 function fsKb(){
@@ -9304,8 +9323,10 @@ function fsInput(m, lat){
   const b = (audio().currentTime - lat - r.t0) / r.beat, L = fsL(r.lv, r.ex);
   const hands = LPP.input === 'mic' || !(L.rh && L.lh) ? ['rh', 'lh'] : [m >= 60 ? 'rh' : 'lh'];
   let best = -1, bd = 9;
-  r.ev.forEach((e, i) => { if (r.res[i] && r.res[i] !== 'miss') return; if (!hands.includes(e.hand)) return; const dd = Math.abs(b - e.t); if (dd < bd) { bd = dd; best = i; } });
+  // in a chord several notes share one time: the one with the key played wins the tie
+  r.ev.forEach((e, i) => { if (r.res[i] && r.res[i] !== 'miss') return; if (!hands.includes(e.hand)) return; const dd = Math.abs(b - e.t) - (lppPcEq(m, e.m) ? 0.02 : 0); if (dd < bd) { bd = dd; best = i; } });
   if (best < 0) { r.wrong++; fsLight(m, 'bad'); return; }
+  bd = Math.abs(b - r.ev[best].t);
   const e = r.ev[best], spacing = 1 / e.sub, okWin = Math.min(0.32 * spacing, 0.11 / r.beat) + (lat ? 0.04 / r.beat : 0), nearWin = 0.5 * spacing;
   if (!lppPcEq(m, e.m)) { r.wrong++; fsLight(m, 'bad'); if (bd <= nearWin && !r.res[best]) r.res[best] = 'no'; fsMusic(); return; }
   if (bd > nearWin) { r.wrong++; fsLight(m, 'bad'); return; }
