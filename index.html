@@ -3608,10 +3608,13 @@ function vcGbVoice(){
     if (!window.speechSynthesis) return null;
     const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang));
     if (!vs.length) return null;
+    // Bryant (Dec 16): a British female voice. Only female voices are used; a device with none keeps the recorded voice.
+    const fem = vs.filter(v => /(martha|serena|kate|stephanie|libby|sonia|maisie|hazel|susan|fiona|female)/i.test(v.name) && !/\bmale\b/i.test(v.name.replace(/female/i, '')));
+    if (!fem.length) return null;
     const score = v => (/premium/i.test(v.name) ? 40 : 0) + (/enhanced/i.test(v.name) ? 30 : 0) +
-      (/(arthur|daniel|serena|martha|kate|oliver|stephanie|jamie|libby|sonia|ryan)/i.test(v.name) ? 10 : 0) +
-      (/google uk english (male|female)/i.test(v.name) ? 5 : 0) + (v.localService ? 2 : 0);
-    return vs.slice().sort((x, y) => score(y) - score(x))[0];
+      (/martha/i.test(v.name) ? 12 : /serena/i.test(v.name) ? 10 : /(kate|stephanie|libby|sonia)/i.test(v.name) ? 8 : 0) +
+      (v.localService ? 2 : 0);
+    return fem.slice().sort((x, y) => score(y) - score(x))[0];
   } catch (e) { return null; }
 }
 function vcPrime(){
@@ -4062,6 +4065,8 @@ function playPattern(kind, at){
   const lead = at === undefined ? countIn() : 0;
   const t = at !== undefined ? at : audio().currentTime + 0.05 + lead;
   lastStartAt = t;
+  // Bryant (Dec 16): the voice counts in at the start of every exercise too, over the four count-in clicks
+  if (lead > 0) { const lg0 = litGen; voiceCount(t, TEMPO_Q_(), (VC_RHY[kind] || '').replace(/^./, c => c.toUpperCase()), () => playing && litGen === lg0); }
   const quarterLike = kind === 'quarter' || kind === 'half';
   // one octave per hand for every rhythm; only the note length changes
   const step = { half: 2 * TEMPO_Q_(), quarter: TEMPO_Q_(), eighth: TEMPO_Q_() / 2, triplets: TEMPO_Q_() / 3, sixteenth: TEMPO_Q_() / 4 }[kind] || TEMPO_Q_();
@@ -4363,6 +4368,7 @@ function setupChordPlayer(box){
     let lead = 0;
     if (withCount) { const saved = bpm; bpm = p.bpm; lead = intoChordOut(() => countIn()); bpm = saved; }
     p.t0 = a.currentTime + 0.05 + lead;
+    if (lead > 0) { const g0 = p.gen; voiceCount(p.t0, lead / 4, '', () => chordNow === p && p.gen === g0); }
     loop(p.t0);
   }
   p.btn.addEventListener('click', () => { if (chordNow === p) stopChordPlayer(); else start(true); });
@@ -10669,6 +10675,7 @@ function pgStart(){
   intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(c0 + i * q, i, q); });
   document.getElementById('pgNow').textContent = 'Get ready: 1, 2, 3, 4';
   PG.t0 = c0 + 4 * q;
+  vcPrime(); { const g0 = PG.gen; voiceCount(PG.t0, q, '', () => chordNow === PG && PG.gen === g0); }
   pgLoop(PG.t0);
 }
 function pgStop(){ if (chordNow === PG) stopChordPlayer(); PG.gen++; PG.ui.forEach(clearTimeout); PG.ui = []; }
