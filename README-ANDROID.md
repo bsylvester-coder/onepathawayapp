@@ -1,6 +1,6 @@
 # One Path Away on Android
 
-This branch (`claude/android-app`) adds an Android version of the One Path Away app, next to the iPhone app.
+This branch (`claude/project-thread-6agkdk`) adds an Android version of the One Path Away app, next to the iPhone app.
 It works the same way as the iPhone app: it opens the live site, https://dmaonepathaway.netlify.app, so every change that goes live on Netlify shows up the next time the app is opened. No new Android build is needed for website changes.
 
 The live website is not touched. Netlify publishes from `main`, and this work lives on its own branch.
@@ -23,7 +23,7 @@ The subscription on the iPhone (Apple's In-App Purchase) is iPhone only. On Andr
 ## First time setup
 
 1. Install Android Studio. Open it once and click through the Setup Wizard with the Standard choices. It downloads the Android SDK, which takes a while.
-2. In GitHub Desktop, click Fetch origin. Then click Current Branch and pick `claude/android-app`.
+2. In GitHub Desktop, click Fetch origin. Then click Current Branch and pick `claude/project-thread-6agkdk`.
 3. Copy the two upload key files into the project's `android` folder (the folder that has `build.gradle` and `gradlew` in it). In GitHub Desktop, choose Repository, then Show in Finder, then open `android`, and drop both files in. GitHub Desktop will not list them as changes; that's on purpose.
 4. Choose Repository, then Open in Terminal, and type these one at a time, pressing Return after each:
 
