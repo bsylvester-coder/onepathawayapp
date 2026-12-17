@@ -3598,7 +3598,36 @@ function vcLoad(){
     a.decodeAudioData(arr.buffer, res, rej);
   }))).then(bs => { vcBufs = bs; }).catch(() => { vcLoading = null; });
 }
-function vcPrime(){ try { vcLoad(); } catch (e) {} }
+// Bryant (Dec 16 night): a British voice that sounds "very expensive". The device's own best British English voice says the
+// words (Premium or Enhanced first, then Daniel, Arthur, Serena, Martha, Kate...); the recorded voice stays as the fallback
+// where the device has no British voice. Speech starts a little late on each device, so that delay is measured each time a
+// word starts and the next word is sent that much earlier (kept on the device).
+let vcLag = (() => { try { const v = Number(localStorage.getItem('vcLag')); return v > 0 && v < 0.8 ? v : 0.18; } catch (e) { return 0.18; } })();
+function vcGbVoice(){
+  try {
+    if (!window.speechSynthesis) return null;
+    const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang));
+    if (!vs.length) return null;
+    const score = v => (/premium/i.test(v.name) ? 40 : 0) + (/enhanced/i.test(v.name) ? 30 : 0) +
+      (/(arthur|daniel|serena|martha|kate|oliver|stephanie|jamie|libby|sonia|ryan)/i.test(v.name) ? 10 : 0) +
+      (/google uk english (male|female)/i.test(v.name) ? 5 : 0) + (v.localService ? 2 : 0);
+    return vs.slice().sort((x, y) => score(y) - score(x))[0];
+  } catch (e) { return null; }
+}
+function vcPrime(){
+  try { vcLoad(); } catch (e) {}
+  // wake the speech engine inside the tap, so iPhone lets it speak later on its own
+  try { if (window.speechSynthesis) { speechSynthesis.getVoices(); const gb = vcGbVoice(); if (gb) { const u = new SpeechSynthesisUtterance(' '); u.voice = gb; u.volume = 0; speechSynthesis.speak(u); } } } catch (e) {}
+}
+function vcSpeak(word, at, alive){
+  const a = audio(), gb = vcGbVoice(); if (!gb) return false;
+  const u = new SpeechSynthesisUtterance(word);
+  u.voice = gb; u.lang = gb.lang; u.rate = 1.0; u.pitch = 0.95; u.volume = Math.min(1, Number(vol.value) * 1.2);
+  u.onstart = () => { const late = a.currentTime - (at - 0.03); const lag = vcLag + late * 0.6; vcLag = Math.max(0.02, Math.min(0.7, lag)); try { localStorage.setItem('vcLag', vcLag.toFixed(3)); } catch (e) {} };
+  const ms = (at - 0.03 - vcLag - a.currentTime) * 1000;
+  setTimeout(() => { if (!alive() || !voiceOn) return; try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }, Math.max(0, ms));
+  return true;
+}
 function vcBox(){
   let el = document.getElementById('countBig');
   if (!el) { el = document.createElement('div'); el.id = 'countBig'; el.className = 'count-big'; el.hidden = true; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
@@ -3615,7 +3644,8 @@ function voiceCount(T, q, label, alive){
     if (ms < -60) return;
     // each word starts a hair before its beat, so its vowel lands on the beat; it stops before the next word
     // (set on the audio clock a little ahead of time, once the clips are ready and if this is still the same playing)
-    setTimeout(() => {
+    if (vcGbVoice()) { vcSpeak(VC_SAY[i], at, alive); }
+    else setTimeout(() => {
       if (!alive() || !voiceOn || !vcBufs || !vcOut || at - 0.03 < a.currentTime) return;
       const src = a.createBufferSource(); src.buffer = vcBufs[i]; src.connect(vcOut);
       src.start(at - 0.03); src.stop(at - 0.03 + Math.min(vcBufs[i].duration, q * 0.95));
@@ -3629,7 +3659,7 @@ function voiceCount(T, q, label, alive){
   setTimeout(() => { if (alive()) el.hidden = true; }, Math.max(0, (T - a.currentTime) * 1000 + 400));
 }
 // stopping silences any word already scheduled, and hides the count
-function voiceStop(){ if (vcOut) { try { vcOut.disconnect(); } catch (e) {} vcOut = null; } const el = document.getElementById('countBig'); if (el) el.hidden = true; }
+function voiceStop(){ try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (vcOut) { try { vcOut.disconnect(); } catch (e) {} vcOut = null; } const el = document.getElementById('countBig'); if (el) el.hidden = true; }
 const VC_RHY = { quarter: 'quarter notes', eighth: 'eighth notes', triplets: 'eighth note triplets', sixteenth: 'sixteenth notes', half: 'half notes' };
 document.addEventListener('change', e => {
   if (!e.target.classList || !e.target.classList.contains('voice-chk')) return;
