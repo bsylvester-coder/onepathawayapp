@@ -3086,7 +3086,8 @@ function render(){
   // G Dorian is spelled with flats (Bb), not the sharp spelling of G major
   const gDorian = HOUSES[Number(scaleSel.value)].name === 'Dorian' && Number(keySel.value) === 7;
   // C-sharp Phrygian (the same key as D-flat) is spelled with sharps
-  const csPhrygian = HOUSES[Number(scaleSel.value)].name === 'Phrygian' && Number(keySel.value) === 1;
+  // and G-sharp Phrygian too (Bryant, Dec 16: the third mode of E major, not A-flat Phrygian)
+  const csPhrygian = HOUSES[Number(scaleSel.value)].name === 'Phrygian' && [1, 8].includes(Number(keySel.value));
   // The chromatic scale is spelled with sharps going up (C, C#, D ...), as its chord line names them
   const chromatic = HOUSES[Number(scaleSel.value)].name === 'Chromatic';
   NAMES = ((SHARP_KEYS.includes(Number(keySel.value)) || lydianC || csPhrygian || chromatic) && !gDorian) ? NAMES_SHARP : NAMES_FLAT;
@@ -3791,7 +3792,7 @@ function musicIntoView(top, bottom, pin){
 const tempoVal = document.getElementById('tempoVal');
 function showParams(){
   document.getElementById('keyVal').textContent = NAMES[Number(keySel.value)];
-  if (typeof kpRender === 'function' && typeof kpScaleArgs === 'function') kpRender('scaleKeyPath', Number(keySel.value), pc => NAMES[pc], pc => setKeyFromPitch(pc), ...kpScaleArgs());
+  if (typeof kpRender === 'function' && typeof kpScaleArgs === 'function') kpRender('scaleKeyPath', Number(keySel.value), pathKeyName, pc => setKeyFromPitch(pc), ...kpScaleArgs());
   allScalesLabel(); modesLabel();
   tempoVal.textContent = bpm;
 }
@@ -4777,6 +4778,11 @@ KEY_FINGER['Minor pentatonic'][6] = { ...(KEY_FINGER['Minor pentatonic'][6] || {
 // G major pentatonic (dictated Dec 13): right hand G 1, A 2, B 3, D 1, E 2, top G 1.
 // Left hand going down: top G 1, E 2, D 3, B 1, A 2, G 1 (going up: G 1, A 2, B 1, D 3, E 2, G 1).
 KEY_FINGER['Major pentatonic'][7] = { ...(KEY_FINGER['Major pentatonic'][7] || {}), rh: [1,2,3,1,2,1], lh: [1,2,1,3,2,1] };
+// G sharp Phrygian (dictated Dec 16). RH going up: G# 3, A 1, B 2, C# 3, D# 4, E 1, F# 2, G# 3.
+// LH going down: top G# 2, F# 3, E 1, D# 2, C# 3, B 1, A 2, bottom G# 3 (going up: 3 2 1 3 2 1 3 2).
+KEY_FINGER['Phrygian'] = KEY_FINGER['Phrygian'] || {};
+KEY_FINGER['Phrygian'][8] = { ...(KEY_FINGER['Phrygian'][8] || {}), rh: [3,1,2,3,4,1,2,3], lh: [3,2,1,3,2,1,3,2],
+  sizes: { ...((KEY_FINGER['Phrygian'][8] || {}).sizes || {}), rh: [1,4,3], lh: [3,3,2] } };
 // A flat Dorian (dictated Dec 16). LH going down: top Ab 2, Gb 3, F 1, Eb 2, Db 3, B 1, Bb 2, bottom Ab 3 (going up: 3 2 1 3 2 1 3 2). RH unchanged.
 KEY_FINGER['Dorian'][8] = { ...(KEY_FINGER['Dorian'][8] || {}), lh: [3,2,1,3,2,1,3,2],
   sizes: { ...((KEY_FINGER['Dorian'][8] || {}).sizes || {}), lh: [3,3,2] } };
@@ -4880,6 +4886,8 @@ const LIB_TITLE = { 'Major triad': ['Major triad', 'Triad'], 'Minor triad': ['Mi
   'Half-diminished 7': ['Half-diminished 7', 'Seventh chord'], 'Diminished 7': ['Diminished 7', 'Seventh chord'], 'Major pentatonic': ['Major pentatonic', 'Pentatonic'], 'Minor pentatonic': ['Minor pentatonic', 'Pentatonic'], 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
 // Key names for the list; a note name typed in the search picks the key
 const LIB_KEYS = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+// a key's name for one scale type: G-sharp Phrygian, not A-flat Phrygian (Bryant, Dec 16)
+const libKey = (i, k) => HOUSES[i] && HOUSES[i].name === 'Phrygian' && k === 8 ? 'G♯' : LIB_KEYS[k];
 const LIB_KEYTOK = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 };
 function libGroup(n){ return MINORS.includes(n) ? 'Minor' : (MODES.includes(n) ? 'Mode' : 'Symmetric'); }
 // Home page names: Diminished and Dominant take a capital D (6th Diminished, Dominant Diminished); minor keeps its lowercase m
@@ -4904,7 +4912,7 @@ function cardHTML(h, i, name){
 function rowHTML(i, k, showType){
   const p = libParts(HOUSES[i].name), g = libGrad(i);
   return '<button type="button" class="lrow" data-type="' + i + '" data-key="' + k + '" style="--g1:' + g[0] + ';--g2:' + g[1] + '">' +
-    '<span class="lkey">' + LIB_KEYS[k] + '</span><span>' + LIB_KEYS[k] + ' ' + libEsc(p.t) +
+    '<span class="lkey">' + libKey(i, k) + '</span><span>' + libKey(i, k) + ' ' + libEsc(p.t) +
     (showType ? '<small>' + libEsc(p.k) + '</small>' : '') + '</span><span class="larr" aria-hidden="true">&rsaquo;</span></button>';
 }
 // The library page shows the scales (#library) or the arpeggios (#arps); everything else about it is the same
@@ -4985,7 +4993,7 @@ function libShowPaths(order){
     // the same coloured card as List view on top (Bryant: "put the color back in there"), then its road in the card's colour
     return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' + cardHTML(h, i, name) +
       '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_FOURTHS.map((pc, j) =>
-        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc(LIB_KEYS[pc] + ' ' + p.t + (keySig(i, pc) ? ', key signature ' + keySig(i, pc) : '')) + '">' + LIB_KEYS[pc].replace(/(♭|♯)/, '<small>$1</small>') +
+        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc(libKey(i, pc) + ' ' + p.t + (keySig(i, pc) ? ', key signature ' + keySig(i, pc) : '')) + '">' + libKey(i, pc).replace(/(♭|♯)/, '<small>$1</small>') +
         '<i>' + kpTag(j + 1, keySig(i, pc)) + '</i></button>').join('') + '</div></div></section>';
   }).join('');
   libGrid.classList.add('has-paths');
@@ -7260,7 +7268,10 @@ function kpStars(id, pc){
 // the scale's short name ("Major", "Dorian", "Harmonic minor", "Major triad") for its path
 function kpScaleName(){ try { return earScaleName(Number(scaleSel.value)); } catch (e) { return ''; } }
 // title, stop names and colour for the path inside a scale: the colour is that scale type's card colour (Bryant: same colour, not a different one)
-function kpScaleArgs(){ const sn = kpScaleName(); let col = null; try { col = libPathColor(Number(scaleSel.value)); } catch (e) {} const si = Number(scaleSel.value), sig = pc => keySig(si, pc); return sn ? [sn + ' path: all 12 keys', pc => NAMES[pc] + ' ' + sn, col, sig] : ['Key path', null, col, sig]; }
+// how the scale page's key path names each key: as the page does, but on a Phrygian page G-sharp stays G-sharp and the
+// other keys keep their usual names (not A-sharp, D-sharp...)
+function pathKeyName(pc){ if (HOUSES[Number(scaleSel.value)].name !== 'Phrygian') return NAMES[pc]; return pc === 8 ? 'G#' : pc === Number(keySel.value) ? NAMES[pc] : NAMES_C[pc]; }
+function kpScaleArgs(){ const sn = kpScaleName(); let col = null; try { col = libPathColor(Number(scaleSel.value)); } catch (e) {} const si = Number(scaleSel.value), sig = pc => keySig(si, pc); return sn ? [sn + ' path: all 12 keys', pc => pathKeyName(pc) + ' ' + sn, col, sig] : ['Key path', null, col, sig]; }
 // keys that change on their own (all 12 keys playing through) move the lit stop too
 const kpScaleRefresh = () => ['scaleKeyPath', 'arpKeyPath'].forEach(id => { const k = KP[id]; if (k) kpRender(id, Number(keySel.value), k.nameOf, k.pick, ...kpScaleArgs()); });
 keySel.addEventListener('change', kpScaleRefresh);
