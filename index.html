@@ -1272,6 +1272,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .lpp-actions{display:flex;flex-wrap:wrap;gap:8px}
 .lpp-actions:empty{display:none}
 .lpp-actions button{padding:10px 16px}
+.lpp-actions .lpp-next{flex-basis:100%;padding:14px 18px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(120deg,#22c55e,#14b8a6);box-shadow:0 10px 26px -10px rgba(34,197,94,.9)}
 .lpp-win{display:grid;justify-items:center;gap:4px;padding:10px;border-radius:14px;background:linear-gradient(120deg,rgba(246,199,104,.2),rgba(157,140,255,.2));text-align:center;font:700 14px Montserrat,system-ui,sans-serif;animation:lppPop .7s ease}
 .lpp-win b{font:800 18px Montserrat,system-ui,sans-serif}
 .lpp-psc{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);text-align:left;animation:lppPop .5s ease}
@@ -8861,10 +8862,13 @@ function lppFinish(r){
     if (!was.master && d.master) win += '<span>' + lppTitle() + ' mastered with both hands!</span>';
     lppFeed(res, score >= 80 ? 'ok' : '');
   }
-  const nx = r.kind === 'star' ? lppNextStar() : null;
-  lppEl('lppActions').innerHTML = (win ? '<div class="lpp-win">' + win + '</div>' : '') +
-    '<button type="button" class="id-main" data-lppagain="1">Try again</button>' +
-    (nx ? '<button type="button" class="id-plain" data-lppstar="' + nx + '">Next: ' + lppStarName(nx) + '</button>' : '') +
+  // Bryant (Dec 17): when the round is passed, the next step is the bright button and Try again is the quiet one.
+  // If the next star is this same one (not passed yet), there's no separate Next, only Try again.
+  let nx = r.kind === 'star' ? lppNextStar() : null;
+  if (nx === r.hand + '|' + r.step.id + '|' + r.bpm) nx = null;
+  const nextBtn = nx ? '<button type="button" class="id-main lpp-next" data-lppstar="' + nx + '">Next: ' + lppStarName(nx) + '</button>' : '';
+  lppEl('lppActions').innerHTML = (win ? '<div class="lpp-win">' + win + '</div>' : '') + nextBtn +
+    '<button type="button" class="' + (nx ? 'id-plain' : 'id-main') + '" data-lppagain="1">Try again</button>' +
     '<button type="button" class="id-plain" data-lpphear="1">Hear it</button><button type="button" class="id-plain" data-lppsteps="1">Your steps</button>';
   lppRender(); lppPageLight();
   if (typeof kpScaleRefresh === 'function') kpScaleRefresh();
