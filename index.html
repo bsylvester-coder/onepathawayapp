@@ -11415,7 +11415,9 @@ document.getElementById('gateMeDelYes').addEventListener('click', async () => {
 // One Path Away subscription (iPhone app only). Academy students sign in and never see a price.
 // Everyone else can subscribe through Apple. Price, length and any free trial are set in App Store Connect
 // for these product IDs; the app shows whichever of them the App Store returns.
-var OPA_SUB_IDS = ['com.durhammusicacademy.onepathaway.monthly']; // Bryant (Dec 17): $47 a month, no trial; $97 for new subscribers from Feb 1, 2027 (people who joined keep $47)
+// Bryant (Dec 17): monthly $47, no trial ($97 for new subscribers from Feb 1, 2027; people who joined keep $47),
+// and an annual plan at $229.99 a year. Both in one subscription group, shown in this order.
+var OPA_SUB_IDS = ['com.durhammusicacademy.onepathaway.monthly', 'com.durhammusicacademy.onepathaway.annual'];
 var opaSubActive = false, opaSubBusy = false;
 function opaStore(){
   const c = window.Capacitor;
@@ -11450,7 +11452,7 @@ async function subLoad(){
   list.textContent = '';
   let r;
   try { r = await st.products({ ids: OPA_SUB_IDS }); } catch (e) { subFeed("The App Store couldn't be reached. Check your connection and reopen the app.", 'no'); return; }
-  const ps = (r && r.products) || [];
+  const ps = ((r && r.products) || []).slice().sort((a, b) => OPA_SUB_IDS.indexOf(a.id) - OPA_SUB_IDS.indexOf(b.id));
   if (!ps.length) { subFeed('Subscriptions are not available just now.'); return; }
   ps.forEach((p, i) => {
     const b = document.createElement('button');
