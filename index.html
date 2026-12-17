@@ -32,6 +32,15 @@
         </div>
       </div>
     </div>
+    <div id="gateMe" class="opa-stack" hidden>
+      <p class="opa-sub" id="gateMeWho" style="margin:0"></p>
+      <div class="acct-del" id="gateMeDelBox" hidden>
+        <p class="opa-sub" id="gateMeDelWhat" style="margin:0"></p>
+        <button type="button" class="opa-btn" id="gateMeDelYes" style="background:#d70015">Delete my account</button>
+        <button type="button" class="opa-link" id="gateMeDelNo">Keep my account</button>
+      </div>
+      <div class="opa-row-links"><button type="button" class="opa-link" id="gateMeOut">Sign out</button><button type="button" class="opa-link" id="gateMeDel">Delete my account</button></div>
+    </div>
     <div id="gateSub" class="opa-subs" hidden>
       <p class="opa-or"><span>Not a Durham Music Academy student?</span></p>
       <p class="opa-sub opa-sub-lead">Subscribe to use every scale, chord, rhythm and ear training game.</p>
@@ -636,7 +645,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .opa-gate .opa-btn:active{background:#0062c4}
 .opa-gate .opa-link{background:none;border:0;color:#0071e3;font:500 17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer;padding:6px}
 .opa-gate .opa-foot{margin:0;font-size:13px;line-height:1.45;color:#86868b}
-.opa-gate .opa-subs{display:grid;gap:14px}.opa-gate .opa-or{margin:4px 0 0;display:flex;align-items:center;gap:10px;font-size:15px;color:#6e6e73}.opa-gate .opa-or::before,.opa-gate .opa-or::after{content:"";flex:1;height:1px;background:#d2d2d7}
+.opa-gate .opa-subs{display:grid;gap:14px}.opa-gate .opa-row-links{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}.opa-gate .opa-or{margin:4px 0 0;display:flex;align-items:center;gap:10px;font-size:15px;color:#6e6e73}.opa-gate .opa-or::before,.opa-gate .opa-or::after{content:"";flex:1;height:1px;background:#d2d2d7}
 .opa-gate .opa-sub-lead{margin:0;font-size:15px}.opa-gate .opa-plan{display:grid;gap:2px;height:auto;min-height:56px;padding:10px 16px}.opa-gate .opa-plan small{font-weight:400;font-size:13px;opacity:.9}
 .opa-gate .opa-plan.alt{background:#fff;color:#0071e3;border:1px solid #0071e3}.opa-gate .opa-plan.alt:active{background:#f0f6ff}
 .opa-gate .ng-feed{margin:0;font-size:15px;line-height:1.4;color:#6e6e73;min-height:0;font-weight:400}
@@ -10958,10 +10967,21 @@ function opaClient(){
   opaSb.auth.getSession().then(r => { opaUser = r.data && r.data.session ? r.data.session.user : null; opaChecked = true; opaAcctRender(); opaMenuBadge(); opaSignedIn(); }, () => { opaChecked = true; opaMenuBadge(); });
   return opaSb;
 }
+// Bryant (Dec 17): the app opens to the public. Anyone can make a free account with their email, but only Durham
+// Music Academy students (the member list, checked by the server) get in free; everyone else subscribes in the iPhone app.
+var opaMember = null, opaMemberFor = null;
+function opaMemberCheck(){
+  if (!opaUser) { opaMember = null; opaMemberFor = null; return; }
+  if (opaMemberFor === opaUser.id) return;
+  opaMemberFor = opaUser.id; opaMember = null; opaGate();
+  const uid = opaUser.id;
+  opaSb.rpc('opa_is_member').then(r => { if (!opaUser || opaUser.id !== uid) return; opaMember = !r.error && r.data === true; if (r.error) opaMemberFor = null; opaGate(); });
+}
 // Once a member is signed in: note today's visit (one a day on each device), and show the teacher their page
 var opaTeacher = false, opaTeachChecked = null;
 function opaSignedIn(){
   const tl = document.getElementById('hmTeach');
+  opaMemberCheck();
   if (!opaUser) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaProfShow(); return; }
   if (!opaProfiles) opaProfLoad();
   const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -11231,14 +11251,25 @@ function opaMenuBadge(){ const a = document.getElementById('hmAcct'); if (a) a.t
 var opaChecked = false;
 function opaGate(){
   const g = document.getElementById('opaGate'); if (!g) return;
-  const open = !!opaUser || opaSubActive;
-  const who = document.getElementById('opaWho');
+  const open = (!!opaUser && opaMember === true) || opaSubActive;
+  const who = document.getElementById('opaWho'), me = document.getElementById('gateMe');
   g.hidden = open; document.documentElement.classList.toggle('gated', !open || !!(who && !who.hidden));
-  if (open) return;
+  if (open) { me.hidden = true; return; }
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
   if (!opaChecked) return;
+  const f = document.getElementById('gateFeed');
+  if (opaUser) {
+    // signed in: a student is let in once the server answers; anyone else is shown how to subscribe
+    document.getElementById('gateForm').hidden = true; document.getElementById('gateRetry').hidden = true;
+    if (opaMember === null) { me.hidden = true; gateFeed('Checking your sign-in...'); return; }
+    if (f.textContent === 'Checking your sign-in...') gateFeed('');
+    me.hidden = false; document.getElementById('gateIntro').hidden = true;
+    document.getElementById('gateMeWho').textContent = "You're signed in as " + opaUser.email + '. ' + (opaStore() ? 'Subscribe below to start practicing.' : 'To practice here, subscribe in the One Path Away iPhone app, then sign in again.');
+    return;
+  }
+  me.hidden = true; document.getElementById('gateIntro').hidden = false;
   document.getElementById('gateForm').hidden = false; document.getElementById('gateRetry').hidden = true;
-  const f = document.getElementById('gateFeed'); if (f.textContent === 'Checking your sign-in...') { f.className = 'ng-feed'; f.textContent = ''; }
+  if (f.textContent === 'Checking your sign-in...') { f.className = 'ng-feed'; f.textContent = ''; }
 }
 function gateFeed(t, cls){ const f = document.getElementById('gateFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
 function gateFail(){
@@ -11261,6 +11292,16 @@ document.getElementById('gateSend').addEventListener('click', async () => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { gateFeed('Type the email you use for the Durham Music Academy Hub.', 'no'); return; }
   if (email === OPA_REVIEW_EMAIL) { document.getElementById('gateCodeBox').hidden = false; gateFeed('Type the review code.', 'ok'); document.getElementById('gateCode').focus(); return; }
   gateFeed('Sending...'); btn.disabled = true;
+  if (opaStore()) {
+    // iPhone app: anyone can sign in or make a free account with their email
+    const o = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (o.error) { btn.disabled = false; gateFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
+    codeCooldown(btn, 'Email me a code');
+    document.getElementById('gateCodeBox').hidden = false;
+    gateFeed('A code is on its way to ' + email + '. Type it below.', 'ok');
+    document.getElementById('gateCode').focus();
+    return;
+  }
   // the server sends a code only to an email on the member list, and answers the same either way
   const r = await sb.functions.invoke('send-code', { body: { email } });
   if (r.error || !r.data || !r.data.ok) { btn.disabled = false; gateFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
@@ -11354,10 +11395,27 @@ document.getElementById('acctDelYes').addEventListener('click', async () => {
   opaFeed('Your account and saved scores were deleted.', 'ok');
   if (typeof gateFeed === 'function') gateFeed('Your account and saved scores were deleted.', 'ok');
 });
+function gateMeDelShow(on){
+  document.getElementById('gateMeDelBox').hidden = !on; document.getElementById('gateMeDel').hidden = on;
+  if (on && opaUser) document.getElementById('gateMeDelWhat').textContent = 'This deletes the account for ' + opaUser.email + ' and anything saved under it. It can\'t be undone. A subscription is separate: cancel it in your App Store account settings.';
+}
+document.getElementById('gateMeDel').addEventListener('click', () => gateMeDelShow(true));
+document.getElementById('gateMeDelNo').addEventListener('click', () => gateMeDelShow(false));
+document.getElementById('gateMeOut').addEventListener('click', () => { const sb = opaClient(); if (sb) sb.auth.signOut(); });
+document.getElementById('gateMeDelYes').addEventListener('click', async () => {
+  const sb = opaClient(), yes = document.getElementById('gateMeDelYes');
+  if (!sb || !opaUser || yes.disabled) return;
+  yes.disabled = true; gateFeed('Deleting your account...');
+  let r; try { r = await sb.functions.invoke('delete-account', { body: {} }); } catch (e) { r = { error: e }; }
+  yes.disabled = false;
+  if (!r || r.error || !r.data || !r.data.ok) { gateFeed('Your account could not be deleted just now. Check your connection and try again.', 'no'); return; }
+  try { await sb.auth.signOut(); } catch (_) {}
+  gateMeDelShow(false); gateFeed('Your account was deleted.', 'ok');
+});
 // One Path Away subscription (iPhone app only). Academy students sign in and never see a price.
 // Everyone else can subscribe through Apple. Price, length and any free trial are set in App Store Connect
 // for these product IDs; the app shows whichever of them the App Store returns.
-var OPA_SUB_IDS = ['com.durhammusicacademy.onepathaway.monthly']; // $19.99 a month, first month $9.99 for new subscribers, no free trial (Bryant, Dec 16)
+var OPA_SUB_IDS = ['com.durhammusicacademy.onepathaway.monthly']; // Bryant (Dec 17): $47 a month, no trial; $97 for new subscribers from Feb 1, 2027 (people who joined keep $47)
 var opaSubActive = false, opaSubBusy = false;
 function opaStore(){
   const c = window.Capacitor;
@@ -11384,6 +11442,8 @@ function subApply(s){
 async function subLoad(){
   const st = opaStore(); if (!st) return;
   document.getElementById('gateSub').hidden = false;
+  document.getElementById('gateAsk').hidden = true;
+  document.getElementById('gateIntro').textContent = 'Sign in or make a free account with your email. Durham Music Academy students: use the email you use for the Hub.';
   try { st.addListener('statusChanged', subApply); } catch (e) {}
   try { subApply(await st.status()); } catch (e) {}
   const list = document.getElementById('gateSubList');
