@@ -1175,6 +1175,10 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .lpp-set-top .id-plain{padding:6px 14px;font-size:13px}
 .lpp-mode{justify-self:start;border:0;background:none;padding:2px 0;color:var(--muted);font:600 12.5px Montserrat,system-ui,sans-serif;cursor:pointer;text-align:left}
 .lpp-mode.warn{color:#f0a860}
+/* Bryant (Dec 17): small, so it doesn't take up much room */
+button.id-main.lpp-conn-top,button.id-main.lpp-feed-conn{width:auto;min-width:0;min-height:0;height:auto;padding:5px 12px;font-size:13px;line-height:1.2;border-radius:999px;flex:none}
+button.id-main.lpp-conn-top{justify-self:start;margin-top:6px}
+button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .lpp-mode::after{content:" \203A"}
 #lppBody .lpp-row .ng-chip{padding:7px 12px;font-size:13.5px}
 #lppBody .lpp-row .lpp-conn{padding:7px 12px;font-size:13px}
@@ -1766,7 +1770,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
           </div>
           <div class="lpp-path" id="lppPath" aria-label="Your steps"></div>
           <div class="lpp-head">
-            <div class="lpp-name"><b id="lppName">C Major</b><span id="lppSub">Learn it in small steps, then play it through.</span><button type="button" class="lpp-mode" id="lppMode"></button></div>
+            <div class="lpp-name"><b id="lppName">C Major</b><span id="lppSub">Learn it in small steps, then play it through.</span><button type="button" class="lpp-mode" id="lppMode"></button><button type="button" class="id-main lpp-conn lpp-conn-top" id="lppConnTop" data-lppconnect="1" hidden>Connect keyboard</button></div>
             <div class="lpp-stats" aria-label="Your Play scores">
               <div><span class="lpp-stat-c" id="lppCount">0</span><small>Play count</small></div>
               <div><span class="lpp-stat-s" id="lppLast">0</span><small>Last score</small></div>
@@ -6617,6 +6621,8 @@ function setConnected(kind, dev){
   const eab = document.getElementById('earMidi'); if (eab) eab.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard';
   const lpb = document.getElementById('lppMidi'); if (lpb) { lpb.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard'; lpb.className = (kind ? 'id-plain' : 'id-main') + ' lpp-conn'; }
   btn.className = kind ? 'id-plain' : 'id-main';
+  // a step that was waiting for the keyboard starts as soon as it connects
+  try { if (typeof lppRender === 'function') lppRender(); if (kind && typeof LPP !== 'undefined' && LPP.pendingStart) { const ps = LPP.pendingStart; LPP.pendingStart = null; lppStart(...ps); } } catch (e) {}
 }
 function releaseAll(){
   midiState.held.clear(); fingersDown.clear(); pedalDown = false; discMidiStopAll();
@@ -8549,6 +8555,7 @@ function lppRender(){
   const noKb = LPP.input === 'midi' && !window.kbConnected;
   lppEl('lppMode').textContent = (LPP.tab === 'learn' ? '' : (LPP.hand === 'lh' ? 'Left hand' : 'Right hand') + ' \u00b7 ') + inName + (noKb ? ' \u00b7 not connected' : '');
   lppEl('lppMode').classList.toggle('warn', noKb);
+  lppEl('lppConnTop').hidden = !noKb; // Bryant (Dec 17): connect right here, not only in Settings
   lppEl('lppName').textContent = lppTitle();
   document.querySelector('#lppBody .lpp-stats').hidden = LPP.tab !== 'play';
   lppEl('lppSub').textContent = LPP.tab === 'learn' ? 'Right hand, then left hand, then both together. Slow, then Medium, then Fast.' : LPP.tab === 'practice' ? 'Take your time. The app waits for the right note.' : 'The whole scale up and down, scored.';
@@ -8721,7 +8728,8 @@ async function lppStart(kind, hand, step, bpm){
   lppEl('lppRunName').textContent = (hand === 'both' ? '' : lppHandName(hand) + ': ') + step.name + (kind === 'wait' ? '' : ', ' + r.bpm + ' BPM');
   lppEl('lppCountIn').textContent = '';
   lppStrip(); lppKb();
-  if (LPP.input === 'midi' && !window.kbConnected && kind !== 'wait') { lppFeed('Connect your keyboard first, then tap the star again.', 'no'); LPP.run = null; return; }
+  if (LPP.input === 'midi' && !window.kbConnected && kind !== 'wait') { LPP.pendingStart = [kind, hand, step, bpm]; lppFeed('Connect your keyboard first. It starts as soon as it\'s connected.<button type="button" class="id-main lpp-feed-conn" data-lppconnect="1">Connect keyboard</button>', 'no'); LPP.run = null; return; }
+  LPP.pendingStart = null;
   if (LPP.input === 'mic' && !(await lppMicOn())) { if (LPP.run === r) LPP.run = null; return; }
   if (LPP.run !== r) return;
   if (kind === 'wait') {
@@ -8938,6 +8946,7 @@ function lppClick(e){
   const t = e.target, q = s => t.closest(s);
   if (q('#lppSetBtn') || q('#lppMode')) { LPP.set = !LPP.set; lppRender(); if (LPP.set) lppEl('lppBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (q('#lppSetDone')) { LPP.set = false; lppRender(); return; }
+  if (q('[data-lppconnect]')) { if (window.connectKeyboard) window.connectKeyboard(); return; }
   if (q('#lppClose')) { LPP.set = false; lppStop(true); LPP.tab = null; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); return; }
   const sw = q('[data-lppswitch]'); if (sw) { if (LPP.tab !== sw.dataset.lppswitch) { if (LPP.run) lppStop(); LPP.tab = sw.dataset.lppswitch; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); } return; }
   const nd = q('[data-lppnode]');
