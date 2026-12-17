@@ -1840,6 +1840,8 @@ const NAMES_C = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 // Bryant's rule: no double flats or double sharps anywhere. Such a note is written as the plain note instead:
 // the natural when there is one (B double flat is A, F double sharp is G), otherwise the single flat or sharp (C double flat is Bb).
 function plainName(pc, d){ pc = ((pc % 12) + 12) % 12; const n = NAMES_FLAT[pc]; return n.length === 1 ? n : d > 0 ? NAMES_SHARP[pc] : n; }
+// Bryant (Dec 16): never F flat or C flat either ("It's weird"); they read E and B. L is the letter (0 = C, 3 = F), d the sharp or flat.
+function oddSpell(L, d){ return Math.abs(d) > 1 || (d === -1 && (L === 0 || L === 3)); }
 // Keys spelled with sharps: B, A, G, E, D (by tonic, semitones above C)
 const SHARP_KEYS = [2, 4, 6, 7, 9, 11];
 let NAMES = NAMES_FLAT;
@@ -2032,7 +2034,7 @@ function spellChordTones(rootName, r, ivs, name){
     const L = (li + chordStepOf(iv, name)) % 7;
     let d = ((r + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
     if (Math.abs(d) > 2) return null;
-    out[(r + iv) % 12] = Math.abs(d) > 1 ? plainName(r + iv, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '');
+    out[(r + iv) % 12] = oddSpell(L, d) ? plainName(r + iv, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '');
   }
   return out;
 }
@@ -3875,8 +3877,8 @@ function scaleSpelling(s, notes){
   return notes.map((m, i) => {
     let L, d;
     if (body.length === 7 && li >= 0) [L, d] = degree(li, m, i);
-    if (d == null || Math.abs(d) > 1) {
-      const nm = d != null && Math.abs(d) > 1 ? plainName(m, d) : NAMES[m % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
+    if (d == null || oddSpell(L, d)) {
+      const nm = d != null && oddSpell(L, d) ? plainName(m, d) : NAMES[m % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
     }
     return { m, dia: (Math.floor((m - d) / 12) - 1) * 7 + L, acc: d };
   });
@@ -4511,7 +4513,8 @@ KEY_FINGER['Aeolian (natural minor)'][3] = { ...(KEY_FINGER['Aeolian (natural mi
   sizes: { rh: [1,4,3], lh: [2,4,2] } };
 
 // Left-hand rule of thumb for E-flat, G-flat, A-flat, B-flat: G-flat 4, A-flat 3, B-flat 2, D-flat 3; no thumb on black keys. Colors kept.
-const LH_RULE = {"Ionian (Major)":{"3":{"lh":[3,2,1,3,2,3,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"6":{"lh":[3,2,3,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,4,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,3,1,4,3,2,1,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Dorian":{"3":{"lh":[3,2,4,3,2,1,3,2],"lhColors":["y","y","b","b","b","b","y","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","b","b","b","b","y","y"]},"8":{"lh":[3,2,1,3,4,2,4,3],"lhColors":["y","y","b","b","b","b","y","y"]},"10":{"lh":[2,1,3,4,3,2,3,2],"lhColors":["y","y","b","b","b","b","y","y"]}},"Phrygian":{"3":{"lh":[3,2,4,3,2,1,3,2],"lhColors":["y","y","y","b","b","b","b","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,4,2,4,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,1,3,4,3,4,3,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Lydian":{"3":{"lh":[4,3,2,1,2,3,1,4],"lhColors":["b","b","b","b","y","y","y","b"]},"6":{"lh":[4,3,2,1,3,2,1,4],"lhColors":["b","b","b","b","y","y","y","b"]},"8":{"lh":[3,2,3,1,3,2,1,3],"lhColors":["b","b","b","b","y","y","y","b"]},"10":{"lh":[2,3,2,1,3,2,1,2],"lhColors":["b","b","b","b","y","y","y","b"]}},"Mixolydian":{"3":{"lh":[3,2,1,3,2,1,3,2],"lhColors":["y","y","y","b","b","b","b","y"]},"6":{"lh":[3,2,3,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,4,2,4,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,3,1,4,3,2,3,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Aeolian (natural minor)":{"3":{"lh":[2,1,4,3,2,1,3,2],"lhColors":["y","y","b","b","b","b","y","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,4,2,4,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,1,3,4,3,4,3,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Locrian":{"3":{"lh":[3,2,4,3,1,2,3,2],"lhColors":["y","y","y","b","b","b","b","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,1,2,4,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,1,3,4,3,4,3,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Melodic minor":{"3":{"lh":[3,2,4,3,2,3,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,4,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,1,3,4,3,2,1,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Harmonic minor":{"3":{"lh":[3,2,4,3,2,3,1,3],"lhColors":["y","y","b","b","b","b","y","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","b","b","b","b","y","y"]},"8":{"lh":[3,2,1,3,4,2,1,3],"lhColors":["y","y","b","b","b","b","y","y"]},"10":{"lh":[2,1,3,4,3,4,1,2],"lhColors":["y","y","b","b","b","b","y","y"]}},"Whole tone":{"3":{"lh":[3,2,1,3,2,3,2],"lhColors":["y","y","y","b","b","b","y"]},"6":{"lh":[3,2,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","y"]},"8":{"lh":[3,2,1,3,2,4,3],"lhColors":["y","y","y","b","b","b","y"]},"10":{"lh":[2,3,1,3,4,3,2],"lhColors":["y","y","y","b","b","b","y"]}},"Diminished (whole-half)":{"3":{"lh":[3,2,4,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"6":{"lh":[3,2,1,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"8":{"lh":[3,2,1,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"10":{"lh":[2,1,3,4,2,4,2,1,2],"lhColors":["y","y","b","b","b","y","y","b","b"]}},"6th diminished":{"3":{"lh":[3,2,1,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"6":{"lh":[3,2,4,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"8":{"lh":[3,2,1,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"10":{"lh":[2,3,1,3,2,4,2,1,2],"lhColors":["y","y","b","b","b","y","y","b","b"]}},"Dominant diminished":{"3":{"lh":[3,2,1,3,2,1,3,1,2],"lhColors":["y","y","y","b","b","b","y","y","y"]},"6":{"lh":[3,2,4,3,2,1,2,1,2],"lhColors":["y","y","y","b","b","b","y","y","y"]},"8":{"lh":[3,2,1,3,2,1,4,1,3],"lhColors":["y","y","y","b","b","b","y","y","y"]},"10":{"lh":[2,3,1,3,2,4,3,1,2],"lhColors":["y","y","y","b","b","b","y","y","y"]}}};
+// Bryant (Dec 16): E-flat major LH going down is Eb 3, D 1, C 2, Bb 3, Ab 4, G 1, F 2, Eb 3 (going up 3 2 1 4 3 2 1 3)
+const LH_RULE = {"Ionian (Major)":{"3":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"6":{"lh":[3,2,3,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,4,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,3,1,4,3,2,1,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Dorian":{"3":{"lh":[3,2,4,3,2,1,3,2],"lhColors":["y","y","b","b","b","b","y","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","b","b","b","b","y","y"]},"8":{"lh":[3,2,1,3,4,2,4,3],"lhColors":["y","y","b","b","b","b","y","y"]},"10":{"lh":[2,1,3,4,3,2,3,2],"lhColors":["y","y","b","b","b","b","y","y"]}},"Phrygian":{"3":{"lh":[3,2,4,3,2,1,3,2],"lhColors":["y","y","y","b","b","b","b","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,4,2,4,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,1,3,4,3,4,3,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Lydian":{"3":{"lh":[4,3,2,1,2,3,1,4],"lhColors":["b","b","b","b","y","y","y","b"]},"6":{"lh":[4,3,2,1,3,2,1,4],"lhColors":["b","b","b","b","y","y","y","b"]},"8":{"lh":[3,2,3,1,3,2,1,3],"lhColors":["b","b","b","b","y","y","y","b"]},"10":{"lh":[2,3,2,1,3,2,1,2],"lhColors":["b","b","b","b","y","y","y","b"]}},"Mixolydian":{"3":{"lh":[3,2,1,3,2,1,3,2],"lhColors":["y","y","y","b","b","b","b","y"]},"6":{"lh":[3,2,3,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,4,2,4,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,3,1,4,3,2,3,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Aeolian (natural minor)":{"3":{"lh":[2,1,4,3,2,1,3,2],"lhColors":["y","y","b","b","b","b","y","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,4,2,4,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,1,3,4,3,4,3,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Locrian":{"3":{"lh":[3,2,4,3,1,2,3,2],"lhColors":["y","y","y","b","b","b","b","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,1,2,4,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,1,3,4,3,4,3,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Melodic minor":{"3":{"lh":[3,2,4,3,2,3,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"8":{"lh":[3,2,1,3,4,2,1,3],"lhColors":["y","y","y","b","b","b","b","y"]},"10":{"lh":[2,1,3,4,3,2,1,2],"lhColors":["y","y","y","b","b","b","b","y"]}},"Harmonic minor":{"3":{"lh":[3,2,4,3,2,3,1,3],"lhColors":["y","y","b","b","b","b","y","y"]},"6":{"lh":[3,2,1,4,3,2,1,3],"lhColors":["y","y","b","b","b","b","y","y"]},"8":{"lh":[3,2,1,3,4,2,1,3],"lhColors":["y","y","b","b","b","b","y","y"]},"10":{"lh":[2,1,3,4,3,4,1,2],"lhColors":["y","y","b","b","b","b","y","y"]}},"Whole tone":{"3":{"lh":[3,2,1,3,2,3,2],"lhColors":["y","y","y","b","b","b","y"]},"6":{"lh":[3,2,4,3,2,1,3],"lhColors":["y","y","y","b","b","b","y"]},"8":{"lh":[3,2,1,3,2,4,3],"lhColors":["y","y","y","b","b","b","y"]},"10":{"lh":[2,3,1,3,4,3,2],"lhColors":["y","y","y","b","b","b","y"]}},"Diminished (whole-half)":{"3":{"lh":[3,2,4,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"6":{"lh":[3,2,1,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"8":{"lh":[3,2,1,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"10":{"lh":[2,1,3,4,2,4,2,1,2],"lhColors":["y","y","b","b","b","y","y","b","b"]}},"6th diminished":{"3":{"lh":[3,2,1,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"6":{"lh":[3,2,4,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"8":{"lh":[3,2,1,3,2,1,2,1,3],"lhColors":["y","y","b","b","b","y","y","b","b"]},"10":{"lh":[2,3,1,3,2,4,2,1,2],"lhColors":["y","y","b","b","b","y","y","b","b"]}},"Dominant diminished":{"3":{"lh":[3,2,1,3,2,1,3,1,2],"lhColors":["y","y","y","b","b","b","y","y","y"]},"6":{"lh":[3,2,4,3,2,1,2,1,2],"lhColors":["y","y","y","b","b","b","y","y","y"]},"8":{"lh":[3,2,1,3,2,1,4,1,3],"lhColors":["y","y","y","b","b","b","y","y","y"]},"10":{"lh":[2,3,1,3,2,4,3,1,2],"lhColors":["y","y","y","b","b","b","y","y","y"]}}};
 Object.entries(LH_RULE).forEach(([house, byKey]) => Object.entries(byKey).forEach(([k, e]) => {
   KEY_FINGER[house] = KEY_FINGER[house] || {};
   const prev = KEY_FINGER[house][k] || {};
@@ -5475,7 +5478,7 @@ function dcSpell(r, kind){
   K.iv.forEach((iv, i) => {
     const L = (li + K.st[i]) % 7;
     let d = ((r + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
-    map[(r + iv) % 12] = Math.abs(d) > 1 ? plainName(r + iv, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '');
+    map[(r + iv) % 12] = oddSpell(L, d) ? plainName(r + iv, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '');
   });
   return map;
 }
@@ -6954,7 +6957,8 @@ function ngNext(){
       if (withQual) {
         const want = NG_QUALS[n][Math.floor(Math.random() * NG_QUALS[n].length)];
         acc = NG_BASE_SEMI[n] + ngQualShift(n, want) - (hiNat - lo);
-        if (Math.abs(acc) > 1 || hiNat + acc > top) { acc = 0; } else q = want;
+        // no F flat or C flat (Bryant): those intervals stay natural
+        if (Math.abs(acc) > 1 || hiNat + acc > top || (acc === -1 && [0, 5].includes(hiNat % 12))) { acc = 0; } else q = want;
       }
       if (q === '?') continue;
       NG.target = { lo, hi: hiNat + acc, hiDia: ngDia(hiNat), acc, n, q };
@@ -8864,7 +8868,7 @@ const FS_NAT = [0, 2, 4, 5, 7, 9, 11];
 function fsSpell(m, letter){
   const oct = Math.floor(m / 12) - 1;
   let acc = ((m % 12) - FS_NAT[((letter % 7) + 7) % 7] + 18) % 12 - 6, lo = oct + Math.floor(letter / 7);
-  if (acc > 1 || acc < -1) { const nm = NAMES_C[m % 12]; letter = 'CDEFGAB'.indexOf(nm[0]); acc = nm[1] === 'b' ? -1 : nm[1] === '#' ? 1 : 0; return { dia: oct * 7 + letter, acc, name: nm }; }
+  if (acc > 1 || acc < -1 || (acc === -1 && [0, 3].includes(((letter % 7) + 7) % 7))) { const nm = NAMES_C[m % 12]; letter = 'CDEFGAB'.indexOf(nm[0]); acc = nm[1] === 'b' ? -1 : nm[1] === '#' ? 1 : 0; return { dia: oct * 7 + letter, acc, name: nm }; }
   // the letter may wrap into the octave above (ti to do) or below
   const L = ((letter % 7) + 7) % 7; let o = lo;
   const nat = (o + 1) * 12 + FS_NAT[L]; if (nat + acc - m > 6) o--; else if (m - (nat + acc) > 6) o++;
@@ -10263,7 +10267,7 @@ function pgKeyName(k, minor){ return (minor ? PG_MIN : PG_MAJ)[k] + (minor ? ' m
 function pgSpell(tonic, step, semis){
   const L = (LETTERS.indexOf(tonic[0]) + step) % 7, tpc = ((LETTER_PC[LETTERS.indexOf(tonic[0])] + (tonic.split('#').length - 1) - (tonic.split('b').length - 1)) % 12 + 12) % 12;
   const pc = (tpc + semis) % 12; let d = ((pc - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
-  return { pc, name: Math.abs(d) > 1 ? plainName(pc, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '') };
+  return { pc, name: oddSpell(L, d) ? plainName(pc, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '') };
 }
 // The chords of a progression in a key, voiced for two hands: the root alone in the left hand,
 // and the right hand moving to the nearest inversion each time so the chords connect smoothly
