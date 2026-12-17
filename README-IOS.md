@@ -93,7 +93,9 @@ Then press Play in Xcode.
 Durham Music Academy students sign in with their email code and never see a price.
 Everyone else sees Subscribe and Restore Purchases on the sign-in screen. Payment goes through Apple.
 
-- Product ID: `com.durhammusicacademy.onepathaway.monthly` ($19.99 a month; new subscribers pay $9.99 for their first month; no free trial).
+- Monthly: `com.durhammusicacademy.onepathaway.monthly` ($47.99 a month; new subscribers pay $27.99 for their first month).
+- Yearly: `com.durhammusicacademy.onepathaway.annual` ($469.99 a year).
+- Both are in the subscription group "One Path Away App". Anyone can make a free account in the app; academy students on the member list never pay.
 - The price and length come from App Store Connect, so changing them there needs no new build.
 - Subscribers don't sign in. Their progress stays on their device.
 - The payment code is the small plugin in `plugins/capacitor-store` (Apple's StoreKit 2, no outside service).
@@ -103,7 +105,7 @@ Everyone else sees Subscribe and Restore Purchases on the sign-in screen. Paymen
 1. In GitHub Desktop, Fetch, then Pull this branch.
 2. In Terminal: `npm install`, then `npm run sync`, then `npm run open`.
 3. In Xcode, click `App`, then `Signing & Capabilities`, then `+ Capability`, and add `In-App Purchase`.
-4. The version is already 1.1 (build 2). Product, then Archive, then Distribute App to upload it.
+4. In the scheme menu at the top, pick One Path Away. The version is already 1.1 (build 3). Product, then Archive, then Distribute App to upload it.
 
 ### Test a purchase before sending it to Apple
 
