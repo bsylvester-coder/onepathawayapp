@@ -11264,7 +11264,7 @@ function opaGate(){
     if (opaMember === null) { me.hidden = true; gateFeed('Checking your sign-in...'); return; }
     if (f.textContent === 'Checking your sign-in...') gateFeed('');
     me.hidden = false; document.getElementById('gateIntro').hidden = true;
-    document.getElementById('gateMeWho').textContent = "You're signed in as " + opaUser.email + '. ' + (opaStore() ? 'Subscribe below to start practicing.' : 'To practice here, subscribe in the One Path Away iPhone app, then sign in again.');
+    document.getElementById('gateMeWho').textContent = "You're signed in as " + opaUser.email + '. ' + (opaInApp() ? 'Subscribe below to start practicing.' : 'To practice here, subscribe in the One Path Away iPhone app, then sign in again.');
     return;
   }
   me.hidden = true; document.getElementById('gateIntro').hidden = false;
@@ -11292,7 +11292,7 @@ document.getElementById('gateSend').addEventListener('click', async () => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { gateFeed('Type the email you use for the Durham Music Academy Hub.', 'no'); return; }
   if (email === OPA_REVIEW_EMAIL) { document.getElementById('gateCodeBox').hidden = false; gateFeed('Type the review code.', 'ok'); document.getElementById('gateCode').focus(); return; }
   gateFeed('Sending...'); btn.disabled = true;
-  if (opaStore()) {
+  if (opaInApp()) {
     // iPhone app: anyone can sign in or make a free account with their email
     const o = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
     if (o.error) { btn.disabled = false; gateFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
@@ -11351,6 +11351,16 @@ document.getElementById('acctSend').addEventListener('click', async () => {
   // the server checks the member list and sends the code only to a member; it answers the same either way,
   // so nobody can use this box to find out who is a member
   btn.disabled = true;
+  if (opaInApp()) {
+    // iPhone app: anyone can sign in or make a free account with their email
+    const o = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (o.error) { btn.disabled = false; opaFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
+    codeCooldown(btn, 'Email me a code');
+    document.getElementById('acctCodeBox').hidden = false;
+    opaFeed('A code is on its way to ' + email + '. Type it below.', 'ok');
+    document.getElementById('acctCode').focus();
+    return;
+  }
   const r = await sb.functions.invoke('send-code', { body: { email } });
   if (r.error || !r.data || !r.data.ok) { btn.disabled = false; opaFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
   codeCooldown(btn, 'Email me a code');
@@ -11420,6 +11430,8 @@ document.getElementById('gateMeDelYes').addEventListener('click', async () => {
 // whatever the App Store returns, intro offer included, so no price is written into this page.
 var OPA_SUB_IDS = ['com.durhammusicacademy.onepathaway.monthly', 'com.durhammusicacademy.onepathaway.annual'];
 var opaSubActive = false, opaSubBusy = false;
+// Inside the One Path Away iPhone app (even if the App Store plugin didn't load), sign-up is open to anyone.
+function opaInApp(){ const c = window.Capacitor; return !!(c && c.isNativePlatform && c.isNativePlatform()); }
 function opaStore(){
   const c = window.Capacitor;
   if (!c || !c.isNativePlatform || !c.isNativePlatform()) return null;
@@ -11495,7 +11507,13 @@ document.getElementById('gateRestore').addEventListener('click', async () => {
   opaSubBusy = false;
 });
 document.getElementById('acctSubManage').addEventListener('click', () => { const st = opaStore(); if (st) st.manage().catch(() => {}); });
-function opaStart(){ subLoad(); if (!opaClient()) gateFail(); }
+function opaStart(){
+  if (opaInApp()) {
+    document.getElementById('gateAsk').hidden = true;
+    document.getElementById('gateIntro').textContent = 'Sign in or make a free account with your email. Durham Music Academy students: use the email you use for the Hub.';
+  }
+  subLoad(); if (!opaClient()) gateFail();
+}
 if (document.readyState === 'complete') opaStart(); else addEventListener('load', opaStart);
 </script>
 
