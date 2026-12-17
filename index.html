@@ -1113,7 +1113,10 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .fs-vid i::before{content:attr(data-t);position:absolute;left:10px;right:10px;top:8px;font:900 15px/1.1 Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
 .fs-vid i::after{content:'';position:absolute;right:10px;bottom:9px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='%23c2410c'/%3E%3C/svg%3E") center/18px no-repeat}
 .fs-vpage{position:fixed;inset:0;z-index:80;background:var(--bg,#0f1018);overflow-y:auto;padding:max(12px,env(safe-area-inset-top,0px)) 16px 24px;display:grid;gap:16px;align-content:start}
-.fs-vpage[hidden]{display:none}.fs-vlesson{justify-self:center;max-width:900px;width:100%}.fs-vlesson[hidden]{display:none}.fs-watch{margin-top:6px;display:inline-flex}
+.fs-vpage[hidden]{display:none}
+/* Bryant (Dec 17): the top bar covered the top of the video. On the video page the bar stays in place above the
+   video instead of floating over it when the page scrolls */
+.fs-vpage .navbar{position:relative;top:auto}.fs-vlesson{justify-self:center;max-width:900px;width:100%}.fs-vlesson[hidden]{display:none}.fs-watch{margin-top:6px;display:inline-flex}
 .fs-vplay{position:relative;width:100%;max-width:900px;margin:0 auto;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.fs-vplay iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .fs-stars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 /* the step path in the First Steps pop-up (Bryant, Dec 16: Learn, Practice, Play was confusing): one row per hand,
@@ -8989,7 +8992,7 @@ const FS_VIDEOS = [{ id: 'engine', t: 'Engine Engine', src: 'https://app.members
 const fsVidSong = id => FS_SONGS.findIndex(S => S.vid === id);
 function fsVidsRender(){ const el = document.getElementById('fsVids'); if (!el) return; const d = fsGet();
   el.innerHTML = lvCard('Song videos', 'Tap a song to watch it on its own page, then learn it step by step.', '#e0763c', FS_VIDEOS.map((v, i) => { const si = fsVidSong(v.id); let n = 0; if (si >= 0) FS_HANDS.forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, si, 'song', h, st)) n++; })); return lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, n ? n + ' of 9 steps' : '', n / 9); }).join('')); }
-function fsVidOpen(id){ const v = FS_VIDEOS.find(x => x.id === id); if (!v) return; document.getElementById('fsVTitle').textContent = v.t; document.getElementById('fsVFrame').src = v.src; const si = fsVidSong(id), b = document.getElementById('fsVLesson'); b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : ''; document.getElementById('fsVPage').hidden = false; }
+function fsVidOpen(id){ const v = FS_VIDEOS.find(x => x.id === id); if (!v) return; document.getElementById('fsVTitle').textContent = v.t; document.getElementById('fsVFrame').src = v.src; const si = fsVidSong(id), b = document.getElementById('fsVLesson'); b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : ''; const pg = document.getElementById('fsVPage'); pg.hidden = false; pg.scrollTop = 0; }
 // leaving the page unloads the video, so it stops playing
 function fsVidClose(){ const p = document.getElementById('fsVPage'); if (!p || p.hidden) return; p.hidden = true; document.getElementById('fsVFrame').src = 'about:blank'; }
 document.addEventListener('click', e => { const t = e.target.closest('[data-fsvid]'); if (t) { if (t.closest('#fsBody')) fsStop(true); fsVidOpen(t.dataset.fsvid); return; } if (e.target.closest('#fsVBack')) fsVidClose(); const ls = e.target.closest('#fsVLesson'); if (ls) { const si = Number(ls.dataset.fsvsong); fsVidClose(); fsOpen('song', si); } });
