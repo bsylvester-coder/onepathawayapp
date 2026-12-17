@@ -32,6 +32,23 @@
         </div>
       </div>
     </div>
+    <div id="gateMe" class="opa-stack" hidden>
+      <p class="opa-sub" id="gateMeWho" style="margin:0"></p>
+      <div class="acct-del" id="gateMeDelBox" hidden>
+        <p class="opa-sub" id="gateMeDelWhat" style="margin:0"></p>
+        <button type="button" class="opa-btn" id="gateMeDelYes" style="background:#d70015">Delete my account</button>
+        <button type="button" class="opa-link" id="gateMeDelNo">Keep my account</button>
+      </div>
+      <div class="opa-row-links"><button type="button" class="opa-link" id="gateMeOut">Sign out</button><button type="button" class="opa-link" id="gateMeDel">Delete my account</button></div>
+    </div>
+    <div id="gateSub" class="opa-subs" hidden>
+      <p class="opa-or"><span>Not a Durham Music Academy student?</span></p>
+      <p class="opa-sub opa-sub-lead">Subscribe to use every scale, chord, rhythm and ear training game.</p>
+      <div class="opa-stack" id="gateSubList"></div>
+      <p class="ng-feed" id="gateSubFeed" aria-live="polite"></p>
+      <button type="button" class="opa-link" id="gateRestore">Restore Purchases</button>
+      <p class="opa-foot">Payment is charged to your Apple ID. The subscription renews on its own unless you turn it off at least 24 hours before the current period ends. You can manage or cancel it any time in your App Store account settings. <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+    </div>
     <p class="ng-feed" id="gateFeed" aria-live="polite">Checking your sign-in...</p>
     <button type="button" class="opa-link" id="gateRetry" hidden>Try again</button>
     <p class="opa-foot">We'll email you a sign-in code, so there's no password to remember. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
@@ -628,6 +645,9 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .opa-gate .opa-btn:active{background:#0062c4}
 .opa-gate .opa-link{background:none;border:0;color:#0071e3;font:500 17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer;padding:6px}
 .opa-gate .opa-foot{margin:0;font-size:13px;line-height:1.45;color:#86868b}
+.opa-gate .opa-subs{display:grid;gap:14px}.opa-gate .opa-row-links{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}.opa-gate .opa-or{margin:4px 0 0;display:flex;align-items:center;gap:10px;font-size:15px;color:#6e6e73}.opa-gate .opa-or::before,.opa-gate .opa-or::after{content:"";flex:1;height:1px;background:#d2d2d7}
+.opa-gate .opa-sub-lead{margin:0;font-size:15px}.opa-gate .opa-plan{display:grid;gap:2px;height:auto;min-height:56px;padding:10px 16px}.opa-gate .opa-plan small{font-weight:400;font-size:13px;opacity:.9}
+.opa-gate .opa-plan.alt{background:#fff;color:#0071e3;border:1px solid #0071e3}.opa-gate .opa-plan.alt:active{background:#f0f6ff}
 .opa-gate .ng-feed{margin:0;font-size:15px;line-height:1.4;color:#6e6e73;min-height:0;font-weight:400}
 .opa-gate .ng-feed:empty{display:none}
 .opa-gate .ng-feed.no{color:#d70015}.opa-gate .ng-feed.ok{color:#1d1d1f}
@@ -1303,6 +1323,11 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
         <button type="button" class="id-main" id="acctVerify">Sign in</button>
       </div>
       <p class="ng-feed" id="acctFeed" aria-live="polite"></p>
+    </section>
+    <section class="card path-sec acct-card" id="acctSub" hidden>
+      <h2>You're subscribed</h2>
+      <p class="label" style="margin:0" id="acctSubWho">Your One Path Away subscription is active. Your progress is saved on this device.</p>
+      <button type="button" class="id-plain" id="acctSubManage">Manage subscription</button>
     </section>
     <section class="card path-sec acct-card" id="acctIn" hidden>
       <h2 id="acctHello">Your practice</h2>
@@ -10942,10 +10967,21 @@ function opaClient(){
   opaSb.auth.getSession().then(r => { opaUser = r.data && r.data.session ? r.data.session.user : null; opaChecked = true; opaAcctRender(); opaMenuBadge(); opaSignedIn(); }, () => { opaChecked = true; opaMenuBadge(); });
   return opaSb;
 }
+// Bryant (Dec 17): the app opens to the public. Anyone can make a free account with their email, but only Durham
+// Music Academy students (the member list, checked by the server) get in free; everyone else subscribes in the iPhone app.
+var opaMember = null, opaMemberFor = null;
+function opaMemberCheck(){
+  if (!opaUser) { opaMember = null; opaMemberFor = null; return; }
+  if (opaMemberFor === opaUser.id) return;
+  opaMemberFor = opaUser.id; opaMember = null; opaGate();
+  const uid = opaUser.id;
+  opaSb.rpc('opa_is_member').then(r => { if (!opaUser || opaUser.id !== uid) return; opaMember = !r.error && r.data === true; if (r.error) opaMemberFor = null; opaGate(); });
+}
 // Once a member is signed in: note today's visit (one a day on each device), and show the teacher their page
 var opaTeacher = false, opaTeachChecked = null;
 function opaSignedIn(){
   const tl = document.getElementById('hmTeach');
+  opaMemberCheck();
   if (!opaUser) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaProfShow(); return; }
   if (!opaProfiles) opaProfLoad();
   const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -11194,6 +11230,7 @@ function opaAcctRender(){
   const out = document.getElementById('acctOut'), inn = document.getElementById('acctIn');
   if (!out) return;
   out.hidden = !!opaUser; inn.hidden = !opaUser;
+  const sc = document.getElementById('acctSub'); if (sc) sc.hidden = !opaSubActive || !!opaUser;
   if (!opaUser) return;
   document.getElementById('acctWho').textContent = (opaProfile ? 'Practicing as ' + opaProfile.username + ', signed in as ' : 'Signed in as ') + opaUser.email + '. Every round you finish is saved here.';
   document.getElementById('acctHello').textContent = opaProfile ? opaProfile.username + "'s practice" : 'Your practice';
@@ -11214,14 +11251,25 @@ function opaMenuBadge(){ const a = document.getElementById('hmAcct'); if (a) a.t
 var opaChecked = false;
 function opaGate(){
   const g = document.getElementById('opaGate'); if (!g) return;
-  const open = !!opaUser;
-  const who = document.getElementById('opaWho');
+  const open = (!!opaUser && opaMember === true) || opaSubActive;
+  const who = document.getElementById('opaWho'), me = document.getElementById('gateMe');
   g.hidden = open; document.documentElement.classList.toggle('gated', !open || !!(who && !who.hidden));
-  if (open) return;
+  if (open) { me.hidden = true; return; }
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
   if (!opaChecked) return;
+  const f = document.getElementById('gateFeed');
+  if (opaUser) {
+    // signed in: a student is let in once the server answers; anyone else is shown how to subscribe
+    document.getElementById('gateForm').hidden = true; document.getElementById('gateRetry').hidden = true;
+    if (opaMember === null) { me.hidden = true; gateFeed('Checking your sign-in...'); return; }
+    if (f.textContent === 'Checking your sign-in...') gateFeed('');
+    me.hidden = false; document.getElementById('gateIntro').hidden = true;
+    document.getElementById('gateMeWho').textContent = "You're signed in as " + opaUser.email + '. ' + (opaInApp() ? 'Subscribe below to start practicing.' : 'To practice here, subscribe in the One Path Away iPhone app, then sign in again.');
+    return;
+  }
+  me.hidden = true; document.getElementById('gateIntro').hidden = false;
   document.getElementById('gateForm').hidden = false; document.getElementById('gateRetry').hidden = true;
-  const f = document.getElementById('gateFeed'); if (f.textContent === 'Checking your sign-in...') { f.className = 'ng-feed'; f.textContent = ''; }
+  if (f.textContent === 'Checking your sign-in...') { f.className = 'ng-feed'; f.textContent = ''; }
 }
 function gateFeed(t, cls){ const f = document.getElementById('gateFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
 function gateFail(){
@@ -11244,6 +11292,16 @@ document.getElementById('gateSend').addEventListener('click', async () => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { gateFeed('Type the email you use for the Durham Music Academy Hub.', 'no'); return; }
   if (email === OPA_REVIEW_EMAIL) { document.getElementById('gateCodeBox').hidden = false; gateFeed('Type the review code.', 'ok'); document.getElementById('gateCode').focus(); return; }
   gateFeed('Sending...'); btn.disabled = true;
+  if (opaInApp()) {
+    // iPhone app: anyone can sign in or make a free account with their email
+    const o = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (o.error) { btn.disabled = false; gateFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
+    codeCooldown(btn, 'Email me a code');
+    document.getElementById('gateCodeBox').hidden = false;
+    gateFeed('A code is on its way to ' + email + '. Type it below.', 'ok');
+    document.getElementById('gateCode').focus();
+    return;
+  }
   // the server sends a code only to an email on the member list, and answers the same either way
   const r = await sb.functions.invoke('send-code', { body: { email } });
   if (r.error || !r.data || !r.data.ok) { btn.disabled = false; gateFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
@@ -11293,6 +11351,16 @@ document.getElementById('acctSend').addEventListener('click', async () => {
   // the server checks the member list and sends the code only to a member; it answers the same either way,
   // so nobody can use this box to find out who is a member
   btn.disabled = true;
+  if (opaInApp()) {
+    // iPhone app: anyone can sign in or make a free account with their email
+    const o = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (o.error) { btn.disabled = false; opaFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
+    codeCooldown(btn, 'Email me a code');
+    document.getElementById('acctCodeBox').hidden = false;
+    opaFeed('A code is on its way to ' + email + '. Type it below.', 'ok');
+    document.getElementById('acctCode').focus();
+    return;
+  }
   const r = await sb.functions.invoke('send-code', { body: { email } });
   if (r.error || !r.data || !r.data.ok) { btn.disabled = false; opaFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
   codeCooldown(btn, 'Email me a code');
@@ -11337,7 +11405,115 @@ document.getElementById('acctDelYes').addEventListener('click', async () => {
   opaFeed('Your account and saved scores were deleted.', 'ok');
   if (typeof gateFeed === 'function') gateFeed('Your account and saved scores were deleted.', 'ok');
 });
-function opaStart(){ if (!opaClient()) gateFail(); }
+function gateMeDelShow(on){
+  document.getElementById('gateMeDelBox').hidden = !on; document.getElementById('gateMeDel').hidden = on;
+  if (on && opaUser) document.getElementById('gateMeDelWhat').textContent = 'This deletes the account for ' + opaUser.email + ' and anything saved under it. It can\'t be undone. A subscription is separate: cancel it in your App Store account settings.';
+}
+document.getElementById('gateMeDel').addEventListener('click', () => gateMeDelShow(true));
+document.getElementById('gateMeDelNo').addEventListener('click', () => gateMeDelShow(false));
+document.getElementById('gateMeOut').addEventListener('click', () => { const sb = opaClient(); if (sb) sb.auth.signOut(); });
+document.getElementById('gateMeDelYes').addEventListener('click', async () => {
+  const sb = opaClient(), yes = document.getElementById('gateMeDelYes');
+  if (!sb || !opaUser || yes.disabled) return;
+  yes.disabled = true; gateFeed('Deleting your account...');
+  let r; try { r = await sb.functions.invoke('delete-account', { body: {} }); } catch (e) { r = { error: e }; }
+  yes.disabled = false;
+  if (!r || r.error || !r.data || !r.data.ok) { gateFeed('Your account could not be deleted just now. Check your connection and try again.', 'no'); return; }
+  try { await sb.auth.signOut(); } catch (_) {}
+  gateMeDelShow(false); gateFeed('Your account was deleted.', 'ok');
+});
+// One Path Away subscription (iPhone app only). Academy students sign in and never see a price.
+// Everyone else can subscribe through Apple. Price, length and any free trial are set in App Store Connect
+// for these product IDs; the app shows whichever of them the App Store returns.
+// Bryant (Dec 17, set in App Store Connect, group "One Path Away App"): monthly $47.99 with a first month at $27.99
+// (pay as you go, 1 month), and annual $469.99 with no offer, shown in this order. The plan buttons show
+// whatever the App Store returns, intro offer included, so no price is written into this page.
+var OPA_SUB_IDS = ['com.durhammusicacademy.onepathaway.monthly', 'com.durhammusicacademy.onepathaway.annual'];
+var opaSubActive = false, opaSubBusy = false;
+// Inside the One Path Away iPhone app (even if the App Store plugin didn't load), sign-up is open to anyone.
+function opaInApp(){ const c = window.Capacitor; return !!(c && c.isNativePlatform && c.isNativePlatform()); }
+function opaStore(){
+  const c = window.Capacitor;
+  if (!c || !c.isNativePlatform || !c.isNativePlatform()) return null;
+  if (typeof c.isPluginAvailable === 'function' && !c.isPluginAvailable('Store')) return null;
+  return (c.Plugins && c.Plugins.Store) || null;
+}
+function subFeed(t, cls){ const f = document.getElementById('gateSubFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
+function subUnit(u){ return /^\d/.test(u) ? u : '1 ' + u; }
+function subEvery(u){ return /^\d/.test(u) ? 'every ' + u : 'a ' + u; }
+function subApply(s){
+  const was = opaSubActive;
+  opaSubActive = !!(s && s.active);
+  const card = document.getElementById('acctSub');
+  if (card) {
+    card.hidden = !opaSubActive || !!opaUser;
+    if (opaSubActive && s.expires) {
+      const d = new Date(s.expires);
+      document.getElementById('acctSubWho').textContent = 'Your One Path Away subscription is active and renews ' + d.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) + ' unless you cancel it. Your progress is saved on this device.';
+    }
+  }
+  if (was !== opaSubActive) { opaGate(); if (typeof opaMenuBadge === 'function') opaMenuBadge(); }
+}
+async function subLoad(){
+  const st = opaStore(); if (!st) return;
+  document.getElementById('gateSub').hidden = false;
+  document.getElementById('gateAsk').hidden = true;
+  document.getElementById('gateIntro').textContent = 'Sign in or make a free account with your email. Durham Music Academy students: use the email you use for the Hub.';
+  try { st.addListener('statusChanged', subApply); } catch (e) {}
+  try { subApply(await st.status()); } catch (e) {}
+  const list = document.getElementById('gateSubList');
+  list.textContent = '';
+  let r;
+  try { r = await st.products({ ids: OPA_SUB_IDS }); } catch (e) { subFeed("The App Store couldn't be reached. Check your connection and reopen the app.", 'no'); return; }
+  const ps = ((r && r.products) || []).slice().sort((a, b) => OPA_SUB_IDS.indexOf(a.id) - OPA_SUB_IDS.indexOf(b.id));
+  if (!ps.length) { subFeed('Subscriptions are not available just now.'); return; }
+  ps.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opa-btn opa-plan' + (i ? ' alt' : '');
+    const top = document.createElement('span');
+    const per = p.period || 'month', regular = p.price + ' ' + subEvery(per);
+    let lead = 'Subscribe for ' + regular, then = '';
+    if (p.trial) { lead = 'Try it free for ' + subUnit(p.trial); then = 'Then ' + regular + '. '; }
+    else if (p.introPrice && p.introPeriod) {
+      const n = p.introCount || 1;
+      lead = n === 1 ? 'Your first ' + p.introPeriod.replace(/^1 /, '') + ' for ' + p.introPrice : 'Start for ' + p.introPrice + ' ' + subEvery(p.introPeriod) + ' for ' + n + ' ' + p.introPeriod.replace(/^1 /, '') + 's';
+      then = 'Then ' + regular + '. ';
+    } else if (p.introPrice && p.introUpFront) { lead = 'Start with ' + subUnit(p.introUpFront) + ' for ' + p.introPrice; then = 'Then ' + regular + '. '; }
+    top.textContent = lead;
+    b.appendChild(top);
+    const small = document.createElement('small');
+    small.textContent = then + 'Renews on its own. Cancel any time.';
+    b.appendChild(small);
+    b.addEventListener('click', () => subBuy(p.id));
+    list.appendChild(b);
+  });
+}
+async function subBuy(id){
+  const st = opaStore(); if (!st || opaSubBusy) return;
+  opaSubBusy = true; subFeed('Opening the App Store...');
+  try {
+    const s = await st.purchase({ id });
+    if (s.status === 'purchased' || s.active) { subFeed(''); subApply(s); }
+    else if (s.status === 'pending') subFeed("Your purchase is waiting for approval. You'll get in as soon as it's approved.");
+    else subFeed('');
+  } catch (e) { subFeed((e && e.message) || "The purchase didn't go through.", 'no'); }
+  opaSubBusy = false;
+}
+document.getElementById('gateRestore').addEventListener('click', async () => {
+  const st = opaStore(); if (!st || opaSubBusy) return;
+  opaSubBusy = true; subFeed('Checking with the App Store...');
+  try { const s = await st.restore(); subApply(s); subFeed(s.active ? '' : 'No active subscription was found for this Apple ID.', s.active ? '' : 'no'); }
+  catch (e) { subFeed("The App Store couldn't be reached just now.", 'no'); }
+  opaSubBusy = false;
+});
+document.getElementById('acctSubManage').addEventListener('click', () => { const st = opaStore(); if (st) st.manage().catch(() => {}); });
+function opaStart(){
+  if (opaInApp()) {
+    document.getElementById('gateAsk').hidden = true;
+    document.getElementById('gateIntro').textContent = 'Sign in or make a free account with your email. Durham Music Academy students: use the email you use for the Hub.';
+  }
+  subLoad(); if (!opaClient()) gateFail();
+}
 if (document.readyState === 'complete') opaStart(); else addEventListener('load', opaStart);
 </script>
 
