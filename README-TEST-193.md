@@ -12,7 +12,7 @@ This branch is only for testing. It opens preview 193 instead of the live site, 
 
 ## What to try
 
-- Make a free account with an email that isn't on the student list. You should see Monthly ($24.99) and Annual ($247), Restore Purchases, Sign out and Delete my account.
+- Make a free account with an email that isn't on the student list. You should see Monthly (first month $27.99, then $47.99 a month) and Annual ($469.99 a year), Restore Purchases, Sign out and Delete my account.
 - Buy either plan. Test purchases cost nothing and the app should open.
 - Sign in with a student email. The app should open with no prices.
 - In Xcode, Debug, then StoreKit, then Manage Transactions shows the test purchases. Delete them there to see the plans again.
