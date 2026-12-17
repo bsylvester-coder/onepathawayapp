@@ -1107,7 +1107,14 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .fs-pairs{margin-top:4px}
 .fs-staff{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fbfaf7;border-radius:14px;padding:6px 0}
 .fs-staff svg{display:block}
-.fs-video{position:relative;aspect-ratio:16/9;margin:0 14px 14px;border-radius:12px;overflow:hidden;background:#000}.fs-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.fs-vids{display:flex;gap:12px;overflow-x:auto;padding:0 14px 14px;-webkit-overflow-scrolling:touch}
+.fs-vid{flex:none;width:156px;border:0;padding:0;background:transparent;color:var(--fg);text-align:left;cursor:pointer;display:grid;gap:6px;font:800 14px Montserrat,system-ui,sans-serif}
+.fs-vid i{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#f08a4b,#7b5bd6);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.fs-vid i::before{content:attr(data-t);position:absolute;left:10px;right:10px;top:8px;font:900 15px/1.1 Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.fs-vid i::after{content:'';position:absolute;right:10px;bottom:9px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='%23c2410c'/%3E%3C/svg%3E") center/18px no-repeat}
+.fs-vpage{position:fixed;inset:0;z-index:80;background:var(--bg,#0f1018);overflow-y:auto;padding:max(12px,env(safe-area-inset-top,0px)) 16px 24px;display:grid;gap:16px;align-content:start}
+.fs-vpage[hidden]{display:none}
+.fs-vplay{position:relative;width:100%;max-width:900px;margin:0 auto;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.fs-vplay iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .fs-stars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 /* the step path in the First Steps pop-up (Bryant, Dec 16: Learn, Practice, Play was confusing): one row per hand,
    three steps each, done steps ticked, the step you're on ringed, and one plain line saying what to do now */
@@ -1454,10 +1461,9 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
       <div class="nk-done" id="nkDone" hidden></div>
     </section>
     <div id="fsSongs"></div>
-    <!-- Bryant (Dec 17): his Engine Engine song video from the Durham Music Academy Hub, in First Steps, 16:9 at any width -->
-    <section class="lv-card" style="--c:#e0763c"><div class="lv-head"><h3><i aria-hidden="true"></i>Engine Engine</h3><p>Watch the video and play along.</p></div>
-      <div class="fs-video"><iframe src="https://app.membership.io/file/w2Va5ZmRqM/embed" title="Engine Engine" loading="lazy" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-    </section>
+    <!-- Bryant (Dec 17): song videos from the Durham Music Academy Hub. A small tile each; tapping one opens the
+         video on its own page, so the list stays short as more videos come in. Add a video in FS_VIDEOS. -->
+    <div id="fsVids"></div>
     <div class="fs-pick"><span class="field-label">Your note</span><div class="stepper"><button type="button" id="fsNoteDown" aria-label="Lower note">&larr;</button><span id="fsNote">C</span><button type="button" id="fsNoteUp" aria-label="Higher note">&rarr;</button></div></div>
     <div id="fsLevels"></div>
     <div class="ng-row fs-pairs"><span class="field-label">Interval fingers</span><button type="button" class="ng-chip" data-fspair="0">1 and 2</button><button type="button" class="ng-chip" data-fspair="1">2 and 3</button><button type="button" class="ng-chip" data-fspair="2">3 and 4</button><button type="button" class="ng-chip" data-fspair="3">4 and 5</button></div>
@@ -1479,7 +1485,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
         <div class="lpp-row"><span class="group-title">Your tempo</span><div class="stepper"><button type="button" id="fsPSlower" aria-label="Slower">&larr;</button><span id="fsPBpm">60</span><button type="button" id="fsPFaster" aria-label="Faster">&rarr;</button></div><small class="label" id="fsPracBest"></small></div>
         <button type="button" class="play-big lpp-go" id="fsPracGo">&#9654; Practice it</button>
       </div>
-      <div id="fsPlay" hidden><p class="label lpp-tip">Tap a star to play for it. 80% or better earns it.</p><div class="fs-stars" id="fsStars"></div></div>
+      <div id="fsPlay" hidden><p class="label lpp-tip">Tap a star to play for it. 80% or better earns it.</p><div class="lpp-grid" id="fsStars"></div></div>
       <div class="lpp-run" id="fsRun" hidden>
         <div class="lpp-run-top"><div class="fs-say" id="fsSay" aria-live="polite"></div><button type="button" class="id-plain" id="fsStopBtn">Stop</button></div>
         <div class="lpp-count" id="fsCount" aria-live="polite"></div>
@@ -8957,6 +8963,15 @@ const FS_SONGS = [
   { t: 'Marching', n: '1 1 3 3 | 2 2 2h | 1 1 3 3 | 2 2 1h' },
   { t: 'Hopscotch', n: '1 3 1 3 | 2h 2h | 1 3 2 3 | 1w' }
 ];
+// Song videos (Bryant, Dec 17): each opens on its own page. src is the video's embed address from the Hub.
+const FS_VIDEOS = [{ id: 'engine', t: 'Engine Engine', src: 'https://app.membership.io/file/w2Va5ZmRqM/embed' }];
+// the videos sit on a road like every other First Steps card (Bryant: "it needs to flow with the rest of the page")
+function fsVidsRender(){ const el = document.getElementById('fsVids'); if (el) el.innerHTML = lvCard('Song videos', 'Tap a song to watch it on its own page, then play along.', '#e0763c', FS_VIDEOS.map((v, i) => lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, '', 0)).join('')); }
+function fsVidOpen(id){ const v = FS_VIDEOS.find(x => x.id === id); if (!v) return; document.getElementById('fsVTitle').textContent = v.t; document.getElementById('fsVFrame').src = v.src; document.getElementById('fsVPage').hidden = false; }
+// leaving the page unloads the video, so it stops playing
+function fsVidClose(){ const p = document.getElementById('fsVPage'); if (!p || p.hidden) return; p.hidden = true; document.getElementById('fsVFrame').src = 'about:blank'; }
+document.addEventListener('click', e => { const t = e.target.closest('[data-fsvid]'); if (t) { fsVidOpen(t.dataset.fsvid); return; } if (e.target.closest('#fsVBack')) fsVidClose(); });
+window.addEventListener('hashchange', fsVidClose);
 const FS_BK = [66, 68, 70], FS_BK_NM = ['F♯', 'G♯', 'A♯'], FS_HANDS = ['rh', 'lh', 'both'], FS_HAND_NM = { rh: 'Right hand', lh: 'Left hand', both: 'Both hands' };
 const FS_STEPS = ['learn', 'practice', 'play'], FS_STEP_NM = { learn: 'Learn', practice: 'Practice', play: 'Play' };
 // the level a pop-up shows: a song's hand, or a row of the exercise
@@ -9039,6 +9054,7 @@ function fsFirstOpen(d, lv, ex){
 }
 // ----- the page: the note and the level road -----
 function fsRender(){
+  fsVidsRender();
   const host = fsEl('fsLevels'); if (!host) return;
   fsEl('fsNote').textContent = fsName(FS.pc);
   document.querySelectorAll('[data-fspair]').forEach(b => b.classList.toggle('on', Number(b.dataset.fspair) === FS.pair));
@@ -9081,7 +9097,22 @@ function fsPop(){
   ['learn', 'practice', 'play'].forEach(t => { fsEl('fs' + t[0].toUpperCase() + t.slice(1)).hidden = FS.tab !== t; });
   fsEl('fsPBpm').textContent = FS.pbpm;
   const pb = d.p[fsKeyOf(FS.lv)]; fsEl('fsPracBest').textContent = pb ? 'Your best: ' + pb + '%' : '';
-  fsEl('fsStars').innerHTML = FS_TEMPOS.map((t, i) => { const best = d.s[fsKeyOf(FS.lv) + ':' + t] || 0; return '<div class="fs-st"><button type="button" class="lpp-star' + (best >= FS_PASS ? ' got' : '') + '" data-fsbpm="' + t + '" aria-label="' + FS_SPEED[i] + ' ' + t + ' BPM, best ' + best + '%">' + LPP_STAR + '<b>' + best + '</b></button><small>' + FS_SPEED[i] + ' ' + t + '</small></div>'; }).join('');
+  // Bryant (Dec 17): the stars look the same as on the scale pages: Slow, Medium and Fast columns with their BPM,
+  // one row per hand (songs have right, left and both), the notes and fingers under each name, "Start here" on the next star
+  {
+    const song = FS.ex === 'song', hands = song ? FS_HANDS : [FS.hand], L = FS_LEVELS[FS.lv] || {};
+    const sub = hd => song ? (hd === 'lh' ? 'F♯ G♯ A♯ <em>4 3 2</em>' : hd === 'both' ? 'F♯ G♯ A♯ <em>2 3 4 · 4 3 2</em>' : 'F♯ G♯ A♯ <em>2 3 4</em>')
+      : FS.ex === 'int' ? fsName(FS.pc) + ' <em>fingers ' + FS_PAIRS[FS.pair].join(' and ') + '</em>' : fsName(FS.pc) + ' <em>' + FS_ONE_SEQ.join(' ') + ' 1</em>';
+    let here = false, g = '<span></span>' + FS_TEMPOS.map((t, i) => '<span class="lpp-h">' + FS_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
+    hands.forEach((hd, r) => {
+      g += '<div class="lpp-step"><b>' + (r + 1) + '. ' + (song ? FS_HAND_NM[hd] : fsTitle(L)) + '</b><span>' + sub(hd) + '</span></div>';
+      FS_TEMPOS.forEach((t, i) => {
+        const best = d.s[fsKeyOf(FS.lv, FS.ex, hd) + ':' + t] || 0, got = best >= FS_PASS, mark = !got && !here; if (mark) here = true;
+        g += '<div class="lpp-cell"><button type="button" class="lpp-star' + (got ? ' got' : '') + '" data-fsbpm="' + t + '" data-fshand="' + hd + '" aria-label="' + (song ? FS_HAND_NM[hd] + ', ' : '') + FS_SPEED[i] + ' ' + t + ' BPM' + (got ? ', star earned' : '') + ', best ' + best + '%">' + LPP_STAR + '<b>' + best + '</b></button>' + (mark ? '<span class="lpp-here">Start here</span>' : '') + '</div>';
+      });
+    });
+    fsEl('fsStars').innerHTML = g;
+  }
   fsEl('fsRun').hidden = false; fsEl('fsStopBtn').hidden = !FS.run;
   fsMusic(); fsKb();
 }
@@ -9296,7 +9327,7 @@ document.addEventListener('click', e => {
   if (q('#fsPracGo')) { fsStart('practice', FS.pbpm); return; }
   if (q('#fsPSlower')) { FS.pbpm = Math.max(40, FS.pbpm - 5); try { localStorage.setItem('fsPBpm', String(FS.pbpm)); } catch (er) {} fsPop(); return; }
   if (q('#fsPFaster')) { FS.pbpm = Math.min(140, FS.pbpm + 5); try { localStorage.setItem('fsPBpm', String(FS.pbpm)); } catch (er) {} fsPop(); return; }
-  const bp = q('[data-fsbpm]'); if (bp) { FS.bpm = Number(bp.dataset.fsbpm); fsStart('play', FS.bpm); return; }
+  const bp = q('[data-fsbpm]'); if (bp) { if (bp.dataset.fshand && FS.ex === 'song' && FS.hand !== bp.dataset.fshand) { FS.hand = bp.dataset.fshand; FS.shown = null; fsPop(); } FS.bpm = Number(bp.dataset.fsbpm); fsStart('play', FS.bpm); return; }
   if (q('[data-fsagain]')) { const r = FS.shown; fsStart(r ? r.kind : 'learn', r ? r.bpm : 60); return; }
   if (q('#fsStopBtn')) { fsStop(); return; }
 });
@@ -11254,4 +11285,9 @@ function opaStart(){ if (!opaClient()) gateFail(); }
 if (document.readyState === 'complete') opaStart(); else addEventListener('load', opaStart);
 </script>
 
+<div class="fs-vpage" id="fsVPage" hidden role="dialog" aria-modal="true" aria-labelledby="fsVTitle">
+  <nav class="navbar"><button type="button" class="nav-back" id="fsVBack"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>First Steps</button><span class="nav-title" id="fsVTitle"></span><span></span></nav>
+  <div class="fs-vplay"><iframe id="fsVFrame" title="Song video" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+  <p class="label" id="fsVNote">Watch it, then play along.</p>
+</div>
 </body></html>
