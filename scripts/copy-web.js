@@ -27,7 +27,7 @@ fs.writeFileSync(path.join(outDir, 'index.html'), html);
 fs.copyFileSync(bridgeSrc, path.join(outDir, bridgeName));
 
 // Copy any other files the page may use later (images, icons), but not project files.
-const skip = new Set(['index.html', 'www', 'ios', 'node_modules', 'plugins', 'scripts', 'web-bridge', '.git',
+const skip = new Set(['index.html', 'www', 'ios', 'android', 'README-ANDROID.md', 'node_modules', 'plugins', 'scripts', 'web-bridge', '.git',
   'package.json', 'package-lock.json', 'capacitor.config.json', 'netlify.toml', '.gitignore', 'README-IOS.md']);
 for (const name of fs.readdirSync(root)) {
   if (skip.has(name) || name.startsWith('.')) continue;
