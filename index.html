@@ -758,6 +758,9 @@ html.home-still{padding:0}
 html.home-still #libView{gap:14px}
 @media (max-height:720px){html.home-still .hm{gap:10px}html.home-still .hm-row{min-height:56px}html.home-still .lib-title{font-size:38px}}
 @media (max-height:680px){html.home-still .hm{gap:8px}html.home-still .hm-row{min-height:50px}html.home-still .lib-title{font-size:34px}}
+/* Bryant (Dec 17): a Connect your piano button on Home, with the same status pill as every Connect keyboard button */
+.hm-conn{justify-self:center;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:6px}
+.hm-conn .id-main{padding:11px 20px;border-radius:999px;font:700 15px Montserrat,system-ui,sans-serif}
 .hm-about{justify-self:center;margin-top:10px;padding:10px 16px;font:600 14px Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.6);text-decoration:none}
 .about{max-width:640px;width:100%;box-sizing:border-box;margin:0 auto}
 .about h2,.about h3{margin:0;color:#fff}
@@ -1333,6 +1336,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     <a class="hm-row" href="#notes"><span class="hm-ic" style="color:#c58cf0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 21V5l11-2v15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="7.5" cy="21" rx="3.8" ry="3" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.8" ry="3" fill="currentColor"/></svg></span><span class="hm-lab">Note Reading</span><span class="hm-gems" data-gems="notes"></span></a>
     <a class="hm-row" href="#rhythm"><span class="hm-ic" style="color:#5fd0d8"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 3h8l5 21H5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M8.5 17h11" stroke="currentColor" stroke-width="2.3"/><path d="M14 17 21 6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="20" cy="7.5" r="2" fill="currentColor"/></svg></span><span class="hm-lab">Rhythm</span><span class="hm-gems" data-gems="rhythm"></span></a>
     <a class="hm-row" href="#ear"><span class="hm-ic" style="color:#7c8cff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="hm-lab">Ear Training</span><span class="hm-gems" data-gems="ear"></span></a>
+    <div class="hm-conn"><button type="button" id="hmMidi" class="id-main">Connect your piano</button></div>
     <a class="hm-about hm-acct" id="hmAcct" href="#account">Sign in to save your scores</a>
     <a class="hm-about hm-acct" id="hmTeach" href="#teacher" hidden>Students' practice</a>
     <a class="hm-about" href="#about">About and credits</a>
@@ -3623,6 +3627,7 @@ function renderMidi(){
 }
 // One Connect keyboard button: a keyboard on a cable connects straight away, otherwise the Bluetooth list opens (set up in Discovery Mode below)
 document.getElementById('midiBtn').addEventListener('click', () => { if (window.connectKeyboard) window.connectKeyboard(); });
+document.getElementById('hmMidi').addEventListener('click', () => { if (window.connectKeyboard) window.connectKeyboard(); });
 // One Play, Pause and Stop for the selection above, and one volume for the tones
 const whatSel = document.getElementById('whatSel');
 const vol = document.getElementById('vol');
@@ -6620,7 +6625,7 @@ function kbPill(state, text){
   kbPill.state = state; kbPill.text = text;
 }
 function kbPillsAdd(){
-  ['midiBtn', 'ngMidi', 'earMidi', 'skMidi', 'lppMidi'].forEach(id => {
+  ['midiBtn', 'ngMidi', 'earMidi', 'skMidi', 'lppMidi', 'hmMidi'].forEach(id => {
     const b = document.getElementById(id);
     if (b && !(b.nextElementSibling && b.nextElementSibling.classList.contains('kb-pill'))) b.insertAdjacentHTML('afterend', '<span class="kb-pill off" role="status" aria-live="polite"></span>');
   });
@@ -6644,6 +6649,7 @@ function setConnected(kind, dev){
   const eab = document.getElementById('earMidi'); if (eab) eab.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard';
   const lpb = document.getElementById('lppMidi'); if (lpb) { lpb.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard'; lpb.className = (kind ? 'id-plain' : 'id-main') + ' lpp-conn'; }
   btn.className = kind ? 'id-plain' : 'id-main';
+  const hmb = document.getElementById('hmMidi'); if (hmb) { hmb.textContent = kind ? 'Disconnect piano' : 'Connect your piano'; hmb.className = kind ? 'id-plain' : 'id-main'; }
   // a step that was waiting for the keyboard starts as soon as it connects
   try { if (typeof lppRender === 'function') lppRender(); if (kind && typeof LPP !== 'undefined' && LPP.pendingStart) { const ps = LPP.pendingStart; LPP.pendingStart = null; lppStart(...ps); } } catch (e) {}
 }
