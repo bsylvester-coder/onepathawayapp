@@ -11183,7 +11183,9 @@ function tpSym(st){
   else if (nm === 'major' && iv.has(11)) q = 'maj7';
   else if (nm === 'minor' && iv.has(10)) q = 'm7';
   const cn = chordToneNamer(st.root, st.name, st.notes);
-  return cn(60 + st.root).replace('b', '♭').replace('#', '♯') + q;
+  // the bottom note names the chord as a slash chord when it isn't the root (Bryant, Dec 19): C6 with E at the bottom is C6/E
+  const fl = x => x.replace('b', '♭').replace('#', '♯'), lo = Math.min(...st.notes);
+  return fl(cn(60 + st.root)) + q + (((lo - st.root) % 12 + 12) % 12 ? '/' + fl(cn(lo)) : '');
 }
 function tpKeyName(k){ return (typeof PG_MAJ !== 'undefined' ? PG_MAJ : NAMES)[k].replace('b', '♭').replace('#', '♯'); }
 function tpPer(r){ return CHORD_PER_BEAT[r || TPA.rhythm] || 1; }
