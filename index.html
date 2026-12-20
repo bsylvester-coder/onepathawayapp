@@ -755,6 +755,21 @@ body.home-dark .lib-title{color:#fff}
 body.home-dark .credit{color:rgba(236,236,241,.7)}
 .hm{display:grid;gap:14px;max-width:640px;width:100%;margin:8px auto 0}
 .hm-row{display:flex;align-items:center;gap:18px;min-height:68px;padding:0 24px;border-radius:34px;background:linear-gradient(120deg,rgba(255,255,255,.085),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),0 10px 26px -18px #000;color:#ececf1;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .2s}
+/* Plans: stacked dark cards, plan on the left, big price on the right (Bryant's pricing screenshot, Dec 20) */
+.pl{display:grid;gap:16px;max-width:620px;width:100%;margin:0 auto}
+.pl-h{margin:0 0 2px;font:800 24px Montserrat,system-ui,sans-serif;color:#f2f2f6;text-align:center}
+.pl-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:22px 22px;border-radius:26px;background:#121218;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1)}
+.pl-hi{box-shadow:inset 0 0 0 2px #6fd6b8,0 0 26px -8px rgba(111,214,184,.55)}
+.pl-gold{box-shadow:inset 0 0 0 2px #e8a54a,0 0 26px -8px rgba(232,165,74,.5)}
+.pl-left{display:grid;gap:10px;min-width:0}
+.pl-top{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.pl-name{font:800 23px Montserrat,system-ui,sans-serif;color:#f4f4f8}
+.pl-badge{padding:6px 11px;border-radius:8px;background:#357a66;color:#fff;font:800 14px Montserrat,system-ui,sans-serif;letter-spacing:.02em}
+.pl-sub{font:600 16px Montserrat,system-ui,sans-serif;color:#b4b4c2}
+.pl-right{display:grid;gap:4px;justify-items:start;flex:none}
+.pl-price{font:800 40px/1 Montserrat,system-ui,sans-serif;color:#e8a54a;white-space:nowrap}.pl-price small{font-size:18px;color:#a6a6b4;font-weight:700}
+.pl-by{font:600 13px Montserrat,system-ui,sans-serif;color:#9a9aa8}
+@media (max-width:420px){.pl-card{padding:18px 16px}.pl-name{font-size:20px}.pl-price{font-size:32px}.pl-badge{font-size:12.5px}.pl-sub{font-size:14px}}
 .hm-row:active{transform:scale(.98);background:rgba(255,255,255,.12)}
  /* Home holds still: it fits one screen, so it never scrolls or bounces */
 html.home-still,html.home-still body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -1387,6 +1402,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button></div>
     <a class="hm-about hm-acct" id="hmAcct" href="#account">Sign in to save your scores</a>
     <a class="hm-about hm-acct" id="hmTeach" href="#teacher" hidden>Students' practice</a>
+    <a class="hm-about" href="#plans">Plans and pricing</a>
     <a class="hm-about" href="#about">About and credits</a>
   </nav>
   <header class="lib-head lib-head-foot">
@@ -1433,6 +1449,18 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
         <div class="acct-del-row"><button type="button" class="id-plain" id="acctDelNo">Keep my account</button><button type="button" class="acct-del-yes" id="acctDelYes">Delete everything</button></div>
         <p class="ng-feed" id="acctDelFeed" aria-live="polite"></p>
       </div>
+    </section>
+  </div>
+  <!-- Plans (Bryant, Dec 20: "start at $37 and then move up from there"), laid out like his pricing screenshot.
+       Display only for now: no checkout yet. -->
+  <div id="libPlans" style="display:grid;gap:18px" hidden>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Plans</span><span></span></nav>
+    <section class="pl">
+      <h2 class="pl-h">Choose your plan</h2>
+      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Monthly</b></div><span class="pl-sub">Billed every month</span></div><div class="pl-right"><span class="pl-price">$37 <small>USD</small></span><span class="pl-by">by card, in US dollars</span></div></div>
+      <div class="pl-card pl-hi"><div class="pl-left"><div class="pl-top"><b class="pl-name">6 months</b><span class="pl-badge">save 34%</span></div><span class="pl-sub">$24.50/mo</span></div><div class="pl-right"><span class="pl-price">$147 <small>USD</small></span><span class="pl-by">by card, in US dollars</span></div></div>
+      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Yearly</b><span class="pl-badge">save 44%</span></div><span class="pl-sub">$21/mo</span></div><div class="pl-right"><span class="pl-price">$247 <small>USD</small></span><span class="pl-by">by card, in US dollars</span></div></div>
+      <div class="pl-card pl-gold"><div class="pl-left"><div class="pl-top"><b class="pl-name">Lifetime</b><span class="pl-badge">one payment</span></div><span class="pl-sub">Pay once, yours for good</span></div><div class="pl-right"><span class="pl-price">$297 <small>USD</small></span><span class="pl-by">by card, in US dollars</span></div></div>
     </section>
   </div>
   <div id="libAbout" style="display:grid;gap:18px" hidden>
@@ -5996,6 +6024,8 @@ function route(){
   const libMenu = document.getElementById('libMenu'), home = !practice && (h === '' || h === 'home');
   const libAbout = document.getElementById('libAbout'), about = h === 'about';
   libAbout.hidden = !about;
+  const libPlans = document.getElementById('libPlans'), plans = h === 'plans';
+  libPlans.hidden = !plans;
   const libAccount = document.getElementById('libAccount'), account = h === 'account';
   libAccount.hidden = !account;
   const libTeacher = document.getElementById('libTeacher'), teacher = h === 'teacher';
@@ -6010,7 +6040,7 @@ function route(){
   if (!path) stStop();
   if (practice) { if (typeof sizeBigKb === 'function') sizeBigKb(); }
   else if (home) { libHome.hidden = true; libType.hidden = true; renderMenu(); }
-  else if (about) { libHome.hidden = true; libType.hidden = true; }
+  else if (about || plans) { libHome.hidden = true; libType.hidden = true; }
   else if (account) { libHome.hidden = true; libType.hidden = true; if (typeof opaAcctRender === 'function') { opaClient(); opaAcctRender(); } }
   else if (teacher) { libHome.hidden = true; libType.hidden = true; if (typeof opaTeacherRender === 'function') opaTeacherRender(); }
   else if (ident) { libHome.hidden = true; libType.hidden = true; }
@@ -6024,7 +6054,7 @@ function route(){
   else if (first) { libHome.hidden = true; libType.hidden = true; if (window.fsReady) fsRender(); if (window.nkReady) nkRender(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { const was = libArps; libArps = h === 'arps'; if (was !== libArps) libSearch.value = ''; libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : home ? libMenu : about ? libAbout : account ? libAccount : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : tpaths ? libTP : first ? libFirst : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : home ? libMenu : about ? libAbout : plans ? libPlans : account ? libAccount : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : tpaths ? libTP : first ? libFirst : (libType.hidden ? libHome : libType);
   // Leaving a section stops every sound in it: the scale player, chord players, drums, metronome, drones and the microphone
   if (window.lastShown && window.lastShown !== shown) { stopAllSound(); if (ear && window.earReady) earEnter(); if (rhythm && window.rhReady) rhEnter(); }
   window.lastShown = shown;
