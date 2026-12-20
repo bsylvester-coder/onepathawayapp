@@ -1061,6 +1061,7 @@ html.psheet-open #practiceView,html.psheet-open #libProg{padding-bottom:48vh}
 .nav-home{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--tint);text-decoration:none;flex:none}
 .nav-home svg{width:22px;height:22px}
 .nav-home:active{background:rgba(255,255,255,.1)}
+.nav-home[hidden]{display:none}
 /* On a phone the top bar holds Back, Home, the title and the profile badge without overlapping (Bryant, Dec 16):
    the title takes the room that's left and trims with "...", a bar with a Home button shows only the Back arrow,
    and there the profile badge shows just its letter. */
@@ -6799,6 +6800,34 @@ document.querySelectorAll('.navbar').forEach(nav => {
   back.setAttribute('aria-label', 'Back');
   wrap.insertAdjacentHTML('beforeend', '<a class="nav-home" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></a>');
 });
+// Bryant (Dec 19): inside a level, the top bar's Back goes to that section's list of levels (Note Reading, Rhythm,
+// Ear Training, Name the Key), reading "All levels", with the house button beside it for Home. Out of a level, Back is
+// Home again, as before.
+const NAV_DRILLS = { libNotes: [['ngDrill', 'ngBack']], libRhythm: [['rhDrill', 'rhBack'], ['ctDrill', 'ctBack'], ['abDrill', 'abBack'], ['tpDrill', 'tpBack']],
+  libEar: [['earDrill', 'earBack']], libFirst: [['nkGame', 'nkStop']] };
+function navDrillSync(){
+  Object.entries(NAV_DRILLS).forEach(([sec, list]) => {
+    const view = document.getElementById(sec), nav = view && view.querySelector('.navbar'), back = nav && nav.querySelector('.nav-back');
+    if (!back) return;
+    if (back.dataset.home == null) {
+      back.dataset.home = back.innerHTML;
+      const wrap = document.createElement('span'); wrap.className = 'nav-left';
+      nav.insertBefore(wrap, back); wrap.appendChild(back);
+      wrap.insertAdjacentHTML('beforeend', '<a class="nav-home" href="#home" aria-label="Home" title="Home" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></a>');
+      back.addEventListener('click', e => { const id = back.dataset.drillBack; if (!id) return; e.preventDefault(); const b = document.getElementById(id); if (b) b.click(); window.scrollTo(0, 0); });
+    }
+    const open = list.find(([d]) => { const el = document.getElementById(d); return el && !el.hidden; });
+    const home = nav.querySelector('.nav-home');
+    if (open) {
+      if (back.dataset.drillBack !== open[1]) { back.dataset.drillBack = open[1]; const sv = back.querySelector('svg'); back.innerHTML = (sv ? sv.outerHTML : '&larr;') + '<span class="nb-t">All levels</span>'; back.setAttribute('aria-label', 'All levels'); }
+      if (home) home.hidden = false; 
+    } else if (back.dataset.drillBack) {
+      delete back.dataset.drillBack; back.innerHTML = back.dataset.home; back.setAttribute('aria-label', 'Home');
+      if (home) home.hidden = true;
+    }
+  });
+}
+{ let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; navDrillSync(); }); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); navDrillSync(); }
 // Keys pressed together show together: a key going down starts a short window (35 ms, too short to notice) and
 // every key that lands in it is drawn and named at once, so a chord appears whole instead of its first note alone.
 // Letting go of a key takes it off at once (the rest stay); once every key is up (and the pedal is up), the keys and
