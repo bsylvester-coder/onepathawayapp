@@ -6158,16 +6158,31 @@ document.getElementById('streetCard').addEventListener('click', e => {
   const intro = document.getElementById('upIntro'); if (!intro) return;
   const slowBtn = document.getElementById('upSlow');
   const slow = () => slowBtn.getAttribute('aria-pressed') === 'true';
-  // the step's key on top, the chord below it, on the app's recorded piano
-  function upStep(m, c, when, dur){ tone(m, when, dur); UP_CH[c].low.forEach(n => tone(n, when, dur)); }
+  // The step's key on top, the chord below it, on the app's recorded piano. Played the way Step 1's street player
+  // plays (its own output, started on the tap), and only once the iPhone's sound engine is running: on iPhone Safari
+  // notes scheduled while it was still waking up came out silent (Bryant, Dec 20: scales played, this page didn't).
+  function upPlay(notes){ // notes: [{ m, c, at, dur }], at = seconds after the start
+    try { unlockAudio(); } catch (e) {}
+    const a = audio();
+    if (window.upOut) { try { window.upOut.disconnect(); } catch (e) {} } // a new tap or path replaces the last one
+    const g = a.createGain(); g.gain.value = Number(vol.value); g.connect(masterOut()); window.upOut = g;
+    let done = false;
+    const go = () => {
+      if (done || window.upOut !== g) return; done = true;
+      const t0 = a.currentTime + 0.08, prev = out; out = g;
+      try { notes.forEach(n => { tone(n.m, t0 + n.at, n.dur); UP_CH[n.c].low.forEach(x => tone(x, t0 + n.at, n.dur)); }); } finally { out = prev; }
+    };
+    if (a.state === 'running') { go(); return; }
+    try { const r = a.resume(); if (r && r.then) r.then(go, go); } catch (e) {}
+    setTimeout(go, 350); // in case the phone never reports back
+  }
   intro.addEventListener('click', e => {
     const s = e.target.closest('.up-stop');
-    if (s) { upStep(Number(s.dataset.m), s.dataset.c, audio().currentTime + 0.05, 1.1); return; }
+    if (s) { upPlay([{ m: Number(s.dataset.m), c: s.dataset.c, at: 0, dur: 1.1 }]); return; }
     const p = e.target.closest('[data-upplay]');
     if (p) {
-      stopAllSound(); // a new path starts clean, without the last one still ringing
-      const steps = UP_PATHS[p.dataset.upplay], t0 = audio().currentTime + 0.1, gap = slow() ? 1.6 : 0.9;
-      steps.forEach((st, i) => upStep(st.m, st.c, t0 + i * gap, i === steps.length - 1 ? 1.8 : gap - 0.1));
+      const steps = UP_PATHS[p.dataset.upplay], gap = slow() ? 1.6 : 0.9;
+      upPlay(steps.map((st, i) => ({ m: st.m, c: st.c, at: i * gap, dur: i === steps.length - 1 ? 1.8 : gap - 0.1 })));
       return;
     }
     const t = e.target.closest('.up-toggle');
@@ -6187,6 +6202,7 @@ function stopAllSound(){
   } catch (e) {}
   try { stopChordPlayer(); } catch (e) {}
   try { stStop(); } catch (e) {}
+  try { if (window.upOut) { window.upOut.disconnect(); window.upOut = null; } } catch (e) {}
   try { if (window.earReady) earLeave(); } catch (e) {}
   try { if (window.ngReady) ngStop(); } catch (e) {}
   try { if (window.rhReady) rhStop(); } catch (e) {}
