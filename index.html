@@ -70,6 +70,17 @@
 </div>
 <button type="button" class="opa-who-badge" id="opaWhoBadge" hidden aria-label="Change profile"><span class="opa-who-dot" id="whoBadgeDot"></span><b id="whoBadgeName"></b><svg class="opa-who-chev" width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <script>/* the sign-in screen covers the app from the first moment, before anything else draws */document.documentElement.classList.add('gated');</script>
+<script>/* Bryant (Dec 20): if the teacher closed the app while looking at it as a student, put his own stars back first */
+var OPA_PROG_RE = /^(lpp|lppc|tp|fs1|nk1|ab1):|^(ngBest|earBest|rhBest|ctBest|tpBest):/;
+function opaViewRestore(){ try {
+  var raw = localStorage.getItem('opaViewBackup'); if (!raw) return false;
+  var b = JSON.parse(raw) || {}, drop = [];
+  for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (OPA_PROG_RE.test(k)) drop.push(k); }
+  drop.forEach(function(k){ localStorage.removeItem(k); });
+  Object.keys(b.keys || {}).forEach(function(k){ localStorage.setItem(k, b.keys[k]); });
+  localStorage.removeItem('opaViewBackup'); return true;
+} catch (e) { return false; } }
+opaViewRestore();</script>
 <style>
 /* Matches the academy site: light grey sections, navy accent, serif headings, geometric sans body */
 :root{--bg:#f3f3f3;--fg:#111;--muted:#3f3f45;--accent:#1b1f4b;--hi:#f2d54b;--line:#dcdcdc;--card:#fff;color-scheme:light}
@@ -635,6 +646,9 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .tch-ask-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tch-ask-row input{flex:1 1 140px;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);font:inherit;background:transparent;color:inherit}
 .tch-ask-row button{border:0;border-radius:10px;padding:9px 14px;font:600 15px system-ui,sans-serif;cursor:pointer}.tch-ask-row .ok{background:#0071e3;color:#fff}.tch-ask-row .no{background:rgba(127,127,127,.18);color:inherit}
 .tch-tries span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(127,127,127,.14)}
+#opaViewBar{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#c2410c;color:#fff;font:15px/1.3 system-ui,-apple-system,sans-serif}
+#opaViewBar button{all:unset;cursor:pointer;font-weight:700;padding:8px 18px;border-radius:999px;background:#fff;color:#c2410c}
+html.opa-viewing body{padding-bottom:64px}
 .tch-vas{all:unset;box-sizing:border-box;justify-self:start;cursor:pointer;font-weight:700;font-size:15px;padding:9px 16px;border-radius:999px;background:#1f2a5a;color:#fff}
 .vas-wrap{position:fixed;inset:0;z-index:2000;background:var(--bg);color:var(--fg);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .vas-in{max-width:760px;margin:0 auto;display:grid;gap:16px}
@@ -12644,7 +12658,7 @@ function opaSignedIn(){
   opaMemberCheck();
   if (!opaUser) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaProfShow(); return; }
   if (!opaProfiles) opaProfLoad();
-  setTimeout(opaPendFlush, 1500);
+  setTimeout(opaPendFlush, 1500); setTimeout(opaProgSync, 5000);
   const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   let seen = null; try { seen = localStorage.getItem('opaVisit:' + opaUser.id); } catch (e) {}
   if (seen !== day) {
@@ -12697,7 +12711,7 @@ function opaProfPick(p){
 }
 document.getElementById('whoList').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (!b || !opaProfiles) return; const p = opaProfiles.find(x => x.id === b.dataset.pid); if (p) opaProfPick(p); });
 document.getElementById('whoKeep').addEventListener('click', () => opaProfShow(false));
-document.getElementById('opaWhoBadge').addEventListener('click', () => opaProfShow(true));
+document.getElementById('opaWhoBadge').addEventListener('click', () => { if (OPA_VIEW) { if (confirm('Leave ' + OPA_VIEW.name + "'s view and go back to your own?")) opaViewExit(); return; } opaProfShow(true); });
 // Bryant (Dec 16): the profile badge sits at the top, in the open right corner of each page's top bar (it used to float at
 // the bottom right, over Discovery's keyboard). Home has no top bar, so there it rests in the top right corner.
 function opaWhoPlace(){
@@ -12722,6 +12736,56 @@ function opaProfAdd(){
 }
 document.getElementById('whoAdd').addEventListener('click', opaProfAdd);
 document.getElementById('whoName').addEventListener('keydown', e => { if (e.key === 'Enter') opaProfAdd(); });
+// Bryant (Dec 20): "Fix it and add stars." Each device keeps its stars and best scores in its own storage. A copy of
+// them goes to the server (opa_progress, one row per device), so the teacher can open the app as any student and see
+// exactly the stars they see. The database lets each student write and read only their own copy; only the teacher reads all.
+var OPA_VIEW = null;
+function opaDevice(){ let d = null; try { d = localStorage.getItem('opaDevice'); if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('opaDevice', d); } } catch (e) { d = 'nostore'; } return d; }
+function opaProgSnap(){ const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (OPA_PROG_RE.test(k)) o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+let opaProgLast = null, opaProgBusy = false;
+function opaProgSync(){
+  const sb = opaClient(); if (!sb || !opaUser || OPA_VIEW || opaProgBusy) return;
+  const data = opaProgSnap(), txt = JSON.stringify(data);
+  if (txt === opaProgLast || txt.length > 900000) return;
+  opaProgBusy = true; const uid = opaUser.id;
+  sb.from('opa_progress').upsert({ user_id: uid, email: String(opaUser.email || '').toLowerCase(), device: opaDevice(), data, updated_at: new Date().toISOString() }, { onConflict: 'user_id,device' })
+    .then(r => { opaProgBusy = false; if (!r.error && opaUser && opaUser.id === uid) opaProgLast = txt; }, () => { opaProgBusy = false; });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) opaProgSync(); });
+addEventListener('pagehide', opaProgSync);
+setInterval(opaProgSync, 120000);
+// Open the whole app as a student, on the teacher's device: his own stars step aside (a copy waits in storage), the
+// student's stars from every device they use take their place, nothing is saved anywhere, and Exit puts his back.
+async function opaOpenAs(key){
+  const s = OPA_T && OPA_T.find(x => x.key === key), sb = opaClient(); if (!s || !sb || OPA_VIEW) return;
+  const btns = document.querySelectorAll('[data-openas]'); btns.forEach(b => { b.disabled = true; b.textContent = 'Opening...'; });
+  const r = await sb.from('opa_progress').select('email,data,updated_at').in('email', s.emails).order('updated_at', { ascending: true });
+  btns.forEach(b => { b.disabled = false; b.textContent = 'Open the app as this student'; });
+  if (r.error) { alert('The stars could not be loaded just now. Try again.'); return; }
+  const pid = s.pids[0] || null, merged = {};
+  const fix = k => { let out = k; s.pids.forEach(p => { if (pid && p !== pid) out = out.split(':' + p + ':').join(':' + pid + ':').replace(new RegExp(':' + p + '$'), ':' + pid); }); return out; };
+  (r.data || []).forEach(row => Object.entries(row.data || {}).forEach(([k, v]) => {
+    const k2 = fix(k), a = merged[k2];
+    merged[k2] = a != null && /^\d+(\.\d+)?$/.test(a) && /^\d+(\.\d+)?$/.test(v) ? String(Math.max(Number(a), Number(v))) : v; // newer device wins, best numbers kept
+  }));
+  const mine = opaProgSnap();
+  try {
+    localStorage.setItem('opaViewBackup', JSON.stringify({ keys: mine }));
+    Object.keys(mine).forEach(k => localStorage.removeItem(k));
+    Object.entries(merged).forEach(([k, v]) => localStorage.setItem(k, v));
+  } catch (e) { opaViewRestore(); alert('This device has no room to open the student just now.'); return; }
+  OPA_VIEW = { name: s.name || s.email, devices: (r.data || []).length, profile: opaProfile };
+  opaProfile = pid ? { id: pid, username: s.user || s.name } : null;
+  document.querySelectorAll('.vas-wrap').forEach(w => w.remove()); document.documentElement.style.overflow = '';
+  const bar = document.createElement('div'); bar.id = 'opaViewBar'; bar.setAttribute('role', 'status');
+  bar.innerHTML = '<span><b>Viewing as ' + opaEsc(OPA_VIEW.name) + '</b> · read-only, nothing is saved' + (OPA_VIEW.devices ? '' : ' · no stars sent from their device yet') + '</span><button type="button" id="opaViewExit">Exit</button>';
+  document.body.appendChild(bar); document.documentElement.classList.add('opa-viewing');
+  document.getElementById('opaViewExit').addEventListener('click', opaViewExit);
+  try { opaProfShow(false); } catch (e) {}
+  location.hash = '#';
+  try { renderMenu(); } catch (e) {}
+}
+function opaViewExit(){ opaViewRestore(); location.hash = '#teacher'; location.reload(); }
 // Bryant (Dec 15): his view of every student: each activity, how many times, every score, and when they practiced.
 // The database lets only the teacher's account read other students' rows, so nobody else can see this.
 function opaWhen(t){ const d = new Date(t); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
@@ -12740,16 +12804,16 @@ async function opaTeacherRender(){
     sb.from('members').select('email,name,active'),
     sb.from('opa_visits').select('email,day').limit(10000),
     sb.rpc('opa_teacher_signins'),
-    sb.from('opa_profiles').select('email,username')
+    sb.from('opa_profiles').select('id,email,username')
   ]);
   if (res.error || mem.error) { sum.textContent = 'The practice records could not be loaded just now.'; return; }
   // one entry per student profile (username) under a family email, and one for a family email with no profiles
   const by = {}, fam = {}, names = {};
   // Bryant (Dec 16): one student can sign in from more than one family email (Sophia from hers and her mom's), so a
   // username is one student wherever it signs in from; a family email with no username is its own entry.
-  const st = (e, u) => { const k = u ? 'u|' + u.trim().toLowerCase() : e + '|'; const x = by[k] || (by[k] = { key: k, email: e, emails: [], user: u || '', name: '', rows: [], days: new Set(), first: null, last: null }); if (!x.emails.includes(e)) x.emails.push(e); return x; };
+  const st = (e, u) => { const k = u ? 'u|' + u.trim().toLowerCase() : e + '|'; const x = by[k] || (by[k] = { key: k, email: e, emails: [], pids: [], user: u || '', name: '', rows: [], days: new Set(), first: null, last: null }); if (!x.emails.includes(e)) x.emails.push(e); return x; };
   (mem.data || []).forEach(m => { names[m.email] = m.name || ''; });
-  (prf.data || []).forEach(p => st(p.email, p.username));
+  (prf.data || []).forEach(p => { const x = st(p.email, p.username); if (p.id && !x.pids.includes(p.id)) x.pids.push(p.id); });
   res.data.forEach(r => st(String(r.email || '').toLowerCase(), r.username).rows.push(r));
   (mem.data || []).forEach(m => { if (!Object.values(by).some(x => x.emails.includes(m.email))) st(m.email, ''); });
   Object.values(by).forEach(x => { x.name = x.user || names[x.email] || ''; });
@@ -12814,7 +12878,7 @@ function opaTeacherOpen(email, body){
       rs.map(r => '<span>' + r.score + (r.out_of ? '/' + r.out_of : '') + ' · ' + opaWhen(r.created_at) + '</span>').join('') + '</div></div>';
   });
   // Bryant (Dec 20): he couldn't open a student who had no saved rounds yet, so the button is always there now
-  h = '<button type="button" class="tch-vas" data-vas="' + opaEsc(s.key) + '">View as student</button>' + h;
+  h = '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tch-vas" data-openas="' + opaEsc(s.key) + '">Open the app as this student</button><button type="button" class="tch-vas" style="background:#e8eaf3;color:#1f2a5a" data-vas="' + opaEsc(s.key) + '">Scores and stars</button></div>' + h;
   body.innerHTML = h; body.hidden = false;
 }
 // Bryant (Dec 20): "log in as the student, so I can see like the stars that they've completed, like everything that
@@ -12872,16 +12936,16 @@ function opaViewAsStudent(key){
     return '<div class="tch-act"><h4>' + opaEsc(k) + '</h4><p>Best ' + best + (of ? ' of ' + of : '') + ' · ' + rs.length + ' ' + (rs.length === 1 ? 'time' : 'times') + ' · last ' + opaWhen(rs[0].created_at) + '</p></div>'; }).join('');
   const days = s.days.size;
   const w = document.createElement('div'); w.className = 'vas-wrap'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Viewing as ' + (s.name || s.email));
-  w.innerHTML = '<div class="vas-in"><div class="vas-top"><b>Viewing as ' + opaEsc(s.name || s.email) + '<small>Read-only. You are still signed in as yourself.</small></b><button type="button" data-vasclose>Close</button></div>' +
+  w.innerHTML = '<div class="vas-in"><div class="vas-top"><b>Viewing as ' + opaEsc(s.name || s.email) + '<small>Read-only. You are still signed in as yourself.</small></b><span style="display:flex;gap:8px"><button type="button" data-openas="' + opaEsc(s.key) + '">Open the app</button><button type="button" data-vasclose>Close</button></span></div>' +
     '<div class="vas-sum"><div><b>' + stars + '</b><span>stars earned</span></div><div><b>' + s.rows.length + '</b><span>rounds finished</span></div><div><b>' + days + '</b><span>' + (days === 1 ? 'day' : 'days') + ' in the app</span></div><div><b>' + (s.rows[0] ? opaWhen(s.rows[0].created_at) : '&ndash;') + '</b><span>last practiced</span></div></div>' +
     '<p class="vas-note">Stars are rebuilt from the rounds saved while signed in. A star earned on a device before they signed in, or while offline, won\'t show here.</p>' +
     scHtml + paHtml + (other ? '<section class="vas-sec"><h3>Everything else</h3><div class="vas-card">' + other + '</div></section>' : '') +
     (!scHtml && !paHtml && !other ? '<p class="vas-note">No rounds saved yet.</p>' : '') + '</div>';
-  w.addEventListener('click', e => { if (e.target.closest('[data-vasclose]')) { w.remove(); document.documentElement.style.overflow = ''; } });
+  w.addEventListener('click', e => { const oa = e.target.closest('[data-openas]'); if (oa) { opaOpenAs(oa.dataset.openas); return; } if (e.target.closest('[data-vasclose]')) { w.remove(); document.documentElement.style.overflow = ''; } });
   document.body.appendChild(w); document.documentElement.style.overflow = 'hidden'; w.scrollTop = 0;
 }
 document.getElementById('tchFind').addEventListener('input', opaTeacherList);
-document.getElementById('tchList').addEventListener('click', e => { const v = e.target.closest('[data-vas]'); if (v) { opaViewAsStudent(v.dataset.vas); return; } const b = e.target.closest('[data-tch]'); if (b) opaTeacherOpen(b.dataset.tch, b.nextElementSibling); });
+document.getElementById('tchList').addEventListener('click', e => { const oa = e.target.closest('[data-openas]'); if (oa) { opaOpenAs(oa.dataset.openas); return; } const v = e.target.closest('[data-vas]'); if (v) { opaViewAsStudent(v.dataset.vas); return; } const b = e.target.closest('[data-tch]'); if (b) opaTeacherOpen(b.dataset.tch, b.nextElementSibling); });
 // ===== 100%: the full celebration (Bryant, Dec 16: "really big confetti, celebratory noises, all the bells and
 // whistles"). Any round that finishes at 100% sets it off: Learn stars, Play, a checked-off Practice step, Check my
 // playing, Note Reading, Rhythm and Ear Training. Confetti bursts from both bottom corners and rains from the top, a
@@ -12946,7 +13010,9 @@ function celeConfetti(){
 // A finished round: saved for a signed-in member, quietly skipped otherwise
 function opaRecord(section, level, score, outOf, detail){
   if (outOf && score >= outOf) opaCelebrate();
+  if (OPA_VIEW) return; // looking at a student's app: nothing is saved
   const sb = opaClient(); if (!sb || !opaUser) return;
+  setTimeout(opaProgSync, 4000);
   const row = { user_id: opaUser.id, email: opaUser.email, profile_id: opaProfile ? opaProfile.id : null, username: opaProfile ? opaProfile.username : null, section, level: String(level), score: Math.round(score), out_of: outOf || null, detail: detail || {}, created_at: new Date().toISOString() };
   sb.from('practice_results').insert(row).then(r => {
     if (r.error) { console.warn('score not saved yet, kept on this device', r.error.message); opaPendAdd(row); }
