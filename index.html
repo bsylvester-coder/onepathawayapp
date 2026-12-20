@@ -1039,6 +1039,22 @@ tr.on td{color:#f0b86a}
 .up-try{box-shadow:inset 0 0 0 3px var(--hi)}
 .up-try p{margin:0}
 .up-foot{text-align:center;color:var(--muted);margin:0}
+/* Play along (Bryant, Dec 20): the notes you play, green or red, and the score when the playing stops */
+.pa-box{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:18px;background:rgba(20,22,48,.94);box-shadow:0 14px 32px -14px #000,inset 0 0 0 1px rgba(255,255,255,.1);font:600 14px Montserrat,system-ui,sans-serif;color:#fff}
+.pa-box[hidden],.pa-card[hidden]{display:none}
+.pa-lab{opacity:.75;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.pa-chips{display:flex;gap:6px;flex-wrap:wrap}
+.pa-n{min-width:34px;text-align:center;padding:4px 8px;border-radius:10px;font:800 15px Montserrat,system-ui,sans-serif;color:#0d1b12}
+.pa-n.ok{background:#5fd68a}.pa-n.bad{background:#ff6b6b;color:#2a0707}
+.pa-n.now{box-shadow:0 0 0 3px #fff}
+.pa-count i{font-style:normal;margin-left:6px}.pa-count .ok{color:#7fe3a2}.pa-count .bad{color:#ff8f8f}
+.pa-card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;width:min(92vw,420px);display:grid;gap:10px;padding:22px;border-radius:24px;background:#1b1f4b;color:#fff;box-shadow:0 24px 60px -20px #000,inset 0 0 0 1px rgba(255,255,255,.12);text-align:center;font:500 16px/1.5 Montserrat,system-ui,sans-serif}
+.pa-cap{margin:0;opacity:.8;font-weight:600}
+.pa-score{margin:0;font:800 56px/1 Montserrat,system-ui,sans-serif}
+.pa-score small{font-size:16px;font-weight:600;opacity:.8}
+.pa-score.ok{color:#7fe3a2}.pa-score.mid{color:#ffd166}.pa-score.bad{color:#ff8f8f}
+.pa-line{margin:0}
+.pa-close{justify-self:center;margin-top:6px}
 /* Understanding the Path, 9 levels (Bryant's Dec 20 layout) */
 .up-levels{display:grid;gap:22px}
 .up-lv-tag{font:800 12px/1 Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.9;display:block;margin-bottom:6px}
@@ -4117,6 +4133,14 @@ function annHouse(i, scaleWord){
 }
 // Scale player: what the next pass will be, worked out the same way the playing loop moves on (rhythm, then mode,
 // then inversion, then scale, then key), without changing anything
+// what the scale player is about to play now, said before it starts
+function scaleNowText(kind){
+  try {
+    const i = Number(scaleSel.value), H = HOUSES[i];
+    const inv = H && H.arp && arpInvAll() ? ', ' + INV[ARP_INV].toLowerCase() : '';
+    return annKey(i, Number(keySel.value)) + ' ' + annHouse(i) + inv + ' · ' + (ANN_RHY[kind] || '');
+  } catch (e) { return ''; }
+}
 function scaleNextText(){
   const sv = [whatSel.value, scaleSel.value, keySel.value, modeIdx, modeParent, ARP_INV];
   try {
@@ -4201,12 +4225,14 @@ setInterval(() => {
 setPlaying(false);
 // Count-in: four clicks, one per beat, before anything plays. Returns how long the count lasts, in seconds.
 let countTimer = null, skipCount = false;
+// seconds of quiet before the count-in clicks, while the voice says what is about to play (Bryant, Dec 20)
+let countPad = 0;
 function countIn(){
   if (skipCount) return 0; // switching while playing starts at once, with no count
   const a = audio();
   const q = TEMPO_Q_();
   for (let i = 0; i < 4; i++) {
-    const when = a.currentTime + 0.05 + i * q;
+    const when = a.currentTime + 0.05 + countPad + i * q;
     const o = a.createOscillator(), g = a.createGain();
     o.frequency.value = i === 0 ? 1500 : 1000; // the first beat is higher
     g.gain.setValueAtTime(0.0001, when);
@@ -4215,7 +4241,7 @@ function countIn(){
     o.connect(g).connect(out);
     o.start(when); o.stop(when + 0.08);
   }
-  return 4 * q;
+  return countPad + 4 * q;
 }
 // Schedules one pass of a generated sound. With `at` given, it starts exactly there (used for looping); returns its length in seconds.
 function playSynth(what, at){
@@ -4538,7 +4564,13 @@ function subRender(){
 let grooveT0 = 0, regroove = false;
 function playPattern(kind, at){
   const s = current();
+  // Bryant (Dec 20): before it starts, the voice says what you're about to play ("D major scale. Eighth notes."),
+  // then counts you in, the same as before each new key or rhythm
+  const startAnn = at === undefined && !skipCount && annReady() ? scaleNowText(kind) : '';
+  countPad = startAnn ? annBeats(startAnn, TEMPO_Q_()) * TEMPO_Q_() : 0;
   const lead = at === undefined ? countIn() : 0;
+  countPad = 0;
+  if (startAnn) { const lg1 = litGen; announce(audio().currentTime + 0.1, startAnn, () => playing && litGen === lg1); }
   const t = at !== undefined ? at : audio().currentTime + 0.05 + lead;
   lastStartAt = t;
   // Bryant (Dec 16): the voice counts in at the start of every exercise too, over the four count-in clicks
@@ -4859,10 +4891,13 @@ function setupChordPlayer(box){
     p.btn.innerHTML = '&#9632; Stop';
     if (typeof musicIntoView === 'function') { const mb = card.querySelector('.kbox'); musicIntoView(mb || card, mb, mb ? p.btn : null); }
     const a = audio();
-    let lead = 0;
-    if (withCount) { const saved = bpm; bpm = p.bpm; lead = intoChordOut(() => countIn()); bpm = saved; }
+    let lead = 0, cq = 0;
+    // Bryant (Dec 20): first the voice says what's about to play, then the count-in
+    const sAnn = withCount && annReady() ? chordAnnText(box.dataset.play, Number(keySel.value), p.rhythm) : '';
+    if (withCount) { const saved = bpm; bpm = p.bpm; cq = TEMPO_Q_(); countPad = sAnn ? annBeats(sAnn, cq) * cq : 0; lead = intoChordOut(() => countIn()); countPad = 0; bpm = saved; }
     p.t0 = a.currentTime + 0.05 + lead;
-    if (lead > 0) { const g0 = p.gen; voiceCount(p.t0, lead / 4, '', () => chordNow === p && p.gen === g0); }
+    if (sAnn) { const g1 = p.gen; announce(a.currentTime + 0.1, sAnn, () => chordNow === p && p.gen === g1); }
+    if (lead > 0) { const g0 = p.gen; voiceCount(p.t0, cq, '', () => chordNow === p && p.gen === g0); }
     loop(p.t0);
   }
   p.btn.addEventListener('click', () => { if (chordNow === p) stopChordPlayer(); else start(true); });
@@ -6441,6 +6476,131 @@ document.getElementById('streetCard').addEventListener('click', e => {
     }
   });
 })();
+// Play along (Bryant, Dec 20): whenever the app is playing something (the scale player, every chord player,
+// Progressions, The Paths) and you play along on a keyboard (MIDI), the notes you play show at the bottom of the
+// screen, green when they're in the music right then and red when they're not. When the playing stops, after you've
+// played along, a score out of 100 comes up with feedback straight away. Learn / Practice / Play steps, First Steps
+// and Check my playing already mark notes their own way, so this stays out of them.
+const PA = { on: false, src: '', label: '', exp: [], played: [], hideT: null };
+function paSource(){ try { return paSrc(); } catch (e) { return ''; } }
+function paSrc(){
+  if ((typeof LPP !== 'undefined' && LPP.run) || (typeof FS !== 'undefined' && FS.run) || (typeof SK !== 'undefined' && SK.on)) return '';
+  if (typeof playing !== 'undefined' && playing) return 'scale';
+  if (chordNow) return (typeof TPA !== 'undefined' && TPA.run && chordNow === TPA.run) ? 'tprun' : 'chord';
+  return '';
+}
+const paNm = m => NAMES[((m % 12) + 12) % 12].replace('b', '♭').replace('#', '♯');
+function paLabel(src){
+  try {
+    if (src === 'scale') { const i = Number(scaleSel.value); return annKey(i, Number(keySel.value)) + ' ' + annHouse(i); }
+    if (typeof TPA !== 'undefined' && chordNow === TPA) return tpTitle();
+    if (typeof PG !== 'undefined' && chordNow === PG) return pgAnnText(PG.key).split(' · ')[0];
+    const h = chordNow && chordNow.card && chordNow.card.querySelector('h2');
+    return h ? h.textContent.trim() : 'Chords';
+  } catch (e) { return 'Play along'; }
+}
+// every note the app plays while one of those is running is a note you could play along with
+const paTone0 = tone;
+tone = function(m, when, dur){
+  try {
+    const src = paSource();
+    if (src) {
+      if (!PA.on) { PA.on = true; PA.src = src; PA.label = paLabel(src); PA.exp = []; PA.played = []; }
+      if (!PA.exp.some(e => e.m === m && Math.abs(e.t - when) < 0.01)) PA.exp.push({ m, pc: ((m % 12) + 12) % 12, t: when, d: dur || 0.3, hit: false });
+      if (PA.exp.length > 6000) PA.exp.splice(0, 1000);
+    }
+  } catch (e) {}
+  return paTone0(m, when, dur);
+};
+function paMidi(m){
+  if (!PA.on || !paSource()) return;
+  const a = audio(), t = a.currentTime - (a.outputLatency || 0), pc = ((m % 12) + 12) % 12;
+  let best = null, bd = 1e9;
+  PA.exp.forEach(e => {
+    if (e.pc !== pc) return;
+    const d = t - e.t;
+    if (d < -0.25 || d > Math.max(0.3, Math.min(e.d, 0.6))) return;
+    const s = Math.abs(d) + (e.hit ? 0.5 : 0);
+    if (s < bd) { bd = s; best = e; }
+  });
+  let ok = false, want = null;
+  if (best) { ok = true; if (!best.hit) { best.hit = true; best.off = t - best.t; } }
+  else {
+    // the note the music had right then, for the feedback
+    let nd = 0.45; PA.exp.forEach(e => { const d = Math.abs(t - e.t); if (!e.hit && d < nd) { nd = d; want = e.pc; } });
+  }
+  PA.played.push({ m, ok, t, want });
+  paShow();
+}
+function paBox(){
+  let b = document.getElementById('paBox');
+  if (!b) { b = document.createElement('div'); b.id = 'paBox'; b.className = 'pa-box'; b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
+  return b;
+}
+function paShow(){
+  const b = paBox(), last = PA.played.slice(-10), r = PA.played.filter(x => x.ok).length, w = PA.played.length - r;
+  clearTimeout(PA.hideT);
+  b.innerHTML = '<span class="pa-lab">Your notes</span><span class="pa-chips">' +
+    last.map((x, i) => '<b class="pa-n ' + (x.ok ? 'ok' : 'bad') + (i === last.length - 1 ? ' now' : '') + '">' + paNm(x.m) + '</b>').join('') +
+    '</span><span class="pa-count"><i class="ok">' + r + ' right</i> <i class="bad">' + w + ' wrong</i></span>';
+  b.hidden = false;
+}
+function paHide(){ const b = document.getElementById('paBox'); if (b) b.hidden = true; }
+function paEnd(){
+  if (!PA.on) return;
+  PA.on = false;
+  const src = PA.src, played = PA.played, stopT = audio().currentTime;
+  PA.hideT = setTimeout(paHide, 2500);
+  if (src === 'tprun' || played.length < 4) return; // the Paths steps give their own score
+  const from = played[0].t - 0.3, exp = PA.exp.filter(e => e.t >= from && e.t <= stopT - 0.05).sort((x, y) => x.t - y.t);
+  if (!exp.length) return;
+  // notes that sound together make one moment; each moment counts for the share of its notes you played
+  const moments = [];
+  exp.forEach(e => { const mo = moments[moments.length - 1]; if (mo && e.t - mo.t < 0.035) mo.ns.push(e); else moments.push({ t: e.t, ns: [e] }); });
+  let cover = 0, missed = 0;
+  const third = [0, 0, 0], t0 = moments[0].t, span = Math.max(0.01, moments[moments.length - 1].t - t0);
+  moments.forEach(mo => {
+    const pcs = [...new Set(mo.ns.map(e => e.pc))], got = pcs.filter(pc => mo.ns.some(e => e.pc === pc && e.hit)).length;
+    cover += got / pcs.length;
+    if (got < pcs.length) { missed += pcs.length - got; third[Math.min(2, Math.floor((mo.t - t0) / span * 3))] += pcs.length - got; }
+  });
+  const right = played.filter(x => x.ok).length, wrong = played.length - right, total = exp.length;
+  const hitN = exp.filter(e => e.hit).length;
+  const cov = cover / moments.length, acc = right / Math.max(1, right + wrong);
+  const score = Math.max(0, Math.min(100, Math.round(100 * cov * acc)));
+  const lines = [];
+  lines.push('You played ' + hitN + ' of ' + total + ' notes' + (wrong ? ', with ' + wrong + ' wrong note' + (wrong === 1 ? '' : 's') : ', with no wrong notes') + '.');
+  // the wrong note you played most, and what the music had there
+  const tally = {};
+  played.filter(x => !x.ok && x.want != null).forEach(x => { const k = paNm(x.m) + '|' + paNm(x.want); tally[k] = (tally[k] || 0) + 1; });
+  const top = Object.entries(tally).sort((x, y) => y[1] - x[1])[0];
+  if (top) { const [pn, wn] = top[0].split('|'); lines.push('Watch ' + wn + ': you played ' + pn + ' where the music had ' + wn + (top[1] > 1 ? ' (' + top[1] + ' times)' : '') + '.'); }
+  const offs = exp.filter(e => e.hit && e.off != null).map(e => e.off);
+  if (offs.length >= 4) {
+    const mean = offs.reduce((x, y) => x + y, 0) / offs.length;
+    lines.push(mean > 0.07 ? 'You were a little behind the beat. Listen for the drums and play right on them.'
+      : mean < -0.07 ? 'You were a little ahead of the beat. Wait for the drums.' : 'Your timing was right with the beat.');
+  }
+  if (missed >= 3) { const w3 = third.indexOf(Math.max(...third)); if (third[w3] >= missed * 0.5) lines.push('Most of the notes you missed were ' + ['near the start', 'in the middle', 'near the end'][w3] + '.'); }
+  lines.push(score >= 95 ? 'Excellent! Try it a little faster next time.' : score >= 80 ? 'Very good. Play it once more to make it clean.'
+    : score >= 60 ? 'Good start. Play it again at this tempo.' : 'Slow the tempo down and try it again.');
+  paCard(score, PA.label, lines);
+  try { if (typeof opaRecord === 'function') opaRecord('play-along', PA.label, score, 100, { right, wrong, notes: total, hit: hitN }); } catch (e) {}
+}
+function paCard(score, label, lines){
+  let c = document.getElementById('paCard');
+  if (!c) { c = document.createElement('div'); c.id = 'paCard'; c.className = 'pa-card'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Your score'); document.body.appendChild(c); }
+  const cls = score >= 80 ? 'ok' : score >= 60 ? 'mid' : 'bad';
+  c.innerHTML = '<p class="pa-cap">' + annEsc(label) + '</p><p class="pa-score ' + cls + '">' + score + '<small> out of 100</small></p>' +
+    lines.map(l => '<p class="pa-line">' + annEsc(l) + '</p>').join('') + '<button type="button" class="id-main pa-close">Close</button>';
+  c.hidden = false;
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.pa-close')) { const c = document.getElementById('paCard'); if (c) c.hidden = true; } });
+// the score comes when the playing stops, whether it finished or you pressed Stop
+const paSetPlaying0 = setPlaying;
+setPlaying = function(on){ const was = playing; paSetPlaying0(on); if (was && !on && PA.src === 'scale') paEnd(); };
+const paStopChord0 = stopChordPlayer;
+stopChordPlayer = function(){ const was = !!chordNow; paStopChord0(); if (was && PA.on && PA.src !== 'scale') paEnd(); };
 // Views live in the address: #library (or nothing), #type-N for one scale type, #practice for the keyboard, #path for the theory tab
 function stopAllSound(){
   try {
@@ -7191,7 +7351,7 @@ onMidiMessage = function(e){
     if (!pedalDown) { [...midiState.held].forEach(n => { if (!fingersDown.has(n)) midiState.held.delete(n); }); discPedalUp(); [...discMidiRing.keys()].forEach(n => { if (!fingersDown.has(n)) discMidiOff(n); }); renderMidi(); }
     return;
   }
-  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); kbNoteFlash(); noteRun(note); discMidiOn(note, vel); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); if (typeof skMidiNote === 'function') skMidiNote(note); if (typeof lppMidiNote === 'function') lppMidiNote(note); }
+  if (cmd === 0x90 && vel > 0) { fingersDown.add(note); kbNoteFlash(); noteRun(note); discMidiOn(note, vel); if (typeof ngMidiNote === 'function') ngMidiNote(note); if (typeof earMidiNote === 'function') earMidiNote(note); if (typeof skMidiNote === 'function') skMidiNote(note); if (typeof lppMidiNote === 'function') lppMidiNote(note); if (typeof paMidi === 'function') paMidi(note); }
   else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) { fingersDown.delete(note); if (typeof ngMidiOff === 'function') ngMidiOff(note); if (pedalDown) return; discMidiOff(note); }
   midiBase(e);
 };
@@ -11749,8 +11909,10 @@ function pgStart(){
   PG.btn.innerHTML = '&#9632; Stop';
   if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('pgStaff'), document.getElementById('pgKb'), document.getElementById('pgBar') || PG.btn);
   const a = audio(), q = 60 / PG.bpm;
-  // a count-in of four clicks, then bar 1
-  const c0 = a.currentTime + 0.1;
+  // the name first (Bryant, Dec 20), then a count-in of four clicks, then bar 1
+  const sTxt = annReady() ? pgAnnText(PG.key) : '', pad = sTxt ? annBeats(sTxt, q, pgAnnSay(PG.key)) * q : 0;
+  if (sTxt) { const g1 = PG.gen; announce(a.currentTime + 0.1, sTxt, () => chordNow === PG && PG.gen === g1, pgAnnSay(PG.key)); }
+  const c0 = a.currentTime + 0.1 + pad;
   intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(c0 + i * q, i, q); });
   document.getElementById('pgNow').textContent = 'Get ready: 1, 2, 3, 4';
   PG.t0 = c0 + 4 * q;
@@ -12041,6 +12203,18 @@ function tpPass(at, key, rhythm){
 }
 // Bryant (Dec 20): before each new key or rhythm, a voice says what comes next ("C Major: Home to Up. Eighth notes.")
 // in a measure of its own, then counts "1, 2, ready, go", with the drums going on
+// what the path is about to play now (the start): same words as before each change
+function tpAnnFor(k, r){
+  const k0 = TPA.key; let t = '';
+  try { TPA.key = k; t = tpTitle(); } catch (e) {} finally { TPA.key = k0; }
+  if (!t) return null;
+  let say = '';
+  try {
+    const kn = tpKeyName(k), path = tpIsMajor() ? { two: 'Two chords', i4: 'One four path', i5: 'One five path' }[TPA.path] || 'Two chords' : 'Two chords';
+    say = kn + ' ' + (tpIsMajor() ? 'major' : annHouse(TPA.house)) + '. ' + path + (r ? '. ' + (ANN_RHY[r] || '') : '');
+  } catch (e) {}
+  return { txt: t.replace(/\b([A-G])b\b/g, '$1♭').replace(/\b([A-G])#/g, '$1♯') + (r ? ' · ' + (ANN_RHY[r] || '') : ''), say };
+}
 function tpAnnNext(){
   const allK = document.getElementById('tpAllKeys').checked, allR = document.getElementById('tpAllRhythms').checked;
   let k = TPA.key, r = TPA.rhythm;
@@ -12089,10 +12263,15 @@ function tpStart(){
   TPA.btn.innerHTML = '&#9632; Stop';
   try { if (document.getElementById('tpDrums').checked) drumLoad(); } catch (e) {}
   if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('tpStaff'), document.getElementById('tpKb'), TPA.btn);
-  const a = audio(), q = 60 / TPA.bpm, c0 = a.currentTime + 0.1;
+  // Bryant (Dec 20): the same start as the scales: the voice says the path and rhythm, then counts in over four clicks
+  const a = audio(), q = 60 / TPA.bpm, nx = annReady() ? tpAnnFor(TPA.key, TPA.rhythm) : null, pad = nx ? annBeats(nx.txt, q, nx.say) * q : 0;
+  vcPrime();
+  if (nx) { const g1 = TPA.gen; announce(a.currentTime + 0.1, nx.txt, () => chordNow === TPA && TPA.gen === g1, nx.say); }
+  const c0 = a.currentTime + 0.1 + pad;
   intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(c0 + i * q, i, q); });
   document.getElementById('tpNow').textContent = 'Get ready: 1, 2, 3, 4';
   TPA.t0 = c0 + 4 * q;
+  { const g0 = TPA.gen; voiceCount(TPA.t0, q, '', () => chordNow === TPA && TPA.gen === g0); }
   tpLoop(TPA.t0);
 }
 function tpaStop(){ if (chordNow === TPA) stopChordPlayer(); TPA.gen++; TPA.ui.forEach(clearTimeout); TPA.ui = []; tpRunStop(); }
@@ -12152,7 +12331,10 @@ function tpDo(id){
   const a = audio();
   if (r.kind === 'learn') {
     // slowly, at 60: four clicks, then each chord on a click, lit on the keyboard and named
-    const q = 1, c0 = a.currentTime + 0.15; chordNow = r;
+    const nx = annReady() ? tpAnnFor(TPA.key, '') : null, pad = nx ? annBeats(nx.txt, 1, nx.say) : 0;
+    vcPrime(); if (nx) announce(a.currentTime + 0.1, nx.txt, () => TPA.run === r, nx.say);
+    const q = 1, c0 = a.currentTime + 0.15 + pad; chordNow = r;
+    voiceCount(c0 + 4 * q, q, '', () => TPA.run === r);
     intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(c0 + i * q, i, q); chords.forEach((c, i) => c.notes.forEach(m => tone(m, c0 + (4 + i) * q, q * 0.95))); });
     tpaFeed('Listen and watch: four clicks, then each chord on a click.');
     chords.forEach((c, i) => r.ui.push(setTimeout(() => { if (TPA.run !== r) return; tpRunKb(c); tpaFeed((i + 1) + ' of ' + chords.length + ': ' + tpSym(c) + ', ' + chordToneNamer(c.root, c.name, c.notes)(c.m) + ' on top. Fingers ' + (chordFingers(c.notes.length, Math.max(0, c.inv || 0), 'rh') || []).join(' ')); }, Math.max(0, (c0 + (4 + i) * q - a.currentTime) * 1000))));
@@ -12161,7 +12343,10 @@ function tpDo(id){
   }
   if (r.kind === 'practice') { tpRunKb(chords[0]); tpaFeed('Play ' + tpSym(chords[0]) + '. Take your time.'); return; }
   // Play: four clicks, then a chord on each click
-  const q = 60 / TPA.lbpm, c0 = a.currentTime + 0.15; r.q = q; r.t0 = c0 + 4 * q; chordNow = r;
+  const q = 60 / TPA.lbpm, nx = annReady() ? tpAnnFor(TPA.key, '') : null, pad = nx ? annBeats(nx.txt, q, nx.say) * q : 0;
+  vcPrime(); if (nx) announce(a.currentTime + 0.1, nx.txt, () => TPA.run === r, nx.say);
+  const c0 = a.currentTime + 0.15 + pad; r.q = q; r.t0 = c0 + 4 * q; chordNow = r;
+  voiceCount(r.t0, q, '', () => TPA.run === r);
   intoChordOut(() => { for (let i = 0; i < 4 + chords.length; i++) beatDrum(c0 + i * q, i, q); });
   tpaFeed('Four clicks, then one chord on each click.');
   chords.forEach((c, i) => r.ui.push(setTimeout(() => { if (TPA.run === r) tpRunKb(c); }, Math.max(0, (r.t0 + i * q - 0.25 * q - a.currentTime) * 1000))));
@@ -12621,7 +12806,7 @@ function opaRecord(section, level, score, outOf, detail){
     .then(r => { if (r.error) console.warn('score not saved', r.error.message); });
 }
 function opaFeed(t, cls){ const f = document.getElementById('acctFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'First Steps' };
+var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', 'play-along': 'Play along', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'First Steps' };
 function opaAcctRender(){
   const out = document.getElementById('acctOut'), inn = document.getElementById('acctIn');
   if (!out) return;
