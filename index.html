@@ -7427,6 +7427,28 @@ function parseBleMidi(dv, emit){
   }
 }
 const kbConn = { kind: null, dev: null };
+// iPhone or iPad web browser (Safari, Chrome and every other iOS browser use Apple's engine, which has no Web MIDI or Web Bluetooth).
+// iPads report themselves as a Mac, so a Mac with a touch screen counts as an iPad.
+function opaIOSWeb(){
+  const c = window.Capacitor; if (c && c.isNativePlatform && c.isNativePlatform()) return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function opaIOSKbSheet(){
+  let sh = document.getElementById('iosKbSheet');
+  if (!sh) {
+    sh = document.createElement('div');
+    sh.className = 'ble-sheet'; sh.id = 'iosKbSheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+    sh.innerHTML = '<div class="ble-card"><h3>Keyboards on iPhone and iPad</h3>'
+      + '<p>Apple doesn\'t let web pages on iPhone or iPad reach a piano keyboard, in Safari or any other browser. Here\'s what works:</p>'
+      + '<p><b>The One Path Away app</b> on iPhone or iPad connects USB and Bluetooth keyboards, with nothing extra to set up.</p>'
+      + '<p><b>Here on the web</b>, pick <b>Piano (microphone)</b> where you see Score me with, Answer by or Play on. The app listens to your piano one note at a time.</p>'
+      + '<p>You can also tap the keys on the screen.</p>'
+      + '<div class="id-actions"><button type="button" class="id-main" id="iosKbOk">Got it</button></div></div>';
+    document.body.appendChild(sh);
+    sh.addEventListener('click', e => { if (e.target === sh || e.target.id === 'iosKbOk') sh.hidden = true; });
+  }
+  sh.hidden = false;
+}
 // Bryant (Dec 16): after Connect keyboard it was hard to tell whether the keyboard was connected. Every Connect
 // keyboard button now has a pill beside it: green "Connected: (keyboard's name)", amber "Keyboard unplugged", red
 // "No keyboard found", grey "Not connected". Its dot flashes with every note the keyboard sends.
@@ -7503,6 +7525,13 @@ window.connectKeyboard = async () => {
         return;
       }
     } catch (err) { /* no cable access here; Bluetooth is tried next */ }
+  }
+  if (!navigator.bluetooth && opaIOSWeb()) {
+    // Bryant (Dec 20): iPhone and iPad web browsers can't reach a keyboard at all, so say what does work.
+    kbStatus("On iPhone and iPad, keyboards connect in the One Path Away app. Here on the web, pick Piano (microphone) or tap the keys on the screen.");
+    kbPill('no', 'Use the app or the microphone');
+    opaIOSKbSheet();
+    return;
   }
   if (!navigator.bluetooth) {
     kbStatus(navigator.requestMIDIAccess
