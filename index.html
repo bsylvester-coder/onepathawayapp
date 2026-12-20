@@ -12644,6 +12644,7 @@ function opaSignedIn(){
   opaMemberCheck();
   if (!opaUser) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaProfShow(); return; }
   if (!opaProfiles) opaProfLoad();
+  setTimeout(opaPendFlush, 1500);
   const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   let seen = null; try { seen = localStorage.getItem('opaVisit:' + opaUser.id); } catch (e) {}
   if (seen !== day) {
@@ -12812,7 +12813,8 @@ function opaTeacherOpen(email, body){
     h += '<div class="tch-act"><h4>' + opaEsc(k) + '</h4><p>' + rs.length + ' ' + (rs.length === 1 ? 'time' : 'times') + ' · best ' + best + (of ? ' of ' + of : '') + ' · last ' + opaWhen(rs[0].created_at) + '</p><div class="tch-tries">' +
       rs.map(r => '<span>' + r.score + (r.out_of ? '/' + r.out_of : '') + ' · ' + opaWhen(r.created_at) + '</span>').join('') + '</div></div>';
   });
-  if (s.rows.length) h = '<button type="button" class="tch-vas" data-vas="' + opaEsc(s.key) + '">View as student</button>' + h;
+  // Bryant (Dec 20): he couldn't open a student who had no saved rounds yet, so the button is always there now
+  h = '<button type="button" class="tch-vas" data-vas="' + opaEsc(s.key) + '">View as student</button>' + h;
   body.innerHTML = h; body.hidden = false;
 }
 // Bryant (Dec 20): "log in as the student, so I can see like the stars that they've completed, like everything that
@@ -12945,8 +12947,25 @@ function celeConfetti(){
 function opaRecord(section, level, score, outOf, detail){
   if (outOf && score >= outOf) opaCelebrate();
   const sb = opaClient(); if (!sb || !opaUser) return;
-  sb.from('practice_results').insert({ user_id: opaUser.id, email: opaUser.email, profile_id: opaProfile ? opaProfile.id : null, username: opaProfile ? opaProfile.username : null, section, level: String(level), score: Math.round(score), out_of: outOf || null, detail: detail || {} })
-    .then(r => { if (r.error) console.warn('score not saved', r.error.message); });
+  const row = { user_id: opaUser.id, email: opaUser.email, profile_id: opaProfile ? opaProfile.id : null, username: opaProfile ? opaProfile.username : null, section, level: String(level), score: Math.round(score), out_of: outOf || null, detail: detail || {}, created_at: new Date().toISOString() };
+  sb.from('practice_results').insert(row).then(r => {
+    if (r.error) { console.warn('score not saved yet, kept on this device', r.error.message); opaPendAdd(row); }
+    else opaPendFlush();
+  }, () => opaPendAdd(row));
+}
+// Bryant (Dec 20): "I am not seeing everybody's scores." A round the server turns down (offline, or a server rule) used
+// to be dropped. Now it waits on this device, with the time it was played, and goes up the next time the app opens
+// signed in, or after the next round that saves.
+function opaPendKey(){ return 'opaPending:' + (opaUser ? opaUser.id : ''); }
+function opaPendGet(){ let a = null; try { a = JSON.parse(localStorage.getItem(opaPendKey())); } catch (e) {} return Array.isArray(a) ? a : []; }
+function opaPendSet(a){ try { if (a.length) localStorage.setItem(opaPendKey(), JSON.stringify(a.slice(-500))); else localStorage.removeItem(opaPendKey()); } catch (e) {} }
+function opaPendAdd(row){ if (!opaUser || row.user_id !== opaUser.id) return; const a = opaPendGet(); a.push(row); opaPendSet(a); }
+let opaPendBusy = false;
+function opaPendFlush(){
+  const sb = opaClient(); if (!sb || !opaUser || opaPendBusy) return;
+  const old = Date.now() - 30 * 864e5, a = opaPendGet().filter(r => r && r.user_id === opaUser.id && Date.parse(r.created_at) > old); if (!a.length) { opaPendSet([]); return; }
+  opaPendBusy = true;
+  sb.from('practice_results').insert(a).then(r => { opaPendBusy = false; if (!r.error) opaPendSet([]); }, () => { opaPendBusy = false; });
 }
 function opaFeed(t, cls){ const f = document.getElementById('acctFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
 var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', 'play-along': 'Play along', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'First Steps' };
