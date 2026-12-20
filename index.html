@@ -763,8 +763,14 @@ html.home-still #libView{gap:14px}
 .hm-conn .id-main{padding:11px 20px;border-radius:999px;font:700 15px Montserrat,system-ui,sans-serif}
 /* Bryant (Dec 19): Connect your piano sits small in the Home screen's top left corner (the profile badge has the right) */
 .hm-conn{position:fixed;left:max(12px,env(safe-area-inset-left,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 11px);z-index:9000;margin:0;gap:6px;flex-wrap:nowrap;justify-content:flex-start}
-.hm-conn .id-main,.hm-conn .id-plain{height:30px;padding:0 12px;border-radius:999px;font:700 12.5px Montserrat,system-ui,sans-serif;white-space:nowrap}
-.hm-conn .kb-pill{font-size:0;gap:0;padding:7px}
+.hm-conn{gap:0}
+/* Bryant (Dec 20): a small round piano icon, not a wide button; the connection light is a dot on its corner */
+.hm-pi{position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#ececf1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hm-pi svg{width:20px;height:20px}
+.hm-pi:active{transform:scale(.94)}
+.hm-pi.on{background:rgba(98,194,126,.22);color:#7fe0a0}
+.hm-conn .kb-pill{position:absolute;left:24px;top:-2px;font-size:0;gap:0;padding:0;width:12px;height:12px;justify-content:center;background:#171826;box-shadow:none;pointer-events:none}
+.hm-conn .kb-pill i{width:8px;height:8px}
 .hm-about{justify-self:center;margin-top:10px;padding:10px 16px;font:600 14px Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.6);text-decoration:none}
 .about{max-width:640px;width:100%;box-sizing:border-box;margin:0 auto}
 .about h2,.about h3{margin:0;color:#fff}
@@ -1357,7 +1363,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     <a class="hm-row" href="#notes"><span class="hm-ic" style="color:#c58cf0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 21V5l11-2v15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="7.5" cy="21" rx="3.8" ry="3" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.8" ry="3" fill="currentColor"/></svg></span><span class="hm-lab">Note Reading</span><span class="hm-gems" data-gems="notes"></span></a>
     <a class="hm-row" href="#rhythm"><span class="hm-ic" style="color:#5fd0d8"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 3h8l5 21H5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M8.5 17h11" stroke="currentColor" stroke-width="2.3"/><path d="M14 17 21 6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="20" cy="7.5" r="2" fill="currentColor"/></svg></span><span class="hm-lab">Rhythm</span><span class="hm-gems" data-gems="rhythm"></span></a>
     <a class="hm-row" href="#ear"><span class="hm-ic" style="color:#7c8cff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="hm-lab">Ear Training</span><span class="hm-gems" data-gems="ear"></span></a>
-    <div class="hm-conn"><button type="button" id="hmMidi" class="id-main">Connect your piano</button></div>
+    <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 5v8.5M12 5v8.5M16 5v8.5M8 13.5v5.5M12 13.5v5.5M16 13.5v5.5" stroke="currentColor" stroke-width="1.6"/><rect x="6.6" y="5" width="2.8" height="7.5" rx=".6" fill="currentColor"/><rect x="14.6" y="5" width="2.8" height="7.5" rx=".6" fill="currentColor"/></svg></button></div>
     <a class="hm-about hm-acct" id="hmAcct" href="#account">Sign in to save your scores</a>
     <a class="hm-about hm-acct" id="hmTeach" href="#teacher" hidden>Students' practice</a>
     <a class="hm-about" href="#about">About and credits</a>
@@ -6705,7 +6711,7 @@ function setConnected(kind, dev){
   const eab = document.getElementById('earMidi'); if (eab) eab.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard';
   const lpb = document.getElementById('lppMidi'); if (lpb) { lpb.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard'; lpb.className = (kind ? 'id-plain' : 'id-main') + ' lpp-conn'; }
   btn.className = kind ? 'id-plain' : 'id-main';
-  const hmb = document.getElementById('hmMidi'); if (hmb) { hmb.textContent = kind ? 'Disconnect piano' : 'Connect your piano'; hmb.className = kind ? 'id-plain' : 'id-main'; }
+  const hmb = document.getElementById('hmMidi'); if (hmb) { const t = kind ? 'Disconnect piano' : 'Connect your piano'; hmb.setAttribute('aria-label', t); hmb.title = t; hmb.classList.toggle('on', !!kind); }
   // a step that was waiting for the keyboard starts as soon as it connects
   try { if (typeof lppRender === 'function') lppRender(); if (kind && typeof LPP !== 'undefined' && LPP.pendingStart) { const ps = LPP.pendingStart; LPP.pendingStart = null; lppStart(...ps); } } catch (e) {}
 }
