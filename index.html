@@ -761,6 +761,10 @@ html.home-still #libView{gap:14px}
 /* Bryant (Dec 17): a Connect your piano button on Home, with the same status pill as every Connect keyboard button */
 .hm-conn{justify-self:center;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:6px}
 .hm-conn .id-main{padding:11px 20px;border-radius:999px;font:700 15px Montserrat,system-ui,sans-serif}
+/* Bryant (Dec 19): Connect your piano sits small in the Home screen's top left corner (the profile badge has the right) */
+.hm-conn{position:fixed;left:max(12px,env(safe-area-inset-left,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 11px);z-index:9000;margin:0;gap:6px;flex-wrap:nowrap;justify-content:flex-start}
+.hm-conn .id-main,.hm-conn .id-plain{height:30px;padding:0 12px;border-radius:999px;font:700 12.5px Montserrat,system-ui,sans-serif;white-space:nowrap}
+.hm-conn .kb-pill{font-size:0;gap:0;padding:7px}
 .hm-about{justify-self:center;margin-top:10px;padding:10px 16px;font:600 14px Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.6);text-decoration:none}
 .about{max-width:640px;width:100%;box-sizing:border-box;margin:0 auto}
 .about h2,.about h3{margin:0;color:#fff}
@@ -1057,6 +1061,7 @@ html.psheet-open #practiceView,html.psheet-open #libProg{padding-bottom:48vh}
 .nav-home{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--tint);text-decoration:none;flex:none}
 .nav-home svg{width:22px;height:22px}
 .nav-home:active{background:rgba(255,255,255,.1)}
+.nav-home[hidden]{display:none}
 /* On a phone the top bar holds Back, Home, the title and the profile badge without overlapping (Bryant, Dec 16):
    the title takes the room that's left and trims with "...", a bar with a Home button shows only the Back arrow,
    and there the profile badge shows just its letter. */
@@ -1202,7 +1207,6 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .tp-run{display:grid;gap:8px}.tp-run[hidden],.tp-step[hidden]{display:none}
 .tp-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
 .tp-stats small{display:block}
-#libTPLink[hidden]{display:none}
 
 .lpp-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;border-radius:999px;background:var(--glass2);box-shadow:inset 0 0 0 1px var(--line)}
 .lpp-tab{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:10px 6px;background:transparent;color:var(--fg);font:800 16px Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;min-width:0}
@@ -1345,6 +1349,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
   <nav id="libMenu" class="hm" aria-label="Sections" hidden>
     <a class="hm-row" href="#first"><span class="hm-ic" style="color:#7fd98c"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M9 25v-9.5M9 15.5V6.5a2 2 0 0 1 4 0v8M13 14.5V4.5a2 2 0 0 1 4 0v10M17 14.5V6.5a2 2 0 0 1 4 0v10.5c0 4.5-3 8-7.5 8H12c-2.5 0-4-1.2-5.2-3L4 17.5a2 2 0 0 1 3.2-2.4L9 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="hm-lab">First Steps</span></a>
     <a class="hm-row" href="#library"><span class="hm-ic" style="color:#6fe0b0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 23h5v-5h5v-5h5V8h5V4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="hm-lab">Scales</span></a>
+    <a class="hm-row" href="#paths"><span class="hm-ic" style="color:#e8a0f0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 23c4 0 4-6 8-6s4 6 8 6M4 13c4 0 4-6 8-6s4 6 8 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="5" r="2.4" fill="currentColor"/><circle cx="4" cy="23" r="2.4" fill="currentColor"/></svg></span><span class="hm-lab">The Paths</span></a>
     <a class="hm-row" href="#arps"><span class="hm-ic" style="color:#ff8f70"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22 9 14l6 6 10-15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3.5" cy="22" r="2.4" fill="currentColor"/><circle cx="9" cy="14" r="2.4" fill="currentColor"/><circle cx="15" cy="20" r="2.4" fill="currentColor"/><circle cx="24.5" cy="5.5" r="2.4" fill="currentColor"/></svg></span><span class="hm-lab">Arpeggios</span></a>
     <a class="hm-row" href="#progressions"><span class="hm-ic" style="color:#f5c542"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="15" width="5" height="9" rx="1.5" fill="currentColor"/><rect x="11.5" y="10" width="5" height="14" rx="1.5" fill="currentColor"/><rect x="20" y="5" width="5" height="19" rx="1.5" fill="currentColor"/><path d="M5.5 11 14 6l8.5-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/></svg></span><span class="hm-lab">Progressions</span></a>
     <a class="hm-row" href="#discovery"><span class="hm-ic" style="color:#62b8f0"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="7" width="22" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9.5 7v9M14 7v9M18.5 7v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="hm-lab">Discovery Mode</span></a>
@@ -1415,7 +1420,6 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title" id="libNavTitle">Scales</span><span></span></nav>
     <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" data-ph="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
     <p class="lib-count" id="libCount"></p>
-    <a class="path-next" id="libTPLink" href="#paths"><span>Every scale note gets a chord, up and back down</span><b>The Paths &rarr;</b></a>
     <div id="libPaths"></div>
     <div id="libGrid"></div>
   </div>
@@ -1533,7 +1537,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     <a class="path-next" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
   </div>
   <div id="libTP" style="display:grid;gap:18px" hidden>
-    <nav class="navbar"><a class="nav-back" href="#library"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Scales</a><span class="nav-title">The Paths</span><span></span></nav>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">The Paths</span><span></span></nav>
     <p class="lib-count">Every melody note of the scale gets a chord, up the scale and back down. Pick a scale and a path, press Play, then learn it in steps at the bottom.</p>
     <div class="path-pick">
       <label class="path-field"><span class="field-label">Scale</span><select id="tpScale" aria-label="Scale"></select></label>
@@ -5143,7 +5147,6 @@ let libArps = false;
 function renderHome(){
   const q = libSearch.value.trim().toLowerCase().replace(/\s+/g, ' ');
   document.getElementById('libNavTitle').textContent = libArps ? 'Arpeggios' : 'Scales';
-  document.getElementById('libTPLink').hidden = libArps || !!q;
   libSearch.placeholder = libArps ? 'Search arpeggios, like E minor or seventh' : libSearch.dataset.ph;
   if (!q && libArps) {
     libGrid.className = 'lib-grid';
@@ -6797,6 +6800,34 @@ document.querySelectorAll('.navbar').forEach(nav => {
   back.setAttribute('aria-label', 'Back');
   wrap.insertAdjacentHTML('beforeend', '<a class="nav-home" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></a>');
 });
+// Bryant (Dec 19): inside a level, the top bar's Back goes to that section's list of levels (Note Reading, Rhythm,
+// Ear Training, Name the Key), reading "All levels", with the house button beside it for Home. Out of a level, Back is
+// Home again, as before.
+const NAV_DRILLS = { libNotes: [['ngDrill', 'ngBack']], libRhythm: [['rhDrill', 'rhBack'], ['ctDrill', 'ctBack'], ['abDrill', 'abBack'], ['tpDrill', 'tpBack']],
+  libEar: [['earDrill', 'earBack']], libFirst: [['nkGame', 'nkStop']] };
+function navDrillSync(){
+  Object.entries(NAV_DRILLS).forEach(([sec, list]) => {
+    const view = document.getElementById(sec), nav = view && view.querySelector('.navbar'), back = nav && nav.querySelector('.nav-back');
+    if (!back) return;
+    if (back.dataset.home == null) {
+      back.dataset.home = back.innerHTML;
+      const wrap = document.createElement('span'); wrap.className = 'nav-left';
+      nav.insertBefore(wrap, back); wrap.appendChild(back);
+      wrap.insertAdjacentHTML('beforeend', '<a class="nav-home" href="#home" aria-label="Home" title="Home" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></a>');
+      back.addEventListener('click', e => { const id = back.dataset.drillBack; if (!id) return; e.preventDefault(); const b = document.getElementById(id); if (b) b.click(); window.scrollTo(0, 0); });
+    }
+    const open = list.find(([d]) => { const el = document.getElementById(d); return el && !el.hidden; });
+    const home = nav.querySelector('.nav-home');
+    if (open) {
+      if (back.dataset.drillBack !== open[1]) { back.dataset.drillBack = open[1]; const sv = back.querySelector('svg'); back.innerHTML = (sv ? sv.outerHTML : '&larr;') + '<span class="nb-t">All levels</span>'; back.setAttribute('aria-label', 'All levels'); }
+      if (home) home.hidden = false; 
+    } else if (back.dataset.drillBack) {
+      delete back.dataset.drillBack; back.innerHTML = back.dataset.home; back.setAttribute('aria-label', 'Home');
+      if (home) home.hidden = true;
+    }
+  });
+}
+{ let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; navDrillSync(); }); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); navDrillSync(); }
 // Keys pressed together show together: a key going down starts a short window (35 ms, too short to notice) and
 // every key that lands in it is drawn and named at once, so a chord appears whole instead of its first note alone.
 // Letting go of a key takes it off at once (the rest stay); once every key is up (and the pedal is up), the keys and
