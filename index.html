@@ -923,6 +923,7 @@ tr.on td{color:#f0b86a}
 .count-big b{display:block;font:900 64px/1.05 Montserrat,system-ui,sans-serif}
 .count-big span{display:block;margin-top:6px;font:700 15px Montserrat,system-ui,sans-serif;color:#f6c768}
 .count-big.pop b{animation:cbPop .28s ease-out}
+.count-big b.ann{font-size:30px;line-height:1.15}
 @keyframes cbPop{from{transform:scale(1.35);opacity:.4}to{transform:scale(1);opacity:1}}
 /* the diminished chart (Step 5), laid out like Bryant's chart: one row per move, one column per inversion */
 .dc-fams .ng-chip.on{background:var(--c);color:#fff}
@@ -1686,7 +1687,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
       <div class="pg-staff" id="pgStaff"></div>
       <p class="pg-now" id="pgNow" aria-live="polite">Tap a chord to hear it.</p>
       <div class="pg-kb" id="pgKb"></div>
-      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="pgAllKeys"> Play in all 12 keys</label></div>
+      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="pgAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" class="ann-chk" checked> Say the next key, scale and rhythm before it starts</label></div>
     </section>
     <a class="path-next" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
   </div>
@@ -1734,7 +1735,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
         <div class="ng-row pg-style" id="tpPathRow"></div>
         <div class="group-title">Select rhythm</div>
         <div class="tiles" id="tpTiles"></div>
-        <div class="play-opts chord-opts"><label class="check"><input type="checkbox" id="tpRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="tpAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" id="tpAllRhythms"> Play all four rhythms</label><input type="checkbox" class="chord-drums" id="tpDrums" checked hidden></div>
+        <div class="play-opts chord-opts"><label class="check"><input type="checkbox" id="tpRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="tpAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" id="tpAllRhythms"> Play all four rhythms</label><label class="check"><input type="checkbox" class="ann-chk" checked> Say the next key, scale and rhythm before it starts</label><input type="checkbox" class="chord-drums" id="tpDrums" checked hidden></div>
         <div class="group-title">Drum loop</div>
         <div class="tiles drum-pick"><button class="tile on" type="button" id="tpDrumTile" aria-pressed="true">Drum loop: On<small>(tap to turn the drum loop off)</small></button></div>
         <div class="volume drum-vol"><span class="label">Drum volume</span><input type="range" id="tpDrumVol" min="0" max="1" step="0.01" value="0.45" aria-label="Drum volume"></div>
@@ -2084,6 +2085,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
         <label class="check"><input type="checkbox" id="allKeysChk"> Play in all 12 keys</label>
         <label class="check"><input type="checkbox" id="allRhythmsChk"> Play all four rhythms</label>
         <label class="check"><input type="checkbox" class="voice-chk" checked> Say &ldquo;1, 2, ready, go&rdquo; before each new rhythm or key</label>
+        <label class="check"><input type="checkbox" class="ann-chk" checked> Say the next key, scale and rhythm before it starts</label>
       </div>
         <div class="group-title">Drum loop</div>
         <div class="tiles drum-pick">
@@ -3948,6 +3950,7 @@ function vcGbVoice(){
 }
 function vcPrime(){
   try { vcLoad(); } catch (e) {}
+  try { annPrime(); } catch (e) {}
 }
 // the games start their count-in after a wait (a microphone prompt, a piano sample), outside the tap, so the first
 // tap anywhere wakes the British voice once for the whole visit
@@ -4004,6 +4007,104 @@ document.addEventListener('change', e => {
   if (!voiceOn) voiceStop();
 });
 document.querySelectorAll('.voice-chk').forEach(c => { c.checked = voiceOn; });
+// Bryant (Dec 20, on a call): "When it moves through each of the scales and the chords and it cycles through different
+// keys, let it say the rhythm that you're going to play and also the name of the scale that you're about to play ...
+// It should say that every time for scales, chords, everything." So before each new key, rhythm or scale, a voice first
+// says what comes next ("D major scale. Eighth notes."), in a measure (or two at a fast tempo) of its own, with the words
+// big on screen; then the "1, 2, ready, go" count, then the new key starts. The drums keep going through it.
+// The words change with every key and scale, so they are the device's own voice (the best English voice it has, British
+// female first, like the count used to be), not recorded clips. Speech starts from a tap on iPhone, so the first tap
+// anywhere wakes it once. A switch turns the announcements off; they start on.
+let annOn = (() => { try { return localStorage.getItem('announceVoice') !== '0'; } catch (e) { return true; } })();
+let annPrimed = false;
+function annReady(){ return annOn && !!window.speechSynthesis; }
+function annPrime(){
+  if (annPrimed || !window.speechSynthesis) return;
+  try { annPrimed = true; speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+}
+document.addEventListener('pointerdown', annPrime, true);
+try { if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', () => {}); } } catch (e) {}
+function annVoice(){
+  try {
+    if (!window.speechSynthesis) return null;
+    const gb = vcGbVoice(); if (gb) return gb;
+    const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); if (!vs.length) return null;
+    const sc = v => (/premium/i.test(v.name) ? 40 : 0) + (/enhanced/i.test(v.name) ? 30 : 0) +
+      (/(samantha|ava|allison|susan|zoe|karen|moira|tessa|serena|martha|female)/i.test(v.name) ? 8 : 0) +
+      (/^en[-_](GB|US)/i.test(v.lang) ? 3 : 0) + (v.localService ? 2 : 0);
+    return vs.slice().sort((x, y) => sc(y) - sc(x))[0];
+  } catch (e) { return null; }
+}
+// what the screen shows -> what the voice says: B♭ -> "B flat", F# -> "F sharp", A -> "Ay" (so it isn't read as "uh"),
+// 7 -> "seventh", 6th -> "sixth"
+function annSpeech(txt){
+  return String(txt).replace(/ · /g, '. ')
+    .replace(/(^|[\s(])([A-G])([b♭#♯]?)(?=$|[\s,.:)])/g, (m, pre, L, acc) => pre + (L === 'A' ? 'Ay' : L) + (acc === 'b' || acc === '♭' ? ' flat' : acc ? ' sharp' : ''))
+    .replace(/\b7\b/g, 'seventh').replace(/\b6th\b/g, 'sixth') + '.';
+}
+// about how long the voice takes to say it, and how many beats of rest that needs (whole measures, so the drums keep their bars)
+function annSecs(txt){ return 0.3 + annSpeech(txt).split(/\s+/).length / 2.9; }
+function annBeats(txt, q){ if (!txt || !annReady()) return 0; return 4 * Math.max(1, Math.ceil((annSecs(txt) + 0.2) / (4 * q) - 1e-6)); }
+function annEsc(s){ return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+// at: audio time the words start; alive(): still the same playing
+function announce(at, txt, alive){
+  if (!txt || !annReady()) return;
+  const a = audio(), el = vcBox(), ms = (at - a.currentTime) * 1000;
+  setTimeout(() => {
+    if (!alive() || !annOn) return;
+    el.innerHTML = '<b class="ann">' + annEsc(txt.split(' · ')[0]) + '</b>' + (txt.indexOf(' · ') > 0 ? '<span>' + annEsc(txt.split(' · ').slice(1).join(' · ')) + '</span>' : '');
+    el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    const v = annVoice(); if (!v) return;
+    try {
+      const u = new SpeechSynthesisUtterance(annSpeech(txt));
+      u.voice = v; u.lang = v.lang; u.rate = 1.0; u.pitch = 1; u.volume = Math.min(1, Number(vol.value) * 1.3 + 0.2);
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }, Math.max(0, ms - vcLag * 1000));
+}
+const ANN_RHY = { quarter: 'Quarter notes', eighth: 'Eighth notes', triplets: 'Eighth note triplets', sixteenth: 'Sixteenth notes', half: 'Half notes',
+  q: 'Quarter notes', e: 'Eighth notes', t: 'Eighth note triplets', s: 'Sixteenth notes' };
+// the key as the scale library writes it (B♭, F♯; G♯ Phrygian)
+function annKey(i, k){ k = ((k % 12) + 12) % 12; return HOUSES[i] && HOUSES[i].name === 'Phrygian' && k === 8 ? 'G♯' : ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][k]; }
+// the scale or arpeggio's name: "major", "Dorian", "harmonic minor", "major 7 arpeggio"...
+function annHouse(i, scaleWord){
+  const H = HOUSES[i]; if (!H) return '';
+  if (H.arp) return H.name.replace(/^(Major|Minor|Augmented|Diminished|Dominant|Half)/, s => s.toLowerCase()) + ' arpeggio';
+  const modes = typeof modesChk !== 'undefined' && modesChk.checked;
+  let n = H.name === 'Ionian (Major)' ? (modes ? 'Ionian' : 'major') : H.name === 'Aeolian (natural minor)' ? (modes ? 'Aeolian' : 'natural minor')
+    : H.name === 'Diminished (whole-half)' ? 'diminished' : /^(Dorian|Phrygian|Lydian|Mixolydian|Locrian)$/.test(H.name) ? H.name : H.name.toLowerCase();
+  return n + (scaleWord === false ? '' : ' scale');
+}
+// Scale player: what the next pass will be, worked out the same way the playing loop moves on (rhythm, then mode,
+// then inversion, then scale, then key), without changing anything
+function scaleNextText(){
+  const sv = [whatSel.value, scaleSel.value, keySel.value, modeIdx, modeParent, ARP_INV];
+  try {
+    const ri = ALL_PATS.indexOf(whatSel.value);
+    let wrapped = true;
+    if (allRhythmsChk.checked && ri >= 0) { const nv = ALL_PATS[(ri + 1) % ALL_PATS.length]; wrapped = nv === ALL_PATS[0]; whatSel.value = nv; }
+    if (modesChk.checked && wrapped) { modeIdx = (modeIdx + 1) % 7; wrapped = modeIdx === 0; if (wrapped && allKeysChk.checked) modeParent = (modeParent + 5) % 12; modeSet(); wrapped = false; }
+    if (arpInvAll() && wrapped) {
+      const nInv = HOUSES[Number(scaleSel.value)].scale.length - 1;
+      ARP_INV = (ARP_INV + 1) % nInv; wrapped = ARP_INV === 0;
+      if (wrapped && !repeatChk.checked && !allScalesChk.checked && !allKeysChk.checked && !(allRhythmsChk.checked && ri >= 0)) return '';
+    }
+    if (allScalesChk.checked && wrapped) { const g = houseGroup(Number(scaleSel.value)); scaleSel.value = String(g[(g.indexOf(Number(scaleSel.value)) + 1) % g.length]); }
+    if (allKeysChk.checked && wrapped) keySel.value = String((Number(keySel.value) + 5) % 12);
+    const i = Number(scaleSel.value), H = HOUSES[i];
+    const inv = H && H.arp && arpInvAll() ? ', ' + INV[ARP_INV].toLowerCase() : '';
+    return annKey(i, Number(keySel.value)) + ' ' + annHouse(i) + inv + ' · ' + (ANN_RHY[whatSel.value.slice(4)] || '');
+  } catch (e) { return ''; }
+  finally { whatSel.value = sv[0]; scaleSel.value = sv[1]; keySel.value = sv[2]; modeIdx = sv[3]; modeParent = sv[4]; ARP_INV = sv[5]; }
+}
+document.addEventListener('change', e => {
+  if (!e.target.classList || !e.target.classList.contains('ann-chk')) return;
+  annOn = e.target.checked; try { localStorage.setItem('announceVoice', annOn ? '1' : '0'); } catch (er) {}
+  document.querySelectorAll('.ann-chk').forEach(c => { c.checked = annOn; });
+  if (!annOn) { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (er) {} }
+});
+const ANN_CHK = '<label class="check"><input type="checkbox" class="ann-chk"' + (annOn ? ' checked' : '') + '> Say the next key, scale and rhythm before it starts</label>';
+document.querySelectorAll('.ann-chk').forEach(c => { c.checked = annOn; });
 let lastStartAt = 0;
 setInterval(() => {
   if (!playing) return;
@@ -4448,7 +4549,9 @@ function playPattern(kind, at){
   const lastOn = when(rh.length - 1) - t;
   // Bryant (Dec 16): that one beat went by too fast. Now the last note's beat is followed by a full measure (4 beats,
   // drums still going), then the next rhythm or key starts on beat 1 of a drum bar.
-  let fill = changing ? (Math.floor(lastOn / q + 1e-6) + 1 + CHANGE_REST_BEATS) * q - sec
+  // Bryant (Dec 20): with the announcements on, a measure (two when fast) for the voice to say what's next comes first
+  const annTxt = changing && annReady() ? scaleNextText() : '', annB = annBeats(annTxt, q);
+  let fill = changing ? (Math.floor(lastOn / q + 1e-6) + 1 + annB + CHANGE_REST_BEATS) * q - sec
     : repeatChk.checked ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
   if (fill < 1e-6) fill = 0;
   if (changing) regroove = true;
@@ -4459,7 +4562,8 @@ function playPattern(kind, at){
     const nx = [];
     if (allRhythmsChk.checked) { const ri = ALL_PATS.indexOf('pat-' + kind); if (ri >= 0) nx.push(VC_RHY[ALL_PATS[(ri + 1) % ALL_PATS.length].slice(4)]); }
     if (lastInKey) nx.push(allKeysChk.checked ? 'the next key' : allScalesChk.checked || modesChk.checked ? 'the next scale' : 'the next inversion');
-    const lg = litGen, lab = nx.join(', ');
+    const lg = litGen, lab = annTxt ? annTxt.replace(' · ', ', ') : nx.join(', ');
+    if (annTxt) announce(t + sec - (annB + CHANGE_REST_BEATS) * q, annTxt, () => playing && litGen === lg);
     voiceCount(t + sec, q, lab ? lab[0].toUpperCase() + lab.slice(1) : '', () => playing && litGen === lg);
   }
   if (!DRUM.on) for (let b = Math.ceil((t - grooveT0) / q - 1e-6); grooveT0 + b * q < t + sec - 1e-6; b++) woodBlock(grooveT0 + b * q, b % 4 === 0);
@@ -4582,6 +4686,13 @@ function chordLight(p, gen, i, st, when, dur){
   }, delay);
   setTimeout(() => { if (p.gen === gen) chordUnlight(p.card); }, delay + dur * 1000);
 }
+// what a chord player plays next, said before it starts (Bryant, Dec 20): "D major, Home to Up. Eighth notes."
+function chordAnnText(play, k, rhythm){
+  const i = Number(scaleSel.value), key = annKey(i, k), what = (play || '').replace(/^arp/, '').replace(/^./, c => c.toLowerCase());
+  const lab = { seqPlay: 'scale with its chords', fifthPlay: 'Home to Up', fourPlay: 'Home to Happy', invPlay: 'the inversions', pairPlay: 'the two chords' }[what] || '';
+  const nm = what === 'seqPlay' ? key + ' ' + annHouse(i, false) + ' ' + lab : key + ' ' + annHouse(i, false) + (lab ? ', ' + lab : '');
+  return nm + ' · ' + (ANN_RHY[rhythm] || '');
+}
 function setupChordPlayer(box){
   const card = box.closest('.card'), seqFn = { seqPlay: scaleSequence, fifthPlay: fifthSequence, fourPlay: fourSequence, invPlay: invPracSequence, pairPlay: pairPracSequence, arpSeqPlay: scaleSequence, arpFifthPlay: fifthSequence, arpFourPlay: fourSequence }[box.dataset.play];
   box.innerHTML = '<button class="play-big" id="' + box.dataset.play + '" type="button">&#9654; Play</button>' +
@@ -4592,6 +4703,7 @@ function setupChordPlayer(box){
     '<label class="check"><input type="checkbox" class="chord-allkeys"> Play in all 12 keys</label>' +
     '<label class="check"><input type="checkbox" class="chord-allrhythms"> Play all the rhythms</label>' +
     '<label class="check"><input type="checkbox" class="voice-chk"' + (voiceOn ? ' checked' : '') + '> Say &ldquo;1, 2, ready, go&rdquo; before each new rhythm or key</label>' +
+    ANN_CHK +
     '<label class="check"><input type="checkbox" class="chord-drums" checked> Drum loop</label></div>';
   const p = { card, btn: box.querySelector('.play-big'), rhythm: 'quarter', bpm: 120, gen: 0, timer: null };
   // Bryant: see the sheet music and Play/Stop at the same time. Play sits right above the music and stays pinned
@@ -4644,7 +4756,14 @@ function setupChordPlayer(box){
       // same rest at every change (ringing to the next bar line of the drums made it different every time).
       if (changing) {
         const st = sq[0], m0 = Math.min(...[st.m].concat(st.notes || []));
-        const end = p.t0 + (Math.floor((t - p.t0) / q + 1e-6) + 1 + CHANGE_REST_BEATS) * q, len = end - t;
+        // Bryant (Dec 20): first the voice says the next key and rhythm, in a measure of its own
+        const ri0 = CHORD_RHYTHMS.findIndex(r => r[0] === p.rhythm), allRon = !!(allR && allR.checked);
+        const nR = allRon ? CHORD_RHYTHMS[(ri0 + 1) % CHORD_RHYTHMS.length][0] : p.rhythm;
+        const nK = allK && allK.checked && (!allRon || ri0 === CHORD_RHYTHMS.length - 1) ? (Number(keySel.value) + 5) % 12 : Number(keySel.value);
+        const annTxt = annReady() ? chordAnnText(box.dataset.play, nK, nR) : '', annB = annBeats(annTxt, q);
+        const restAt = p.t0 + (Math.floor((t - p.t0) / q + 1e-6) + 1) * q;
+        const end = restAt + (annB + CHANGE_REST_BEATS) * q, len = end - t;
+        if (annTxt) announce(restAt, annTxt, () => chordNow === p && p.gen === gen);
         tone(m0, t, len - 0.04);
         chordLight(p, gen, 0, st, t, len - 0.04);
         setTimeout(() => {
@@ -4656,7 +4775,7 @@ function setupChordPlayer(box){
         const ri = CHORD_RHYTHMS.findIndex(r => r[0] === p.rhythm), nx = [];
         if (allR && allR.checked) nx.push(CHORD_RHYTHMS[(ri + 1) % CHORD_RHYTHMS.length][1]);
         if (allK && allK.checked && (!(allR && allR.checked) || ri === CHORD_RHYTHMS.length - 1)) nx.push(nx.length ? 'the next key' : 'The next key');
-        voiceCount(end, q, nx.join(', '), () => chordNow === p && p.gen === gen);
+        voiceCount(end, q, annTxt ? annTxt.replace(' · ', ', ') : nx.join(', '), () => chordNow === p && p.gen === gen);
       }
       // the click keeps a steady beat from the first pass, whatever the chords are doing
       if (!DRUM.on) for (let b = Math.ceil((at - p.t0) / q - 1e-6); p.t0 + b * q < t - 1e-6; b++) woodBlock(p.t0 + b * q, b % 4 === 0);
@@ -8238,6 +8357,8 @@ function earDemoStart(){
   earDemoStop(false);
   const song = earPlaySong(), L = song.b.reduce((x, y) => x + y, 0), a = audio(), f = document.getElementById('earFeed');
   let slot = Math.ceil(L / 4) * 4; if (slot - L < 2) slot += 4; // at least two beats of rest before the next key
+  // Bryant (Dec 20): the voice says each new key in that rest ("Key of B flat"), so the rest is long enough for it
+  const annB = annBeats('Key of B♭', EAR_BEAT); if (annB && slot - L < annB) slot = Math.ceil((L + annB) / 4) * 4;
   const d = EAR.demo = { timers: [] }, keys = Array.from({ length: 12 }, (_, i) => (EAR.key + 5 * i) % 12);
   earDroneStop();
   let t0;
@@ -8251,6 +8372,7 @@ function earDemoStart(){
   f.className = 'ng-feed'; f.textContent = 'Listen: the pattern in all 12 keys, around the circle of fourths.';
   keys.forEach((k, i) => {
     const at = t0 + i * slot * EAR_BEAT;
+    if (i > 0 && annB) announce(at - annB * EAR_BEAT, 'Key of ' + earNoteName(earTonicOf(k)), () => EAR.demo === d);
     d.timers.push(setTimeout(() => {
       if (EAR.demo !== d) return;
       earPlayTune(song, at, earTonicOf(k));
@@ -8318,6 +8440,12 @@ function earPlayNext(){
   let t0;
   if (earClk && earClk.gen === EAR.gen && earClk.t0 < a.currentTime) { const k = Math.ceil((a.currentTime + 0.3 - earClk.t0) / EAR_BEAT); t0 = earClk.t0 + Math.ceil(k / 4) * 4 * EAR_BEAT; }
   else { t0 = a.currentTime + 0.2; earClickStart(t0); }
+  // Bryant (Dec 20): moving on to a new key, the voice first says it ("Key of F"), in a bar of its own
+  if (earAllKeys() && EAR.kdone > 0 && annReady()) {
+    const txt = 'Key of ' + earNoteName(earTonic()), ab = annBeats(txt, EAR_BEAT);
+    announce(t0, txt, () => EAR.on && EAR.gen === gen && EAR.target === song.p && !EAR.demo);
+    t0 += ab * EAR_BEAT;
+  }
   // a bar to count in, the tune, then a bar to count in the student's turn on the next downbeat
   const turn = Math.ceil((4 + L) / 4) * 4;
   earPlayTune(song, t0 + 4 * EAR_BEAT);
@@ -11454,8 +11582,24 @@ function pgPass(at, key){
   }, Math.max(0, (at + i * bar + x.beat * q - a.currentTime) * 1000)))));
   return ch.length * bar;
 }
+// Bryant (Dec 20): with all 12 keys on, before each new key a voice says the progression, the key and the rhythm
+// ("Pop in D major. Eighth notes.") in a measure of its own, then counts "1, 2, ready, go", with the drums going on
+function pgAnnText(k){
+  const P = PG_LIST[PG.prog]; if (!P) return '';
+  const key = P.oneRoot ? annKey(0, k) : pgKeyName(k, P.minor).replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
+  return P.name + (P.oneRoot ? ' on ' : ' in ') + key + ' · ' + (PG.style === 'mel' ? ANN_RHY[PG.rhythm] || '' : 'One chord a measure');
+}
 function pgLoop(at){
-  const len = pgPass(at, PG.key), next = at + len, gen = PG.gen;
+  let len = pgPass(at, PG.key);
+  const gen = PG.gen;
+  if (document.getElementById('pgAllKeys').checked && annReady()) {
+    const q = 60 / PG.bpm, txt = pgAnnText((PG.key + 5) % 12), ab = annBeats(txt, q), rs = at + len, alive = () => chordNow === PG && PG.gen === gen;
+    intoChordOut(() => grooveSchedule(PG.t0, rs, rs + (ab + CHANGE_REST_BEATS) * q, q));
+    announce(rs, txt, alive);
+    voiceCount(rs + (ab + CHANGE_REST_BEATS) * q, q, txt.replace(' · ', ', '), alive);
+    len += (ab + CHANGE_REST_BEATS) * q;
+  }
+  const next = at + len;
   PG.timer = setTimeout(() => {
     if (chordNow !== PG || PG.gen !== gen) return;
     if (!document.getElementById('pgRepeat').checked && !document.getElementById('pgAllKeys').checked) { setTimeout(() => { if (chordNow === PG && PG.gen === gen) stopChordPlayer(); }, 300); return; }
@@ -11765,8 +11909,29 @@ function tpPass(at, key, rhythm){
   seq.forEach((_, i) => TPA.ui.push(setTimeout(() => { if (TPA.gen === gen && chordNow === TPA) tpShow(i, seq); }, Math.max(0, (at + i * step - a.currentTime) * 1000))));
   return end;
 }
+// Bryant (Dec 20): before each new key or rhythm, a voice says what comes next ("C Major: Home to Up. Eighth notes.")
+// in a measure of its own, then counts "1, 2, ready, go", with the drums going on
+function tpAnnNext(){
+  const allK = document.getElementById('tpAllKeys').checked, allR = document.getElementById('tpAllRhythms').checked;
+  let k = TPA.key, r = TPA.rhythm;
+  if (allR) { const i = TP_RHY.indexOf(r); r = TP_RHY[(i + 1) % 4]; if (i === 3 && allK) k = (k + 5) % 12; }
+  else if (allK) k = (k + 5) % 12;
+  else return '';
+  const k0 = TPA.key; let t = '';
+  try { TPA.key = k; t = tpTitle(); } catch (e) {} finally { TPA.key = k0; }
+  return t ? t.replace(/\b([A-G])b\b/g, '$1♭').replace(/\b([A-G])#/g, '$1♯') + ' · ' + (ANN_RHY[r] || '') : '';
+}
 function tpLoop(at){
-  const end = tpPass(at, TPA.key, TPA.rhythm), gen = TPA.gen;
+  let end = tpPass(at, TPA.key, TPA.rhythm);
+  const gen = TPA.gen;
+  { const txt = annReady() ? tpAnnNext() : '';
+    if (txt) {
+      const q = 60 / TPA.bpm, ab = annBeats(txt, q), rs = end, alive = () => chordNow === TPA && TPA.gen === gen;
+      if (document.getElementById('tpDrums').checked) intoChordOut(() => { const was = DRUM.on; DRUM.on = true; try { grooveSchedule(TPA.t0, rs, rs + (ab + CHANGE_REST_BEATS) * q, q); } finally { DRUM.on = was; } });
+      announce(rs, txt, alive);
+      voiceCount(rs + (ab + CHANGE_REST_BEATS) * q, q, txt.replace(' · ', ', '), alive);
+      end += (ab + CHANGE_REST_BEATS) * q;
+    } }
   TPA.timer = setTimeout(() => {
     if (chordNow !== TPA || TPA.gen !== gen) return;
     const allK = document.getElementById('tpAllKeys').checked, allR = document.getElementById('tpAllRhythms').checked;
