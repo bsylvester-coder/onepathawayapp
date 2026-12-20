@@ -9920,7 +9920,10 @@ function lppClick(e){
     return;
   }
   const tab = q('[data-lpptab]');
-  if (tab) { const v = tab.dataset.lpptab; if (LPP.run) lppStop(true); LPP.tab = LPP.tab === v && !LPP.page ? null : v; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
+  if (tab) { const v = tab.dataset.lpptab; if (LPP.run) lppStop(true);
+    // Bryant (Dec 20): on the Paths, Practice goes straight to the page's music and keys with the step you're on
+    if (LPP.cm && v === 'practice') { try { const [h, st] = lppSelRow(); if (st) { LPP.tab = 'practice'; lppSelect(h, st.id); lppStart('wait', h, st, 60); return; } } catch (er) {} }
+    LPP.tab = LPP.tab === v && !LPP.page ? null : v; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
   const dob = q('[data-lppdo]');
   if (dob) {
     const [h, id] = dob.dataset.step.split('|'), st = lppFindStep(h, id); if (!st) return;
