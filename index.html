@@ -801,6 +801,9 @@ html.home-still #libView{gap:14px}
 .hm-pi.hit .hp-k{fill:#ffe39a;stroke:#d9a43a}
 @keyframes hpBreath{0%,100%{box-shadow:0 0 0 2px #cfc6b6,0 0 0 0 rgba(217,180,106,.0)}50%{box-shadow:0 0 0 2px #d9b46a,0 0 0 6px rgba(217,180,106,.22)}}
 @media (prefers-reduced-motion:reduce){.hm-pi{animation:none!important}}
+/* the same round piano button on the step box (Bryant, Dec 20: Practice said to connect but had no button) */
+.lpp-run-btns{display:flex;align-items:center;gap:8px;flex:none}
+.lpp-pi{width:34px;height:34px;flex:none}
 .hm-conn .kb-pill{display:none}
 .hm-about{justify-self:center;margin-top:10px;padding:10px 16px;font:600 14px Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.6);text-decoration:none}
 .about{max-width:640px;width:100%;box-sizing:border-box;margin:0 auto}
@@ -2073,7 +2076,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
             <p class="label lpp-tip">Tap a step on the path to pick it. Four clicks, then one note on each click. 80% or better earns the star.</p>
           </div>
           <div class="lpp-run" id="lppRun" hidden>
-            <div class="lpp-run-top"><b id="lppRunName"></b><button type="button" class="id-plain" id="lppStop">Stop</button></div>
+            <div class="lpp-run-top"><b id="lppRunName"></b><span class="lpp-run-btns"><button type="button" class="hm-pi lpp-pi" data-st="off" data-lppconnect="1" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><button type="button" class="id-plain" id="lppStop">Stop</button></span></div>
             <div class="lpp-count" id="lppCountIn" aria-live="polite"></div>
             <div class="lpp-staff" id="lppStaff" hidden></div>
             <div class="lpp-strip" id="lppStrip"></div>
@@ -7396,7 +7399,7 @@ const kbConn = { kind: null, dev: null };
 function kbPill(state, text){
   document.querySelectorAll('.kb-pill').forEach(p => { p.className = 'kb-pill ' + state; p.textContent = ''; p.appendChild(document.createElement('i')); p.appendChild(document.createTextNode(text)); p.title = text; });
   kbPill.state = state; kbPill.text = text;
-  const hb = document.getElementById('hmMidi'); if (hb) { hb.dataset.st = state; if (state !== 'on') hb.title = text === 'Not connected' ? 'Connect your piano' : text; }
+  document.querySelectorAll('#hmMidi, .lpp-pi').forEach(hb => { hb.dataset.st = state; if (state !== 'on') hb.title = text === 'Not connected' ? 'Connect your piano' : text; });
 }
 function kbPillsAdd(){
   ['midiBtn', 'ngMidi', 'earMidi', 'skMidi', 'lppMidi', 'hmMidi'].forEach(id => {
@@ -7408,8 +7411,8 @@ function kbPillsAdd(){
 let kbHitTimer = null;
 function kbNoteFlash(){
   if (kbPill.state !== 'on') return;
-  document.querySelectorAll('.kb-pill, #hmMidi').forEach(p => p.classList.add('hit'));
-  clearTimeout(kbHitTimer); kbHitTimer = setTimeout(() => document.querySelectorAll('.kb-pill, #hmMidi').forEach(p => p.classList.remove('hit')), 160);
+  document.querySelectorAll('.kb-pill, #hmMidi, .lpp-pi').forEach(p => p.classList.add('hit'));
+  clearTimeout(kbHitTimer); kbHitTimer = setTimeout(() => document.querySelectorAll('.kb-pill, #hmMidi, .lpp-pi').forEach(p => p.classList.remove('hit')), 160);
 }
 const kbStatus = t => { document.getElementById('midiStatus').textContent = t; const g = document.getElementById('ngMidiStatus'); if (g) g.textContent = t; const k = document.getElementById('skMidiStatus'); if (k) k.textContent = t; const ea = document.getElementById('earMidiStatus'); if (ea) ea.textContent = t; };
 function setConnected(kind, dev){
@@ -7423,7 +7426,7 @@ function setConnected(kind, dev){
   const eab = document.getElementById('earMidi'); if (eab) eab.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard';
   const lpb = document.getElementById('lppMidi'); if (lpb) { lpb.textContent = kind ? 'Disconnect keyboard' : 'Connect keyboard'; lpb.className = (kind ? 'id-plain' : 'id-main') + ' lpp-conn'; }
   btn.className = kind ? 'id-plain' : 'id-main';
-  const hmb = document.getElementById('hmMidi'); if (hmb) { const t = kind ? 'Disconnect piano' : 'Connect your piano'; hmb.setAttribute('aria-label', t); hmb.title = t; hmb.classList.toggle('on', !!kind); }
+  document.querySelectorAll('#hmMidi, .lpp-pi').forEach(hmb => { const t = kind ? 'Disconnect piano' : 'Connect your piano'; hmb.setAttribute('aria-label', t); hmb.title = t; hmb.classList.toggle('on', !!kind); });
   // a step that was waiting for the keyboard starts as soon as it connects
   try { if (typeof lppRender === 'function') lppRender(); if (kind && typeof LPP !== 'undefined' && LPP.pendingStart) { const ps = LPP.pendingStart; LPP.pendingStart = null; lppStart(...ps); } } catch (e) {}
 }
