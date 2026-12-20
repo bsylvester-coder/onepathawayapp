@@ -4019,6 +4019,7 @@ let annOn = (() => { try { return localStorage.getItem('announceVoice') !== '0';
 let annPrimed = false;
 function annReady(){ return annOn && !!window.speechSynthesis; }
 function annPrime(){
+  try { annLoad(); } catch (e) {}
   if (annPrimed || !window.speechSynthesis) return;
   try { annPrimed = true; speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
 }
@@ -4044,19 +4045,69 @@ function annSpeech(txt){
 }
 // about how long the voice takes to say it, and how many beats of rest that needs (whole measures, so the drums keep their bars)
 function annSecs(txt){ return 0.3 + annSpeech(txt).split(/\s+/).length / 2.9; }
-function annBeats(txt, q){ if (!txt || !annReady()) return 0; return 4 * Math.max(1, Math.ceil((annSecs(txt) + 0.2) / (4 * q) - 1e-6)); }
+function annBeats(txt, q, say){
+  if (!txt || !annReady()) return 0;
+  const seq = typeof annClipSeq === 'function' ? annClipSeq(say || txt) : null;
+  const secs = seq ? annClipSecs(seq) : annSecs(say || txt);
+  return 4 * Math.max(1, Math.ceil((secs + 0.3) / (4 * q) - 1e-6));
+}
 function annEsc(s){ return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
-// at: audio time the words start; alive(): still the same playing
-function announce(at, txt, alive){
+// Bryant (Dec 20): the names in the Imogen voice, like the count. Each name was recorded on Higgsfield (keys, scales,
+// arpeggios, rhythms and exercise names) and cut into its own clip; voice/imogen-names.mp3 holds them all with silence
+// between, and ANN_CLIPS gives where each one starts and how long it lasts (seconds). An announcement is played clip by
+// clip on the audio clock; anything without a clip falls back to the phone's voice for the whole announcement.
+const ANN_CLIPS = {"c":[0.3,0.415],"c sharp":[1.015,0.575],"d flat":[1.89,0.735],"d":[2.925,0.41],"d sharp":[3.635,0.765],"e flat":[4.7,0.695],"e":[5.695,0.31],"f":[6.305,0.395],"f sharp":[7.0,0.76],"g flat":[8.06,0.625],"g":[8.985,0.54],"g sharp":[9.825,0.54],"a flat":[10.665,0.675],"a":[11.64,0.58],"a sharp":[12.52,0.555],"b flat":[13.375,0.79],"b":[14.465,0.185],"major scale":[14.95,0.98],"natural minor scale":[16.23,1.33],"harmonic minor scale":[17.86,1.42],"melodic minor scale":[19.58,1.36],"dorian":[21.24,0.62],"phrygian":[22.16,0.63],"lydian":[23.09,0.6],"mixolydian":[23.99,0.93],"locrian":[25.22,0.74],"whole tone scale":[26.26,1.2],"diminished scale":[27.76,1.13],"sixth diminished scale":[29.19,1.59],"dominant diminished scale":[31.08,1.65],"chromatic scale":[33.03,1.04],"major pentatonic scale":[34.37,1.54],"minor pentatonic scale":[36.21,1.38],"major triad":[37.89,0.73],"minor triad":[38.92,0.76],"augmented triad":[39.98,0.96],"diminished triad":[41.24,0.765],"major seventh":[42.305,0.675],"dominant seventh":[43.28,0.74],"minor seventh":[44.32,0.615],"augmented major seventh":[45.235,1.175],"half diminished seventh":[46.71,1.065],"diminished seventh":[48.075,0.76],"arpeggio":[49.135,0.62],"root position":[50.055,0.56],"first inversion":[50.915,0.9],"second inversion":[52.115,1.14],"third inversion":[53.555,0.825],"quarter notes":[54.68,0.505],"eighth notes":[55.485,0.35],"eighth note triplets":[56.135,1.005],"sixteenth notes":[57.44,0.885],"half notes":[58.625,0.745],"one chord a measure":[59.67,0.87],"major":[60.84,0.435],"minor":[61.575,0.545],"with its chords":[62.42,0.66],"home to up":[63.38,0.7],"home to happy":[64.38,0.85],"inversions":[65.53,0.44],"two chords":[66.27,0.77],"one four path":[67.34,0.905],"one five path":[68.545,0.955]};
+const ANN_GAP = 0.1;
+let annBuf = null, annLoading = null, annOut = null;
+function annLoad(){
+  if (annBuf || annLoading) return;
+  try {
+    annLoading = fetch('voice/imogen-names.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((res, rej) => audio().decodeAudioData(ab, res, rej)))
+      .then(b => { annBuf = b; }).catch(() => { annLoading = null; });
+  } catch (e) { annLoading = null; }
+}
+// the words to say -> clip names, longest match first ("eighth note triplets" before "eighth notes"); null if any word has no clip
+function annClipSeq(say){
+  const w = String(say).toLowerCase().replace(/♭/g, 'b').replace(/♯/g, '#')
+    .replace(/(^|[\s(,.:·])([a-g])(b|#)(?=$|[\s,.:)·])/g, (m, p, L, acc) => p + L + (acc === 'b' ? ' flat' : ' sharp'))
+    .replace(/\b7\b/g, 'seventh').replace(/\b6th\b/g, 'sixth').replace(/-/g, ' ').replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
+  const seq = [];
+  for (let i = 0; i < w.length;) {
+    let hit = 0;
+    for (let n = Math.min(4, w.length - i); n > 0; n--) { if (ANN_CLIPS[w.slice(i, i + n).join(' ')]) { hit = n; break; } }
+    if (!hit) return null;
+    seq.push(w.slice(i, i + hit).join(' ')); i += hit;
+  }
+  return seq.length ? seq : null;
+}
+function annClipSecs(seq){ return seq.reduce((t, k) => t + ANN_CLIPS[k][1], 0) + ANN_GAP * (seq.length - 1); }
+// at: audio time the words start; alive(): still the same playing; say: the words, when they differ from what's shown
+function announce(at, txt, alive, say){
   if (!txt || !annReady()) return;
   const a = audio(), el = vcBox(), ms = (at - a.currentTime) * 1000;
+  const seq = annClipSeq(say || txt);
+  annLoad();
+  // the clips go on the audio clock a little ahead, once they're loaded
+  if (seq) setTimeout(() => {
+    if (!alive() || !annOn || !annBuf || at < a.currentTime - 0.05) return;
+    if (!annOut) { annOut = a.createGain(); annOut.connect(masterOut()); }
+    annOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+    let t = Math.max(at, a.currentTime + 0.02);
+    seq.forEach(k => {
+      const [off, d] = ANN_CLIPS[k], src = a.createBufferSource();
+      src.buffer = annBuf; src.connect(annOut);
+      src.start(t, Math.max(0, off - 0.03), d + 0.06);
+      t += d + ANN_GAP;
+    });
+  }, Math.max(0, ms - 400));
   setTimeout(() => {
     if (!alive() || !annOn) return;
     el.innerHTML = '<b class="ann">' + annEsc(txt.split(' · ')[0]) + '</b>' + (txt.indexOf(' · ') > 0 ? '<span>' + annEsc(txt.split(' · ').slice(1).join(' · ')) + '</span>' : '');
     el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    if (seq && annBuf) return; // the Imogen clips are saying it
     const v = annVoice(); if (!v) return;
     try {
-      const u = new SpeechSynthesisUtterance(annSpeech(txt));
+      const u = new SpeechSynthesisUtterance(annSpeech(say || txt));
       u.voice = v; u.lang = v.lang; u.rate = 1.0; u.pitch = 1; u.volume = Math.min(1, Number(vol.value) * 1.3 + 0.2);
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) {}
@@ -4070,9 +4121,10 @@ function annKey(i, k){ k = ((k % 12) + 12) % 12; return HOUSES[i] && HOUSES[i].n
 function annHouse(i, scaleWord){
   const H = HOUSES[i]; if (!H) return '';
   if (H.arp) return H.name.replace(/^(Major|Minor|Augmented|Diminished|Dominant|Half)/, s => s.toLowerCase()) + ' arpeggio';
-  const modes = typeof modesChk !== 'undefined' && modesChk.checked;
-  let n = H.name === 'Ionian (Major)' ? (modes ? 'Ionian' : 'major') : H.name === 'Aeolian (natural minor)' ? (modes ? 'Aeolian' : 'natural minor')
-    : H.name === 'Diminished (whole-half)' ? 'diminished' : /^(Dorian|Phrygian|Lydian|Mixolydian|Locrian)$/.test(H.name) ? H.name : H.name.toLowerCase();
+  // the Imogen recordings say the modes by name alone ("D Dorian") and Ionian / Aeolian as major / natural minor scale
+  if (/^(Dorian|Phrygian|Lydian|Mixolydian|Locrian)$/.test(H.name)) return H.name;
+  const n = H.name === 'Ionian (Major)' ? 'major' : H.name === 'Aeolian (natural minor)' ? 'natural minor'
+    : H.name === 'Diminished (whole-half)' ? 'diminished' : H.name.toLowerCase();
   return n + (scaleWord === false ? '' : ' scale');
 }
 // Scale player: what the next pass will be, worked out the same way the playing loop moves on (rhythm, then mode,
@@ -4689,8 +4741,8 @@ function chordLight(p, gen, i, st, when, dur){
 // what a chord player plays next, said before it starts (Bryant, Dec 20): "D major, Home to Up. Eighth notes."
 function chordAnnText(play, k, rhythm){
   const i = Number(scaleSel.value), key = annKey(i, k), what = (play || '').replace(/^arp/, '').replace(/^./, c => c.toLowerCase());
-  const lab = { seqPlay: 'scale with its chords', fifthPlay: 'Home to Up', fourPlay: 'Home to Happy', invPlay: 'the inversions', pairPlay: 'the two chords' }[what] || '';
-  const nm = what === 'seqPlay' ? key + ' ' + annHouse(i, false) + ' ' + lab : key + ' ' + annHouse(i, false) + (lab ? ', ' + lab : '');
+  const lab = { seqPlay: 'with its chords', fifthPlay: 'Home to Up', fourPlay: 'Home to Happy', invPlay: 'Inversions', pairPlay: 'Two chords' }[what] || '';
+  const nm = what === 'seqPlay' ? key + ' ' + annHouse(i) + ' ' + lab : key + ' ' + annHouse(i) + (lab ? ', ' + lab : '');
   return nm + ' · ' + (ANN_RHY[rhythm] || '');
 }
 function setupChordPlayer(box){
@@ -8358,7 +8410,7 @@ function earDemoStart(){
   const song = earPlaySong(), L = song.b.reduce((x, y) => x + y, 0), a = audio(), f = document.getElementById('earFeed');
   let slot = Math.ceil(L / 4) * 4; if (slot - L < 2) slot += 4; // at least two beats of rest before the next key
   // Bryant (Dec 20): the voice says each new key in that rest ("Key of B flat"), so the rest is long enough for it
-  const annB = annBeats('Key of B♭', EAR_BEAT); if (annB && slot - L < annB) slot = Math.ceil((L + annB) / 4) * 4;
+  const annB = annBeats('Key of B♭', EAR_BEAT, 'B♭'); if (annB && slot - L < annB) slot = Math.ceil((L + annB) / 4) * 4;
   const d = EAR.demo = { timers: [] }, keys = Array.from({ length: 12 }, (_, i) => (EAR.key + 5 * i) % 12);
   earDroneStop();
   let t0;
@@ -8372,7 +8424,7 @@ function earDemoStart(){
   f.className = 'ng-feed'; f.textContent = 'Listen: the pattern in all 12 keys, around the circle of fourths.';
   keys.forEach((k, i) => {
     const at = t0 + i * slot * EAR_BEAT;
-    if (i > 0 && annB) announce(at - annB * EAR_BEAT, 'Key of ' + earNoteName(earTonicOf(k)), () => EAR.demo === d);
+    if (i > 0 && annB) announce(at - annB * EAR_BEAT, 'Key of ' + earNoteName(earTonicOf(k)), () => EAR.demo === d, earNoteName(earTonicOf(k)));
     d.timers.push(setTimeout(() => {
       if (EAR.demo !== d) return;
       earPlayTune(song, at, earTonicOf(k));
@@ -8442,8 +8494,8 @@ function earPlayNext(){
   else { t0 = a.currentTime + 0.2; earClickStart(t0); }
   // Bryant (Dec 20): moving on to a new key, the voice first says it ("Key of F"), in a bar of its own
   if (earAllKeys() && EAR.kdone > 0 && annReady()) {
-    const txt = 'Key of ' + earNoteName(earTonic()), ab = annBeats(txt, EAR_BEAT);
-    announce(t0, txt, () => EAR.on && EAR.gen === gen && EAR.target === song.p && !EAR.demo);
+    const txt = 'Key of ' + earNoteName(earTonic()), say = earNoteName(earTonic()), ab = annBeats(txt, EAR_BEAT, say);
+    announce(t0, txt, () => EAR.on && EAR.gen === gen && EAR.target === song.p && !EAR.demo, say);
     t0 += ab * EAR_BEAT;
   }
   // a bar to count in, the tune, then a bar to count in the student's turn on the next downbeat
@@ -11589,13 +11641,18 @@ function pgAnnText(k){
   const key = P.oneRoot ? annKey(0, k) : pgKeyName(k, P.minor).replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
   return P.name + (P.oneRoot ? ' on ' : ' in ') + key + ' · ' + (PG.style === 'mel' ? ANN_RHY[PG.rhythm] || '' : 'One chord a measure');
 }
+// what the Imogen voice says: the key (and major or minor) and the rhythm, since the progression's name stays the same
+function pgAnnSay(k){
+  const P = PG_LIST[PG.prog]; if (!P) return '';
+  return (P.oneRoot ? annKey(0, k) : pgKeyName(k, P.minor)) + '. ' + (PG.style === 'mel' ? ANN_RHY[PG.rhythm] || '' : 'One chord a measure');
+}
 function pgLoop(at){
   let len = pgPass(at, PG.key);
   const gen = PG.gen;
   if (document.getElementById('pgAllKeys').checked && annReady()) {
-    const q = 60 / PG.bpm, txt = pgAnnText((PG.key + 5) % 12), ab = annBeats(txt, q), rs = at + len, alive = () => chordNow === PG && PG.gen === gen;
+    const q = 60 / PG.bpm, nk = (PG.key + 5) % 12, txt = pgAnnText(nk), say = pgAnnSay(nk), ab = annBeats(txt, q, say), rs = at + len, alive = () => chordNow === PG && PG.gen === gen;
     intoChordOut(() => grooveSchedule(PG.t0, rs, rs + (ab + CHANGE_REST_BEATS) * q, q));
-    announce(rs, txt, alive);
+    announce(rs, txt, alive, say);
     voiceCount(rs + (ab + CHANGE_REST_BEATS) * q, q, txt.replace(' · ', ', '), alive);
     len += (ab + CHANGE_REST_BEATS) * q;
   }
@@ -11919,16 +11976,23 @@ function tpAnnNext(){
   else return '';
   const k0 = TPA.key; let t = '';
   try { TPA.key = k; t = tpTitle(); } catch (e) {} finally { TPA.key = k0; }
-  return t ? t.replace(/\b([A-G])b\b/g, '$1♭').replace(/\b([A-G])#/g, '$1♯') + ' · ' + (ANN_RHY[r] || '') : '';
+  if (!t) return null;
+  // spoken: "C major. One four path. Eighth notes." (the Imogen clips)
+  let say = '';
+  try {
+    const kn = tpKeyName(k), path = tpIsMajor() ? { two: 'Two chords', i4: 'One four path', i5: 'One five path' }[TPA.path] || 'Two chords' : 'Two chords';
+    say = kn + ' ' + (tpIsMajor() ? 'major' : annHouse(TPA.house)) + '. ' + path + '. ' + (ANN_RHY[r] || '');
+  } catch (e) {}
+  return { txt: t.replace(/\b([A-G])b\b/g, '$1♭').replace(/\b([A-G])#/g, '$1♯') + ' · ' + (ANN_RHY[r] || ''), say };
 }
 function tpLoop(at){
   let end = tpPass(at, TPA.key, TPA.rhythm);
   const gen = TPA.gen;
-  { const txt = annReady() ? tpAnnNext() : '';
+  { const nx = annReady() ? tpAnnNext() : null, txt = nx ? nx.txt : '';
     if (txt) {
-      const q = 60 / TPA.bpm, ab = annBeats(txt, q), rs = end, alive = () => chordNow === TPA && TPA.gen === gen;
+      const q = 60 / TPA.bpm, ab = annBeats(txt, q, nx.say), rs = end, alive = () => chordNow === TPA && TPA.gen === gen;
       if (document.getElementById('tpDrums').checked) intoChordOut(() => { const was = DRUM.on; DRUM.on = true; try { grooveSchedule(TPA.t0, rs, rs + (ab + CHANGE_REST_BEATS) * q, q); } finally { DRUM.on = was; } });
-      announce(rs, txt, alive);
+      announce(rs, txt, alive, nx.say);
       voiceCount(rs + (ab + CHANGE_REST_BEATS) * q, q, txt.replace(' · ', ', '), alive);
       end += (ab + CHANGE_REST_BEATS) * q;
     } }
