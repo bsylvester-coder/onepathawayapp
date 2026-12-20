@@ -1215,6 +1215,12 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 #lppBody .lpp-row .group-title{font-size:11px}
 /* Learn, Practice, Play (Dec 16) */
 .lpp{display:grid;gap:12px;width:100%}
+#tpLand{display:grid;gap:14px}
+#tpLand .lheart{display:none}
+#tpLand:empty{display:none}
+.tp-player{display:grid;gap:18px}
+.tp-player[hidden],#tpLand[hidden],#tpBar[hidden]{display:none}
+.tp-rhy{display:grid;gap:8px}
 .tp-staff{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fbfaf6;border-radius:14px;padding:6px 4px}
 .tp-staff svg{display:block;height:auto}
 .tp-staff .tpc{cursor:pointer}
@@ -1562,7 +1568,10 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
   </div>
   <div id="libTP" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">The Paths</span><span></span></nav>
-    <p class="lib-count">Every melody note of the scale gets a chord, up the scale and back down. Pick a scale and a path, press Play, then learn it in steps at the bottom.</p>
+    <p class="lib-count" id="tpCount">Every melody note of the scale gets a chord, up the scale and back down. Tap a key on a scale's path to play its chords.</p>
+    <div id="tpLand" class="tp-land"></div>
+    <div id="tpPlayer" class="tp-player" hidden>
+    <div class="lbanner" id="tpBanner"></div>
     <div class="path-pick">
       <label class="path-field"><span class="field-label">Scale</span><select id="tpScale" aria-label="Scale"></select></label>
       <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="tpKeyDown" aria-label="Previous key">&larr;</button><span id="tpKey">C</span><button type="button" id="tpKeyUp" aria-label="Next key">&rarr;</button></div></div>
@@ -1570,7 +1579,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     </div>
     <div class="ng-row pg-style" id="tpPathRow"></div>
     <section class="card path-sec pg-card" id="tpCard">
-      <h2 id="tpTitle" style="margin:0"></h2>
+      <h2 id="tpTitle" style="margin:0;cursor:pointer" title="Change the path or rhythm"></h2>
       <p class="pg-roman" id="tpRoman"></p>
       <button class="play-big" id="tpPlay" type="button">&#9654; Play</button>
       <div class="group-title">Select rhythm</div>
@@ -1586,8 +1595,9 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
       <div class="tp-steps" id="tpSteps"></div>
       <div class="ng-row" id="tpTempoRow" hidden><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-tplbpm="60">Slow 60</button><button type="button" class="ng-chip" data-tplbpm="80">Medium 80</button><button type="button" class="ng-chip" data-tplbpm="100">Fast 100</button></div>
       <div class="tp-run" id="tpRun" hidden><div class="lpp-run-top"><b id="tpRunName"></b><button type="button" class="id-plain" id="tpRunStop">Stop</button></div><p class="ng-feed" id="tpFeed" aria-live="polite"></p><div class="pg-kb" id="tpRunKb"></div></div>
-      <div class="lpp-stats tp-stats" aria-label="Your Play scores"><div><span class="lpp-stat-c" id="tpCount">0</span><small>Play count</small></div><div><span class="lpp-stat-s" id="tpLast">0</span><small>Last score</small></div><div><span class="lpp-stat-s hi" id="tpHigh">0</span><small>High score</small></div></div>
+      <div class="lpp-stats tp-stats" aria-label="Your Play scores"><div><span class="lpp-stat-c" id="tpPlays">0</span><small>Play count</small></div><div><span class="lpp-stat-s" id="tpLast">0</span><small>Last score</small></div><div><span class="lpp-stat-s hi" id="tpHigh">0</span><small>High score</small></div></div>
     </section>
+    </div>
   </div>
   <div id="libFirst" style="display:grid;gap:16px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">First Steps</span><span></span></nav>
@@ -5234,6 +5244,8 @@ function kpTag(n, sig){ return '<span class="kp-tag' + (sig ? '' : ' solo') + '"
 // Path view of the Scales page (Bryant, Dec 16): "as soon as you open scales it should show you the different paths",
 // a path for all the major scales, one for all the harmonic minor scales, one for all the dominant diminished scales and on.
 // Each path's stops are the 12 keys around the circle of fourths (C, F, B flat, E flat...); tapping one opens that scale in that key.
+// The Paths' front page draws the same cards and key roads as Scales
+window.tpLib = { libParts, libKey, keySig, kpTag, libPathColor, libGrad, dotsFor, cardHTML, libEsc };
 function libShowPaths(order){
   const box = document.getElementById('libPaths'), row = document.getElementById('libViewRow');
   if (row) { row.hidden = !order; row.querySelectorAll('[data-lvview]').forEach(b => { const on = b.dataset.lvview === lvView(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
@@ -5954,7 +5966,7 @@ function route(){
   const libEar = document.getElementById('libEar'), ear = h === 'ear';
   const libProg = document.getElementById('libProg'), prog = h === 'progressions';
   const libFirst = document.getElementById('libFirst'), first = h === 'first';
-  const libTP = document.getElementById('libTP'), tpaths = h === 'paths';
+  const libTP = document.getElementById('libTP'), tpaths = h === 'paths' || h === 'pathplay';
   libTP.hidden = !tpaths;
   libFirst.hidden = !first;
   // Name the Key lives in First Steps now (Bryant, Dec 16); an old #keys link opens First Steps
@@ -11198,6 +11210,7 @@ function pgEnter(){ try { pianoLoad(); } catch (e) {} if (DRUM.on) drumLoad(); p
 // path from Understanding the Path. Learn, Practice and Play sit at the bottom, as on the scale pages.
 // The 1-4 and 1-5 paths: two melody notes fit neither chord as a plain triad (D and B in 1-4, F and A in 1-5), so they
 // take that chord with one note added, keeping the same two chords: D on F6, B on Cmaj7, F on G7, A on C6.
+const tpEsc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TPA = { house: 0, path: 'two', key: 0, bpm: 80, rhythm: 'quarter', gen: 0, timer: null, ui: [], card: null, btn: null, t0: 0, cur: -1,
   tab: 'learn', lbpm: 60, run: null };
 const TP_RHY = ['quarter', 'eighth', 'triplets', 'sixteenth'];
@@ -11327,6 +11340,9 @@ function tpRender(){
   document.getElementById('tpBpm').textContent = TPA.bpm;
   document.getElementById('tpScale').value = String(TPA.house);
   document.getElementById('tpTitle').textContent = tpTitle();
+  if (window.tpLib) { const L = window.tpLib, ban = document.getElementById('tpBanner'), g = L.libGrad(TPA.house), p = L.libParts(HOUSES[TPA.house].name);
+    ban.style.setProperty('--g1', g[0]); ban.style.setProperty('--g2', g[1]);
+    ban.innerHTML = '<span class="lkick">' + tpEsc(p.k) + ' · The Paths</span><span class="lname">' + tpEsc(tpKeyName(TPA.key) + ' ' + p.t) + '</span><span class="ldots" aria-hidden="true">' + L.dotsFor(HOUSES[TPA.house]) + '</span><span class="lfam">' + tpEsc(tpIsMajor() ? TP_PATHS[TPA.path] : 'Two chords') + '</span>'; }
   const up = seq.slice(0, Math.ceil(seq.length / 2));
   document.getElementById('tpRoman').textContent = up.map(st => tpSym(st)).join(' – ');
   const pr = document.getElementById('tpPathRow');
@@ -11424,7 +11440,7 @@ function tpLppRender(){
       '<small>' + st.ix.map(i => tpSym(seq[i])).join(' ') + '</small><span class="tp-stars">' + stars + '</span></div>' +
       '<button type="button" class="id-main" data-tpdo="' + st.id + '">' + act + '</button></div>';
   }).join('');
-  document.getElementById('tpCount').textContent = d.count; document.getElementById('tpLast').textContent = d.last; document.getElementById('tpHigh').textContent = d.high;
+  document.getElementById('tpPlays').textContent = d.count; document.getElementById('tpLast').textContent = d.last; document.getElementById('tpHigh').textContent = d.high;
 }
 function tpFeed(t){ document.getElementById('tpFeed').innerHTML = t; }
 function tpRunStop(){
@@ -11513,11 +11529,77 @@ function tpMidiNote(m){
     else if (t.id === 'tpRunStop') tpRunStop();
     else if (t.classList.contains('tpc') && chordNow !== TPA) { const i = Number(t.dataset.i), st = tpSeq()[i]; if (st) { try { pianoLoad(); } catch (er) {} const a = audio(); intoChordOut(() => st.notes.forEach(m => tone(m, a.currentTime + 0.02, 1.2))); tpShow(i); } }
   });
-  addEventListener('hashchange', () => { if (location.hash !== '#paths') tpStop(); });
+  addEventListener('hashchange', () => { if (location.hash !== '#pathplay') tpStop(); });
+  document.getElementById('tpLand').addEventListener('click', e => {
+    const t = e.target.closest('[data-tptype]'); if (!t) return;
+    TPA.house = Number(t.dataset.tptype); TPA.key = t.dataset.tpkey != null ? Number(t.dataset.tpkey) : 0; TPA.path = 'two'; TPA.cur = -1;
+    location.hash = '#pathplay';
+  });
+  (function(){
+    const view = document.getElementById('libTP'), nav = view.querySelector('.navbar'), back = nav.querySelector('.nav-back'), player = document.getElementById('tpPlayer');
+    if (back && !back.querySelector('.nb-t')) { const lbl = [...back.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()); const t = document.createElement('span'); t.className = 'nb-t'; t.textContent = lbl.map(n => n.textContent).join('').trim(); lbl.forEach(n => n.remove()); back.appendChild(t); }
+    if (back && !nav.querySelector('.nav-home')) { const wrap = document.createElement('span'); wrap.className = 'nav-left'; nav.insertBefore(wrap, back); wrap.appendChild(back);
+      wrap.insertAdjacentHTML('beforeend', '<a class="nav-home tp-home" href="#home" aria-label="Home" title="Home" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></a>'); }
+    const step = (lbl, id, down, up) => '<div class="pbar-step"><button type="button" data-tpbclick="' + down + '" aria-label="Lower ' + lbl.toLowerCase() + '">&lsaquo;</button><span><small>' + lbl + '</small><b id="' + id + '"></b></span><button type="button" data-tpbclick="' + up + '" aria-label="Higher ' + lbl.toLowerCase() + '">&rsaquo;</button></div>';
+    const bar = document.createElement('div'); bar.className = 'pbar'; bar.id = 'tpBar'; bar.hidden = true;
+    bar.innerHTML = '<div class="pbar-play"></div>' + step('Key', 'tpbKey', 'tpKeyDown', 'tpKeyUp') + step('Tempo', 'tpbTempo', 'tpSlower', 'tpFaster') +
+      '<button type="button" class="pbar-opt" id="tpOpt" aria-expanded="false" aria-controls="tpSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Options</button>';
+    nav.after(bar);
+    bar.querySelector('.pbar-play').appendChild(document.getElementById('tpPlay'));
+    const sheet = document.createElement('div'); sheet.className = 'psheet'; sheet.id = 'tpSheet'; sheet.hidden = true;
+    sheet.innerHTML = '<div class="psheet-head"><b>Options</b><button type="button" class="id-main" id="tpSheetDone">Done</button></div><div class="psheet-body"></div>';
+    view.appendChild(sheet);
+    const body = sheet.querySelector('.psheet-body'), card = document.getElementById('tpCard');
+    const rhy = document.createElement('div'); rhy.className = 'tp-rhy'; rhy.appendChild(card.querySelector('.group-title')); rhy.appendChild(document.getElementById('tpTiles'));
+    [document.getElementById('tpPathRow'), player.querySelector('.path-pick'), rhy, card.querySelector('.chord-opts')].forEach(el => { if (el) body.appendChild(el); });
+    const mirror = () => { document.getElementById('tpbKey').textContent = document.getElementById('tpKey').textContent; document.getElementById('tpbTempo').textContent = document.getElementById('tpBpm').textContent; };
+    ['tpKey', 'tpBpm'].forEach(id => { try { new MutationObserver(mirror).observe(document.getElementById(id), { childList: true, characterData: true, subtree: true }); } catch (e) {} });
+    mirror();
+    const open = on => { sheet.hidden = !on; document.getElementById('tpOpt').setAttribute('aria-expanded', String(on)); document.documentElement.classList.toggle('psheet-open', on); };
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-tpbclick]'); if (b) { document.getElementById(b.dataset.tpbclick).click(); mirror(); return; }
+      if (e.target.closest('#tpOpt')) open(sheet.hidden);
+    });
+    sheet.addEventListener('click', e => {
+      if (e.target.closest('#tpSheetDone')) open(false); // the path and rhythm buttons are handled by the page's own listener
+    });
+    document.getElementById('tpTitle').addEventListener('click', () => open(true));
+    addEventListener('hashchange', () => setTimeout(() => { if ((view.hidden || location.hash !== '#pathplay') && !sheet.hidden) open(false); }, 0));
+  })();
   window.tpReady = true;
   if (!document.getElementById('libTP').hidden) tpEnter();
 })();
-function tpEnter(){ try { pianoLoad(); } catch (e) {} tpRender(); }
+// Bryant (Dec 20): The Paths looks just like Scales. Its front page is the scale types, each a coloured card with its
+// road of the 12 keys around the circle of fourths; a key opens that scale's path page, laid out like a scale page: a
+// pinned bar with Play, Key, Tempo and Options, the music, the keyboard, then Learn, Practice and Play.
+function tpLandRender(){
+  const box = document.getElementById('tpLand'), L = window.tpLib;
+  if (!L) { box.innerHTML = ''; return; }
+  const { libParts, libKey, keySig, kpTag, libPathColor, cardHTML } = L;
+  if (typeof kpRoad !== 'function' || !KP_ORDER) { box.innerHTML = ''; return; }
+  const at = n => HOUSES.findIndex(h => h.name === n), aeol = at('Aeolian (natural minor)');
+  const head = [[at('Ionian (Major)')], [at('Dorian')], [at('Phrygian')], [at('Lydian')], [at('Mixolydian')], [aeol, { t: 'Aeolian', k: 'Mode' }], [at('Locrian')],
+    [aeol, { t: 'Natural minor', k: 'Minor' }], [at('Harmonic minor')], [at('Melodic minor')], [at('Major pentatonic')], [at('Minor pentatonic')]];
+  const order = head.concat(tpHouses().map(i => [i]).filter(([i]) => !head.some(([j]) => j === i)));
+  const R = kpRoad();
+  box.innerHTML = order.map(([i, name]) => {
+    const h = HOUSES[i], p = name || libParts(h.name);
+    return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' +
+      cardHTML(h, i, name).replace('data-type=', 'data-tptype=').replace(/12 keys · \d+ notes/, (h.name === 'Ionian (Major)' ? '3 paths' : '1 path') + ' · 12 keys') +
+      '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_FOURTHS.map((pc, j) =>
+        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-tptype="' + i + '" data-tpkey="' + pc + '" aria-label="' + tpEsc(libKey(i, pc) + ' ' + p.t + ' path') + '">' + libKey(i, pc).replace(/(♭|♯)/, '<small>$1</small>') +
+        '<i>' + kpTag(j + 1, keySig(i, pc)) + '</i></button>').join('') + '</div></div></section>';
+  }).join('');
+}
+function tpEnter(){
+  try { pianoLoad(); } catch (e) {}
+  const play = location.hash === '#pathplay', view = document.getElementById('libTP'), back = view.querySelector('.navbar .nav-back');
+  document.getElementById('tpLand').hidden = play; document.getElementById('tpCount').hidden = play; document.getElementById('tpPlayer').hidden = !play;
+  const bar = document.getElementById('tpBar'); if (bar) bar.hidden = !play;
+  if (back) { back.setAttribute('href', play ? '#paths' : '#home'); const t = back.querySelector('.nb-t') || back.lastChild; if (t) t.textContent = play ? 'The Paths' : 'Home'; }
+  const hm = view.querySelector('.tp-home'); if (hm) hm.hidden = !play;
+  if (play) tpRender(); else { tpStop(); tpLandRender(); }
+}
 // Leaving the app and coming back: an exercise does not pick up where it was left. The student comes back to that
 // section's overview, where they choose what to practice (Bryant's ask), with every sound stopped. A scale page goes
 // back to the scales list. A glance away of under a second and a half (a notification pulled down) changes nothing.
