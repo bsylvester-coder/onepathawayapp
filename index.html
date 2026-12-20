@@ -1430,8 +1430,8 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 #tpStaff.lpp-focus .tpc{opacity:.22}
 #tpStaff.lpp-focus .tpc.in{opacity:1}
 #tpStaff .tpc.now .tpn{fill:#000!important}
-#tpStaff .tpc.now>rect{fill:rgba(240,168,96,.22)!important;rx:6px}
-#tpStaff .tpc.now .tp-sym{fill:#e07a1f!important}
+#tpStaff .tpc.now>rect{fill:var(--tpk,#f0a860)!important;fill-opacity:.28;rx:6px}
+#tpStaff .tpc.now .tp-sym{fill:var(--tpk,#e07a1f)!important;font-size:14px}
 #tpStaff .tpc.ok .tpn,#tpStaff .tpc .tpn.hit{fill:#62c27e!important}
 #tpStaff .tpc.bad .tpn{fill:#e5484d!important}
 #bothStaff text.lpp-now{fill:#c2410c!important}
@@ -9395,8 +9395,8 @@ function lppMiniKb(notes, key, fkey, col){
   return '<svg class="lpp-mini" viewBox="-1 -1 ' + (wi * W + 2) + ' ' + (H + 2) + '" width="' + (wi * W + 2) + '" height="' + (H + 2) + '" aria-hidden="true" font-family="Montserrat,system-ui,sans-serif">' + whites + blacks + '</svg>';
 }
 function lppMiniFor(hand, st){
-  if (LPP.cm) // Bryant (Dec 20): the same green as the path ("all the green should be connected")
-    return '<span class="lpp-minis">' + st.notes.map(x => lppMiniKb(x.ch.map((m, k) => ({ m, f: x.fs[k] })), 'm', 'f', '#62c27e')).join('') + '</span>';
+  if (LPP.cm) { let P = null; try { P = tpPal(); } catch (e) {} // Bryant (Dec 20): in the colours of the scale being practiced
+    return '<span class="lpp-minis">' + st.notes.map(x => lppMiniKb(x.ch.map((m, k) => ({ m, f: x.fs[k] })), 'm', 'f', P ? P[x.st && x.st.role === 'I' ? 0 : 1] : '#f0a860')).join('') + '</span>'; }
   if (hand === 'both') return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', '#f0a860') + lppMiniKb(st.notes, 'm2', 'f2', '#7fb3ff') + '</span>';
   return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', hand === 'lh' ? '#7fb3ff' : '#f0a860') + '</span>';
 }
@@ -9549,6 +9549,7 @@ function lppPageLight(){
 // rest gray out, the chord to play now is orange, each note you play in it turns green, and a wrong note turns it red
 function tpStaffFocus(r, tgt){
   const staff = document.getElementById('tpStaff'); if (!staff) return;
+  try { staff.style.setProperty('--tpk', tpPal()[1]); } catch (e) {}
   const groups = staff.querySelectorAll('.tpc');
   groups.forEach(g => { g.classList.remove('in', 'now', 'ok', 'bad'); g.querySelectorAll('.tpn.hit').forEach(t => t.classList.remove('hit')); });
   staff.classList.toggle('lpp-focus', !!(r && r.notes));
