@@ -1188,6 +1188,22 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 #lppBody .lpp-row .group-title{font-size:11px}
 /* Learn, Practice, Play (Dec 16) */
 .lpp{display:grid;gap:12px;width:100%}
+.tp-staff{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fbfaf6;border-radius:14px;padding:6px 4px}
+.tp-staff svg{display:block;height:auto}
+.tp-staff .tpc{cursor:pointer}
+.tp-staff .tpc.on text,.tp-staff .tpc.on line{fill:#c2410c;stroke:#c2410c}
+.tp-staff .tpc.on rect{fill:rgba(240,168,96,.18)}
+.tp-lpp{display:grid;gap:12px}
+.tp-steps{display:grid;gap:10px}
+.tp-step{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:14px;background:var(--glass2);box-shadow:inset 0 0 0 1px var(--line)}
+.tp-step small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.tp-step .tp-ok{color:#62c27e;font-size:13px;font-weight:700}
+.tp-stars{display:block;margin-top:4px;letter-spacing:2px}.tp-star{color:rgba(255,255,255,.18)}.tp-star.on{color:#f6c768}
+.tp-run{display:grid;gap:8px}.tp-run[hidden],.tp-step[hidden]{display:none}
+.tp-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.tp-stats small{display:block}
+#libTPLink[hidden]{display:none}
+
 .lpp-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;border-radius:999px;background:var(--glass2);box-shadow:inset 0 0 0 1px var(--line)}
 .lpp-tab{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:10px 6px;background:transparent;color:var(--fg);font:800 16px Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;min-width:0}
 .lpp-tab[aria-selected="true"]{background:#f6f3ff;color:#1b1f4b;box-shadow:0 8px 20px -12px #000}
@@ -1399,6 +1415,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title" id="libNavTitle">Scales</span><span></span></nav>
     <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" data-ph="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
     <p class="lib-count" id="libCount"></p>
+    <a class="path-next" id="libTPLink" href="#paths"><span>Every scale note gets a chord, up and back down</span><b>The Paths &rarr;</b></a>
     <div id="libPaths"></div>
     <div id="libGrid"></div>
   </div>
@@ -1514,6 +1531,35 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
       <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="pgAllKeys"> Play in all 12 keys</label></div>
     </section>
     <a class="path-next" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
+  </div>
+  <div id="libTP" style="display:grid;gap:18px" hidden>
+    <nav class="navbar"><a class="nav-back" href="#library"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Scales</a><span class="nav-title">The Paths</span><span></span></nav>
+    <p class="lib-count">Every melody note of the scale gets a chord, up the scale and back down. Pick a scale and a path, press Play, then learn it in steps at the bottom.</p>
+    <div class="path-pick">
+      <label class="path-field"><span class="field-label">Scale</span><select id="tpScale" aria-label="Scale"></select></label>
+      <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="tpKeyDown" aria-label="Previous key">&larr;</button><span id="tpKey">C</span><button type="button" id="tpKeyUp" aria-label="Next key">&rarr;</button></div></div>
+      <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="tpSlower" aria-label="Slower">&larr;</button><span id="tpBpm">80</span><button type="button" id="tpFaster" aria-label="Faster">&rarr;</button></div></div>
+    </div>
+    <div class="ng-row pg-style" id="tpPathRow"></div>
+    <section class="card path-sec pg-card" id="tpCard">
+      <h2 id="tpTitle" style="margin:0"></h2>
+      <p class="pg-roman" id="tpRoman"></p>
+      <button class="play-big" id="tpPlay" type="button">&#9654; Play</button>
+      <div class="group-title">Select rhythm</div>
+      <div class="tiles" id="tpTiles"></div>
+      <div class="chord-opts"><label class="check"><input type="checkbox" id="tpRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="tpAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" id="tpAllRhythms"> Play all four rhythms</label><label class="check"><input type="checkbox" id="tpDrums" checked> Drum loop</label></div>
+      <div class="tp-staff" id="tpStaff"></div>
+      <p class="pg-now" id="tpNow" aria-live="polite">Tap a chord to hear it.</p>
+      <div class="pg-kb" id="tpKb"></div>
+    </section>
+    <section class="card tp-lpp" id="tpLpp">
+      <div class="lpp-bar" role="tablist" aria-label="Learn, Practice, Play"><button type="button" class="lpp-tab" data-tptab="learn" role="tab">Learn</button><button type="button" class="lpp-tab" data-tptab="practice" role="tab">Practice</button><button type="button" class="lpp-tab" data-tptab="play" role="tab">Play</button></div>
+      <p class="label" id="tpLppSub" style="margin:0"></p>
+      <div class="tp-steps" id="tpSteps"></div>
+      <div class="ng-row" id="tpTempoRow" hidden><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-tplbpm="60">Slow 60</button><button type="button" class="ng-chip" data-tplbpm="80">Medium 80</button><button type="button" class="ng-chip" data-tplbpm="100">Fast 100</button></div>
+      <div class="tp-run" id="tpRun" hidden><div class="lpp-run-top"><b id="tpRunName"></b><button type="button" class="id-plain" id="tpRunStop">Stop</button></div><p class="ng-feed" id="tpFeed" aria-live="polite"></p><div class="pg-kb" id="tpRunKb"></div></div>
+      <div class="lpp-stats tp-stats" aria-label="Your Play scores"><div><span class="lpp-stat-c" id="tpCount">0</span><small>Play count</small></div><div><span class="lpp-stat-s" id="tpLast">0</span><small>Last score</small></div><div><span class="lpp-stat-s hi" id="tpHigh">0</span><small>High score</small></div></div>
+    </section>
   </div>
   <div id="libFirst" style="display:grid;gap:16px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">First Steps</span><span></span></nav>
@@ -5043,6 +5089,9 @@ KEY_FINGER['Minor pentatonic'][11] = { ...(KEY_FINGER['Minor pentatonic'][11] ||
 // C major pentatonic (dictated Dec 13): right hand C 1, D 2, E 3, G 1, A 2, top C 1.
 // Left hand going down: top C 1, A 2, G 3, E 1, D 2, C 3 (going up: C 3, D 2, E 1, G 3, A 2, C 1).
 KEY_FINGER['Major pentatonic'][0] = { ...(KEY_FINGER['Major pentatonic'][0] || {}), rh: [1,2,3,1,2,1], lh: [3,2,1,3,2,1] };
+// C dominant diminished, right hand (Bryant, Dec 19): C 1, D 2, E 3, F 4 | G 1, G# 2, A# 3, B 4 | C 1. Left hand unchanged.
+KEY_FINGER['Dominant diminished'] = KEY_FINGER['Dominant diminished'] || {};
+KEY_FINGER['Dominant diminished'][0] = { ...(KEY_FINGER['Dominant diminished'][0] || {}), rh: [1,2,3,4,1,2,3,4,1] };
 render();
 // Scales library: one card per scale type; a card opens that type in all 12 keys; a key opens the practice view
 {
@@ -5094,6 +5143,7 @@ let libArps = false;
 function renderHome(){
   const q = libSearch.value.trim().toLowerCase().replace(/\s+/g, ' ');
   document.getElementById('libNavTitle').textContent = libArps ? 'Arpeggios' : 'Scales';
+  document.getElementById('libTPLink').hidden = libArps || !!q;
   libSearch.placeholder = libArps ? 'Search arpeggios, like E minor or seventh' : libSearch.dataset.ph;
   if (!q && libArps) {
     libGrid.className = 'lib-grid';
@@ -5877,6 +5927,8 @@ function route(){
   const libEar = document.getElementById('libEar'), ear = h === 'ear';
   const libProg = document.getElementById('libProg'), prog = h === 'progressions';
   const libFirst = document.getElementById('libFirst'), first = h === 'first';
+  const libTP = document.getElementById('libTP'), tpaths = h === 'paths';
+  libTP.hidden = !tpaths;
   libFirst.hidden = !first;
   // Name the Key lives in First Steps now (Bryant, Dec 16); an old #keys link opens First Steps
   if (h === 'keys') { location.replace('#first'); return; }
@@ -5907,10 +5959,11 @@ function route(){
   else if (rhythm) { libHome.hidden = true; libType.hidden = true; if (window.rhReady) rhEnter(); }
   else if (ear) { libHome.hidden = true; libType.hidden = true; if (window.earReady) earEnter(); }
   else if (prog) { libHome.hidden = true; libType.hidden = true; if (window.pgReady) pgEnter(); }
+  else if (tpaths) { libHome.hidden = true; libType.hidden = true; if (window.tpReady) tpEnter(); }
   else if (first) { libHome.hidden = true; libType.hidden = true; if (window.fsReady) fsRender(); if (window.nkReady) nkRender(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { const was = libArps; libArps = h === 'arps'; if (was !== libArps) libSearch.value = ''; libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : home ? libMenu : about ? libAbout : account ? libAccount : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : first ? libFirst : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : home ? libMenu : about ? libAbout : account ? libAccount : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : tpaths ? libTP : first ? libFirst : (libType.hidden ? libHome : libType);
   // Leaving a section stops every sound in it: the scale player, chord players, drums, metronome, drones and the microphone
   if (window.lastShown && window.lastShown !== shown) { stopAllSound(); if (ear && window.earReady) earEnter(); if (rhythm && window.rhReady) rhEnter(); }
   window.lastShown = shown;
@@ -8997,6 +9050,7 @@ function lppMicOff(){
 }
 // A note from a plugged-in keyboard always counts: if the input was set to something else, switch it to the keyboard.
 function lppMidiNote(m){
+  if (typeof tpMidiNote === 'function' && tpMidiNote(m)) return;
   if (window.NK && NK.run) { nkPlayed(m); return; }
   if (window.FS && FS.open) { if (LPP.input !== 'midi') { LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} fsPop(); } fsInput(m, 0); return; }
   if (!LPP.tab) return;
@@ -11081,6 +11135,333 @@ function pgEnter(){ try { pianoLoad(); } catch (e) {} if (DRUM.on) drumLoad(); p
   window.pgReady = true;
   if (!document.getElementById('libProg').hidden) pgEnter();
 })();
+// ===== The Paths (Bryant, Dec 19): under Scales. Take a scale and give every melody note a chord, up the scale and
+// back down, "laid out exactly the way we have the scales laid out": quarter notes, eighth notes, eighth note triplets
+// and sixteenth notes, in every key. The major scale has three paths: the two-chord walk (C, D minor, C, D minor, then
+// G with B on top, then C), the 1-4 path (C and F) and the 1-5 path (C and G). Every other scale has its own two-chord
+// path from Understanding the Path. Learn, Practice and Play sit at the bottom, as on the scale pages.
+// The 1-4 and 1-5 paths: two melody notes fit neither chord as a plain triad (D and B in 1-4, F and A in 1-5), so they
+// take that chord with one note added, keeping the same two chords: D on F6, B on Cmaj7, F on G7, A on C6.
+const TPA = { house: 0, path: 'two', key: 0, bpm: 80, rhythm: 'quarter', gen: 0, timer: null, ui: [], card: null, btn: null, t0: 0, cur: -1,
+  tab: 'learn', lbpm: 60, run: null };
+const TP_RHY = ['quarter', 'eighth', 'triplets', 'sixteenth'];
+const TP_PATHS = { two: 'Two chords', i4: '1-4 path', i5: '1-5 path' };
+function tpHouses(){ return HOUSES.map((h, i) => i).filter(i => !HOUSES[i].arp); }
+function tpIsMajor(){ return /^Ionian/.test(HOUSES[TPA.house].name); }
+function tpPaths(){ return tpIsMajor() ? ['two', 'i4', 'i5'] : ['two']; }
+// The chords going up, one for each note of the scale, from the tonic to the tonic an octave up
+function tpUp(k){
+  const H = HOUSES[TPA.house];
+  // the eight-note scales (the diminished scales) take turns with their two whole family chords, sixth or seventh
+  // included (C6 and D diminished 7 in the 6th diminished scale), so every note fits the chord it is on
+  if (H.scale.length === 9 && H.name !== 'Chromatic') {
+    const fam = (f, off) => { const iv = f.base.slice(); [f.six, f.seven].forEach(x => { if (x != null && !iv.includes(x)) iv.push(x); });
+      return { root: (k + off) % 12, iv, name: iv.length > 3 && f.name === 'diminished' ? 'diminished 7' : f.name }; };
+    const F1 = fam(H.f1, 0), F2 = fam(H.f2, H.f2.off);
+    return H.scale.map((iv, i) => seqVoice(i % 2 ? F2 : F1, 60 + k + iv, i % 2 ? 'ii' : 'I', i % 2 ? 'family 2' : 'family 1'));
+  }
+  if (TPA.path === 'two' || !tpIsMajor()) {
+    const ss = scaleSel.value; scaleSel.value = String(TPA.house);
+    try { return scaleSequence(k); } finally { scaleSel.value = ss; }
+  }
+  const s = [0, 2, 4, 5, 7, 9, 11];
+  const C = { I: [0, [0, 4, 7], 'Major', 'I'], I6: [0, [0, 4, 7, 9], 'Major', 'I6'], Imaj7: [0, [0, 4, 7, 11], 'Major 7', 'Imaj7'],
+    IV: [5, [0, 4, 7], 'Major', 'IV'], IV6: [5, [0, 4, 7, 9], 'Major', 'IV6'], V: [7, [0, 4, 7], 'Major', 'V'], V7: [7, [0, 4, 7, 10], 'dominant 7', 'V7'] };
+  const plan = TPA.path === 'i4' ? ['I', 'IV6', 'I', 'IV', 'I', 'IV', 'Imaj7', 'I'] : ['I', 'V', 'I', 'V7', 'I', 'I6', 'V', 'I'];
+  return plan.map((id, d) => { const [r, iv, name, lab] = C[id]; return seqVoice({ root: (k + r) % 12, iv, name }, 60 + k + (d === 7 ? 12 : s[d]), id.replace(/[0-9maj]+$/, '') || 'I', lab); });
+}
+// Up the scale and back down, like the scales: the top chord once, down to the tonic
+function tpSeq(k){
+  const up = tpUp(k == null ? TPA.key : k);
+  return up.concat(up.slice(0, -1).reverse()).map(st => Object.assign({}, st, { notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b) }));
+}
+function tpSym(st){
+  const iv = new Set(st.notes.map(m => ((m - st.root) % 12 + 12) % 12)), nm = String(st.name).toLowerCase();
+  const Q = { major: '', minor: 'm', diminished: '°', augmented: '+', 'dominant 7': '7', 'diminished 7': '°7', 'half-diminished 7': 'm7♭5', 'minor 7': 'm7', 'major 7': 'maj7', 'minor-major 7': 'm(maj7)', 'augmented 7': '+7' };
+  let q = nm in Q ? Q[nm] : chordSymbol(st).slice(NAMES[st.root].length);
+  if (nm === 'major' && iv.has(9) && !iv.has(10) && !iv.has(11)) q = '6';
+  else if (nm === 'major' && iv.has(11)) q = 'maj7';
+  else if (nm === 'minor' && iv.has(10)) q = 'm7';
+  const cn = chordToneNamer(st.root, st.name, st.notes);
+  // the bottom note names the chord as a slash chord when it isn't the root (Bryant, Dec 19): C6 with E at the bottom is C6/E
+  const fl = x => x.replace('b', '♭').replace('#', '♯'), lo = Math.min(...st.notes);
+  return fl(cn(60 + st.root)) + q + (((lo - st.root) % 12 + 12) % 12 ? '/' + fl(cn(lo)) : '');
+}
+function tpKeyName(k){ return (typeof PG_MAJ !== 'undefined' ? PG_MAJ : NAMES)[k].replace('b', '♭').replace('#', '♯'); }
+function tpPer(r){ return CHORD_PER_BEAT[r || TPA.rhythm] || 1; }
+// The chords written out as block chords in the rhythm picked: melody on top, one stem per chord, a beam for each beat
+function tpStaffSVG(seq, per){
+  const sp = 10, ink = '#1b1f4b', w = 1.18 * sp, y0 = 130, base = 30, x0 = 62;
+  const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', T = 'font-family="Montserrat,system-ui,sans-serif"';
+  const ACC = { 1: ['\ue262', 12], '-1': ['\ue260', 11], 0: ['\ue261', 9], 2: ['\ue263', 12], '-2': ['\ue264', 18] };
+  const dx = { 1: 40, 2: 32, 3: 30, 4: 28 }[per] || 32;
+  let x = x0, held = {}, bars = [];
+  const cs = seq.map((st, ci) => {
+    if (ci && ci % (4 * per) === 0) { bars.push(x - 6); x += 10; held = {}; }
+    const cn = chordToneNamer(st.root, st.name, st.notes);
+    const parts = st.notes.map(m => {
+      const nm = cn(m), L = LETTERS.indexOf(nm[0]), rest = nm.slice(1), acc = rest.split('#').length - 1 - (rest.split('b').length - 1);
+      const dia = (Math.floor((m - acc) / 12) - 1) * 7 + L;
+      return { m, acc, step: dia - base };
+    });
+    let nAcc = 0;
+    parts.forEach(p => { const k = p.step; p.showAcc = (held[k] || 0) !== p.acc; held[k] = p.acc; if (p.showAcc) nAcc++; });
+    x += nAcc ? (nAcc > 1 ? 22 : 12) : 0;
+    const c = { st, ci, x, parts };
+    x += dx;
+    return c;
+  });
+  const W = x + 12;
+  let out = '';
+  for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (y0 - i * sp) + '" y2="' + (y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
+  out += '<text x="16" y="' + (y0 - sp) + '" ' + F + ' fill="' + ink + '">\ue050</text>';
+  bars.concat([W - 6]).forEach(bx => { out += '<line x1="' + bx + '" x2="' + bx + '" y1="' + (y0 - 4 * sp) + '" y2="' + y0 + '" stroke="' + ink + '" stroke-width="1.2"/>'; });
+  // stems and beams: the chords of one beat share a beam; a chord alone in a fast rhythm gets a flag
+  const groups = [];
+  cs.forEach(c => { const b = Math.floor(c.ci / per), g = groups[groups.length - 1]; if (per > 1 && g && g.b === b) g.cs.push(c); else groups.push({ b, cs: [c] }); });
+  let beams = '';
+  groups.forEach(g => {
+    const all = [].concat(...g.cs.map(c => c.parts.map(p => p.step))), avg = all.reduce((a, s) => a + s, 0) / all.length, up = avg < 4;
+    g.cs.forEach(c => {
+      const ys = c.parts.map(p => y0 - p.step * sp / 2), hi = Math.min(...ys), lo = Math.max(...ys);
+      c.up = up; c.sx = up ? c.x + w - 0.6 : c.x + 0.6; c.from = up ? lo - 1.7 : hi + 1.7; c.end = up ? hi - 3.5 * sp : lo + 3.5 * sp;
+    });
+    if (g.cs.length > 1) {
+      const e = up ? Math.min(...g.cs.map(c => c.end)) : Math.max(...g.cs.map(c => c.end));
+      g.cs.forEach(c => { c.end = e; });
+      const a = g.cs[0], b = g.cs[g.cs.length - 1];
+      const beam = off => { const d = up ? off : -off, t = up ? 5 : -5;
+        return '<polygon points="' + a.sx + ',' + (e + d) + ' ' + b.sx + ',' + (e + d) + ' ' + b.sx + ',' + (e + d + t) + ' ' + a.sx + ',' + (e + d + t) + '" fill="' + ink + '"/>'; };
+      beams += beam(0) + (per === 4 ? beam(8) : '');
+      if (per === 3 && g.cs.length === 3) beams += '<text x="' + ((a.sx + b.sx) / 2) + '" y="' + (up ? e - 5 : e + 15) + '" text-anchor="middle" ' + T + ' font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">3</text>';
+    } else if (per > 1) g.cs[0].flag = true;
+  });
+  cs.forEach(c => {
+    let s = '';
+    const steps = c.parts.map(p => p.step);
+    // ledger lines below and above the staff
+    for (let k = -2; k >= Math.min(...steps); k -= 2) s += '<line x1="' + (c.x - 4) + '" x2="' + (c.x + w + 4 + (c.up ? w : 0)) + '" y1="' + (y0 - k * sp / 2) + '" y2="' + (y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
+    for (let k = 10; k <= Math.max(...steps); k += 2) s += '<line x1="' + (c.x - 4) + '" x2="' + (c.x + w + 4 + (c.up ? w : 0)) + '" y1="' + (y0 - k * sp / 2) + '" y2="' + (y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
+    // two notes a step apart sit side by side on either side of the stem
+    let aj = 0;
+    c.parts.slice().sort((p, q) => q.step - p.step).forEach(p => {
+      if (!p.showAcc) return;
+      const gl = ACC[p.acc] || ACC[0]; s += '<text x="' + (c.x - gl[1] - 1 - (aj++ % 2) * 10) + '" y="' + (y0 - p.step * sp / 2) + '" ' + F + ' fill="' + ink + '">' + gl[0] + '</text>';
+    });
+    c.parts.forEach((p, i) => {
+      const prev = c.parts[i - 1], side = prev && p.step - prev.step === 1 && !prev.side;
+      p.side = side;
+      const hx = side ? (c.up ? c.x + w - 1.2 : c.x - w + 1.2) : c.x;
+      s += '<text x="' + hx + '" y="' + (y0 - p.step * sp / 2) + '" ' + F + ' fill="' + ink + '">\ue0a4</text>';
+    });
+    s += '<line x1="' + c.sx + '" x2="' + c.sx + '" y1="' + c.from + '" y2="' + c.end + '" stroke="' + ink + '" stroke-width="1.2"/>';
+    if (c.flag) s += '<text x="' + (c.sx - 0.6) + '" y="' + c.end + '" ' + F + ' fill="' + ink + '">' + (per === 4 ? (c.up ? '\ue242' : '\ue243') : (c.up ? '\ue240' : '\ue241')) + '</text>';
+    s += '<text class="tp-sym" x="' + c.x + '" y="18" ' + T + ' font-size="12" font-weight="800" fill="' + ink + '">' + tpSym(c.st) + '</text>';
+    s += '<text x="' + c.x + '" y="198" ' + T + ' font-size="11" font-weight="700" fill="#6b7280">' + (c.st.label || c.st.role || '') + '</text>';
+    out += '<g class="tpc" data-i="' + c.ci + '" data-x="' + c.x + '"><rect x="' + (c.x - 8) + '" y="0" width="' + (dx - 2) + '" height="206" fill="transparent"/>' + s + '</g>';
+  });
+  out += beams;
+  return '<svg viewBox="0 0 ' + W + ' 206" data-w="' + W + '" style="min-width:' + Math.round(Math.min(W, 1400) * 0.8) + 'px;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="The path written out as chords, with the chord names above">' + out + '</svg>';
+}
+function tpTitle(){ const H = HOUSES[TPA.house]; return tpKeyName(TPA.key) + ' ' + (tpIsMajor() ? 'Major' : H.name) + ': ' + (tpIsMajor() ? TP_PATHS[TPA.path] : 'Two chords'); }
+function tpRender(){
+  if (!tpPaths().includes(TPA.path)) TPA.path = 'two';
+  const seq = tpSeq();
+  document.getElementById('tpKey').textContent = tpKeyName(TPA.key);
+  document.getElementById('tpBpm').textContent = TPA.bpm;
+  document.getElementById('tpScale').value = String(TPA.house);
+  document.getElementById('tpTitle').textContent = tpTitle();
+  const up = seq.slice(0, Math.ceil(seq.length / 2));
+  document.getElementById('tpRoman').textContent = up.map(st => tpSym(st)).join(' – ');
+  const pr = document.getElementById('tpPathRow');
+  pr.innerHTML = '<span class="field-label">Path</span>' + tpPaths().map(p => '<button type="button" class="ng-chip' + (p === TPA.path ? ' on' : '') + '" data-tppath="' + p + '">' +
+    { two: tpIsMajor() ? 'Two chords: I ii, V I' : 'Two chords', i4: '1-4: I and IV', i5: '1-5: I and V' }[p] + '</button>').join('');
+  document.getElementById('tpTiles').innerHTML = CHORD_RHYTHMS.map(([k, t]) => '<button class="tile' + (k === TPA.rhythm ? ' on' : '') + '" type="button" data-tprhy="' + k + '">' + t + '</button>').join('');
+  document.getElementById('tpStaff').innerHTML = tpStaffSVG(seq, tpPer());
+  tpShow(TPA.cur, seq);
+  tpLppRender();
+}
+function tpKbTop(seq){ const hi = Math.max(...seq.map(st => Math.max(...st.notes))); return Math.max(84, Math.ceil(hi / 12) * 12 + 1); }
+function tpShow(i, seq){
+  seq = seq || tpSeq();
+  const st = seq[i];
+  TPA.cur = st ? i : -1;
+  document.querySelectorAll('#tpStaff .tpc').forEach(g => g.classList.toggle('on', Number(g.dataset.i) === TPA.cur));
+  document.getElementById('tpKb').innerHTML = ngKeysSVG(st ? st.notes : null, 48, tpKbTop(seq), 'tp');
+  if (st) {
+    const inv = INV_SHORT[st.inv] || '', f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh');
+    document.getElementById('tpNow').textContent = tpSym(st) + (st.label ? ' (' + st.label + ')' : '') + (inv ? ', ' + inv : '') + ', ' + chordToneNamer(st.root, st.name, st.notes)(st.m) + ' on top' + (f ? '. Fingers ' + f.join(' ') : '');
+    const box = document.getElementById('tpStaff'), g = box.querySelector('.tpc[data-i="' + i + '"]'), svg = box.querySelector('svg');
+    if (g && svg && box.scrollWidth > box.clientWidth + 4) { const sc = svg.getBoundingClientRect().width / Number(svg.dataset.w || 1); box.scrollLeft = Math.max(0, Number(g.dataset.x) * sc - box.clientWidth / 3); }
+  }
+}
+// One pass from 'at' (beat 1 of a bar): the chords in the rhythm, the last one ringing to the next bar line, so every
+// pass, rhythm and key starts on beat 1 of the drums
+function tpPass(at, key, rhythm){
+  const seq = tpSeq(key), per = tpPer(rhythm), q = 60 / TPA.bpm, step = q / per, gen = TPA.gen, a = audio();
+  const beats = Math.ceil(seq.length / per / 4 - 1e-9) * 4, end = at + beats * q;
+  intoChordOut(() => {
+    seq.forEach((st, i) => { const t = at + i * step, len = i === seq.length - 1 ? end - t : step; st.notes.forEach(m => tone(m, t, Math.max(0.12, len - 0.04))); });
+    if (document.getElementById('tpDrums').checked) { const was = DRUM.on; DRUM.on = true; try { grooveSchedule(TPA.t0, at, end, q); } finally { DRUM.on = was; } }
+  });
+  seq.forEach((_, i) => TPA.ui.push(setTimeout(() => { if (TPA.gen === gen && chordNow === TPA) tpShow(i, seq); }, Math.max(0, (at + i * step - a.currentTime) * 1000))));
+  return end;
+}
+function tpLoop(at){
+  const end = tpPass(at, TPA.key, TPA.rhythm), gen = TPA.gen;
+  TPA.timer = setTimeout(() => {
+    if (chordNow !== TPA || TPA.gen !== gen) return;
+    const allK = document.getElementById('tpAllKeys').checked, allR = document.getElementById('tpAllRhythms').checked;
+    if (!document.getElementById('tpRepeat').checked && !allK && !allR) { setTimeout(() => { if (chordNow === TPA && TPA.gen === gen) stopChordPlayer(); }, 300); return; }
+    let changed = false;
+    // all four rhythms in one key before the key moves (like the scales), keys around the circle of fourths
+    if (allR) { const r = TP_RHY.indexOf(TPA.rhythm); TPA.rhythm = TP_RHY[(r + 1) % 4]; changed = true; if (r === 3 && allK) TPA.key = (TPA.key + 5) % 12; }
+    else if (allK) { TPA.key = (TPA.key + 5) % 12; changed = true; }
+    if (changed) TPA.ui.push(setTimeout(() => { if (TPA.gen === gen && chordNow === TPA) { TPA.cur = -1; tpRender(); } }, Math.max(0, (end - audio().currentTime) * 1000 - 30)));
+    tpLoop(end);
+  }, Math.max(0, (end - audio().currentTime) * 1000 - 300));
+}
+function tpStart(){
+  if (typeof playing !== 'undefined' && playing) stopPlayback();
+  stopChordPlayer(); tpRunStop();
+  TPA.card = document.getElementById('tpCard'); TPA.btn = document.getElementById('tpPlay');
+  chordNow = TPA; TPA.gen++; TPA.ui.forEach(clearTimeout); TPA.ui = [];
+  TPA.btn.innerHTML = '&#9632; Stop';
+  try { if (document.getElementById('tpDrums').checked) drumLoad(); } catch (e) {}
+  if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('tpStaff'), document.getElementById('tpKb'), TPA.btn);
+  const a = audio(), q = 60 / TPA.bpm, c0 = a.currentTime + 0.1;
+  intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(c0 + i * q, i, q); });
+  document.getElementById('tpNow').textContent = 'Get ready: 1, 2, 3, 4';
+  TPA.t0 = c0 + 4 * q;
+  tpLoop(TPA.t0);
+}
+function tpStop(){ if (chordNow === TPA) stopChordPlayer(); TPA.gen++; TPA.ui.forEach(clearTimeout); TPA.ui = []; tpRunStop(); }
+// ----- Learn, Practice, Play for the path -----
+// Learn: the path in four steps (the first half going up, the rest of the way to the top, coming down, then the whole
+// path), each heard and watched slowly. Practice: no clock, the app waits for each whole chord. Play: in time with the
+// click at Slow 60, Medium 80 or Fast 100; a chord counts when all its notes are down within half a beat of its beat.
+// 80% or better earns that tempo's star. A keyboard (MIDI) is needed for Practice and Play, as a chord is several keys.
+function tpSteps(){
+  const seq = tpSeq(), n = Math.ceil(seq.length / 2), half = Math.ceil(n / 2), ix = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
+  return [
+    { id: 'a', name: 'Going up: the first ' + half + ' chords', ix: ix(0, half) },
+    { id: 'b', name: 'Going up: on to the top', ix: ix(half - 1, n) },
+    { id: 'c', name: 'Coming down', ix: ix(n - 1, seq.length) },
+    { id: 'w', name: 'The whole path, up and down', ix: ix(0, seq.length) }
+  ];
+}
+function tpLKey(){ const who = (typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me'; return 'tp:' + who + ':' + HOUSES[TPA.house].name + ':' + TPA.path + ':' + TPA.key; }
+function tpLGet(){ let d = null; try { d = JSON.parse(localStorage.getItem(tpLKey())); } catch (e) {} d = d && typeof d === 'object' ? d : {}; d.l = d.l || {}; d.s = d.s || {}; d.count = d.count || 0; d.last = d.last || 0; d.high = d.high || 0; return d; }
+function tpLPut(d){ try { localStorage.setItem(tpLKey(), JSON.stringify(d)); } catch (e) {} }
+function tpLppRender(){
+  const d = tpLGet(), steps = tpSteps();
+  document.querySelectorAll('#tpLpp [data-tptab]').forEach(b => { b.classList.toggle('on', b.dataset.tptab === TPA.tab); b.setAttribute('aria-selected', b.dataset.tptab === TPA.tab ? 'true' : 'false'); });
+  document.getElementById('tpLppSub').textContent = TPA.tab === 'learn' ? 'Your steps. Listen and watch each one, slowly, then practice it.'
+    : TPA.tab === 'practice' ? 'No clock. Play each whole chord with the right notes; the next one waits for you. Needs your keyboard connected.'
+    : 'In time with the click: one chord on each click. 80% or better earns the star for that speed. Needs your keyboard connected.';
+  document.getElementById('tpTempoRow').hidden = TPA.tab !== 'play';
+  document.querySelectorAll('#tpTempoRow [data-tplbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.tplbpm) === TPA.lbpm));
+  const seq = tpSeq(), act = { learn: 'Listen', practice: 'Practice', play: 'Play' }[TPA.tab];
+  document.getElementById('tpSteps').innerHTML = steps.map((st, k) => {
+    const stars = [60, 80, 100].map(t => '<span class="tp-star' + (d.s[st.id + ':' + t] ? ' on' : '') + '">★</span>').join('');
+    return '<div class="tp-step"><div><b>' + (k + 1) + '. ' + st.name + '</b>' + (d.l[st.id] ? ' <span class="tp-ok">✓ heard</span>' : '') +
+      '<small>' + st.ix.map(i => tpSym(seq[i])).join(' ') + '</small><span class="tp-stars">' + stars + '</span></div>' +
+      '<button type="button" class="id-main" data-tpdo="' + st.id + '">' + act + '</button></div>';
+  }).join('');
+  document.getElementById('tpCount').textContent = d.count; document.getElementById('tpLast').textContent = d.last; document.getElementById('tpHigh').textContent = d.high;
+}
+function tpFeed(t){ document.getElementById('tpFeed').innerHTML = t; }
+function tpRunStop(){
+  const r = TPA.run; TPA.run = null;
+  if (r) { r.gen = -1; (r.ui || []).forEach(clearTimeout); if (chordNow === r) stopChordPlayer(); }
+  const el = document.getElementById('tpRun'); if (el) el.hidden = true;
+}
+function tpRunKb(notes, cls){ document.getElementById('tpRunKb').innerHTML = ngKeysSVG(notes, 48, tpKbTop(tpSeq()), 'tpr'); }
+function tpDo(id){
+  stopChordPlayer(); tpRunStop();
+  const st = tpSteps().find(s => s.id === id), seq = tpSeq(); if (!st) return;
+  const chords = st.ix.map(i => seq[i]);
+  document.getElementById('tpRun').hidden = false;
+  document.getElementById('tpRunName').textContent = st.name;
+  const r = { kind: TPA.tab, id, chords, i: 0, gen: 1, ui: [], hits: [], card: document.getElementById('tpLpp'), btn: document.createElement('span'), timer: null };
+  TPA.run = r;
+  if (r.kind !== 'learn' && !window.kbConnected) {
+    tpFeed('Connect your keyboard first: a chord is several keys at once. <button type="button" class="id-main" data-tpconnect="1">Connect keyboard</button>');
+    tpRunKb(chords[0].notes); return;
+  }
+  const a = audio();
+  if (r.kind === 'learn') {
+    // slowly, at 60: four clicks, then each chord on a click, lit on the keyboard and named
+    const q = 1, c0 = a.currentTime + 0.15; chordNow = r;
+    intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(c0 + i * q, i, q); chords.forEach((c, i) => c.notes.forEach(m => tone(m, c0 + (4 + i) * q, q * 0.95))); });
+    tpFeed('Listen and watch: four clicks, then each chord on a click.');
+    chords.forEach((c, i) => r.ui.push(setTimeout(() => { if (TPA.run !== r) return; tpRunKb(c.notes); tpFeed((i + 1) + ' of ' + chords.length + ': ' + tpSym(c) + ', ' + chordToneNamer(c.root, c.name, c.notes)(c.m) + ' on top. Fingers ' + (chordFingers(c.notes.length, Math.max(0, c.inv || 0), 'rh') || []).join(' ')); }, Math.max(0, (c0 + (4 + i) * q - a.currentTime) * 1000))));
+    r.ui.push(setTimeout(() => { if (TPA.run !== r) return; const d = tpLGet(); d.l[id] = 1; tpLPut(d); if (chordNow === r) stopChordPlayer(); tpFeed('Done. Now try it in Practice.'); tpLppRender(); }, Math.max(0, (c0 + (4 + chords.length) * q - a.currentTime) * 1000 + 300)));
+    return;
+  }
+  if (r.kind === 'practice') { tpRunKb(chords[0].notes); tpFeed('Play ' + tpSym(chords[0]) + '. Take your time.'); return; }
+  // Play: four clicks, then a chord on each click
+  const q = 60 / TPA.lbpm, c0 = a.currentTime + 0.15; r.q = q; r.t0 = c0 + 4 * q; chordNow = r;
+  intoChordOut(() => { for (let i = 0; i < 4 + chords.length; i++) beatDrum(c0 + i * q, i, q); });
+  tpFeed('Four clicks, then one chord on each click.');
+  chords.forEach((c, i) => r.ui.push(setTimeout(() => { if (TPA.run === r) tpRunKb(c.notes); }, Math.max(0, (r.t0 + i * q - 0.25 * q - a.currentTime) * 1000))));
+  r.ui.push(setTimeout(() => {
+    if (TPA.run !== r) return;
+    const got = chords.filter((_, i) => r.hits[i]).length, pct = Math.round(got / chords.length * 100), d = tpLGet();
+    if (id === 'w') { d.count++; d.last = pct; d.high = Math.max(d.high, pct); }
+    if (pct >= 80) d.s[id + ':' + TPA.lbpm] = 1;
+    tpLPut(d); if (chordNow === r) stopChordPlayer();
+    tpFeed(pct + '%: ' + got + ' of ' + chords.length + ' chords in time.' + (pct >= 80 ? ' Star earned.' : ' 80% earns the star. Try again.')); tpLppRender();
+  }, Math.max(0, (r.t0 + (chords.length + 0.6) * q - a.currentTime) * 1000)));
+}
+// A key from the keyboard while a Practice or Play step runs. Practice: the chord is played when all its notes are down
+// (keys pressed within a second of each other). Play: all its notes within half a beat of its beat.
+function tpMidiNote(m){
+  const r = TPA.run; if (!r || r.kind === 'learn') return false;
+  const now = audio().currentTime;
+  r.recent = (r.recent || []).filter(x => now - x.t < (r.kind === 'play' ? r.q * 0.5 : 1)).concat([{ m, t: now }]);
+  const pcs = new Set(r.recent.map(x => x.m % 12));
+  if (r.kind === 'practice') {
+    const c = r.chords[r.i]; if (!c) return true;
+    if (c.notes.every(n => pcs.has(n % 12))) {
+      r.i++; r.recent = [];
+      if (r.i >= r.chords.length) { tpFeed('All ' + r.chords.length + ' chords. Now play it in time.'); return true; }
+      tpRunKb(r.chords[r.i].notes); tpFeed('Good. Next: ' + tpSym(r.chords[r.i]) + '.');
+    } else if (!c.notes.some(n => n % 12 === m % 12)) tpFeed('Not in ' + tpSym(c) + '. Look for the lit keys.');
+    return true;
+  }
+  const i = Math.round((now - r.t0) / r.q); const c = r.chords[i];
+  if (c && Math.abs(now - (r.t0 + i * r.q)) <= r.q * 0.5 && c.notes.every(n => pcs.has(n % 12))) r.hits[i] = true;
+  return true;
+}
+(function(){
+  const sel = document.getElementById('tpScale');
+  sel.innerHTML = tpHouses().map(i => '<option value="' + i + '">' + HOUSES[i].name + '</option>').join('');
+  sel.addEventListener('change', () => { tpStop(); TPA.house = Number(sel.value); TPA.cur = -1; tpRender(); });
+  const key = d => { tpStop(); TPA.key = (TPA.key + d + 12) % 12; TPA.cur = -1; tpRender(); };
+  document.getElementById('tpKeyDown').addEventListener('click', () => key(-1));
+  document.getElementById('tpKeyUp').addEventListener('click', () => key(1));
+  const bpm = d => { TPA.bpm = Math.max(40, Math.min(200, TPA.bpm + d)); document.getElementById('tpBpm').textContent = TPA.bpm; };
+  document.getElementById('tpSlower').addEventListener('click', () => bpm(-5));
+  document.getElementById('tpFaster').addEventListener('click', () => bpm(5));
+  document.getElementById('tpPlay').addEventListener('click', () => { try { pianoLoad(); } catch (e) {} if (chordNow === TPA) tpStop(); else tpStart(); });
+  document.getElementById('libTP').addEventListener('click', e => {
+    const t = e.target.closest('[data-tppath],[data-tprhy],[data-tptab],[data-tplbpm],[data-tpdo],[data-tpconnect],.tpc,#tpRunStop');
+    if (!t) return;
+    if (t.dataset.tppath) { tpStop(); TPA.path = t.dataset.tppath; TPA.cur = -1; tpRender(); }
+    else if (t.dataset.tprhy) { TPA.rhythm = t.dataset.tprhy; const was = chordNow === TPA; if (was) { stopChordPlayer(); TPA.gen++; } tpRender(); if (was) tpStart(); }
+    else if (t.dataset.tptab) { tpRunStop(); TPA.tab = t.dataset.tptab; tpLppRender(); }
+    else if (t.dataset.tplbpm) { TPA.lbpm = Number(t.dataset.tplbpm); tpLppRender(); }
+    else if (t.dataset.tpdo) { try { pianoLoad(); } catch (er) {} tpDo(t.dataset.tpdo); }
+    else if (t.dataset.tpconnect) { if (window.connectKeyboard) window.connectKeyboard(); }
+    else if (t.id === 'tpRunStop') tpRunStop();
+    else if (t.classList.contains('tpc') && chordNow !== TPA) { const i = Number(t.dataset.i), st = tpSeq()[i]; if (st) { try { pianoLoad(); } catch (er) {} const a = audio(); intoChordOut(() => st.notes.forEach(m => tone(m, a.currentTime + 0.02, 1.2))); tpShow(i); } }
+  });
+  addEventListener('hashchange', () => { if (location.hash !== '#paths') tpStop(); });
+  window.tpReady = true;
+  if (!document.getElementById('libTP').hidden) tpEnter();
+})();
+function tpEnter(){ try { pianoLoad(); } catch (e) {} tpRender(); }
 // Leaving the app and coming back: an exercise does not pick up where it was left. The student comes back to that
 // section's overview, where they choose what to practice (Bryant's ask), with every sound stopped. A scale page goes
 // back to the scales list. A glance away of under a second and a half (a notification pulled down) changes nothing.
