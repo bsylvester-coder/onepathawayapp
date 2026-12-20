@@ -5567,12 +5567,23 @@ const libCount = document.getElementById('libCount');
 const MODES = ['Ionian (Major)','Dorian','Phrygian','Lydian','Mixolydian','Aeolian (natural minor)','Locrian'];
 const MINORS = ['Aeolian (natural minor)','Melodic minor','Harmonic minor'];
 const LIB_TITLE = { 'Major triad': ['Major triad', 'Triad'], 'Minor triad': ['Minor triad', 'Triad'], 'Augmented triad': ['Augmented triad', 'Triad'], 'Diminished triad': ['Diminished triad', 'Triad'],
-  'Major 7': ['Major 7', 'Seventh chord'], 'Dominant 7': ['Dominant 7', 'Seventh chord'], 'Minor 7': ['Minor 7', 'Seventh chord'], 'Augmented major 7': ['Augmented major 7', 'Seventh chord'],
-  'Half-diminished 7': ['Half-diminished 7', 'Seventh chord'], 'Diminished 7': ['Diminished 7', 'Seventh chord'], 'Major pentatonic': ['Major pentatonic', 'Pentatonic'], 'Minor pentatonic': ['Minor pentatonic', 'Pentatonic'], 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
+  'Major 7': ['Major 7', 'Seventh chord'], 'Dominant 7': ['Dominant 7', 'Seventh chord'], 'Minor 7': ['Major 6 / Minor 7', 'Sixth or seventh chord'], 'Augmented major 7': ['Augmented major 7', 'Seventh chord'],
+  'Half-diminished 7': ['Minor 6 / Half-diminished 7', 'Sixth or seventh chord'], 'Diminished 7': ['Diminished 7', 'Seventh chord'], 'Major pentatonic': ['Major pentatonic', 'Pentatonic'], 'Minor pentatonic': ['Minor pentatonic', 'Pentatonic'], 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
 // Key names for the list; a note name typed in the search picks the key
 const LIB_KEYS = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 // a key's name for one scale type: G-sharp Phrygian, not A-flat Phrygian (Bryant, Dec 16)
 const libKey = (i, k) => HOUSES[i] && HOUSES[i].name === 'Phrygian' && k === 8 ? 'G♯' : LIB_KEYS[k];
+// Bryant (Dec 20): a minor 7 chord is the same notes as the major 6 chord on its third (Am7 = C6), and a half-diminished
+// chord the same as the minor 6 on its third (Aø7 = Cm6). The six name comes first: "C6 / Am7", "Cm6 / Aø7".
+// Null for every other scale or arpeggio. No F-flat or C-flat: those read E and B.
+function arpDual(i, k){
+  const n = HOUSES[i] && HOUSES[i].name; if (n !== 'Minor 7' && n !== 'Half-diminished 7') return null;
+  const root = LIB_KEYS[k], m7 = n === 'Minor 7';
+  let third = null;
+  try { const map = spellChordTones(root.replace('♭', 'b').replace('♯', '#'), k, m7 ? [0, 3, 7, 10] : [0, 3, 6, 10], m7 ? 'minor 7' : 'half-diminished 7'); third = map && map[(k + 3) % 12]; } catch (e) {}
+  third = (third || NAMES_FLAT[(k + 3) % 12]).replace(/^Fb$/, 'E').replace(/^Cb$/, 'B').replace('b', '♭').replace('#', '♯');
+  return m7 ? third + '6 / ' + root + 'm7' : third + 'm6 / ' + root + 'ø7';
+}
 const LIB_KEYTOK = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 };
 function libGroup(n){ return MINORS.includes(n) ? 'Minor' : (MODES.includes(n) ? 'Mode' : 'Symmetric'); }
 // Home page names: Diminished and Dominant take a capital D (6th Diminished, Dominant Diminished); minor keeps its lowercase m
@@ -5603,7 +5614,7 @@ function cardHTML(h, i, name){
 function rowHTML(i, k, showType){
   const p = libParts(HOUSES[i].name), g = libGrad(i);
   return '<button type="button" class="lrow" data-type="' + i + '" data-key="' + k + '" style="--g1:' + g[0] + ';--g2:' + g[1] + '">' +
-    '<span class="lkey">' + libKey(i, k) + '</span><span>' + libKey(i, k) + ' ' + libEsc(p.t) +
+    '<span class="lkey">' + libKey(i, k) + '</span><span>' + libEsc(arpDual(i, k) || libKey(i, k) + ' ' + p.t) +
     (showType ? '<small>' + libEsc(p.k) + '</small>' : '') + '</span><span class="larr" aria-hidden="true">&rsaquo;</span></button>';
 }
 // The library page shows the scales (#library) or the arpeggios (#arps); everything else about it is the same
@@ -5686,7 +5697,7 @@ function libShowPaths(order){
     // the same coloured card as List view on top (Bryant: "put the color back in there"), then its road in the card's colour
     return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' + cardHTML(h, i, name) +
       '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_FOURTHS.map((pc, j) =>
-        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc(libKey(i, pc) + ' ' + p.t + (keySig(i, pc) ? ', key signature ' + keySig(i, pc) : '')) + '">' + libKey(i, pc).replace(/(♭|♯)/, '<small>$1</small>') +
+        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc((arpDual(i, pc) || libKey(i, pc) + ' ' + p.t) + (keySig(i, pc) ? ', key signature ' + keySig(i, pc) : '')) + '">' + libKey(i, pc).replace(/(♭|♯)/, '<small>$1</small>') +
         '<i>' + kpTag(j + 1, keySig(i, pc)) + '</i></button>').join('') + '</div></div></section>';
   }).join('');
   libGrid.classList.add('has-paths');
@@ -6928,8 +6939,9 @@ function paintPractice(){
   try { allScalesLabel(); } catch (e) {}
   pracView.style.setProperty('--g1', g[0]); pracView.style.setProperty('--g2', g[1]);
   document.getElementById('navTitle').textContent = NAMES[Number(keySel.value)] + ' ' + p.t;
-  if (h.arp) document.getElementById('navTitle').textContent = NAMES[Number(keySel.value)] + ' ' + p.t + (ARP_INV ? ', ' + INV_NAME[ARP_INV].toLowerCase() : '');
-  document.getElementById('pracBanner').innerHTML = '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(NAMES[Number(keySel.value)] + ' ' + p.t) + '</span><span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span><span class="lfam">' + libEsc(h.f1.name + ' + ' + h.f2.name) + ' families</span>';
+  const dual = arpDual(i, Number(keySel.value));
+  if (h.arp) document.getElementById('navTitle').textContent = (dual || NAMES[Number(keySel.value)] + ' ' + p.t) + (ARP_INV ? ', ' + INV_NAME[ARP_INV].toLowerCase() : '');
+  document.getElementById('pracBanner').innerHTML = '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(dual || NAMES[Number(keySel.value)] + ' ' + p.t) + '</span><span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span><span class="lfam">' + libEsc(h.f1.name + ' + ' + h.f2.name) + ' families</span>';
   // Every section title takes the scale's own library colors, so the whole page matches its card
   pracView.querySelectorAll('section.card > h2').forEach(el => { el.style.setProperty('--h1', g[0]); el.style.setProperty('--h2', g[1]); });
 }
