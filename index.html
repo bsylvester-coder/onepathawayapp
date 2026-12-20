@@ -4012,6 +4012,7 @@ function vcBox(){
 // n: how many beats it counts (Bryant, Dec 17: the games count in to their own meter, so 3/4 hears "One, Ready, Go")
 function voiceCount(T, q, label, alive, n){
   const a = audio(), el = vcBox(), pick = n === 3 ? [0, 2, 3] : n === 2 ? [2, 3] : [0, 1, 2, 3], cnt = pick.length;
+  const tok = String(++vcTok); el.dataset.vc = tok;
   vcLoad();
   if (!vcOut) { vcOut = a.createGain(); vcOut.connect(masterOut()); }
   vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
@@ -4028,13 +4029,18 @@ function voiceCount(T, q, label, alive, n){
       src.start(st); src.stop(st + Math.min(vcBufs[i].duration, q * 0.95));
     }, Math.max(0, ms - 350));
     setTimeout(() => {
-      if (!alive()) return;
+      if (!alive() || el.dataset.vc !== tok) return;
       el.innerHTML = '<b>' + w + '</b>' + (label ? '<span>Next: ' + label + '</span>' : '');
       el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     }, Math.max(0, ms));
   });
-  setTimeout(() => { if (alive()) el.hidden = true; }, Math.max(0, (T - a.currentTime) * 1000 + 400));
+  // Bryant (Dec 20): "Go" stayed on screen in Tap the rhythm, because the first tap (or Pause) ended the count and the box
+  // was only hidden while the count was still going. Now it always clears just after the count, unless a newer count owns it.
+  setTimeout(() => { if (el.dataset.vc === tok) el.hidden = true; }, Math.max(0, (T - a.currentTime) * 1000 + 400));
 }
+let vcTok = 0;
+// hides the big count word without touching the sound (pausing or leaving a game)
+function vcHide(){ vcTok++; const el = document.getElementById('countBig'); if (el) { el.hidden = true; el.dataset.vc = ''; } }
 // stopping silences any word already scheduled, and hides the count
 function voiceStop(){ try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (vcOut) { try { vcOut.disconnect(); } catch (e) {} vcOut = null; } const el = document.getElementById('countBig'); if (el) el.hidden = true; }
 const VC_RHY = { quarter: 'quarter notes', eighth: 'eighth notes', triplets: 'eighth note triplets', sixteenth: 'sixteenth notes', half: 'half notes' };
@@ -11442,7 +11448,7 @@ function tpRender(){
 // the click comes in as soon as a level opens (that tap lets the phone play sound); Pause stops it, Resume brings it back
 function tpReset(){ tpStop(); tpNewLines(); tpRender(); tpDraw(); tpGo(); }
 function tpFeed(t, cls){ const f = document.getElementById('tpFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-function tpStop(){ TP.on = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); clearInterval(TP.metro); TP.metro = null; TP.waiting = false; TP.review = false; const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Resume'; g.className = 'id-main'; } }
+function tpStop(){ if (typeof vcHide === 'function') vcHide(); TP.on = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); clearInterval(TP.metro); TP.metro = null; TP.waiting = false; TP.review = false; const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Resume'; g.className = 'id-main'; } }
 // Start runs a steady click that keeps going. The player listens as long as they like, then starts tapping
 // whenever they are ready: the first tap sets where the measure begins, snapped to the nearest click, and the
 // measure is judged from there. After the result the click carries on, and the next tap starts a new try.
