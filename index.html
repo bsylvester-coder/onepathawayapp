@@ -1407,7 +1407,9 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .lpp-run{display:grid;gap:10px;padding:12px;border-radius:16px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px var(--line)}
 /* Bryant (Dec 16): a step plays on the scale page itself, on its own sheet music and keyboard; the pop-up only shows
    where you are. The step's name, count-in, feedback and score sit above the music. */
-.kb-hero>#lppRun{width:100%;text-align:left;scroll-margin-top:150px;border:2px solid rgba(245,158,11,.55);background:rgba(245,158,11,.08)}
+.kb-hero>#lppRun{width:100%;text-align:left;scroll-margin-top:150px;border:0;color:#fff;background:linear-gradient(120deg,#1b1f4b,#3a438f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 12px 26px -16px #000} /* Bryant (Dec 20): the amber bar read as brown */
+.kb-hero>#lppRun .lpp-run-top b{font-family:Montserrat,system-ui,sans-serif;letter-spacing:.01em}
+.kb-hero>#lppRun .ng-feed{color:#e8ebff}
 .kb-hero>#lppRun .lpp-staff,.kb-hero>#lppRun .lpp-strip{display:none}
 .kb-hero>#lppRun .lpp-run-top b{font-size:16px}
 /* Bryant (Dec 17): the step box on the scale page was so big the keyboard under it was off the screen, so it's compact */
@@ -1424,7 +1426,9 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 #tpStaff .tpc{transition:opacity .2s}
 #tpStaff.lpp-focus .tpc{opacity:.22}
 #tpStaff.lpp-focus .tpc.in{opacity:1}
-#tpStaff .tpc.now .tpn{fill:#e07a1f!important}
+#tpStaff .tpc.now .tpn{fill:#000!important}
+#tpStaff .tpc.now>rect{fill:rgba(240,168,96,.22)!important;rx:6px}
+#tpStaff .tpc.now .tp-sym{fill:#e07a1f!important}
 #tpStaff .tpc.ok .tpn,#tpStaff .tpc .tpn.hit{fill:#1f9d55!important}
 #tpStaff .tpc.bad .tpn{fill:#e5484d!important}
 #bothStaff text.lpp-now{fill:#c2410c!important}
@@ -1606,8 +1610,17 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
         <button class="up-toggle" type="button" id="upNames" aria-pressed="false">Show music names</button>
       </div>
       <div id="upLevels" class="up-levels"></div>
+      <section class="card up-card" id="dimCard" aria-labelledby="upL10" style="--h1:#5b2d8e;--h2:#3ea6d8">
+        <h2 id="upL10" class="up-bar"><span class="up-lv-tag">Level 10</span>The diminished chart</h2>
+        <p class="label" style="margin:0">There are only three diminished 7th chords. Move one or two of their notes a half step and you reach every dominant 7th, minor 6th, major 6th and dominant 7&#9837;5 chord. Each column starts from one inversion. Pick a family, then tap any chord to see, hear and read how it is made.</p>
+        <div class="ng-row dc-fams" id="dcFams"></div>
+        <div class="dc-rows" id="dcRows"></div>
+        <div class="dc-show" id="dcShow" aria-live="polite"></div>
+      </section>
       <p class="up-foot">Press a Play button to hear it. Each key lights up as it plays.</p>
     </div>
+    <!-- Bryant (Dec 20): the old Steps 1-4 are off the page; Step 5, the diminished chart, is now Level 10 above -->
+    <div id="pathOld" hidden>
     <p class="lib-count">Every scale and chord in this app lives in one town of 12 notes. Pick your scale and key, then go down the page in order: five steps, from the whole town to the chords in your own house, then the diminished chart.</p>
     <div class="path-pick">
       <label class="path-field"><span class="field-label">Scale</span><select id="pathScale" aria-label="Scale"></select></label>
@@ -1669,15 +1682,10 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     <div class="kbox"><div class="label" id="c3Label"></div><div class="fam-row" id="famRow3"></div></div>
     <div class="kbox"><div class="label" id="c4Label"></div><div class="fam-row" id="famRow4"></div></div>
   </section>
-  <section class="card path-sec" id="dimCard">
-    <div class="path-step">Step 5</div>
-    <h2>The diminished chart</h2>
-    <p class="label" style="margin:0">There are only three diminished 7th chords. Move one or two of their notes a half step and you reach every dominant 7th, minor 6th, major 6th and dominant 7&#9837;5 chord. Each column starts from one inversion. Pick a family, then tap any chord to see, hear and read how it is made.</p>
-    <div class="ng-row dc-fams" id="dcFams"></div>
-    <div class="dc-rows" id="dcRows"></div>
-    <div class="dc-show" id="dcShow" aria-live="polite"></div>
-  </section>
-  <a class="path-next" href="#progressions"><span>Ready to play these chords?</span><b>Go to Progressions &rarr;</b></a>
+      <a class="path-next" href="#progressions"><span>Ready to play these chords?</span><b>Go to Progressions &rarr;</b></a>
+    </div>
+
+
   </div>
   <div id="libProg" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Progressions</span><span></span></nav>
@@ -9384,7 +9392,8 @@ function lppMiniKb(notes, key, fkey, col){
   return '<svg class="lpp-mini" viewBox="-1 -1 ' + (wi * W + 2) + ' ' + (H + 2) + '" width="' + (wi * W + 2) + '" height="' + (H + 2) + '" aria-hidden="true" font-family="Montserrat,system-ui,sans-serif">' + whites + blacks + '</svg>';
 }
 function lppMiniFor(hand, st){
-  if (LPP.cm) return '<span class="lpp-minis">' + st.notes.map(x => lppMiniKb(x.ch.map((m, k) => ({ m, f: x.fs[k] })), 'm', 'f', '#f0a860')).join('') + '</span>';
+  if (LPP.cm) { let P = null; try { P = tpPal(); } catch (e) {} // Bryant (Dec 20): in the colours of the scale being practiced
+    return '<span class="lpp-minis">' + st.notes.map(x => lppMiniKb(x.ch.map((m, k) => ({ m, f: x.fs[k] })), 'm', 'f', P ? P[x.st && x.st.role === 'I' ? 0 : 1] : '#f0a860')).join('') + '</span>'; }
   if (hand === 'both') return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', '#f0a860') + lppMiniKb(st.notes, 'm2', 'f2', '#7fb3ff') + '</span>';
   return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', hand === 'lh' ? '#7fb3ff' : '#f0a860') + '</span>';
 }
@@ -9755,19 +9764,24 @@ function lppWaitNote(r, m, whole){
   const pace = per <= 1 ? 1 : 1 / per, acc = N / (N + r.passWrong), score = Math.round(100 * pace * acc);
   d.pt = d.pt || {}; const pb = d.pt[k] || { best: 0, secs: 0 }, newBest = score > pb.best;
   if (newBest) d.pt[k] = { best: score, secs: Math.round(secs * 10) / 10 };
+  // Bryant (Dec 20, the Paths): clean times count in a row, and Practice gets its own score (the stars still come from Play)
+  d.ps = d.ps || {}; const streak = clean ? (d.ps[k] || 0) + 1 : 0, streakBefore = d.ps[k] || 0; d.ps[k] = streak;
   lppPut(d);
-  const total = d.p[k] || 0;
+  const total = LPP.cm ? streak : d.p[k] || 0;
+  const tgtBpm = lppOpenTempo(r.hand, r.step.id), tgtName = LPP_SPEED[Math.max(0, LPP_TEMPOS.indexOf(tgtBpm))] + ' ' + tgtBpm;
+  const pBest = (d.pt[k] || {}).best || score;
   const tf = s => s < 60 ? s.toFixed(1) + ' seconds' : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s';
   // Bryant (Dec 17): practice isn't the final score, so no score here; the stars come from playing it in time
   const playIt = '<button type="button" class="id-main lpp-next" data-lppstar="' + r.hand + '|' + r.step.id + '|' + lppOpenTempo(r.hand, r.step.id) + '">Play it in time</button>';
-  const card = '<div class="lpp-psc"><span class="lpp-psc-n">' + (clean ? '&#10003;' : Math.min(total, LPP_CLEAN) + '/' + LPP_CLEAN) + '</span><div><b>' + (clean ? 'Clean, ' : '') + Math.min(total, LPP_CLEAN) + ' of ' + LPP_CLEAN + ' clean times</b><span>' + tf(secs) + ', ' + (r.passWrong ? r.passWrong + ' wrong ' + (r.passWrong === 1 ? 'note' : 'notes') : 'no wrong notes') + '. Practice has no score.</span></div></div>' + playIt;
+  const card = '<div class="lpp-psc"><span class="lpp-psc-n">' + (clean ? '&#10003;' : Math.min(total, LPP_CLEAN) + '/' + LPP_CLEAN) + '</span><div><b>' + (clean ? 'Clean, ' : '') + Math.min(total, LPP_CLEAN) + ' of ' + LPP_CLEAN + ' clean times' + (LPP.cm ? ' in a row' : '') + '</b><span>' + tf(secs) + ', ' + (r.passWrong ? r.passWrong + ' wrong ' + (r.passWrong === 1 ? 'note' : 'notes') : 'no wrong notes') + '.' +
+    (LPP.cm ? ' Practice score: <b>' + score + '</b> (best ' + pBest + '). Your stars come from Play.' : ' Practice has no score.') + '</span></div></div>' + playIt;
   if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name + ', untimed', score, null, { seconds: Math.round(secs * 10) / 10, wrong: r.passWrong, input: LPP.input });
   // (no 100% celebration here: practice has no score, Bryant Dec 17; it comes when the step is played in time)
   lppStrip();
-  if (clean && before < LPP_CLEAN && total >= LPP_CLEAN) {
+  if (clean && (LPP.cm ? streakBefore < LPP_CLEAN && streak >= LPP_CLEAN : before < LPP_CLEAN && total >= LPP_CLEAN)) {
     if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name + ', ready to play in time', LPP_CLEAN, null, {});
     lppFeed('');
-    lppEl('lppActions').innerHTML = '<div class="lpp-win"><span class="lpp-won">&#10003;</span><b>' + r.step.name + ': ready!</b><span>Three clean times through. Now play it in time with the click.</span></div>' + playIt + '<button type="button" class="id-plain" data-lppagain="1">Keep practicing</button>';
+    lppEl('lppActions').innerHTML = '<div class="lpp-win"><span class="lpp-won">&#10003;</span><b>' + r.step.name + ': ready!</b><span>Three clean times' + (LPP.cm ? ' in a row. Practice score ' + score + ' (best ' + pBest + ').' : ' through.') + ' Now play it in time with the click.</span>' + (LPP.cm ? '<span>Target speed: <b>' + tgtName + '</b></span>' : '') + '</div>' + playIt + '<button type="button" class="id-plain" data-lppagain="1">Keep practicing</button>';
     r.done = true; lppRender(); return;
   }
   lppEl('lppActions').innerHTML = card;
@@ -9916,7 +9930,10 @@ function lppClick(e){
     return;
   }
   const tab = q('[data-lpptab]');
-  if (tab) { const v = tab.dataset.lpptab; if (LPP.run) lppStop(true); LPP.tab = LPP.tab === v && !LPP.page ? null : v; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
+  if (tab) { const v = tab.dataset.lpptab; if (LPP.run) lppStop(true);
+    // Bryant (Dec 20): on the Paths, Practice goes straight to the page's music and keys with the step you're on
+    if (LPP.cm && v === 'practice') { try { const [h, st] = lppSelRow(); if (st) { LPP.tab = 'practice'; lppSelect(h, st.id); lppStart('wait', h, st, 60); return; } } catch (er) {} }
+    LPP.tab = LPP.tab === v && !LPP.page ? null : v; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
   const dob = q('[data-lppdo]');
   if (dob) {
     const [h, id] = dob.dataset.step.split('|'), st = lppFindStep(h, id); if (!st) return;
