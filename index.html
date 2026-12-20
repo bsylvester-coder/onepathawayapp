@@ -1419,6 +1419,14 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .kb-hero>#lppRun .lpp-psc{flex-basis:100%;padding:5px 8px;gap:8px;border-radius:10px}.kb-hero>#lppRun .lpp-psc-n{width:30px;height:30px;font-size:14px}
 .kb-hero>#lppRun .lpp-psc b{font-size:13px}.kb-hero>#lppRun .lpp-psc span{font-size:11.5px}
 .kb-hero>#lppRun .lpp-win{flex-basis:100%;flex-direction:row;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 8px;padding:5px 8px;font-size:12px}.kb-hero>#lppRun .lpp-win b{font-size:14px}.kb-hero>#lppRun .lpp-win .lpp-won{font-size:16px;letter-spacing:2px}
+/* The Paths, Practice and Play on the page's music (Bryant, Dec 20): the step's chords dark, the rest gray, the chord
+   to play now orange, notes you play in it green, a wrong note red */
+#tpStaff .tpc{transition:opacity .2s}
+#tpStaff.lpp-focus .tpc{opacity:.22}
+#tpStaff.lpp-focus .tpc.in{opacity:1}
+#tpStaff .tpc.now .tpn{fill:#e07a1f!important}
+#tpStaff .tpc.ok .tpn,#tpStaff .tpc .tpn.hit{fill:#1f9d55!important}
+#tpStaff .tpc.bad .tpn{fill:#e5484d!important}
 #bothStaff text.lpp-now{fill:#c2410c!important}
 /* Bryant (Dec 17): during a step the notes outside it fade, so the student sees only the step; a right note turns green
    and a wrong one red, on the music and on the key */
@@ -9256,8 +9264,8 @@ const lppViewHidden = () => LPP.cm ? (document.getElementById('libTP').hidden ||
 const lppNoun = (n) => (LPP.cm ? 'chord' : 'note') + (n === 1 ? '' : 's');
 // one chord of the path as a Learn step item: m is its melody note, ch all its notes, f its fingers (lowest note first)
 function lppChordItems(){
-  return tpSeq().map(st => { const fs = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh') || [];
-    return { m: st.m, ch: st.notes.slice(), fs, f: fs.join(' '), n: tpSym(st), st }; });
+  return tpSeq().map((st, i) => { const fs = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh') || [];
+    return { m: st.m, ch: st.notes.slice(), fs, f: fs.join(' '), n: tpSym(st), st, i }; });
 }
 try {
   const g = k => localStorage.getItem(k);
@@ -9500,8 +9508,9 @@ function lppPageLight(){
   if (LPP.cm) {
     const kb = document.getElementById('tpKb'); if (!kb) return;
     const r = LPP.page ? (LPP.run || LPP.shown) : null, tgt = r && r.notes ? (r.kind === 'wait' ? r.notes[r.at] : r.started ? r.notes[Math.max(0, Math.min(r.notes.length - 1, r.cur || 0))] : r.notes[0]) : null;
-    if (r) { kb.innerHTML = tpKeys(tgt ? tgt.st : null); kb.dataset.lpp = '1'; } else if (kb.dataset.lpp) { delete kb.dataset.lpp; tpShow(TPA.cur); }
+    if (r) { kb.innerHTML = tpKeys(tgt ? tgt.st : null); kb.dataset.lpp = '1'; } else if (kb.dataset.lpp) { delete kb.dataset.lpp; tpShow(TPA.cur); tpStaffFocus(null); }
     if (LPP.lit && (LPP.lit.cls === 'hit' || LPP.lit.cls === 'bad')) kb.querySelectorAll('rect[data-m="' + LPP.lit.m + '"]').forEach(k => k.setAttribute('fill', LPP.lit.cls === 'bad' ? '#e5484d' : '#34c759'));
+    tpStaffFocus(r, tgt);
     return;
   }
   document.querySelectorAll('#bothKb rect[data-lppon]').forEach(r => { r.removeAttribute('data-lppon'); r.setAttribute('fill', r.dataset.base); });
@@ -9523,6 +9532,34 @@ function lppPageLight(){
     lppPageRects(m).forEach(k => { if (LPP.lit && Number(k.dataset.m) === LPP.lit.m) return; const svg = k.ownerSVGElement; k.setAttribute('data-lppon', '1'); k.setAttribute('fill', (svg && svg.dataset.now) || '#f6c768'); });
     document.querySelectorAll('#bothStaff text[data-m="' + m + '"]').forEach(t => t.classList.add('lpp-now', 'lit'));
   });
+}
+// Bryant (Dec 20): in Practice (and Play) on the Paths, the page's own music shows the step: its chords stay dark and the
+// rest gray out, the chord to play now is orange, each note you play in it turns green, and a wrong note turns it red
+function tpStaffFocus(r, tgt){
+  const staff = document.getElementById('tpStaff'); if (!staff) return;
+  const groups = staff.querySelectorAll('.tpc');
+  groups.forEach(g => { g.classList.remove('in', 'now', 'ok', 'bad'); g.querySelectorAll('.tpn.hit').forEach(t => t.classList.remove('hit')); });
+  staff.classList.toggle('lpp-focus', !!(r && r.notes));
+  if (!r || !r.notes) return;
+
+  r.notes.forEach((x, k) => {
+    const g = staff.querySelector('.tpc[data-i="' + x.i + '"]'); if (!g) return;
+    g.classList.add('in');
+    const res = r.res && r.res[k];
+    if (res === 'ok' || res === 'near') g.classList.add('ok'); else if (res === 'no' || res === 'miss') g.classList.add('bad');
+  });
+  if (!tgt || tgt.i == null) return;
+  const g = staff.querySelector('.tpc[data-i="' + tgt.i + '"]'); if (!g) return;
+  g.classList.add('now');
+  const k = r.notes.indexOf(tgt), h = (r.held && r.held[r.kind === 'wait' ? r.at : k]) || {};
+  g.querySelectorAll('.tpn').forEach(t => { if (((Number(t.dataset.m) % 12) + 12) % 12 in h) t.classList.add('hit'); });
+  if (LPP.lit && LPP.lit.cls === 'bad') g.classList.add('bad');
+  const svg = staff.querySelector('svg');
+  if (svg && staff.scrollWidth > staff.clientWidth + 4 && staff.dataset.lppAt !== String(tgt.i)) {
+    staff.dataset.lppAt = String(tgt.i);
+    const sc = svg.getBoundingClientRect().width / Number(svg.dataset.w || 1); staff.scrollLeft = Math.max(0, Number(g.dataset.x) * sc - staff.clientWidth / 3);
+  }
+
 }
 function lppKb(){
   try { lppPageLight(); } catch (e) {}
@@ -9689,6 +9726,7 @@ function lppChordIn(r, m, lat){
   lppLight(m, 'hit');
   r.held = r.held || {}; const h = r.held[i] = r.held[i] || {}, win = r.kind === 'wait' ? 1.5 : r.beat * 0.6;
   h[pc] = now; Object.keys(h).forEach(k => { if (now - h[k] > win) delete h[k]; });
+  try { lppPageLight(); } catch (e) {}
   if (!want.ch.every(x => (((x % 12) + 12) % 12) in h)) return;
   r.held[i] = {};
   if (r.kind === 'wait') return lppWaitNote(r, m, true);
@@ -12108,7 +12146,7 @@ function tpStaffSVG(seq, per){
       const prev = c.parts[i - 1], side = prev && p.step - prev.step === 1 && !prev.side;
       p.side = side;
       const hx = side ? (c.up ? c.x + w - 1.2 : c.x - w + 1.2) : c.x;
-      s += '<text x="' + hx + '" y="' + (y0 - p.step * sp / 2) + '" ' + F + ' fill="' + ink + '">\ue0a4</text>';
+      s += '<text class="tpn" data-m="' + p.m + '" x="' + hx + '" y="' + (y0 - p.step * sp / 2) + '" ' + F + ' fill="' + ink + '">\ue0a4</text>';
     });
     s += '<line x1="' + c.sx + '" x2="' + c.sx + '" y1="' + c.from + '" y2="' + c.end + '" stroke="' + ink + '" stroke-width="1.2"/>';
     if (c.flag) s += '<text x="' + (c.sx - 0.6) + '" y="' + c.end + '" ' + F + ' fill="' + ink + '">' + (per === 4 ? (c.up ? '\ue242' : '\ue243') : (c.up ? '\ue240' : '\ue241')) + '</text>';
