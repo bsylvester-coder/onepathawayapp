@@ -1571,31 +1571,53 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     <p class="lib-count" id="tpaCount">Every melody note of the scale gets a chord, up the scale and back down. Tap a key on a scale's path to play its chords.</p>
     <div id="tpLand" class="tp-land"></div>
     <div id="tpPlayer" class="tp-player" hidden>
+    <!-- Bryant (Dec 20): The Paths is laid out exactly like a scale page, only with chords: the title, the coloured banner,
+         then one card with the pinned Play bar, the music and the keyboard, the key path, and Learn, Practice, Play -->
+  <header class="tp-head">
+    <p style="font-family:Montserrat,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px">The Rehearsal Ready Pianist</p>
+    <p style="font-family:'Cormorant Garamond',Georgia,serif;font-size:46px;line-height:1.05;font-weight:600;letter-spacing:-.005em;color:var(--accent);margin:0">One Path Away</p>
+  </header>
     <div class="lbanner" id="tpBanner"></div>
-    <div class="path-pick">
-      <label class="path-field"><span class="field-label">Scale</span><select id="tpScale" aria-label="Scale"></select></label>
-      <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="tpKeyDown" aria-label="Previous key">&larr;</button><span id="tpKey">C</span><button type="button" id="tpKeyUp" aria-label="Next key">&rarr;</button></div></div>
-      <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="tpSlower" aria-label="Slower">&larr;</button><span id="tpBpm">80</span><button type="button" id="tpFaster" aria-label="Faster">&rarr;</button></div></div>
-    </div>
-    <div class="ng-row pg-style" id="tpPathRow"></div>
     <section class="card path-sec pg-card" id="tpCard">
-      <h2 id="tpTitle" style="margin:0;cursor:pointer" title="Change the path or rhythm"></h2>
-      <p class="pg-roman" id="tpRoman"></p>
-      <button class="play-big" id="tpPlay" type="button">&#9654; Play</button>
-      <div class="group-title">Select rhythm</div>
-      <div class="tiles" id="tpTiles"></div>
-      <div class="chord-opts"><label class="check"><input type="checkbox" id="tpRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="tpAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" id="tpAllRhythms"> Play all four rhythms</label><label class="check"><input type="checkbox" id="tpDrums" checked> Drum loop</label></div>
-      <div class="tp-staff" id="tpStaff"></div>
-      <p class="pg-now" id="tpNow" aria-live="polite">Tap a chord to hear it.</p>
-      <div class="pg-kb" id="tpKb"></div>
-    </section>
-    <section class="card tp-lpp" id="tpLpp">
-      <div class="lpp-bar" role="tablist" aria-label="Learn, Practice, Play"><button type="button" class="lpp-tab" data-tptab="learn" role="tab">Learn</button><button type="button" class="lpp-tab" data-tptab="practice" role="tab">Practice</button><button type="button" class="lpp-tab" data-tptab="play" role="tab">Play</button></div>
-      <p class="label" id="tpLppSub" style="margin:0"></p>
-      <div class="tp-steps" id="tpSteps"></div>
-      <div class="ng-row" id="tpTempoRow" hidden><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-tplbpm="50">Slow 50</button><button type="button" class="ng-chip" data-tplbpm="70">Medium 70</button><button type="button" class="ng-chip" data-tplbpm="90">Fast 90</button></div>
-      <div class="tp-run" id="tpRun" hidden><div class="lpp-run-top"><b id="tpRunName"></b><button type="button" class="id-plain" id="tpRunStop">Stop</button></div><p class="ng-feed" id="tpaFeed" aria-live="polite"></p><div class="pg-kb" id="tpRunKb"></div></div>
-      <div class="lpp-stats tp-stats" aria-label="Your Play scores"><div><span class="lpp-stat-c" id="tpPlays">0</span><small>Play count</small></div><div><span class="lpp-stat-s" id="tpLast">0</span><small>Last score</small></div><div><span class="lpp-stat-s hi" id="tpHigh">0</span><small>High score</small></div></div>
+      <div class="group-title">Key and path</div>
+      <div class="kb-hero">
+        <div class="label" id="tpLabel"><b id="tpTitle" style="cursor:pointer" title="Change the scale, path or rhythm"></b><span class="pg-roman" id="tpRoman"></span></div>
+        <div class="kb-staff tp-staff" id="tpStaff"></div>
+        <p class="pg-now" id="tpNow" aria-live="polite">Tap a chord to hear it.</p>
+        <div class="kb-big" id="tpKb"></div>
+      </div>
+      <div class="tiles tiles-params" id="tpParams">
+        <div class="tile tile-step">
+          <div class="tile-head"><span class="tile-title">Scale</span></div>
+          <span class="tile-val" id="tpHouseVal"></span>
+          <div class="tile-arrows"><button id="tpHPrev" type="button" aria-label="Previous scale">&larr;</button><button id="tpHNext" type="button" aria-label="Next scale">&rarr;</button></div>
+        </div>
+        <div class="tile tile-step">
+          <div class="tile-head"><span class="tile-title">Key</span><button class="reset" id="tpKeyReset" type="button" aria-label="Reset key"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>
+          <span class="tile-val" id="tpKey">C</span>
+          <div class="tile-arrows"><button id="tpKeyDown" type="button" aria-label="Previous key">&larr;</button><button id="tpKeyUp" type="button" aria-label="Next key">&rarr;</button></div>
+        </div>
+        <div class="tile tile-step">
+          <div class="tile-head"><span class="tile-title">Tempo</span><button class="reset" id="tpTempoReset" type="button" aria-label="Reset tempo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>
+          <span class="tile-val" id="tpBpm">80</span>
+          <div class="tile-arrows"><button id="tpSlower" type="button" aria-label="Previous tempo">&larr;</button><button id="tpFaster" type="button" aria-label="Next tempo">&rarr;</button></div>
+        </div>
+      </div>
+      <select id="tpScale" aria-label="Scale" hidden></select>
+      <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="tpKeyPath"></div></div>
+      <div class="play-panel" id="tpPanel">
+        <button class="play-big" id="tpPlay" type="button">&#9654; Play</button>
+        <div class="ng-row pg-style" id="tpPathRow"></div>
+        <div class="group-title">Select rhythm</div>
+        <div class="tiles" id="tpTiles"></div>
+        <div class="play-opts chord-opts"><label class="check"><input type="checkbox" id="tpRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="tpAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" id="tpAllRhythms"> Play all four rhythms</label><input type="checkbox" class="chord-drums" id="tpDrums" checked hidden></div>
+        <div class="group-title">Drum loop</div>
+        <div class="tiles drum-pick"><button class="tile on" type="button" id="tpDrumTile" aria-pressed="true">Drum loop: On<small>(tap to turn the drum loop off)</small></button></div>
+        <div class="volume drum-vol"><span class="label">Drum volume</span><input type="range" id="tpDrumVol" min="0" max="1" step="0.01" value="0.45" aria-label="Drum volume"></div>
+        <div class="group-title">Volume</div>
+        <div class="volume"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="#1b1f4b"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#1b1f4b" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><input type="range" id="tpVol" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
+      </div>
+      <div id="tpLppSlot"></div>
     </section>
     </div>
   </div>
@@ -7579,6 +7601,7 @@ function kpRender(id, cur, nameOf, pick, title, full, color, sigOf){
 }
 // the Learn, Practice, Play stars for a scale in each key (the scale and arpeggio key paths only)
 function kpStars(id, pc){
+  if (id === 'tpKeyPath' && typeof tpKeyStars === 'function') return tpKeyStars(TPA.house, pc);
   if ((id !== 'scaleKeyPath' && id !== 'arpKeyPath') || typeof lppKeyStars !== 'function') return '';
   const n = lppKeyStars(pc), st = '<svg viewBox="0 0 48 46"><path d="M24 2.5l6.4 13.6 14.9 1.8-11 10.2 2.9 14.7L24 35.5l-13.2 7.3 2.9-14.7-11-10.2 14.9-1.8z"/></svg>';
   return '<span class="kp-stars" aria-hidden="true">' + [0, 1, 2].map(i => st.replace('<svg', '<svg' + (i < n ? ' class="on"' : ''))).join('') + '</span>';
@@ -8573,7 +8596,17 @@ skDraw();
 // count, last score and high score. Progress is kept on this device for each practicing profile, and every round a
 // signed-in student finishes is also saved with their scores. Works for every scale type and the arpeggios (one octave).
 const LPP = { tab: null, sub: 'chop', hand: 'rh', input: 'midi', bpm: 60, run: null, mic: null, cand: null, same: 0, last: null, quiet: 0, quietUntil: 0 };
-const LPP_TEMPOS = [60, 80, 100], LPP_SPEED = ['Slow', 'Medium', 'Fast'], LPP_PASS = 80, LPP_CLEAN = 3;
+let LPP_TEMPOS = [60, 80, 100]; const LPP_SPEED = ['Slow', 'Medium', 'Fast'], LPP_PASS = 80, LPP_CLEAN = 3;
+// Bryant (Dec 20): The Paths uses this same Learn, Practice, Play, with chords. LPP.cm is on while a Paths page is open:
+// the steps are the path's chords (right hand), a chord counts once all its notes are down, and the stars are at 50, 70, 90.
+const LPP_TEMPOS_SCALE = [60, 80, 100], LPP_TEMPOS_PATH = [50, 70, 90];
+const lppViewHidden = () => LPP.cm ? (document.getElementById('libTP').hidden || location.hash !== '#pathplay') : lppEl('practiceView').hidden;
+const lppNoun = (n) => (LPP.cm ? 'chord' : 'note') + (n === 1 ? '' : 's');
+// one chord of the path as a Learn step item: m is its melody note, ch all its notes, f its fingers (lowest note first)
+function lppChordItems(){
+  return tpSeq().map(st => { const fs = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh') || [];
+    return { m: st.m, ch: st.notes.slice(), fs, f: fs.join(' '), n: tpSym(st), st }; });
+}
 try {
   const g = k => localStorage.getItem(k);
   if (['midi', 'mic', 'screen'].includes(g('lppIn'))) LPP.input = g('lppIn');
@@ -8585,14 +8618,21 @@ const lppEl = id => document.getElementById(id);
 const lppHandName = h => h === 'rh' ? 'Right hand' : h === 'both' ? 'Both hands' : 'Left hand';
 const lppPcEq = (a, b) => ((a - b) % 12 + 12) % 12 === 0;
 function lppScaleShort(){ try { return earScaleName(Number(scaleSel.value)) || HOUSES[Number(scaleSel.value)].name; } catch (e) { return HOUSES[Number(scaleSel.value)].name; } }
-function lppTitle(){ return NAMES[Number(keySel.value)] + ' ' + lppScaleShort(); }
+function lppTitle(){ return LPP.cm ? tpTitle() : NAMES[Number(keySel.value)] + ' ' + lppScaleShort(); }
 // One octave in the order the hand plays it: the right hand from the bottom up, the left hand from its top down
 function lppNotes(hand){
+  if (LPP.cm) return lppChordItems();
   const s = current(), m = handMap(s, 1), ms = m.midis[hand], fs = m.fing[hand];
   const out = ms.map((x, k) => ({ m: x, f: fs[k], n: (m.tags[x] || [NAMES[((x % 12) + 12) % 12]])[0] }));
   return hand === 'lh' && !m.similar ? out.reverse() : out;
 }
 function lppSteps(hand){
+  if (LPP.cm) {
+    // the path's own steps: up to the middle, on to the top, coming down (the whole path is the last step)
+    if (hand !== 'rh') return [];
+    const out = lppChordItems(), n = Math.ceil(out.length / 2), half = Math.ceil(n / 2), sl = (a, b) => out.slice(a, b);
+    return [{ id: 'a', name: 'First ' + half + ' chords', notes: sl(0, half) }, { id: 'b', name: 'Up to the top', notes: sl(half - 1, n) }, { id: 'c', name: 'Coming down', notes: sl(n - 1, out.length) }];
+  }
   const out = lppNotes(hand), N = out.length, steps = [];
   const up = hand === 'rh' ? 'Going up' : 'Coming down from the top', down = hand === 'rh' ? 'Coming down' : 'Going back up';
   // a new group starts where the fingers start over (the thumb goes under, or a finger crosses over)
@@ -8624,6 +8664,7 @@ function lppSteps(hand){
 // time. Both hands go up and down together, the left hand two octaves below the right, each with its own fingers; as the
 // hands play the same note names, either hand's note (or both) on the beat counts.
 function lppBoth(){
+  if (LPP.cm) return null;
   const s = current(), m = handMap(s, 1), rh = lppNotes('rh'), lm = m.midis.lh, lf = m.fing.lh;
   if (!lm || lm.length !== rh.length) return null;
   const up = rh.map((x, k) => ({ m: x.m, m2: lm[k], f: x.f, f2: lf[k], n: x.n }));
@@ -8633,28 +8674,32 @@ const lppHands = () => lppBoth() ? ['rh', 'lh', 'both'] : ['rh', 'lh'];
 // Bryant (Dec 17): Learn is one list, no hand switch: every right-hand step and the right hand's whole scale, then the
 // same for the left hand, then both hands together
 function lppLearnRows(){
+  if (LPP.cm) return lppSteps('rh').map(st => ['rh', st]).concat([['rh', lppWhole('rh')]]);
   const rows = [];
   ['rh', 'lh'].forEach(h => { lppSteps(h).forEach(st => rows.push([h, st])); rows.push([h, lppWhole(h)]); });
   if (lppBoth()) rows.push(['both', lppBoth()]);
   return rows;
 }
 function lppWhole(hand){
+  if (LPP.cm) return { id: 'whole', name: 'The whole path, up and down', notes: lppChordItems() };
   if (hand === 'both') return lppBoth();
   const out = lppNotes(hand);
   return { id: 'whole', name: lppHandName(hand) + (hand === 'rh' ? ', up and down' : ', down and back up'), notes: out.concat(out.slice(0, -1).reverse()) };
 }
 // ----- progress, per practicing profile, scale and key -----
-function lppKey(pc){ const who = (typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me'; return 'lpp:' + who + ':' + HOUSES[Number(scaleSel.value)].name + ':' + (pc == null ? Number(keySel.value) : pc); }
+function lppKey(pc){ const who = (typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me';
+  if (LPP.cm) return 'lppc:' + who + ':' + HOUSES[TPA.house].name + ':' + TPA.path + ':' + (pc == null ? TPA.key : pc);
+  return 'lpp:' + who + ':' + HOUSES[Number(scaleSel.value)].name + ':' + (pc == null ? Number(keySel.value) : pc); }
 function lppGet(pc){ let d = null; try { d = JSON.parse(localStorage.getItem(lppKey(pc))); } catch (e) {} d = d && typeof d === 'object' ? d : {}; d.s = d.s || {}; d.p = d.p || {}; d.play = d.play || {}; return d; }
 function lppPut(d){ try { localStorage.setItem(lppKey(), JSON.stringify(d)); } catch (e) {} }
 const lppBest = (d, h, id, t) => d.s[h + ':' + id + ':' + t] || 0;
 const lppGot = (d, h, id, t) => lppBest(d, h, id, t) >= LPP_PASS;
 function lppChopDone(d, h){ return lppSteps(h).every(st => LPP_TEMPOS.every(t => lppGot(d, h, st.id, t))); }
 function lppWholeDone(d){ return lppHands().every(h => LPP_TEMPOS.every(t => lppGot(d, h, 'whole', t))); }
-function lppMastered(d){ return ['rh', 'lh'].every(h => d.play[h] && d.play[h].high >= 90); }
+function lppMastered(d){ return (LPP.cm ? ['rh'] : ['rh', 'lh']).every(h => d.play[h] && d.play[h].high >= 90); }
 function lppSummary(d){ d.chop = { rh: lppChopDone(d, 'rh'), lh: lppChopDone(d, 'lh') }; d.whole = lppWholeDone(d); d.master = lppMastered(d); }
 // the stars on the key path: one for all the small steps (both hands), one for the whole scale, one for 90% in Play with both hands
-function lppKeyStars(pc){ const d = lppGet(pc); return (d.chop && d.chop.rh && d.chop.lh ? 1 : 0) + (d.whole ? 1 : 0) + (d.master ? 1 : 0); }
+function lppKeyStars(pc){ const d = lppGet(pc); return (d.chop && d.chop.rh && (d.chop.lh || LPP.cm) ? 1 : 0) + (d.whole ? 1 : 0) + (d.master ? 1 : 0); }
 function lppPct(){
   const d = lppGet(); let got = 0, all = 0, wg = 0, wa = 0;
   ['rh', 'lh'].forEach(h => lppSteps(h).forEach(st => LPP_TEMPOS.forEach(t => { all++; if (lppGot(d, h, st.id, t)) got++; })));
@@ -8679,6 +8724,7 @@ function lppMiniKb(notes, key, fkey, col){
   return '<svg class="lpp-mini" viewBox="-1 -1 ' + (wi * W + 2) + ' ' + (H + 2) + '" width="' + (wi * W + 2) + '" height="' + (H + 2) + '" aria-hidden="true" font-family="Montserrat,system-ui,sans-serif">' + whites + blacks + '</svg>';
 }
 function lppMiniFor(hand, st){
+  if (LPP.cm) return '<span class="lpp-minis">' + st.notes.map(x => lppMiniKb(x.ch.map((m, k) => ({ m, f: x.fs[k] })), 'm', 'f', '#f0a860')).join('') + '</span>';
   if (hand === 'both') return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', '#f0a860') + lppMiniKb(st.notes, 'm2', 'f2', '#7fb3ff') + '</span>';
   return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', hand === 'lh' ? '#7fb3ff' : '#f0a860') + '</span>';
 }
@@ -8756,8 +8802,8 @@ function lppPath(d){
   const rows = pairs.map(([h, st]) => Object.assign({}, st, { hand: h })), gap = 94, w = 40 + (rows.length - 1) * gap + 40;
   const nodeId = st => learn ? st.hand + '|' + st.id : st.hand === 'both' ? 'both' : st.id;
   const y = i => Math.round(40 + 14 * Math.sin(i * 1.1));
-  const short0 = st => st.hand === 'both' ? 'Both hands' : st.id === 'whole' ? 'Whole scale' : st.id === 'out' ? (st.hand === 'rh' ? 'Up' : 'Down') : st.id === 'back' ? (st.hand === 'rh' ? 'Down' : 'Back up') : st.name.replace(/^Thumb under: /, 'Thumb under ').replace(/^Cross over: /, 'Cross ').replace(/ notes$/, '');
-  const short = st => (learn && st.hand !== 'both' ? (st.hand === 'rh' ? 'RH ' : 'LH ') : '') + short0(st);
+  const short0 = st => LPP.cm ? (st.id === 'whole' ? 'Whole path' : st.name) : st.hand === 'both' ? 'Both hands' : st.id === 'whole' ? 'Whole scale' : st.id === 'out' ? (st.hand === 'rh' ? 'Up' : 'Down') : st.id === 'back' ? (st.hand === 'rh' ? 'Down' : 'Back up') : st.name.replace(/^Thumb under: /, 'Thumb under ').replace(/^Cross over: /, 'Cross ').replace(/ notes$/, '');
+  const short = st => (learn && st.hand !== 'both' && !LPP.cm ? (st.hand === 'rh' ? 'RH ' : 'LH ') : '') + short0(st);
   let next = -1, dpath = '', done = '';
   const got = rows.map(st => LPP_TEMPOS.filter(t => lppGot(d, st.hand, st.id, t)).length);
   got.forEach((g, i) => { if (next < 0 && g < 3) next = i; });
@@ -8799,6 +8845,13 @@ function lppPageRects(m){
   return hit;
 }
 function lppPageLight(){
+  if (LPP.cm) {
+    const kb = document.getElementById('tpKb'); if (!kb) return;
+    const r = LPP.page ? (LPP.run || LPP.shown) : null, tgt = r && r.notes ? (r.kind === 'wait' ? r.notes[r.at] : r.started ? r.notes[Math.max(0, Math.min(r.notes.length - 1, r.cur || 0))] : r.notes[0]) : null;
+    if (r) { kb.innerHTML = tpKeys(tgt ? tgt.st : null); kb.dataset.lpp = '1'; } else if (kb.dataset.lpp) { delete kb.dataset.lpp; tpShow(TPA.cur); }
+    if (LPP.lit && (LPP.lit.cls === 'hit' || LPP.lit.cls === 'bad')) kb.querySelectorAll('rect[data-m="' + LPP.lit.m + '"]').forEach(k => k.setAttribute('fill', LPP.lit.cls === 'bad' ? '#e5484d' : '#34c759'));
+    return;
+  }
   document.querySelectorAll('#bothKb rect[data-lppon]').forEach(r => { r.removeAttribute('data-lppon'); r.setAttribute('fill', r.dataset.base); });
   document.querySelectorAll('#bothStaff text.lpp-now').forEach(t => t.classList.remove('lpp-now', 'lit'));
   const staffEl = document.getElementById('bothStaff');
@@ -8823,17 +8876,18 @@ function lppKb(){
   try { lppPageLight(); } catch (e) {}
   const host = lppEl('lppKb'), show = !!LPP.tab && (LPP.input === 'screen' || !!(LPP.run || LPP.shown) || LPP.tab === 'practice');
   host.hidden = !show; if (!show) return;
-  const rr = LPP.run || LPP.shown, notes = lppNotes(rr && rr.hand === 'both' ? 'rh' : LPP.hand), ms = notes.map(x => x.m), isB = m => BLACK_PCS.includes(((m % 12) + 12) % 12);
+  const rr = LPP.run || LPP.shown, notes = lppNotes(rr && rr.hand === 'both' ? 'rh' : LPP.hand), ms = LPP.cm ? [].concat(...notes.map(x => x.ch)) : notes.map(x => x.m), isB = m => BLACK_PCS.includes(((m % 12) + 12) % 12);
   let lo = Math.min(...ms), hi = Math.max(...ms); if (isB(lo)) lo--; if (isB(hi)) hi++;
   const r = LPP.run, tgt = r && r.notes ? (r.kind === 'wait' ? r.notes[r.at] : r.notes[Math.max(0, Math.min(r.notes.length - 1, r.cur || 0))]) : null;
   const inSet = new Set(ms.map(m => ((m % 12) + 12) % 12));
   // the key just played: the same key if it's on this little keyboard, otherwise the same note nearest the one asked for
   let lit = null;
   if (LPP.lit) { const pc = ((LPP.lit.m % 12) + 12) % 12, near = tgt ? tgt.m : LPP.lit.m; for (let m = lo; m <= hi; m++) if (((m % 12) + 12) % 12 === pc && (lit == null || Math.abs(m - near) < Math.abs(lit - near))) lit = m; if (LPP.lit.m >= lo && LPP.lit.m <= hi) lit = LPP.lit.m; }
-  const fin = m => tgt && tgt.m === m ? '<em>' + tgt.f + '</em>' : '';
+  const tgtHas = m => tgt && (tgt.ch ? tgt.ch.includes(m) : tgt.m === m);
+  const fin = m => !tgtHas(m) ? '' : '<em>' + (tgt.ch ? tgt.fs[tgt.ch.indexOf(m)] : tgt.f) + '</em>';
   let w = 0, h = '';
   for (let m = lo; m <= hi; m++) {
-    const cls = (inSet.has(((m % 12) + 12) % 12) ? ' in' : '') + (tgt && tgt.m === m ? ' tgt' : '') + (lit === m ? ' ' + LPP.lit.cls : '');
+    const cls = (inSet.has(((m % 12) + 12) % 12) ? ' in' : '') + (tgtHas(m) ? ' tgt' : '') + (lit === m ? ' ' + LPP.lit.cls : '');
     if (isB(m)) h += '<button type="button" class="b' + cls + '" data-lk="' + m + '" style="left:' + (w * 46 - 16) + 'px" aria-label="' + NAMES[((m % 12) + 12) % 12] + '">' + fin(m) + '</button>';
     else { h += '<button type="button" class="w' + cls + '" data-lk="' + m + '">' + fin(m) + NAMES[((m % 12) + 12) % 12] + '</button>'; w++; }
   }
@@ -8843,6 +8897,7 @@ function lppKb(){
 // the key, with each finger number beside its note. Played notes turn green (amber if a little early or late, red if
 // wrong or missed), and the note to play next is orange. (Bryant, Dec 16: show the sheet music, not just the letters.)
 function lppStaffSVG(r){
+  if (LPP.cm) return tpStaffSVG(r.notes.map(x => x.st), 1);
   const s = current(), hand = r.hand === 'both' ? 'rh' : r.hand, hm = handMap(s, 1), up8 = hm.midis[hand].slice();
   const spelled = {}; scaleSpelling(s, up8).forEach(n => { spelled[n.m] = n; });
   const sp = 10, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', treble = hand === 'rh';
@@ -8892,12 +8947,13 @@ async function lppStart(kind, hand, step, bpm){
   lppStop(true);
   if (typeof playing !== 'undefined' && playing) stopPlayback();
   if (typeof SK !== 'undefined' && SK.on) skStop();
+  if (LPP.cm) { try { tpaStop(); } catch (e) {} if (LPP.input === 'mic') LPP.input = 'midi'; }
   const r = { kind, hand, step, bpm: bpm || 60, notes: step.notes, res: [], at: 0, wrong: 0, passWrong: 0, clean: 0, cur: -1, started: false, beat: 60 / (bpm || 60) };
   LPP.run = r; LPP.shown = r; LPP.page = true;
   try { lppPath(lppGet()); } catch (e) {}
   lppEl('lppRun').hidden = false; lppEl('lppActions').innerHTML = '';
   lppRender();
-  try { renderRhythmKb(); } catch (e) {}
+  if (!LPP.cm) try { renderRhythmKb(); } catch (e) {}
   try { lppEl('lppRun').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
   lppEl('lppRunName').textContent = (kind === 'wait' ? 'Practice: ' : 'Play in time: ') + (hand === 'both' ? '' : lppHandName(hand) + ', ') + step.name + (kind === 'wait' ? '' : ', ' + LPP_SPEED[Math.max(0, LPP_TEMPOS.indexOf(r.bpm))] + ' ' + r.bpm);
   if (kind !== 'play') lppSelect(hand, step.id), LPP.bpm = kind === 'wait' ? LPP.bpm : r.bpm;
@@ -8908,25 +8964,26 @@ async function lppStart(kind, hand, step, bpm){
   if (LPP.input === 'mic' && !(await lppMicOn())) { if (LPP.run === r) LPP.run = null; return; }
   if (LPP.run !== r) return;
   if (kind === 'wait') {
-    lppFeed((LPP.input === 'midi' && !window.kbConnected ? 'Connect your keyboard, then ' : '') + 'Play ' + r.notes[0].n + ' with finger ' + r.notes[0].f + '.');
+    lppFeed((LPP.input === 'midi' && !window.kbConnected ? 'Connect your keyboard, then ' : '') + 'Play ' + r.notes[0].n + ' with finger' + (r.notes[0].ch ? 's ' : ' ') + r.notes[0].f + '.');
     lppStrip(); return;
   }
   const a = audio();
   r.t0 = a.currentTime + 0.3 + 4 * r.beat; r.next = -4;
   voiceCount(r.t0, r.beat, '', () => LPP.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
   r.drums = lppEl('lppDrums').checked; r.withPiano = lppEl('lppWith').checked;
-  lppFeed('Four clicks, then play one note on each click.' + (LPP.input === 'mic' && (r.drums || r.withPiano) ? ' Headphones help the microphone hear only your piano.' : ''));
+  lppFeed('Four clicks, then play one ' + lppNoun(1) + ' on each click.' + (LPP.input === 'mic' && (r.drums || r.withPiano) ? ' Headphones help the microphone hear only your piano.' : ''));
   r.timer = setInterval(() => lppTick(r), 30);
 }
 function lppTick(r){
   if (LPP.run !== r) { clearInterval(r.timer); return; }
-  if (lppEl('practiceView').hidden) { lppStop(); return; }
+  if (lppViewHidden()) { lppStop(); return; }
   const a = audio(), now = a.currentTime, N = r.notes.length;
   while (r.next < N && r.t0 + r.next * r.beat < now + 0.25) {
     const k = r.next, when = r.t0 + k * r.beat;
     if (r.drums) beatDrum(when, k + 4, r.beat, 0.8);
     if (!r.drums || k < 0) woodBlock(when, (k + 4) % 4 === 0, 0.9);
-    if (r.withPiano && k >= 0) { tone(r.notes[k].m, when, r.beat * 0.9); if (r.notes[k].m2) tone(r.notes[k].m2, when, r.beat * 0.9); }
+    if (r.withPiano && k >= 0 && r.notes[k].ch) r.notes[k].ch.forEach(x => tone(x, when, r.beat * 0.9));
+    else if (r.withPiano && k >= 0) { tone(r.notes[k].m, when, r.beat * 0.9); if (r.notes[k].m2) tone(r.notes[k].m2, when, r.beat * 0.9); }
     r.next++;
   }
   const b = (now - r.t0) / r.beat, ci = lppEl('lppCountIn');
@@ -8951,8 +9008,9 @@ function lppMark(r, want, ok){ r.marks = r.marks || {}; [want.m, want.m2].filter
 function lppInput(m, lat){
   if (window.NK && NK.run) return nkPlayed(m);
   if (window.FS && FS.run) return fsInput(m, lat);
-  const r = LPP.run; if (lppEl('practiceView').hidden) return;
+  const r = LPP.run; if (lppViewHidden()) return;
   if (!r) { if (LPP.tab) lppLight(m, 'dn'); return; }
+  if (r.notes[0] && r.notes[0].ch) return lppChordIn(r, m, lat);
   if (r.kind === 'wait') { if (!r.done) { const ok = lppMatch(m, r.notes[r.at]); lppMark(r, r.notes[r.at], ok); lppLight(m, ok ? 'hit' : 'bad'); } }
   else if (r.t0 != null) { const ib = Math.round((audio().currentTime - lat - r.t0) / r.beat); if (ib >= 0 && ib < r.notes.length) { const ok = lppMatch(m, r.notes[ib]); lppMark(r, r.notes[ib], ok); lppLight(m, ok ? 'hit' : 'bad'); } else lppLight(m, 'dn'); }
   if (r.kind === 'wait') return lppWaitNote(r, m);
@@ -8964,10 +9022,32 @@ function lppInput(m, lat){
   else { r.wrong++; if (!prev) r.res[i] = 'no'; }
   lppStrip();
 }
-function lppWaitNote(r, m){
+// A key while a Paths step runs: a chord counts once all its notes are down (any octave, as with the scale names on
+// the chords); in Play they have to land within about half a beat of each other, in Practice within a second and a half.
+function lppChordIn(r, m, lat){
+  const now = audio().currentTime - (lat || 0), i = r.kind === 'wait' ? r.at : r.t0 == null ? -1 : Math.round((now - r.t0) / r.beat), want = r.notes[i];
+  if (!want || r.done) { lppLight(m, 'dn'); return; }
+  const pc = ((m % 12) + 12) % 12;
+  if (!want.ch.some(x => lppPcEq(x, m))) {
+    lppLight(m, 'bad'); r.wrong++;
+    if (r.kind === 'wait') { r.passWrong++; lppFeed(NAMES[pc] + ' isn\'t in ' + want.n + '. Play ' + want.ch.map(x => NAMES[((x % 12) + 12) % 12]).join(' ') + ' with fingers ' + want.f + '.', 'no'); }
+    else if (!r.res[i]) r.res[i] = 'no';
+    lppStrip(); return;
+  }
+  lppLight(m, 'hit');
+  r.held = r.held || {}; const h = r.held[i] = r.held[i] || {}, win = r.kind === 'wait' ? 1.5 : r.beat * 0.6;
+  h[pc] = now; Object.keys(h).forEach(k => { if (now - h[k] > win) delete h[k]; });
+  if (!want.ch.every(x => (((x % 12) + 12) % 12) in h)) return;
+  r.held[i] = {};
+  if (r.kind === 'wait') return lppWaitNote(r, m, true);
+  const b = (now - r.t0) / r.beat, off = Math.abs(b - i) * r.beat, w = 0.18 * r.beat + 0.07 + (lat ? 0.05 : 0), prev = r.res[i];
+  if (!prev || prev === 'miss') r.res[i] = off <= w ? 'ok' : 'near'; else if (prev === 'no') r.res[i] = 'near';
+  lppStrip();
+}
+function lppWaitNote(r, m, whole){
   if (r.done) return;
   const want = r.notes[r.at];
-  if (!lppMatch(m, want)) {
+  if (!whole && !lppMatch(m, want)) {
     r.wrong++; r.passWrong++;
     const cell = lppEl('lppStrip').children[r.at]; if (cell) { cell.classList.add('no'); setTimeout(() => cell.classList.remove('no'), 450); }
     const oct = x => Math.floor(x / 12) - 1;
@@ -8975,7 +9055,7 @@ function lppWaitNote(r, m){
   }
   if (r.at === 0) r.tw0 = performance.now(); // the time starts on the first right note
   r.res[r.at] = 'ok'; r.at++;
-  if (r.at < r.notes.length) { const nx = r.notes[r.at]; lppFeed('Right, ' + want.n + '. Next: ' + nx.n + ' with finger ' + nx.f + '.', 'ok'); lppStrip(); lppKb(); return; }
+  if (r.at < r.notes.length) { const nx = r.notes[r.at]; lppFeed('Right, ' + want.n + '. Next: ' + nx.n + ' with finger' + (nx.ch ? 's ' : ' ') + nx.f + '.', 'ok'); lppStrip(); lppKb(); return; }
   // through the step once
   const clean = !r.passWrong, d = lppGet(), k = r.hand + ':' + r.step.id, before = d.p[k] || 0;
   if (clean) d.p[k] = before + 1;
@@ -9001,7 +9081,7 @@ function lppWaitNote(r, m){
     r.done = true; lppRender(); return;
   }
   lppEl('lppActions').innerHTML = card;
-  lppFeed('Again from ' + r.notes[0].n + ' with finger ' + r.notes[0].f + '.', clean ? 'ok' : '');
+  lppFeed('Again from ' + r.notes[0].n + ' with finger' + (r.notes[0].ch ? 's ' : ' ') + r.notes[0].f + '.', clean ? 'ok' : '');
   r.done = true;
   setTimeout(() => { if (LPP.run !== r) return; r.done = false; r.at = 0; r.res = []; r.passWrong = 0; lppStrip(); lppKb(); }, 700);
   lppRenderPractice(lppGet());
@@ -9026,13 +9106,13 @@ function lppFinish(r){
   if (on + near === N && !r.wrong) opaCelebrate(); // every note played and none wrong, even if a few were a touch early or late
   lppSummary(d); lppPut(d);
   if (r.kind === 'star' && LPP.sel === r.hand + '|' + r.step.id) LPP.bpm = lppOpenTempo(r.hand, r.step.id); // Play moves on to the next tempo once a star is earned
-  const res = score + '%. ' + on + ' of ' + N + ' notes right on the click' + (near ? ', ' + near + ' right but a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong ' + (r.wrong === 1 ? 'note' : 'notes') : '') + '.';
+  const res = score + '%. ' + on + ' of ' + N + ' ' + lppNoun(N) + ' right on the click' + (near ? ', ' + near + ' right but a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong ' + (r.wrong === 1 ? 'note' : 'notes') : '') + '.';
   let win = '';
   if (r.kind === 'star') {
     const i = LPP_TEMPOS.indexOf(r.bpm);
     if (earned) win = '<b>' + LPP_SPEED[i] + ' star earned!</b><span class="lpp-won">&#9733;</span>';
-    if (!was.chopR && d.chop.rh || !was.chopL && d.chop.lh) win = '<b>Every small step done with the ' + (r.hand === 'rh' ? 'right' : 'left') + ' hand!</b><span class="lpp-won">&#9733;&#9733;&#9733;</span><span>' + (d.chop.rh && d.chop.lh ? 'Now try the whole scale.' : 'Now the other hand.') + '</span>';
-    if (!was.whole && d.whole) win = '<b>You can play the whole ' + lppTitle() + ' scale!</b><span class="lpp-won">&#9733;&#9733;&#9733;</span>';
+    if (!was.chopR && d.chop.rh || !was.chopL && d.chop.lh) win = LPP.cm ? '<b>Every small step of the path done!</b><span class="lpp-won">&#9733;&#9733;&#9733;</span><span>Now try the whole path.</span>' : '<b>Every small step done with the ' + (r.hand === 'rh' ? 'right' : 'left') + ' hand!</b><span class="lpp-won">&#9733;&#9733;&#9733;</span><span>' + (d.chop.rh && d.chop.lh ? 'Now try the whole scale.' : 'Now the other hand.') + '</span>';
+    if (!was.whole && d.whole) win = '<b>You can play the whole ' + lppTitle() + (LPP.cm ? ' path' : ' scale') + '!</b><span class="lpp-won">&#9733;&#9733;&#9733;</span>';
     if (!was.master && d.master) win += '<span>' + lppTitle() + ' mastered with both hands!</span>';
     lppFeed(earned ? res : res + (score >= LPP_PASS ? '' : ' ' + LPP_PASS + '% earns the star.'), score >= LPP_PASS ? 'ok' : 'no');
   } else {
@@ -9051,6 +9131,7 @@ function lppFinish(r){
     '<button type="button" class="id-plain" data-lpphear="1">Hear it</button><button type="button" class="id-plain" data-lppsteps="1">Your steps</button>';
   lppRender(); lppPageLight();
   if (typeof kpScaleRefresh === 'function') kpScaleRefresh();
+  if (LPP.cm && typeof tpRoadRender === 'function') tpRoadRender();
   if (earned) { const b = document.querySelector('[data-lppstar="' + r.hand + '|' + r.step.id + '|' + r.bpm + '"].lpp-star'); if (b) b.classList.add('pop'); }
 }
 function lppFindStep(hand, id){ return id === 'whole' ? lppWhole(hand) : lppSteps(hand).find(s => s.id === id); }
@@ -9070,7 +9151,7 @@ function lppStop(quiet){
   try { lppPageLight(); } catch (e) {}
 }
 function lppHear(notes){
-  try { const a = audio(), t0 = a.currentTime + 0.15; notes.forEach((x, i) => { tone(x.m, t0 + i, 0.9); if (x.m2) tone(x.m2, t0 + i, 0.9); }); LPP.quietUntil = performance.now() + 300 + notes.length * 1000; } catch (e) {}
+  try { const a = audio(), t0 = a.currentTime + 0.15; notes.forEach((x, i) => { if (x.ch) { x.ch.forEach(c => tone(c, t0 + i, 0.9)); return; } tone(x.m, t0 + i, 0.9); if (x.m2) tone(x.m2, t0 + i, 0.9); }); LPP.quietUntil = performance.now() + 300 + notes.length * 1000; } catch (e) {}
 }
 // ----- the microphone: a note counts once its pitch holds steady for a moment -----
 async function lppMicOn(){
@@ -9141,7 +9222,7 @@ function lppClick(e){
     if (LPP.tab === 'play') { lppSelect(nh, sid); lppRender(); return; }
     if (LPP.tab !== 'learn') { LPP.tab = 'learn'; }
     LPP.sub = sid === 'whole' ? 'whole' : 'chop'; lppRender();
-    const row = document.querySelector('[data-lppstar="' + nh + '|' + sid + '|60"]'); if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const row = document.querySelector('[data-lppstar="' + nh + '|' + sid + '|' + LPP_TEMPOS[0] + '"]'); if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
   }
   const tab = q('[data-lpptab]');
@@ -9207,8 +9288,37 @@ lppEl('lppKb').addEventListener('pointerdown', e => {
 });
 // a new scale, key or practicing profile means new notes and new progress
 [scaleSel, keySel].forEach(sel => sel.addEventListener('change', () => { if (LPP.run) lppStop(); else { lppEl('lppRun').hidden = true; LPP.shown = null; } setTimeout(lppRender, 0); }));
-addEventListener('hashchange', () => setTimeout(() => { if (lppEl('practiceView').hidden) { if (LPP.run) lppStop(true); LPP.tab = null; LPP.shown = null; LPP.page = false; lppEl('lppRun').hidden = true; } lppRender(); }, 0));
+addEventListener('hashchange', () => setTimeout(() => { if (lppViewHidden()) { if (LPP.run) lppStop(true); LPP.tab = null; LPP.shown = null; LPP.page = false; lppEl('lppRun').hidden = true; } lppRender(); }, 0));
 document.addEventListener('click', e => { if (e.target.closest('#whoList,[data-pid],#whoKeep')) setTimeout(() => { lppRender(); if (typeof kpScaleRefresh === 'function') kpScaleRefresh(); }, 300); });
+// The Paths (Bryant, Dec 20: "just review a section that we already built for the scales"): on a Paths page the scale
+// page's own Learn, Practice, Play moves onto that page and works on the path's chords; back on a scale page it moves home.
+const LPP_HOME = (() => { const c = lppEl('lppCard'), r = lppEl('lppRun'); return { card: [c.parentNode, c.nextSibling], run: [r.parentNode, r.nextSibling] }; })();
+function lppMount(cm){
+  cm = !!cm; if (cm === !!LPP.cm) return;
+  if (LPP.run) lppStop(true);
+  LPP.tab = null; LPP.shown = null; LPP.page = false; LPP.sel = null;
+  const card = lppEl('lppCard'), body = lppEl('lppBody'), shade = lppEl('lppShade'), run = lppEl('lppRun'), slot = document.getElementById('tpLppSlot'), view = cm ? document.getElementById('libTP') : document.getElementById('practiceView');
+  if (cm) { LPP.keep = { hand: LPP.hand, bpm: LPP.bpm }; LPP.hand = 'rh'; }
+  LPP.cm = cm;
+  LPP_TEMPOS = cm ? LPP_TEMPOS_PATH : LPP_TEMPOS_SCALE;
+  if (cm) { LPP.bpm = LPP_TEMPOS[0]; if (LPP.input === 'mic') LPP.input = 'midi'; } else if (LPP.keep) { LPP.hand = LPP.keep.hand; LPP.bpm = LPP.keep.bpm; }
+  document.querySelectorAll('#lppPlay [data-lppbpm]').forEach((b, i) => { b.dataset.lppbpm = String(LPP_TEMPOS[i]); b.textContent = LPP_SPEED[i] + ' ' + LPP_TEMPOS[i]; });
+  document.querySelectorAll('[data-lppin="mic"]').forEach(b => { b.hidden = cm; });
+  if (cm) { slot.appendChild(card); const st = document.getElementById('tpStaff'); st.parentNode.insertBefore(run, st); }
+  else { LPP_HOME.card[0].insertBefore(card, LPP_HOME.card[1]); LPP_HOME.run[0].insertBefore(run, LPP_HOME.run[1]); }
+  view.appendChild(shade); view.appendChild(body);
+  run.hidden = true;
+  lppRender();
+}
+// the Paths page's own keys play into a step, as the scale page's do
+document.getElementById('tpKb').addEventListener('pointerdown', e => {
+  const k = e.target.closest('rect[data-m]'); if (!k || !LPP.cm || !LPP.page || !LPP.run) return;
+  e.preventDefault();
+  const m = Number(k.dataset.m);
+  try { tone(m, audio().currentTime + 0.005, 0.6); } catch (er) {}
+  lppInput(m, 0);
+});
+addEventListener('hashchange', () => lppMount(location.hash === '#pathplay'));
 window.lppReady = true;
 lppRender();
 
@@ -11342,6 +11452,9 @@ function tpaRender(){
   document.getElementById('tpBpm').textContent = TPA.bpm;
   document.getElementById('tpScale').value = String(TPA.house);
   document.getElementById('tpTitle').textContent = tpTitle();
+  if (window.tpLib) document.getElementById('tpHouseVal').textContent = window.tpLib.libParts(HOUSES[TPA.house].name).t;
+  tpRoadRender();
+  tpDrumSync();
   if (window.tpLib) { const L = window.tpLib, ban = document.getElementById('tpBanner'), g = L.libGrad(TPA.house), p = L.libParts(HOUSES[TPA.house].name);
     ban.style.setProperty('--g1', g[0]); ban.style.setProperty('--g2', g[1]);
     ban.innerHTML = '<span class="lkick">' + tpEsc(p.k) + ' · The Paths</span><span class="lname">' + tpEsc(tpKeyName(TPA.key) + ' ' + p.t) + '</span><span class="ldots" aria-hidden="true">' + L.dotsFor(HOUSES[TPA.house]) + '</span><span class="lfam">' + tpEsc(tpIsMajor() ? TP_PATHS[TPA.path] : 'Two chords') + '</span>'; }
@@ -11353,7 +11466,23 @@ function tpaRender(){
   document.getElementById('tpTiles').innerHTML = CHORD_RHYTHMS.map(([k, t]) => '<button class="tile' + (k === TPA.rhythm ? ' on' : '') + '" type="button" data-tprhy="' + k + '">' + t + '</button>').join('');
   document.getElementById('tpStaff').innerHTML = tpStaffSVG(seq, tpPer());
   tpShow(TPA.cur, seq);
-  tpLppRender();
+  // Learn, Practice, Play: the scale pages' own, with this path's chords (see lppMount)
+  if (window.lppReady && LPP.cm) { if (LPP.run) lppStop(); else { lppEl('lppRun').hidden = true; LPP.shown = null; } lppRender(); }
+}
+// the key path under the keyboard, as on a scale page: this scale type's road of 12 keys, each with its stars
+function tpRoadRender(){
+  if (typeof kpRender !== 'function' || !window.tpLib) return;
+  const L = window.tpLib, i = TPA.house, t = L.libParts(HOUSES[i].name).t;
+  kpRender('tpKeyPath', TPA.key, pc => L.libKey(i, pc).replace('♭', 'b').replace('♯', '#'), pc => { tpaStop(); TPA.key = pc; TPA.cur = -1; tpaRender(); },
+    t + ' path: all 12 keys', pc => L.libKey(i, pc) + ' ' + t, L.libPathColor(i), pc => L.keySig(i, pc));
+}
+// the drum loop tile and the volumes, the same switch and sliders as the scale page's
+function tpDrumSync(){
+  const tg = document.getElementById('tpDrumTile'); if (!tg) return;
+  tg.classList.toggle('on', DRUM.on); tg.setAttribute('aria-pressed', String(DRUM.on));
+  tg.innerHTML = 'Drum loop: ' + (DRUM.on ? 'On' : 'Off') + '<small>(tap to turn the drum loop ' + (DRUM.on ? 'off' : 'back on') + ')</small>';
+  const dv = document.getElementById('drumVol'), v = document.getElementById('vol');
+  if (dv) document.getElementById('tpDrumVol').value = dv.value; if (v) document.getElementById('tpVol').value = v.value;
 }
 function tpKbTop(seq){ const hi = Math.max(...seq.map(st => Math.max(...st.notes))); return Math.max(84, Math.ceil(hi / 12) * 12 + 1); }
 // The keyboard laid out like the scale pages (Bryant, Dec 20): each chord's keys in the scale's own finger colors,
@@ -11539,6 +11668,13 @@ function tpMidiNote(m){
   const bpm = d => { TPA.bpm = Math.max(40, Math.min(200, TPA.bpm + d)); document.getElementById('tpBpm').textContent = TPA.bpm; };
   document.getElementById('tpSlower').addEventListener('click', () => bpm(-5));
   document.getElementById('tpFaster').addEventListener('click', () => bpm(5));
+  document.getElementById('tpTempoReset').addEventListener('click', () => { TPA.bpm = 80; document.getElementById('tpBpm').textContent = TPA.bpm; });
+  document.getElementById('tpKeyReset').addEventListener('click', () => key(-TPA.key));
+  const house = d => { const H = tpHouses(), j = (H.indexOf(TPA.house) + d + H.length) % H.length; tpaStop(); TPA.house = H[j]; TPA.cur = -1; tpaRender(); };
+  document.getElementById('tpHPrev').addEventListener('click', () => house(-1));
+  document.getElementById('tpHNext').addEventListener('click', () => house(1));
+  document.getElementById('tpDrumTile').addEventListener('click', () => { setDrums(!DRUM.on); tpDrumSync(); });
+  [['tpDrumVol', 'drumVol'], ['tpVol', 'vol']].forEach(([a, b]) => document.getElementById(a).addEventListener('input', e => { const o = document.getElementById(b); if (o) { o.value = e.target.value; o.dispatchEvent(new Event('input')); } }));
   document.getElementById('tpPlay').addEventListener('click', () => { try { pianoLoad(); } catch (e) {} if (chordNow === TPA) tpaStop(); else tpStart(); });
   document.getElementById('libTP').addEventListener('click', e => {
     const t = e.target.closest('[data-tppath],[data-tprhy],[data-tptab],[data-tplbpm],[data-tpdo],[data-tpconnect],.tpc,#tpRunStop');
@@ -11567,14 +11703,15 @@ function tpMidiNote(m){
     const bar = document.createElement('div'); bar.className = 'pbar'; bar.id = 'tpBar'; bar.hidden = true;
     bar.innerHTML = '<div class="pbar-play"></div>' + step('Key', 'tpbKey', 'tpKeyDown', 'tpKeyUp') + step('Tempo', 'tpbTempo', 'tpSlower', 'tpFaster') +
       '<button type="button" class="pbar-opt" id="tpOpt" aria-expanded="false" aria-controls="tpSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Options</button>';
-    nav.after(bar);
+    const tcard = document.getElementById('tpCard'); tcard.insertBefore(bar, tcard.firstChild);
     bar.querySelector('.pbar-play').appendChild(document.getElementById('tpPlay'));
     const sheet = document.createElement('div'); sheet.className = 'psheet'; sheet.id = 'tpSheet'; sheet.hidden = true;
     sheet.innerHTML = '<div class="psheet-head"><b>Options</b><button type="button" class="id-main" id="tpSheetDone">Done</button></div><div class="psheet-body"></div>';
     view.appendChild(sheet);
     const body = sheet.querySelector('.psheet-body'), card = document.getElementById('tpCard');
-    const rhy = document.createElement('div'); rhy.className = 'tp-rhy'; rhy.appendChild(card.querySelector('.group-title')); rhy.appendChild(document.getElementById('tpTiles'));
-    [document.getElementById('tpPathRow'), player.querySelector('.path-pick'), rhy, card.querySelector('.chord-opts')].forEach(el => { if (el) body.appendChild(el); });
+    // as on the scale page: the scale, key and tempo tiles first, then everything the play panel holds (Play itself is in the bar)
+    body.appendChild(document.getElementById('tpParams'));
+    const panel = document.getElementById('tpPanel'); [...panel.children].forEach(el => body.appendChild(el)); panel.remove();
     const mirror = () => { document.getElementById('tpbKey').textContent = document.getElementById('tpKey').textContent; document.getElementById('tpbTempo').textContent = document.getElementById('tpBpm').textContent; };
     ['tpKey', 'tpBpm'].forEach(id => { try { new MutationObserver(mirror).observe(document.getElementById(id), { childList: true, characterData: true, subtree: true }); } catch (e) {} });
     mirror();
@@ -11597,10 +11734,12 @@ function tpMidiNote(m){
 // pinned bar with Play, Key, Tempo and Options, the music, the keyboard, then Learn, Practice and Play.
 // Stars on a key's stop on The Paths road: one for each tempo the whole path was played in time (any of its paths)
 function tpKeyStars(i, pc){
+  // the same three stars as a scale's key path: all the small steps, the whole path, and 90% on the whole path in Play
   const who = (typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me', name = HOUSES[i].name;
-  const paths = /^Ionian/.test(name) ? ['two', 'i4', 'i5'] : ['two'], s = {};
-  paths.forEach(p => { let d = null; try { d = JSON.parse(localStorage.getItem('tp:' + who + ':' + name + ':' + p + ':' + pc)); } catch (e) {} if (d && d.s) Object.assign(s, d.s); });
-  const n = TP_TEMPOS.filter(t => s['w:' + t]).length, st = '<svg viewBox="0 0 48 46"><path d="M24 2.5l6.4 13.6 14.9 1.8-11 10.2 2.9 14.7L24 35.5l-13.2 7.3 2.9-14.7-11-10.2 14.9-1.8z"/></svg>';
+  const paths = /^Ionian/.test(name) ? ['two', 'i4', 'i5'] : ['two'];
+  const n = Math.max(0, ...paths.map(p => { let d = null; try { d = JSON.parse(localStorage.getItem('lppc:' + who + ':' + name + ':' + p + ':' + pc)); } catch (e) {} d = d || {};
+    return (d.chop && d.chop.rh ? 1 : 0) + (d.whole ? 1 : 0) + (d.master ? 1 : 0); }));
+  const st = LPP_STAR.replace(' aria-hidden="true"', '');
   return '<span class="kp-stars" aria-hidden="true">' + [0, 1, 2].map(k => st.replace('<svg', '<svg' + (k < n ? ' class="on"' : ''))).join('') + '</span>';
 }
 function tpLandRender(){
@@ -11625,6 +11764,7 @@ function tpLandRender(){
 function tpEnter(){
   try { pianoLoad(); } catch (e) {}
   const play = location.hash === '#pathplay', view = document.getElementById('libTP'), back = view.querySelector('.navbar .nav-back');
+  if (window.lppReady) lppMount(play);
   document.getElementById('tpLand').hidden = play; document.getElementById('tpaCount').hidden = play; document.getElementById('tpPlayer').hidden = !play;
   const bar = document.getElementById('tpBar'); if (bar) bar.hidden = !play;
   if (back) { back.setAttribute('href', play ? '#paths' : '#home'); const t = back.querySelector('.nb-t') || back.lastChild; if (t) t.textContent = play ? 'The Paths' : 'Home'; }
