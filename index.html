@@ -2062,7 +2062,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <div class="ng-row"><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-tpbpm="60">60</button><button type="button" class="ng-chip" data-tpbpm="80">80</button><button type="button" class="ng-chip" data-tpbpm="100">100</button></div>
       <div class="ng-board">
         <div class="ng-top"><span id="tpCount"></span><span id="tpScore"></span></div>
-        <div class="tp-steps" id="tpSteps"><span data-tpstep="hear">1 Hear it</span><span data-tpstep="feel">2 Feel the beat</span><span data-tpstep="say">3 Say it</span><span data-tpstep="play">4 Play it</span></div>
+        <div class="tp-steps" id="tpSteps"><span data-tpstep="hear">1 Hear it</span><span data-tpstep="feel">2 Move with the beat</span><span data-tpstep="say">3 Say it</span><span data-tpstep="play">4 Play it</span></div>
         <div class="ng-staff rh-stage ct-stage" id="tpStage"></div>
         <div class="ng-feed" id="tpFeed" aria-live="polite"></div>
         <div class="tp-pads" id="tpPads"></div>
@@ -11850,7 +11850,7 @@ function tpRender(){
   document.getElementById('tpLevel').textContent = m.n + '/' + m.d;
   document.getElementById('tpLvDown').disabled = TP.level === 0;
   document.getElementById('tpLvUp').disabled = TP.level === TP_LEVELS.length - 1;
-  document.getElementById('tpNotes').textContent = 'Call and response: the click keeps a steady beat. Four steps. 1 Hear it: I play the rhythm with the food words (Watermelon, Lemon, Beet, Cherry...), then again with the counts. 2 Feel the beat: move your shoulders from side to side with the click. 3 Say it: say the rhythm out loud as the notes light up. 4 Play it: tap the pad when you\u2019re ready, I count you in, and you tap the rhythm in the next measure. After each try you see what was on time, early, late or missed, and the next rhythm comes up by itself. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
+  document.getElementById('tpNotes').textContent = 'Call and response: the click keeps a steady beat. Four steps. 1 Hear it: I play the rhythm and count it out loud. 2 Move with the beat: one measure with the click. 3 Say it: say the rhythm out loud as the notes light up. 4 Play it: tap the pad when you\u2019re ready, I count you in, and you tap the rhythm in the next measure. After each try you see what was on time, early, late or missed, and the next rhythm comes up by itself. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
   document.querySelectorAll('[data-tphands]').forEach(b => b.classList.toggle('on', Number(b.dataset.tphands) === TP.hands));
   document.querySelectorAll('[data-tpbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.tpbpm) === rhBpm()));
   document.getElementById('tpCount').textContent = TP.tries ? 'Try ' + TP.tries : '';
@@ -11879,7 +11879,7 @@ function tpCntLoad(){
   if (tpCntBufs) return Promise.resolve(tpCntBufs);
   if (tpCntLoading) return tpCntLoading;
   const a = audio();
-  const files = TP_CNT_WORDS.map(w => [w, 'voice/counts/c_' + w + '.wav']).concat(TP_FOOD_WORDS.map(w => [w, 'voice/foods/f_' + w + '.wav']));
+  const files = TP_CNT_WORDS.map(w => [w, 'voice/counts/c_' + w + '.wav']);
   tpCntLoading = Promise.all(files.map(([w, f]) => fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => a.decodeAudioData(b, res, rej)))))
     .then(bs => { tpCntBufs = {}; files.forEach(([w], i) => { tpCntBufs[w] = bs[i]; }); return tpCntBufs; })
     .catch(() => { tpCntLoading = null; return null; });
@@ -11945,7 +11945,7 @@ function tpGo(){
   // the voice counts the first measure of clicks in the level's meter (Bryant, Dec 17), then the call comes in
   const nb = tpMeter().beats;
   voiceCount(TP.clickT0 + nb * beat, beat, '', () => TP.gen === gen && TP.on && TP.phase === 'count', nb);
-  tpFeed('Hear it, feel the beat, say it, then play it.');
+  tpFeed('Hear it, move with the beat, say it, then play it.');
   const g = document.getElementById('tpGo'); g.textContent = 'Pause'; g.className = 'id-plain';
   tpRender();
   tpCall(TP.clickT0 + nb * beat);
@@ -11964,7 +11964,7 @@ function tpCall(t0){
   const at = (T, f) => TP.litT.push(setTimeout(() => { if (alive()) f(); }, Math.max(0, (T - a.currentTime) * 1000)));
   const el = vcBox(), tok = String(++vcTok);
   const show = (html) => { el.dataset.vc = tok; el.innerHTML = html; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
-  tpCntLoad(); tpHeldLoad(rhBpm());
+  tpCntLoad();
   // one pass of the call: the rhythm played, each note lit, and the food word or the count said and shown on its note
   const pass = (p0, foods) => {
     // the call plays on the same drum as the pad the student taps (Bryant: "change the rhythm sound to ... the same sound
@@ -12000,17 +12000,17 @@ function tpCall(t0){
     });
     ks.forEach(k => { const e = ev[k]; at(p0 + k * s16, () => { TP.lit = new Set(e.ids); tpDraw(); if (e.show) show('<b>' + e.show + '</b>'); }); });
   };
-  at(t0 - 0.05, () => { TP.phase = 'call'; tpStep('hear'); tpFeed('Hear it: listen to the food words…'); });
-  pass(t0, true);
-  at(t0 + bar - 0.05, () => { TP.lit = null; tpDraw(); tpFeed('Hear it: now the counts…'); });
-  pass(t0 + bar, false);
+  // Bryant (Dec 21, later): Imogen no longer says the food words; Hear it is one measure with the counts said out loud.
+  // The food words stay written under the notes.
+  at(t0 - 0.05, () => { TP.phase = 'call'; tpStep('hear'); tpFeed('Hear it: listen and count along…'); });
+  pass(t0, false);
   // Bryant (Dec 21): "Feel the beat, say it, and then play it." After the call: one measure of feeling the beat (move your
   // shoulders side to side with the click), one measure where the student says the rhythm out loud while the notes light
   // up silently, then the student plays it when ready: a tap on the pad starts a count-in, and the measure after it is
-  // theirs. No rush: the click keeps going and the shoulders cue keeps swaying until they tap.
-  const f0 = t0 + 2 * bar, s0 = t0 + 3 * bar, beat = tpBeatSec();
-  at(f0 - 0.02, () => { TP.phase = 'feel'; TP.lit = null; tpDraw(); tpStep('feel'); tpFeed('Feel the beat: move your shoulders from side to side with the click.'); });
-  for (let b = 0; b < m.beats; b++) at(f0 + b * beat, () => show('<b>' + (b % 2 ? 'Shoulders ➡' : '⬅ Shoulders') + '</b>'));
+  // theirs. No rush: the click keeps going until they tap.
+  const f0 = t0 + bar, s0 = t0 + 2 * bar, beat = tpBeatSec();
+  // Bryant (Dec 21, later): the shoulders cue is replaced by three words, "Move with the beat"
+  at(f0 - 0.02, () => { TP.phase = 'feel'; TP.lit = null; tpDraw(); tpStep('feel'); show('<b>Move with the beat</b>'); tpFeed('Move with the beat.'); });
   at(s0 - 0.02, () => { TP.phase = 'say'; tpStep('say'); tpFeed('Say it: say the rhythm out loud as the notes light up.'); });
   const sev = {};
   TP.lines.forEach((notes, li) => notes.forEach((n, i) => {
@@ -12023,26 +12023,14 @@ function tpCall(t0){
   Object.keys(sev).map(Number).forEach(k => { const e = sev[k]; at(s0 + k * s16, () => { TP.lit = new Set(e.ids); tpDraw(); if (e.show) show('<b>' + e.show + '</b>'); }); });
   at(s0 + bar - 0.02, () => { tpWaitToPlay(gen, cg); });
 }
-// step 4 waits for the student: the shoulders cue keeps the beat until they tap the pad
+// step 4 waits for the student until they tap the pad
 function tpStep(k){ document.querySelectorAll('[data-tpstep]').forEach(x => x.classList.toggle('on', x.dataset.tpstep === k)); }
 function tpPadLabel(t){ document.querySelectorAll('[data-tppad]').forEach(x => { x.textContent = t ? t : (TP.lines && TP.lines.length === 2 ? (x.dataset.tppad === '1' ? 'Left thumb' : 'Right thumb') : 'Tap'); }); }
 function tpWaitToPlay(gen, cg){
   if (TP.gen !== gen || TP.cgen !== cg || !TP.on) return;
-  TP.phase = 'ready'; TP.lit = null; tpDraw(); tpStep('play');
+  TP.phase = 'ready'; TP.lit = null; tpDraw(); tpStep('play'); try { vcBox().hidden = true; } catch (e) {}
   tpFeed('Play it: tap the pad when you\u2019re ready. I\u2019ll count you in.');
   tpPadLabel(TP.lines.length === 2 ? 'Tap when ready' : 'Tap when you\u2019re ready');
-  const el = vcBox(), tok = String(++vcTok), beat = tpBeatSec(), a = audio();
-  let n = Math.ceil((a.currentTime - TP.clickT0) / beat - 1e-6);
-  const sway = () => {
-    if (TP.gen !== gen || TP.cgen !== cg || TP.phase !== 'ready') { if (el.dataset.vc === tok) el.hidden = true; return; }
-    const T = TP.clickT0 + n * beat, b = n++;
-    TP.swayT = setTimeout(() => {
-      if (TP.gen !== gen || TP.cgen !== cg || TP.phase !== 'ready') { if (el.dataset.vc === tok) el.hidden = true; return; }
-      el.dataset.vc = tok; el.innerHTML = '<b>' + (b % 2 ? 'Shoulders ➡' : '⬅ Shoulders') + '</b>'; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
-      sway();
-    }, Math.max(0, (T - a.currentTime) * 1000));
-  };
-  sway();
 }
 // the student is ready: one measure of count-in on the next bar line, then their measure
 function tpPlayNow(){
@@ -12123,7 +12111,7 @@ function tpHear(){
 }
 function tpOpen(level){
   rhStop(); CT.on = false; TP.level = level; TP.tries = 0;
-  try { audio(); pianoLoad(); tpCntLoad(); tpHeldLoad(rhBpm()); tpSpeechPrime(); } catch (e) {}
+  try { audio(); pianoLoad(); tpCntLoad(); tpSpeechPrime(); } catch (e) {}
   ['rhHome', 'rhDrill', 'ctDrill'].forEach(id => { document.getElementById(id).hidden = true; });
   document.getElementById('tpDrill').hidden = false;
   document.getElementById('tpScore').textContent = '';
