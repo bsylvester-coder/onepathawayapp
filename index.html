@@ -12287,10 +12287,10 @@ function tpSayOf(c){ const mm = String(c).match(/^(\d+)(.*)$/); if (!mm) return 
 // Bryant (Dec 21, on his iPhone): "I'm only hearing the rhythm being played. Not counted." The phone's own speech voice
 // can stay silent on an iPhone, so the counts are now recordings that come with the app (voice/counts), played on the
 // same audio clock as the piano, each word right on its note.
-const TP_CNT_WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'and', 'ee', 'uh', 'trip', 'let', 'Set'];
+const TP_CNT_WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'and', 'ee', 'uh', 'trip', 'let', 'Set', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 // Bryant (Dec 21): the counts in Imogen's voice, the same voice as the scales (his Higgsfield recording, cut into words).
 // Each word starts this much before its note, so the vowel, not the first consonant, lands on the note.
-const TP_CNT_LEAD = { One: 0.02, Two: 0.02, Three: 0.09, Four: 0.12, Five: 0.08, Six: 0.08, and: 0.02, ee: 0.02, uh: 0.02, trip: 0.02, let: 0.02, Set: 0.1 };
+const TP_CNT_LEAD = { One: 0.02, Two: 0.02, Three: 0.09, Four: 0.12, Five: 0.08, Six: 0.08, and: 0.02, ee: 0.02, uh: 0.02, trip: 0.02, let: 0.02, Set: 0.1, Seven: 0.08, Eight: 0.03, Nine: 0.06, Ten: 0.05, Eleven: 0.04, Twelve: 0.08 };
 // Bryant (Dec 21): the food words said out loud too (Watermelon, Strawberry, Lemon, Beet...), recorded the same way
 const TP_FOOD_WORDS = ['Watermelon', 'Strawberry', 'Lemon', 'Beet', 'Cherry', 'Pineapple', 'Avocado', 'Blueberry', 'Coconut', 'Cucumber', 'Mango', 'Cookie'];
 let tpCntBufs = null, tpCntLoading = null;
@@ -12299,8 +12299,9 @@ function tpCntLoad(){
   if (tpCntLoading) return tpCntLoading;
   const a = audio();
   const files = TP_CNT_WORDS.map(w => [w, 'voice/counts/c_' + w + '.wav']);
-  tpCntLoading = Promise.all(files.map(([w, f]) => fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => a.decodeAudioData(b, res, rej)))))
-    .then(bs => { tpCntBufs = {}; files.forEach(([w], i) => { tpCntBufs[w] = bs[i]; }); return tpCntBufs; })
+  // one word that fails to load (a missing file) leaves the others working
+  tpCntLoading = Promise.all(files.map(([w, f]) => fetch(f).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => a.decodeAudioData(b, res, rej))).catch(() => null)))
+    .then(bs => { tpCntBufs = {}; files.forEach(([w], i) => { if (bs[i]) tpCntBufs[w] = bs[i]; }); return tpCntBufs; })
     .catch(() => { tpCntLoading = null; return null; });
   return tpCntLoading;
 }
