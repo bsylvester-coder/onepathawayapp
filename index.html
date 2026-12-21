@@ -11466,7 +11466,10 @@ function rhySched(notes, t0, tick, pitch){
     rhKey(p, t0 + n.at * tick, d * tick * 0.97);
   });
 }
-function meterOf(n, d){ return d === 4 ? { n, d, beats: n, beatLen: 12, compound: false } : { n, d, beats: n / 3, beatLen: 18, compound: true }; }
+// beats and beatLen group the notes (beams in 6/8 go by three eighths); cb and cl are the counts: Bryant (Dec 21): in 6/8
+// "the quarter note gets 2 beats", the dotted quarter 3, the dotted half 6, "count one, two, three, four, five, six".
+// So in 6/8, 9/8 and 12/8 every eighth note is a count (cl = 6 units), and the tempo is for the eighth note.
+function meterOf(n, d){ return d === 4 ? { n, d, beats: n, beatLen: 12, compound: false, cb: n, cl: 12 } : { n, d, beats: n / 3, beatLen: 18, compound: true, cb: n, cl: 6 }; }
 function rhyLine(L, easy){
   const m = meterOf(L.n, L.d), S = RHY_SETS[L.set];
   return rhyNotes(easy ? rhyMeasure(m, S.easy || (m.compound ? ['cdq', 'cqe'] : ['q', 'e', 'h'])) : rhyMeasure(m, S.keys, S.focus));
@@ -11575,7 +11578,7 @@ const RH_LEVELS = [
 const RH = { level: 0, on: false, done: 0, red: 0, clean: 0, target: null, ans: [], marks: [], missed: false, lock: false, prev: '', clk: null };
 function rhBpm(){ try { const v = Number(localStorage.getItem('rhBpm')); return [60, 80, 100].includes(v) ? v : 80; } catch (e) { return 80; } }
 function rhBest(lv){ try { return Number(localStorage.getItem('rhBest:' + lv)) || 0; } catch (e) { return 0; } }
-const RH_M = b => ({ n: b, d: 4, beats: b, beatLen: 12, compound: false });
+const RH_M = b => ({ n: b, d: 4, beats: b, beatLen: 12, compound: false, cb: b, cl: 12 });
 function rhSay(k){ return RHY[k].name.toLowerCase() + (RHY[k].word ? ' (' + RHY[k].word + ')' : ''); }
 // one rhythm drawn on its own, in light ink, for a tile
 function rhBeatSVG(k){
@@ -12019,8 +12022,10 @@ function ctBest(lv){ try { return Number(localStorage.getItem('ctBest:' + lv)) |
 function ctMeter(){ const L = CT_LEVELS[CT.level]; return meterOf(L.n, L.d); }
 // counts: 1 e & a in simple meters, 1 trip let for triplets, 1 & a in compound meters
 function ctCountOf(at, m){
-  m = m || ctMeter(); const b = Math.floor(at / m.beatLen) + 1, s = at % m.beatLen;
-  return String(b) + (m.compound ? { 0: '', 6: '&', 12: 'a' }[s] || '' : { 0: '', 3: 'e', 4: 'trip', 6: '&', 8: 'let', 9: 'a' }[s] || '');
+  m = m || ctMeter();
+  if (m.compound) return String(Math.floor(at / 6) + 1) + (at % 6 === 3 ? '&' : ''); // each eighth note is a count: 1 2 3 4 5 6
+  const b = Math.floor(at / m.beatLen) + 1, s = at % m.beatLen;
+  return String(b) + ({ 0: '', 3: 'e', 4: 'trip', 6: '&', 8: 'let', 9: 'a' }[s] || '');
 }
 // the count of one note; a quarter-note triplet is counted 1 trip let across its two beats
 function rhyCount(n, m){
@@ -12029,12 +12034,12 @@ function rhyCount(n, m){
   return ctCountOf(n.at, m);
 }
 function ctSay(c){ return c.replace(/^(\d+)(\D+)$/, '$1 $2'); }
-function ctTiles(){ return CT_LEVELS.map((L, i) => { const best = ctBest(L.id); return lvRow('data-ctlv="' + i + '"', i, 'Counts', RHY_SETS[L.set].name ? rhyLevelName(L) : L.n + '/' + L.d + (L.d === 8 ? ', counted 1 & a' : ', counted 1 e & a'), best ? 'Best ' + best : '', best / ngRounds()); }).join(''); }
+function ctTiles(){ return CT_LEVELS.map((L, i) => { const best = ctBest(L.id); return lvRow('data-ctlv="' + i + '"', i, 'Counts', RHY_SETS[L.set].name ? rhyLevelName(L) : L.n + '/' + L.d + (L.d === 8 ? ', counted ' + Array.from({ length: L.n }, (_, b) => b + 1).join(' ') : ', counted 1 e & a'), best ? 'Best ' + best : '', best / ngRounds()); }).join(''); }
 // the counts on the pad for each beat
 function ctSubs(){
   // the whole count is always offered (so the pad gives nothing away), plus trip and let when the level has triplets
   const L = CT_LEVELS[CT.level], m = ctMeter();
-  if (m.compound) return [0, 6, 12];
+  if (m.compound) return [0];
   const trip = RHY_SETS[L.set].keys.some(k => rhyNotes([k]).some(n => n.d % 3 !== 0));
   return trip ? [0, 3, 4, 6, 8, 9] : [0, 3, 6, 9];
 }
@@ -12049,7 +12054,7 @@ function ctSVG(){
 function ctPad(){
   const m = ctMeter(), subs = ctSubs();
   let o = '';
-  for (let b = 0; b < m.beats; b++) o += '<div class="ct-beat">' + subs.map(s => { const c = ctCountOf(b * m.beatLen + s); return '<button type="button" data-ct="' + c + '"' + (s ? '' : ' class="ct-num"') + '>' + (s ? c.replace(/^\d+/, '') : c) + '</button>'; }).join('') + '</div>';
+  for (let b = 0; b < m.cb; b++) o += '<div class="ct-beat">' + subs.map(s => { const c = ctCountOf(b * m.cl + s); return '<button type="button" data-ct="' + c + '"' + (s ? '' : ' class="ct-num"') + '>' + (s ? c.replace(/^\d+/, '') : c) + '</button>'; }).join('') + '</div>';
   document.getElementById('ctPad').innerHTML = o;
 }
 function ctDraw(){ document.getElementById('ctStage').innerHTML = ctSVG(); }
@@ -12087,7 +12092,7 @@ function ctClickStop(){ if (CT.clk) clearInterval(CT.clk.timer); CT.clk = null; 
 function ctClickStart(){
   if (CT.clk) return CT.clk;
   const a = audio(), m = ctMeter(), q = 60 / rhBpm();
-  const c = CT.clk = { t0: a.currentTime + 0.15, q, bar: m.beats, next: 0, quiet: Infinity, timer: 0 };
+  const c = CT.clk = { t0: a.currentTime + 0.15, q, bar: m.cb, next: 0, quiet: Infinity, timer: 0 };
   try { tpCntLoad(); } catch (e) {}
   const tick = () => {
     if (CT.clk !== c) return;
@@ -12109,11 +12114,11 @@ function ctCall(first){
   const gen = CT.gen = (CT.gen || 0) + 1;
   rhWhenPiano(() => {
     if (CT.gen !== gen || !CT.on) return;
-    const fresh = first || !CT.clk, c = ctClickStart(), m = ctMeter(), now = audio().currentTime, barLen = c.bar * c.q, s16 = c.q / m.beatLen;
+    const fresh = first || !CT.clk, c = ctClickStart(), m = ctMeter(), now = audio().currentTime, barLen = c.bar * c.q, s16 = c.q / m.cl;
     const earliest = fresh ? c.t0 + Math.ceil(4 / c.bar) * barLen - 0.01 : now + Math.max(0.5, c.q);
     const start = c.t0 + Math.ceil((earliest - c.t0) / barLen) * barLen;
     const alive = () => CT.on && CT.gen === gen && CT.clk === c;
-    if (fresh) voiceCount(start, c.q, '', alive, Math.min(4, c.bar < 3 ? c.bar * 2 : c.bar));
+    if (fresh) { if (m.compound) tpCountIn(start, c.q, c.bar, alive); else voiceCount(start, c.q, '', alive, Math.min(4, c.bar < 3 ? c.bar * 2 : c.bar)); }
     c.quiet = Math.min(c.quiet, start);
     rhySched(CT.notes, start, s16, RH_HI);
     (CT.stepT || []).forEach(clearTimeout); CT.stepT = [];
@@ -12137,7 +12142,7 @@ function ctRender(){
   document.getElementById('ctLvDown').disabled = CT.level === 0;
   document.getElementById('ctLvUp').disabled = CT.level === CT_LEVELS.length - 1;
   document.getElementById('ctNotes').textContent = m.compound
-    ? m.n + '/' + m.d + ': ' + m.beats + ' beats of three eighth notes, counted ' + Array.from({ length: m.beats }, (_, b) => (b + 1) + ' & a').join(' ') + '.'
+    ? m.n + '/' + m.d + ': the eighth note gets one beat, so ' + m.n + ' beats, counted ' + Array.from({ length: m.n }, (_, b) => b + 1).join(' ') + '. A quarter note gets 2 beats, a dotted quarter 3, a dotted half 6.'
     : m.n + '/' + m.d + ': ' + m.beats + ' beats, counted ' + Array.from({ length: m.beats }, (_, b) => (b + 1) + ' e & a').join(' ') + '.' + (ctSubs().includes(4) ? ' Triplets are counted 1 trip let.' : '');
   ctPad();
 }
@@ -12274,7 +12279,7 @@ function tpStop(){ if (typeof vcHide === 'function') vcHide(); TP.on = false; TP
 // ("1, 2 and, 3..."), then the student taps it back on the pad in the very next measure (the response). The marks
 // show for a moment, then the next rhythm's call comes in on the next bar line, the click still going.
 function tpSway(n){ const f = document.getElementById('tpMove'); if (!f) return; f.classList.toggle('l', n % 2 === 0); f.classList.toggle('r', n % 2 === 1); }
-function tpBar(){ return tpMeter().beats * tpBeatSec(); }
+function tpBar(){ return tpMeter().cb * tpBeatSec(); }
 function tpNextBar(after){ const bar = tpBar(); return TP.clickT0 + Math.max(1, Math.ceil((after - TP.clickT0) / bar - 1e-6)) * bar; }
 // the count as spoken: the beat number, or and / e / a / trip / let between beats
 const TP_NUM = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
@@ -12371,11 +12376,11 @@ function tpGoNow(){
     const now = audio().currentTime;
     while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) {
       const bt = TP.clickT0 + TP.nextBeat * beat, bn = TP.nextBeat;
-      rhBeat(bt, bn, beat, 0.6, tpMeter().beats);
+      rhBeat(bt, bn, beat, 0.6, tpMeter().cb);
       // Bryant (Dec 21): "keep the counts going 1, 2, 3, 4 the whole time": Imogen says each beat number with the click,
       // all through the steps and while the student plays, except during the opening count-in and while she counts the
       // rhythm itself in Hear it (that measure has its own counts)
-      const nbt = tpMeter().beats;
+      const nbt = tpMeter().cb;
       if (bt >= TP.clickT0 + nbt * beat - 0.01 && !(TP.hearUntil && bt >= TP.callT0 - 0.01 && bt < TP.hearUntil - 0.01) && !(TP.cinUntil && bt >= TP.cinT0 - 0.01 && bt < TP.cinUntil - 0.01)) tpCntPlay(TP_NUM[bn % nbt], bt, beat * 0.95);
       // the little figure sways its shoulders on every beat of the click (Bryant: like the shoe in the other app, but shoulders)
       onAudioTime(bt, () => { if (TP.gen === gen && TP.on) tpSway(bn); });
@@ -12386,7 +12391,7 @@ function tpGoNow(){
   // Bryant (Dec 21): "remove the ready, set, go ... We just need one, two, three, four", and the big numbers go away after
   // it; "I only needed to do it one time, and then it should be ready to go". Imogen counts the first measure of clicks
   // once (1, 2, 3, 4 in the level's meter), then the student taps. Hear it plays the rhythm to them whenever they want.
-  const nb = tpMeter().beats;
+  const nb = tpMeter().cb;
   tpCountIn(TP.clickT0 + nb * beat, beat, nb, () => TP.gen === gen && TP.on && TP.phase === 'count');
   tpFeed('Count in with Imogen, hear the drum play the rhythm, then tap it.');
   const g = document.getElementById('tpGo'); g.textContent = 'Pause'; g.className = 'id-plain';
@@ -12396,7 +12401,7 @@ function tpGoNow(){
 // Bryant (Dec 21): "when it first starts an exercise on tap the rhythm, make sure it says 1, 2, 3, 4". Each new rhythm:
 // on the next bar line Imogen counts 1, 2, 3, 4 (big numbers too), the drum plays the rhythm, then the student taps it.
 function tpQStart(){
-  const a = audio(), beat = tpBeatSec(), nb = tpMeter().beats, bar = tpBar(), t0 = tpNextBar(a.currentTime + 0.25), gen = TP.gen;
+  const a = audio(), beat = tpBeatSec(), nb = tpMeter().cb, bar = tpBar(), t0 = tpNextBar(a.currentTime + 0.25), gen = TP.gen;
   tpCall(t0 + bar, true);
   TP.phase = 'count'; TP.cinT0 = t0; TP.cinUntil = t0 + bar;
   tpStep(''); tpFeed('Count in with Imogen: 1, 2, 3, 4…');
@@ -12426,7 +12431,7 @@ function tpTurn(t0){
 // measures: first the rhythm with the food words said and shown (Watermelon, Lemon, Beet, Cherry...), then the same
 // rhythm again with the counts said and shown (1, 2 &, 3...). Then the student taps it back in the next measure.
 function tpCall(t0, short){
-  const gen = TP.gen, cg = ++TP.cgen, a = audio(), m = tpMeter(), s16 = tpBeatSec() / m.beatLen, bar = tpBar();
+  const gen = TP.gen, cg = ++TP.cgen, a = audio(), m = tpMeter(), s16 = tpBeatSec() / m.cl, bar = tpBar();
   const alive = () => TP.gen === gen && TP.cgen === cg && TP.on;
   clearTimeout(TP.timer); (TP.litT || []).forEach(tpKill); TP.litT = [];
   tpPadLabel('');
@@ -12445,7 +12450,7 @@ function tpCall(t0, short){
     TP.lines.forEach((notes, li) => notes.forEach(n => { if (rhyHit(n)) { const T = p0 + n.at * s16; TP.litT.push(setTimeout(() => { if (alive()) rhDrum(!!li, T); }, Math.max(0, (T - 0.3 - a.currentTime) * 1000))); } }));
     const ev = {};
     // the counts pass says every beat ("one, two, three, four", Bryant: "continuous"), held notes included
-    if (!foods) for (let b = 0; b < m.beats; b++) { const k = b * m.beatLen; const c = ctCountOf(k, m); ev[k] = { ids: [], say: tpSayOf(c), show: tpShowOf(c) }; }
+    if (!foods) for (let b = 0; b < m.cb; b++) { const k = b * m.cl; const c = ctCountOf(k, m); ev[k] = { ids: [], say: tpSayOf(c), show: tpShowOf(c) }; }
     TP.lines.forEach((notes, li) => notes.forEach((n, i) => {
       if (!rhyHit(n)) return;
       const e = ev[n.at] = ev[n.at] || { ids: [] }; e.ids.push(li + ':' + i);
@@ -12515,7 +12520,7 @@ function tpWaitToPlay(gen, cg){
 }
 // the student's first tap starts their measure: it lines up with the click beat that puts the rhythm's first note there
 function tpStartPlay(t, li){
-  const gen = TP.gen, cg = TP.cgen, a = audio(), bar = tpBar(), beat = tpBeatSec(), m = tpMeter(), s16 = beat / m.beatLen;
+  const gen = TP.gen, cg = TP.cgen, a = audio(), bar = tpBar(), beat = tpBeatSec(), m = tpMeter(), s16 = beat / m.cl;
   const alive = () => TP.gen === gen && TP.cgen === cg && TP.on;
   (TP.litT || []).forEach(tpKill); TP.litT = []; clearTimeout(TP.timer);
   const line = TP.lines[li] || TP.lines[0], first = line.find(n => rhyHit(n)), a0 = first ? first.at * s16 : 0;
@@ -12542,7 +12547,7 @@ function tpTap(li){
 // each note takes the nearest tap not already used; leftover taps are extra
 function tpScore(){
   TP.phase = 'review'; TP.idle = Date.now(); TP.lit = null; TP.tries++;
-  const m = tpMeter(), s16 = tpBeatSec() / m.beatLen, bar = tpBar();
+  const m = tpMeter(), s16 = tpBeatSec() / m.cl, bar = tpBar();
   TP.taps = TP.lines.map((l, li) => (TP.abs[li] || []).filter(t => t >= TP.t0 - TP_NEAR && t <= TP.t0 + bar + TP_NEAR).map(t => t - TP.t0));
   let ok = 0, all = 0, extra = 0, early = 0, late = 0, taps = 0;
   TP.lines.forEach((l, li) => { taps += TP.taps[li].length; });
