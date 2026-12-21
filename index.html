@@ -11244,7 +11244,7 @@ function rhLineSVG(notes, m, y, colOf, labOf, opt){
     }
     if (opt.counts && rhyHit(n)) o += '<text x="' + x + '" y="' + (y + (opt.countY || 26)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="' + (opt.countSize || 12) + '" fill="#5b6478">' + rhyCount(n, m).replace(/^\d+(?=\D)/, '') + '</text>';
     const lb = labOf(i); if (lb) o += '<text x="' + x + '" y="' + (y + (opt.labY || 40)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="' + (lb[2] || 16) + '" fill="' + lb[1] + '">' + lb[0] + '</text>';
-    if (opt.words && n.first && RHY[n.ck] && RHY[n.ck].word) o += '<text x="' + (x - 6) + '" y="' + (y + (opt.wordY || 58)) + '" font-family="Montserrat,system-ui,sans-serif" font-style="italic" font-weight="700" font-size="12" fill="#8a5cf6">' + RHY[n.ck].word + '</text>';
+    if (opt.words && n.first && RHY[n.ck] && RHY[n.ck].word) o += '<text x="' + (x - 6) + '" y="' + (y + (opt.wordY || 58)) + '" font-family="Montserrat,system-ui,sans-serif" font-style="italic" font-weight="700" font-size="' + (opt.wordSize || 12) + '" fill="#8a5cf6">' + RHY[n.ck].word + '</text>';
   });
   groups.filter(gr => gr.length > 1).forEach(gr => {
     const a = X(notes[gr[0]]) + 6.2, b = X(notes[gr[gr.length - 1]]) + 6.2;
@@ -11819,7 +11819,7 @@ function tpNewLines(){
 // the labels under the notes: blank before a try, then on time, early, late or missed
 const TP_MARK = { ok: ['✓', '#1f8a5b'], early: ['E', '#b45309'], late: ['L', '#b45309'], miss: ['✗', '#c2334d'] };
 function tpDraw(){
-  const m = tpMeter(), opt = { sig: true, words: true, counts: true, countY: 26, labY: 45, wordY: 64 }, W = rhLineW(m, opt), two = TP.lines.length === 2;
+  const m = tpMeter(), opt = { sig: true, words: true, wordSize: 15, counts: true, countY: 26, labY: 45, wordY: 66 }, W = rhLineW(m, opt), two = TP.lines.length === 2;
   let o = '';
   TP.lines.forEach((notes, li) => {
     const r = TP.res && TP.res[li], y = two ? 70 + li * 130 : 86;
@@ -11840,7 +11840,7 @@ function tpRender(){
   document.getElementById('tpLevel').textContent = m.n + '/' + m.d;
   document.getElementById('tpLvDown').disabled = TP.level === 0;
   document.getElementById('tpLvUp').disabled = TP.level === TP_LEVELS.length - 1;
-  document.getElementById('tpNotes').textContent = 'Call and response: the click keeps a steady beat. First I play the rhythm and count it out loud, each note lighting up as it plays. Then, in the very next measure, you tap it back. After each try you see what was on time, early, late or missed, and the next rhythm comes up by itself. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
+  document.getElementById('tpNotes').textContent = 'Call and response: the click keeps a steady beat. First I play the rhythm saying the food words (Watermelon, Lemon, Beet, Cherry...), then I play it again counting it out loud, each note lighting up as it plays. Then, in the very next measure, you tap it back. After each try you see what was on time, early, late or missed, and the next rhythm comes up by itself. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
   document.querySelectorAll('[data-tphands]').forEach(b => b.classList.toggle('on', Number(b.dataset.tphands) === TP.hands));
   document.querySelectorAll('[data-tpbpm]').forEach(b => b.classList.toggle('on', Number(b.dataset.tpbpm) === rhBpm()));
   document.getElementById('tpCount').textContent = TP.tries ? 'Try ' + TP.tries : '';
@@ -11862,13 +11862,16 @@ function tpSayOf(c){ const mm = String(c).match(/^(\d+)(.*)$/); if (!mm) return 
 // can stay silent on an iPhone, so the counts are now recordings that come with the app (voice/counts), played on the
 // same audio clock as the piano, each word right on its note.
 const TP_CNT_WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'and', 'ee', 'uh', 'trip', 'let'];
+// Bryant (Dec 21): the food words said out loud too (Watermelon, Strawberry, Lemon, Beet...), recorded the same way
+const TP_FOOD_WORDS = ['Watermelon', 'Strawberry', 'Lemon', 'Beet', 'Cherry', 'Pineapple', 'Avocado', 'Blueberry', 'Coconut', 'Cucumber', 'Mango', 'Cookie'];
 let tpCntBufs = null, tpCntLoading = null;
 function tpCntLoad(){
   if (tpCntBufs) return Promise.resolve(tpCntBufs);
   if (tpCntLoading) return tpCntLoading;
   const a = audio();
-  tpCntLoading = Promise.all(TP_CNT_WORDS.map(w => fetch('voice/counts/c_' + w + '.wav').then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => a.decodeAudioData(b, res, rej)))))
-    .then(bs => { tpCntBufs = {}; TP_CNT_WORDS.forEach((w, i) => { tpCntBufs[w] = bs[i]; }); return tpCntBufs; })
+  const files = TP_CNT_WORDS.map(w => [w, 'voice/counts/c_' + w + '.wav']).concat(TP_FOOD_WORDS.map(w => [w, 'voice/foods/f_' + w + '.wav']));
+  tpCntLoading = Promise.all(files.map(([w, f]) => fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => a.decodeAudioData(b, res, rej)))))
+    .then(bs => { tpCntBufs = {}; files.forEach(([w], i) => { tpCntBufs[w] = bs[i]; }); return tpCntBufs; })
     .catch(() => { tpCntLoading = null; return null; });
   return tpCntLoading;
 }
@@ -11912,50 +11915,61 @@ function tpGo(){
   // the voice counts the first measure of clicks in the level's meter (Bryant, Dec 17), then the call comes in
   const nb = tpMeter().beats;
   voiceCount(TP.clickT0 + nb * beat, beat, '', () => TP.gen === gen && TP.on && TP.phase === 'count', nb);
-  tpFeed('Listen first: I play the rhythm and count it. Then you tap it back.');
+  tpFeed('Listen first: I play the rhythm with the food words, then with the counts. Then you tap it back.');
   const g = document.getElementById('tpGo'); g.textContent = 'Pause'; g.className = 'id-plain';
   tpRender();
   tpCall(TP.clickT0 + nb * beat);
 }
+// Bryant (Dec 21): "Please provide the fruit names and also count the rhythmic count out loud." The call is now two
+// measures: first the rhythm with the food words said and shown (Watermelon, Lemon, Beet, Cherry...), then the same
+// rhythm again with the counts said and shown (1, 2 &, 3...). Then the student taps it back in the next measure.
 function tpCall(t0){
   const gen = TP.gen, cg = ++TP.cgen, a = audio(), m = tpMeter(), s16 = tpBeatSec() / m.beatLen, bar = tpBar();
   const alive = () => TP.gen === gen && TP.cgen === cg && TP.on;
   clearTimeout(TP.timer); (TP.litT || []).forEach(clearTimeout); TP.litT = [];
-  TP.callT0 = t0; TP.t0 = t0 + bar; TP.res = null; TP.lit = null; TP.abs = TP.lines.map(() => []);
+  TP.callT0 = t0; TP.t0 = t0 + 2 * bar; TP.res = null; TP.lit = null; TP.abs = TP.lines.map(() => []);
   document.getElementById('tpScore').textContent = '';
   tpDraw();
   const at = (T, f) => TP.litT.push(setTimeout(() => { if (alive()) f(); }, Math.max(0, (T - a.currentTime) * 1000)));
-  at(t0 - 0.05, () => { TP.phase = 'call'; tpFeed('Listen and count along…'); });
-  TP.lines.forEach((notes, li) => rhySched(notes, t0, s16, li ? RH_LO : RH_HI));
-  // the counts, note by note (both lines together in two-thumb levels)
-  const ev = {};
-  TP.lines.forEach((notes, li) => notes.forEach((n, i) => { if (!rhyHit(n)) return; (ev[n.at] = ev[n.at] || { c: rhyCount(n, m), ids: [] }).ids.push(li + ':' + i); }));
   const el = vcBox(), tok = String(++vcTok);
-  let lastSay = -1;
-  const ks = Object.keys(ev).map(Number).sort((x, y) => x - y);
-  // the counts said out loud from recordings that come with the app (Bryant, Dec 21: Imogen's recorded voice, the one
-  // used all through the app); the phone's own voice only if the recordings can't load
+  const show = (html) => { el.dataset.vc = tok; el.innerHTML = html; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
   tpCntLoad();
-  ks.forEach((k, j) => {
-    const T = t0 + k * s16, nx = j + 1 < ks.length ? t0 + ks[j + 1] * s16 : t0 + bar, w = tpSayOf(ev[k].c);
-    TP.litT.push(setTimeout(() => {
-      if (!alive()) return;
-      if (tpCntPlay(w, T, (nx - T) * 0.95)) return;
-      const gb = TP.speechOk !== false ? vcGbVoice() : null;
-      if (gb && T - lastSay >= 0.24) { lastSay = T; tpSpeak(w, T, alive, gb, null); }
-    }, Math.max(0, (T - 0.4 - a.currentTime) * 1000)));
-  });
-  ks.forEach(k => {
-    const T = t0 + k * s16, e = ev[k];
-    at(T, () => {
-      TP.lit = new Set(e.ids); tpDraw();
-      el.dataset.vc = tok; el.innerHTML = '<b>' + tpShowOf(e.c) + '</b>'; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  // one pass of the call: the rhythm played, each note lit, and the food word or the count said and shown on its note
+  const pass = (p0, foods) => {
+    TP.lines.forEach((notes, li) => rhySched(notes, p0, s16, li ? RH_LO : RH_HI));
+    const ev = {};
+    TP.lines.forEach((notes, li) => notes.forEach((n, i) => {
+      if (!rhyHit(n)) return;
+      const e = ev[n.at] = ev[n.at] || { ids: [] }; e.ids.push(li + ':' + i);
+      if (e.say) return;
+      const w = RHY[n.ck] && RHY[n.ck].word;
+      if (!foods) { e.say = tpSayOf(rhyCount(n, m)); e.show = tpShowOf(rhyCount(n, m)); }
+      // the food word on the first note of its rhythm, nothing on the rest of that rhythm; a rhythm with no food word
+      // (rests, ties, dotted quarter and eighth, quarter-note triplets) gets its count
+      else if (w) { if (n.first) { e.say = w; e.show = w; } }
+      else { e.say = tpSayOf(rhyCount(n, m)); e.show = tpShowOf(rhyCount(n, m)); }
+    }));
+    const ks = Object.keys(ev).map(Number).sort((x, y) => x - y), says = ks.filter(k => ev[k].say);
+    let lastSay = -1;
+    says.forEach((k, j) => {
+      const T = p0 + k * s16, nx = j + 1 < says.length ? p0 + says[j + 1] * s16 : p0 + bar, w = ev[k].say;
+      TP.litT.push(setTimeout(() => {
+        if (!alive()) return;
+        if (tpCntPlay(w, T, (nx - T) * 0.97)) return;
+        const gb = TP.speechOk !== false ? vcGbVoice() : null;
+        if (gb && T - lastSay >= 0.24) { lastSay = T; tpSpeak(w, T, alive, gb, null); }
+      }, Math.max(0, (T - 0.4 - a.currentTime) * 1000)));
     });
-  });
+    ks.forEach(k => { const e = ev[k]; at(p0 + k * s16, () => { TP.lit = new Set(e.ids); tpDraw(); if (e.show) show('<b>' + e.show + '</b>'); }); });
+  };
+  at(t0 - 0.05, () => { TP.phase = 'call'; tpFeed('Listen: the food words…'); });
+  pass(t0, true);
+  at(t0 + bar - 0.05, () => { TP.lit = null; tpDraw(); tpFeed('Now the counts…'); });
+  pass(t0 + bar, false);
   // the response: the next measure is the student's
   at(TP.t0 - 0.02, () => {
     TP.phase = 'resp'; TP.lit = null; tpDraw();
-    el.dataset.vc = tok; el.innerHTML = '<b>Your turn</b>'; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    show('<b>Your turn</b>');
     tpFeed('Your turn! Tap it back now.');
   });
   at(TP.t0 + Math.min(0.9, bar / 2), () => { if (el.dataset.vc === tok) el.hidden = true; });
