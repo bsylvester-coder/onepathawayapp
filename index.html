@@ -708,7 +708,7 @@ html.opa-viewing body{padding-bottom:64px}
 .opa-who-dot{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#0071e3;color:#fff;font:700 15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-transform:uppercase}
 .opa-gate .opa-btn-2{background:#f5f5f7;color:#0071e3}.opa-gate .opa-btn-2:active{background:#e8e8ed}
 /* the profile in use, always on screen at the bottom right; tap it to change */
-.opa-who-badge{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 11px);z-index:9000;display:inline-flex;align-items:center;gap:6px;height:30px;max-width:34vw;padding:0 9px 0 4px;border:0;border-radius:999px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);color:#1d1d1f;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 4px 14px -6px rgba(0,0,0,.25);font:600 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
+.opa-who-badge{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 11px);z-index:9000;display:inline-flex;align-items:center;gap:6px;height:30px;max-width:34vw;padding:0 9px 0 4px;border:0;border-radius:999px;background:rgba(255,255,255,.94);color:#1d1d1f;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 4px 14px -6px rgba(0,0,0,.25);font:600 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
 .opa-who-badge .opa-who-dot{width:22px;height:22px;font-size:11px}.opa-who-badge b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .opa-who-badge .opa-who-chev{flex:none;color:#0071e3}
 /* inside a page's top bar, in its empty right corner (Bryant: at the top, smaller, not over the keyboard) */
@@ -821,7 +821,7 @@ body.home-dark .credit{color:rgba(236,236,241,.7)}
 .pl-how{margin:4px 0 0;color:#b4b4c2;font:600 14px/1.5 Montserrat,system-ui,sans-serif;text-align:center}
 html.opa-app .pl-buy,html.opa-app .pl-how,html.opa-app #gateBuy{display:none}
 @media (max-width:420px){.pl-card{padding:18px 16px}.pl-name{font-size:20px}.pl-price{font-size:32px}.pl-badge{font-size:12.5px}.pl-sub{font-size:14px}}
-.hm-row:active{transform:scale(.98);background:rgba(255,255,255,.12)}
+.hm-row:active{background:rgba(255,255,255,.12)}
  /* Home holds still: it fits one screen, so it never scrolls or bounces */
 html.home-still,html.home-still body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.home-still body{min-height:0;box-sizing:border-box;position:fixed;inset:0;padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
@@ -903,7 +903,7 @@ html.home-still #libView{gap:14px}
 :root{--bg:#111219;--fg:#ececf1;--muted:rgba(236,236,241,.62);--line:rgba(255,255,255,.1);--card:rgba(255,255,255,.06);--accent:#c3c8f6;--tint:#9d8cff;--glass:rgba(255,255,255,.06);--glass2:rgba(255,255,255,.1);color-scheme:dark}
 html{background:#111219}
 body,body.home-dark{background:transparent;color:var(--fg);min-height:100vh}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 55% at 0% 100%,#24235e 0%,rgba(36,35,94,0) 70%),radial-gradient(70% 45% at 100% 0%,#2a2346 0%,rgba(42,35,70,0) 70%),#111219}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;transform:translateZ(0);will-change:transform;background:radial-gradient(90% 55% at 0% 100%,#24235e 0%,rgba(36,35,94,0) 70%),radial-gradient(70% 45% at 100% 0%,#2a2346 0%,rgba(42,35,70,0) 70%),#111219}
 .lib-eyebrow{color:rgba(236,236,241,.55)}
 .lib-title,#practiceView header p+p{color:#fff!important}
 #practiceView header p:first-child{color:rgba(236,236,241,.55)!important}
@@ -6934,6 +6934,19 @@ setPlaying = function(on){ const was = playing; paSetPlaying0(on); if (was && !o
 const paStopChord0 = stopChordPlayer;
 stopChordPlayer = function(){ const was = !!chordNow; paStopChord0(); if (was && PA.on && PA.src !== 'scale') paEnd(); };
 // Views live in the address: #library (or nothing), #type-N for one scale type, #practice for the keyboard, #path for the theory tab
+// Bryant (Dec 21): "when you come out of a specific section anywhere in the app, it should immediately cut off and any
+// images or whatever from that previous screen should not be there." Everything already scheduled ahead (drums, clicks,
+// piano, Imogen's counts and count-ins, announcements) goes silent at once, and the big count word and any celebration
+// on screen are taken away.
+function opaCutAll(){
+  try { if (ctx) { out.disconnect(); out = ctx.createGain(); out.gain.value = Number(vol.value); out.connect(masterOut()); } } catch (e) {}
+  try { if (chordOut) { chordOut.disconnect(); chordOut = null; } } catch (e) {}
+  try { if (annOut) { annOut.disconnect(); annOut = null; } } catch (e) {}
+  try { if (window.cntOut) { window.cntOut.disconnect(); window.cntOut = null; } } catch (e) {}
+  try { voiceStop(); } catch (e) {}
+  try { vcHide(); } catch (e) {}
+  try { document.querySelectorAll('.cele-banner, .cele-canvas').forEach(e => e.remove()); } catch (e) {}
+}
 function stopAllSound(){
   try {
     if (playing) stopPlayback();
@@ -6948,6 +6961,18 @@ function stopAllSound(){
   try { if (window.rhReady) tpStop(); } catch (e) {}
   try { if (window.rhReady) { CT.on = false; ctClickStop(); } } catch (e) {}
   try { if (window.skReady) skStop(); } catch (e) {}
+  opaCutAll();
+}
+// close any level that is open in a section, so the section shows its list of levels, as its own "All levels" button does
+function opaSectionLevels(view){
+  try {
+    const list = (typeof NAV_DRILLS !== 'undefined' && NAV_DRILLS[view.id]) || [];
+    list.forEach(([d, b]) => { const el = document.getElementById(d), btn = document.getElementById(b); if (el && !el.hidden && btn) btn.click(); });
+    if (view.id === 'libNotes' && window.ngReady) { ngPanel(false); if (!document.getElementById('ngDrill').hidden) ngShowHome(); }
+    if (view.id === 'libRhythm' && window.rhReady) { ['rhDrill', 'ctDrill', 'tpDrill', 'abDrill'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; }); if (window.AB) window.AB.on = false; rhHome(); }
+    if (view.id === 'libEar' && window.earReady && !document.getElementById('earDrill').hidden) earShowHome();
+    if (view.id === 'libProg' && window.pgReady) { PG.cur = -1; const n = document.getElementById('pgNow'); if (n) n.textContent = 'Tap a chord to hear it.'; }
+  } catch (e) {}
 }
 function route(){
   const h = location.hash.slice(1);
@@ -6984,6 +7009,9 @@ function route(){
   if (!notes && window.ngReady) { ngStop(); ngPanel(false); }
   if (!rhythm && window.rhReady) rhStop();
   if (!path) stStop();
+  // Bryant (Dec 21): leave a section and come back, and it opens on that section's levels screen, not the level you were in
+  const secIn = notes ? libNotes : rhythm ? libRhythm : ear ? libEar : first ? libFirst : prog ? libProg : null;
+  if (secIn && window.lastShown && window.lastShown !== secIn) opaSectionLevels(secIn);
   if (practice) { if (typeof sizeBigKb === 'function') sizeBigKb(); }
   else if (home) { libHome.hidden = true; libType.hidden = true; renderMenu(); }
   else if (about || plans) { libHome.hidden = true; libType.hidden = true; }
@@ -7037,13 +7065,19 @@ function renderMenu(){
 }
 addEventListener('touchmove', e => { if (document.documentElement.classList.contains('home-still')) e.preventDefault(); }, { passive: false });
 // Home holds still only when all of it fits on the screen. With a phone turned sideways it doesn't, so it scrolls (Bryant).
+// Bryant (Dec 21): Home "adjusting and readjusting" while scrolled. On a phone, scrolling shows and hides the browser's
+// bars, which fires a resize on every swipe; each one pinned the page (losing the scroll spot) to measure it and let it
+// go again. Now it measures only when the width changes (turning the phone) or a page opens, and keeps the scroll spot.
+let homeW = 0;
 function homeFit(){
   const html = document.documentElement;
   if (document.getElementById('libMenu').hidden) return;
+  const was = html.classList.contains('home-still'), y = scrollY;
   html.classList.add('home-still');
-  if (document.body.scrollHeight > innerHeight + 2) html.classList.remove('home-still');
+  if (document.body.scrollHeight > innerHeight + 2) { html.classList.remove('home-still'); if (!was && y) window.scrollTo(0, y); }
+  homeW = innerWidth;
 }
-addEventListener('resize', () => requestAnimationFrame(homeFit));
+addEventListener('resize', () => { if (innerWidth !== homeW) requestAnimationFrame(homeFit); });
 addEventListener('orientationchange', () => setTimeout(homeFit, 300));
 function phoneFit(shown){
   requestAnimationFrame(() => {
@@ -7130,6 +7164,8 @@ function paintPractice(){
 scaleSel.addEventListener('change', paintPractice);
 keySel.addEventListener('change', paintPractice);
 paintPractice();
+// leaving a screen cuts every sound and the count word at once, before the next screen sets itself up (Bryant, Dec 21)
+window.addEventListener('hashchange', () => { try { opaCutAll(); } catch (e) {} });
 window.addEventListener('hashchange', route);
 window.addEventListener('hashchange', () => { if (typeof opaWhoPlace === 'function') opaWhoPlace(); }); // the profile badge follows the page's top bar
 route();
@@ -8716,7 +8752,7 @@ function ngOpen(track, level, custom){
   const dr = document.getElementById('ngDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
 }
 function ngShowHome(){
-  ngStop();
+  ngStop(); opaCutAll();
   document.getElementById('ngDrill').hidden = true;
   document.getElementById('ngHome').hidden = false;
   ngRender();
@@ -9585,7 +9621,7 @@ function earOpen(mode, level){
   const dr = document.getElementById('earDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
 }
 function earShowHome(){
-  earStop();
+  earStop(); opaCutAll();
   document.getElementById('earDrill').hidden = true;
   document.getElementById('earHome').hidden = false;
   earHome();
@@ -11695,6 +11731,7 @@ function rhShowHome(){
   rhHome();
 }
 function rhHome(){
+  try { opaCutAll(); } catch (e) {}
   const home = document.getElementById('rhHome'); home.hidden = false;
   home.innerHTML = lvViewRow() + '<div class="lv-grid two">' + lvCard('Hear the rhythm', 'Hear a measure and name each rhythm.', '#1f8a5b', rhTiles()) +
     lvCard('Write the counts', 'See a measure and give the count under each note.', '#0e7490', ctTiles()) +
@@ -12124,15 +12161,16 @@ function tpHeldPlay(word, compound, T){
   const buf = tpHeld[tpHeldKey(word, compound, rhBpm())]; if (!buf) return false;
   const a = audio(); if (T < a.currentTime - 0.02) return true;
   const src = a.createBufferSource(), g = a.createGain(); src.buffer = buf;
-  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5); src.connect(g); g.connect(masterOut());
+  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5); src.connect(g); g.connect(cntOutput());
   src.start(Math.max(a.currentTime, T - 0.01));
   return true;
 }
+function cntOutput(){ if (!window.cntOut) { window.cntOut = audio().createGain(); window.cntOut.connect(masterOut()); } return window.cntOut; }
 function tpCntPlay(word, T, maxDur){
   if (!tpCntBufs || !tpCntBufs[word]) return false;
   const a = audio(); if (T < a.currentTime - 0.02) return true;
   const src = a.createBufferSource(), g = a.createGain(); src.buffer = tpCntBufs[word];
-  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5); src.connect(g); g.connect(masterOut());
+  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5); src.connect(g); g.connect(cntOutput());
   const st = Math.max(a.currentTime, T - (TP_CNT_LEAD[word] || 0.02)); src.start(st); src.stop(st + Math.max(0.1, Math.min(src.buffer.duration, maxDur + (TP_CNT_LEAD[word] || 0))));
   return true;
 }
@@ -12205,8 +12243,7 @@ function tpCall(t0){
     // as the drum pad"), the right thumb's drum on the top line and the left thumb's deeper drum on the bottom line
     TP.lines.forEach((notes, li) => notes.forEach(n => { if (rhyHit(n)) { const T = p0 + n.at * s16; TP.litT.push(setTimeout(() => { if (alive()) rhDrum(!!li, T); }, Math.max(0, (T - 0.3 - a.currentTime) * 1000))); } }));
     const ev = {};
-    // the counts pass says every beat ("one, two, three, four", Bryant: "continuous"), held notes included, and the
-    // e / & / a / trip / let where a note falls between beats
+    // the counts pass says every beat ("one, two, three, four", Bryant: "continuous"), held notes included
     if (!foods) for (let b = 0; b < m.beats; b++) { const k = b * m.beatLen; const c = ctCountOf(k, m); ev[k] = { ids: [], say: tpSayOf(c), show: tpShowOf(c) }; }
     TP.lines.forEach((notes, li) => notes.forEach((n, i) => {
       if (!rhyHit(n)) return;
@@ -12214,7 +12251,9 @@ function tpCall(t0){
       if (e.say) return;
       if (foods && RHY[n.ck] && RHY[n.ck].word && n.first) e.held = RHY[n.ck].word;
       const w = RHY[n.ck] && RHY[n.ck].word;
-      if (!foods) { e.say = tpSayOf(rhyCount(n, m)); e.show = tpShowOf(rhyCount(n, m)); }
+      // Bryant (Dec 21, latest): Imogen says only the beat, "1, 2, 3, 4", the whole time; no "e and a" or "trip let".
+      // A note between beats just lights up.
+      if (!foods) return;
       // the food word on the first note of its rhythm, nothing on the rest of that rhythm; a rhythm with no food word
       // (rests, ties, dotted quarter and eighth, quarter-note triplets) gets its count
       else if (w) { if (n.first) { e.say = w; e.show = w; } }
@@ -13415,7 +13454,7 @@ function opaToOverview(){
     if (h === 'notes' && window.ngReady) { ngPanel(false); if (!document.getElementById('ngDrill').hidden) ngShowHome(); }
     if (h === 'rhythm' && window.rhReady) {
       rhStop(); tpaStop(); CT.on = false; try { ctClickStop(); } catch (e) {}
-      ['rhDrill', 'ctDrill', 'tpDrill'].forEach(id => { document.getElementById(id).hidden = true; });
+      ['rhDrill', 'ctDrill', 'tpDrill', 'abDrill'].forEach(id => { document.getElementById(id).hidden = true; });
       rhHome();
     }
     if (h === 'ear' && window.earReady && !document.getElementById('earDrill').hidden) earShowHome();
