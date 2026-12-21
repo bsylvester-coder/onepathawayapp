@@ -11248,7 +11248,13 @@ function rhLineSVG(notes, m, y, colOf, labOf, opt){
     }
     if (opt.counts && rhyHit(n)) o += '<text x="' + x + '" y="' + (y + (opt.countY || 26)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="' + (opt.countSize || 12) + '" fill="#5b6478">' + rhyCount(n, m).replace(/^\d+(?=\D)/, '') + '</text>';
     const lb = labOf(i); if (lb) o += '<text x="' + x + '" y="' + (y + (opt.labY || 40)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="' + (lb[2] || 16) + '" fill="' + lb[1] + '">' + lb[0] + '</text>';
-    if (opt.words && n.first && RHY[n.ck] && RHY[n.ck].word) o += '<text x="' + (x - 6) + '" y="' + (y + (opt.wordY || 58)) + '" font-family="Montserrat,system-ui,sans-serif" font-style="italic" font-weight="700" font-size="' + (opt.wordSize || 12) + '" fill="#8a5cf6">' + RHY[n.ck].word + '</text>';
+    if (opt.words && n.first && RHY[n.ck] && RHY[n.ck].word) {
+      // the word fits the space its rhythm takes, so neighbouring words never run together
+      const w = RHY[n.ck].word, room = RHY[n.ck].p.reduce((t, v) => t + Number(String(v).replace(/\D/g, '')), 0) * u - 5;
+      let fs = opt.wordSize || 12;
+      try { const cv = rhLineSVG.cv || (rhLineSVG.cv = document.createElement('canvas').getContext('2d')); cv.font = 'italic 700 ' + fs + 'px Montserrat, system-ui, sans-serif'; const tw = cv.measureText(w).width; if (tw > room) fs = Math.max(9, fs * room / tw); } catch (e) {}
+      o += '<text x="' + (x - 6) + '" y="' + (y + (opt.wordY || 58)) + '" font-family="Montserrat,system-ui,sans-serif" font-style="italic" font-weight="700" font-size="' + fs.toFixed(1) + '" fill="#8a5cf6">' + w + '</text>';
+    }
   });
   groups.filter(gr => gr.length > 1).forEach(gr => {
     const a = X(notes[gr[0]]) + 6.2, b = X(notes[gr[gr.length - 1]]) + 6.2;
