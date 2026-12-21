@@ -11,6 +11,12 @@
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>/* Inside the One Path Away iPhone app only: load the bridge that lets the page hear MIDI keyboards through the app */if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('opa-app');if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&!window.__opaMidiBridge)document.write('<script src="capacitor-midi-bridge.js"><\/script>');</script>
+<script>/* Bryant (Dec 20): iPhone/iPad Safari can't reach a keyboard; these tell the page where it is */
+var OPA_IN_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+var OPA_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var OPA_NO_KB = !OPA_IN_APP && !navigator.requestMIDIAccess && !navigator.bluetooth;
+/* the One Path Away App Store link; the "Get the app" button shows once this is filled in */
+var OPA_APP_URL = '';</script>
 </head><body>
 <div class="opa-gate" id="opaGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="opa-gate-card">
@@ -440,6 +446,14 @@ tr.on td{color:var(--tint)}
 .ble-card{width:100%;max-width:420px;background:#fff;color:#1b1f4b;border-radius:26px;padding:22px 20px 18px;box-shadow:0 30px 60px -24px rgba(0,0,0,.45);font-family:Montserrat,system-ui,sans-serif}
 .ble-card h3{margin:0 0 6px;font-size:20px;font-weight:800}
 .ble-card p{margin:0 0 16px;font-size:15px;line-height:1.45;color:#4a4f7a}
+.kb-alt{max-height:calc(100vh - 32px);overflow:auto}
+.kb-alt-opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;border-radius:18px;border:1.5px solid rgba(98,194,126,.55);background:rgba(98,194,126,.10);color:inherit;font:inherit;cursor:pointer}
+.kb-alt-opt b,.kb-alt-note b{display:block;font-size:16px;font-weight:800;margin-bottom:3px}
+.kb-alt-opt span,.kb-alt-note span{display:block;font-size:14px;line-height:1.4;opacity:.8}
+.kb-alt-opt:active{transform:scale(.98)}
+.kb-alt-note{margin:4px 0 14px;padding:14px 16px;border-radius:18px;background:rgba(127,127,160,.12)}
+.kb-alt-note .id-main{display:inline-block;margin-top:10px;text-decoration:none}
+.kb-alt-note .kb-alt-small{margin-top:10px;font-size:13px}
 @media (min-width:640px){.ble-sheet{align-items:center}}
 /* Discovery Mode has its own teal color, on the tab and behind its page */
 @font-face{font-family:'OPA Music';src:url(data:font/woff2;base64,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) format('woff2');font-display:block}
@@ -1655,6 +1669,11 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     <div class="ng-row kb-size-row" role="group" aria-label="Black key names"><span class="field-label">Black keys</span><button type="button" class="ng-chip" data-acc="sharp">Sharps ♯</button><button type="button" class="ng-chip" data-acc="flat">Flats ♭</button></div>
     <div class="id-actions"><button type="button" id="discSoundBtn" class="id-plain" aria-pressed="true">Piano sound: On</button><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in. Turn on Bluetooth on your keyboard, then pick it from the list that opens.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
+    <div class="ble-sheet" id="kbAltSheet" hidden role="dialog" aria-modal="true" aria-labelledby="kbAltTitle"><div class="ble-card kb-alt"><h3 id="kbAltTitle">Play along on iPhone and iPad</h3><p id="kbAltLede">Safari on iPhone and iPad can't connect a keyboard to a web page. These work instead:</p>
+      <button type="button" class="kb-alt-opt" data-kbalt="mic"><b>Use the microphone</b><span>Play your piano or keyboard with its sound on. The app listens and checks each note.</span></button>
+      <button type="button" class="kb-alt-opt" data-kbalt="screen"><b>Use the keys on the screen</b><span>Tap the keys to play and answer.</span></button>
+      <div id="kbAltApp" class="kb-alt-note"><b>Connect your keyboard by cable or Bluetooth</b><span>Keyboards connect in the One Path Away app for iPhone and iPad. Plug in with Apple's USB-C or Lightning to USB adapter, or pair by Bluetooth.</span><a id="kbAltGet" class="id-main" target="_blank" rel="noopener" hidden>Get the app</a><span class="kb-alt-small">Or open this site in the free MIDIWeb Browser app from the App Store, which is made for keyboard websites.</span></div>
+      <div class="id-actions"><button type="button" class="id-plain" data-kbalt="close">Close</button></div></div></div>
     <p class="lib-count" id="midiStatus">Tap a key to hear and name it. Hold two or more at once to name an interval or chord, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
     <div id="midiPlayed" hidden></div>
   </div>
@@ -7594,25 +7613,18 @@ window.connectKeyboard = async () => {
     try {
       midiState.access = await navigator.requestMIDIAccess();
       const names = hookMidi();
-      if (names.length) {
-        setConnected('midi');
-        kbStatus('Connected: ' + names.join(', ') + '. Play some notes.');
-        kbPill('on', 'Connected: ' + names.join(', '));
-        midiState.access.onstatechange = () => {
-          if (kbConn.kind !== 'midi') return;
-          const n = hookMidi();
-          if (n.length) { kbStatus('Connected: ' + n.join(', ') + '.'); kbPill('on', 'Connected: ' + n.join(', ')); }
-          else { kbStatus('Your keyboard was unplugged. Plug it back in to keep playing.'); kbPill('warn', 'Keyboard unplugged'); releaseAll(); }
-        };
-        return;
-      }
+      if (names.length) { kbMidiOn(names); return; }
+      // Bryant (Dec 20): nothing plugged in yet. Keep listening, so the keyboard connects on its own the moment it's
+      // plugged in or paired (in the iPhone/iPad app too), instead of asking for another tap.
+      if (!navigator.bluetooth) { kbWaitForKeyboard(); return; }
     } catch (err) { /* no cable access here; Bluetooth is tried next */ }
   }
   if (!navigator.bluetooth) {
-    kbStatus(navigator.requestMIDIAccess
-      ? 'No keyboard found. Plug your keyboard in by USB, then tap Connect keyboard again.'
-      : "Keyboards connect in Chrome or Edge on a computer or an Android phone. iPhone, iPad and Firefox can't reach a keyboard from a web page, so tap the keys above instead.");
-    kbPill('no', navigator.requestMIDIAccess ? 'No keyboard found' : "Keyboards can't connect in this browser");
+    // iPhone and iPad Safari (and Firefox, Safari on a Mac) can't reach a keyboard from a web page: show what does work
+    kbStatus(OPA_IOS ? "Safari on iPhone and iPad can't connect a keyboard. Use the microphone or the keys on the screen, or the One Path Away app."
+      : "Keyboards connect in Chrome or Edge on a computer or an Android phone. Here, use the microphone or the keys on the screen.");
+    kbPill('no', "Keyboards can't connect in this browser");
+    kbAltOpen();
     return;
   }
   document.getElementById('bleSheet').hidden = false;
@@ -7645,6 +7657,65 @@ document.getElementById('bleGo').addEventListener('click', async () => {
   }
 });
 kbPillsAdd();
+// Connected by cable (Web MIDI or the iPhone/iPad app's own MIDI): one place for the words and the unplug watch
+function kbMidiOn(names){
+  setConnected('midi');
+  kbStatus('Connected: ' + names.join(', ') + '. Play some notes.');
+  kbPill('on', 'Connected: ' + names.join(', '));
+  midiState.access.onstatechange = () => {
+    if (kbConn.kind !== 'midi') return;
+    const n = hookMidi();
+    if (n.length) { kbStatus('Connected: ' + n.join(', ') + '.'); kbPill('on', 'Connected: ' + n.join(', ')); }
+    else { kbStatus('Your keyboard was unplugged. Plug it back in to keep playing.'); kbPill('warn', 'Keyboard unplugged'); releaseAll(); }
+  };
+}
+function kbWaitForKeyboard(){
+  kbStatus(OPA_IN_APP
+    ? 'No keyboard yet. Plug it in by USB (iPhone and iPad need the USB-C or Lightning to USB adapter), or tap Connect keyboard to pair by Bluetooth. It connects on its own.'
+    : 'No keyboard yet. Plug your keyboard in by USB and it connects on its own.');
+  kbPill('wait', 'Waiting for your keyboard');
+  midiState.access.onstatechange = () => {
+    if (kbConn.kind) return;
+    const n = hookMidi();
+    if (n.length) kbMidiOn(n);
+  };
+}
+// Bryant (Dec 20): "a workaround so that individuals with iPads and using iPhones can still access the keyboard feature".
+// Safari on iPhone and iPad has no Web MIDI and no Web Bluetooth, so a web page can't hear a keyboard there. Connect
+// keyboard now opens a sheet with what does work: the microphone (the piano's own sound), the keys on the screen, the
+// One Path Away app (its own MIDI, cable and Bluetooth), or a browser app made for MIDI websites. Picking the microphone
+// or the screen keys sets it everywhere that offers it (steps, Name the Key, Play it back, Check my playing), and a step
+// that was waiting for a keyboard starts right away.
+function kbAltOpen(){
+  const sh = document.getElementById('kbAltSheet'); if (!sh) return;
+  document.getElementById('kbAltTitle').textContent = OPA_IOS ? 'Play along on iPhone and iPad' : 'Play along in this browser';
+  document.getElementById('kbAltLede').textContent = OPA_IOS
+    ? "Safari on iPhone and iPad can't connect a keyboard to a web page. These work instead:"
+    : "This browser can't connect a keyboard (Chrome or Edge can). These work here:";
+  document.getElementById('kbAltApp').hidden = !OPA_IOS;
+  document.getElementById('kbAltGet').hidden = !OPA_APP_URL;
+  sh.hidden = false;
+}
+function kbAltUse(way){
+  document.getElementById('kbAltSheet').hidden = true;
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const mic = way === 'mic';
+  set('lppIn', mic ? 'mic' : 'screen'); set('nkIn', mic ? 'mic' : 'tap'); set('earIn', mic ? 'mic' : 'keys');
+  try { if (typeof LPP !== 'undefined') LPP.input = mic && !LPP.cm ? 'mic' : 'screen'; } catch (e) {}
+  try { if (typeof SK !== 'undefined' && mic) SK.input = 'mic'; } catch (e) {}
+  try { if (typeof NK !== 'undefined') NK.input = mic ? 'mic' : 'tap'; if (typeof nkInShow === 'function') nkInShow(); } catch (e) {}
+  try { document.querySelectorAll('[data-earin]').forEach(b => b.classList.toggle('on', (b.dataset.earin === 'mic') === mic)); } catch (e) {}
+  try { document.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('on', b.dataset.skin === (SK && SK.input))); } catch (e) {}
+  kbStatus(mic ? 'Using the microphone: play your piano with its sound on, one note at a time works best.' : 'Using the keys on the screen.');
+  kbPill('off', mic ? 'Listening with the microphone' : 'Using the screen keys');
+  try { if (typeof lppRender === 'function') lppRender(); } catch (e) {}
+  try { if (typeof LPP !== 'undefined' && LPP.pendingStart) { const ps = LPP.pendingStart; LPP.pendingStart = null; lppStart(...ps); } } catch (e) {}
+}
+document.getElementById('kbAltSheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-kbalt]');
+  if (b) { if (b.dataset.kbalt === 'close') document.getElementById('kbAltSheet').hidden = true; else kbAltUse(b.dataset.kbalt); return; }
+  if (e.target.id === 'kbAltSheet') e.target.hidden = true;
+});
 // Bryant (Dec 16): a way home from every page. Pages whose Back button goes somewhere other than Home (a scale, a scale
 // type's list, Sequences by scale) get a house button right beside Back that goes straight to the Home page.
 document.querySelectorAll('.navbar').forEach(nav => {
@@ -9304,7 +9375,7 @@ document.getElementById('libEar').addEventListener('click', e => {
 });
 window.earReady = true;
 // ===== Play it on your piano: each note of the scale is checked as it is played, by MIDI or by the microphone =====
-const SK = { input: 'midi', hand: 'rh', mode: 'practice', on: false, seq: [], at: 0, wrong: 0, passes: 0, mic: null, last: null, same: 0, quiet: 0 };
+const SK = { input: OPA_NO_KB ? 'mic' : 'midi', hand: 'rh', mode: 'practice', on: false, seq: [], at: 0, wrong: 0, passes: 0, mic: null, last: null, same: 0, quiet: 0 };
 // The order the music plays: the right hand up the octave and back down; the left hand starts at its top and goes down first
 function skSeq(){
   const s = current(), m = handMap(s, playOct(s)), deg = upDown(m.midis.rh.map((_, k) => k)), top = m.midis.lh.length - 1;
@@ -9449,6 +9520,7 @@ function lppChordItems(){
 try {
   const g = k => localStorage.getItem(k);
   if (['midi', 'mic', 'screen'].includes(g('lppIn'))) LPP.input = g('lppIn');
+  else if (OPA_NO_KB) LPP.input = 'screen'; // no keyboard can connect here (iPhone/iPad Safari): don't wait for one
   if (['rh', 'lh'].includes(g('lppHand'))) LPP.hand = g('lppHand');
   if (['chop', 'whole'].includes(g('lppSub'))) LPP.sub = g('lppSub');
   if (LPP_TEMPOS.includes(Number(g('lppBpm')))) LPP.bpm = Number(g('lppBpm'));
@@ -9817,7 +9889,7 @@ async function lppStart(kind, hand, step, bpm){
   lppStop(true);
   if (typeof playing !== 'undefined' && playing) stopPlayback();
   if (typeof SK !== 'undefined' && SK.on) skStop();
-  if (LPP.cm) { try { tpaStop(); } catch (e) {} if (LPP.input === 'mic') LPP.input = 'midi'; }
+  if (LPP.cm) { try { tpaStop(); } catch (e) {} if (LPP.input === 'mic') LPP.input = OPA_NO_KB ? 'screen' : 'midi'; }
   const r = { kind, hand, step, bpm: bpm || 60, notes: step.notes, res: [], at: 0, wrong: 0, passWrong: 0, clean: 0, cur: -1, started: false, beat: 60 / (bpm || 60) };
   LPP.run = r; LPP.shown = r; LPP.page = true;
   try { lppPath(lppGet()); } catch (e) {}
@@ -10180,7 +10252,7 @@ function lppMount(cm){
   if (cm) { LPP.keep = { hand: LPP.hand, bpm: LPP.bpm }; LPP.hand = 'rh'; }
   LPP.cm = cm;
   LPP_TEMPOS = cm ? LPP_TEMPOS_PATH : LPP_TEMPOS_SCALE;
-  if (cm) { LPP.bpm = LPP_TEMPOS[0]; if (LPP.input === 'mic') LPP.input = 'midi'; } else if (LPP.keep) { LPP.hand = LPP.keep.hand; LPP.bpm = LPP.keep.bpm; }
+  if (cm) { LPP.bpm = LPP_TEMPOS[0]; if (LPP.input === 'mic') LPP.input = OPA_NO_KB ? 'screen' : 'midi'; } else if (LPP.keep) { LPP.hand = LPP.keep.hand; LPP.bpm = LPP.keep.bpm; }
   document.querySelectorAll('#lppPlay [data-lppbpm]').forEach((b, i) => { b.dataset.lppbpm = String(LPP_TEMPOS[i]); b.textContent = LPP_SPEED[i] + ' ' + LPP_TEMPOS[i]; });
   document.querySelectorAll('[data-lppin="mic"]').forEach(b => { b.hidden = cm; });
   if (cm) { slot.appendChild(card); const st = document.getElementById('tpStaff'); st.parentNode.insertBefore(run, st); }
