@@ -714,7 +714,7 @@ html.opa-viewing body{padding-bottom:64px}
 .opa-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html.gated,html.gated body{overflow:hidden}
 .ear-song{margin:0;text-align:center;font:800 20px Montserrat,system-ui,sans-serif}.ear-song small{display:block;font:600 14px Montserrat,system-ui,sans-serif;opacity:.75;margin-top:4px}
-.ear-kb{display:block;width:100%;max-width:520px;margin:8px auto 0;cursor:pointer;touch-action:manipulation}
+.ear-kb{display:block;width:100%;max-width:680px;margin:8px auto 0;cursor:pointer;touch-action:manipulation}
 .ear-btns button{line-height:1.05;font-size:20px}
 .ear-btns button small{display:block;font-size:14px;font-weight:700;opacity:.8}
 .ear-big{display:flex;align-items:baseline;gap:14px;font:800 54px Montserrat,system-ui,sans-serif;color:#1b1f4b;line-height:1}
@@ -2075,7 +2075,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
         <div class="ng-feed" id="earFeed" aria-live="polite"></div>
         <div class="ng-letters ear-btns" id="earBtns"></div>
         <div class="ng-end" id="earEnd" hidden></div>
-        <div class="id-actions"><button type="button" id="earReplay" class="id-plain">Hear it again</button><button type="button" id="earAllKeysHear" class="id-plain" hidden>Hear it in all 12 keys</button><button type="button" id="earHearDo" class="id-plain">Hear do</button><button type="button" id="earMic" class="id-main" hidden>Turn on the microphone</button><button type="button" id="earMidi" class="id-plain">Connect keyboard</button></div><span class="label" id="earMidiStatus" aria-live="polite"></span>
+        <div class="id-actions"><button type="button" id="earReplay" class="id-plain">Hear it again</button><button type="button" id="earAllKeysHear" class="id-plain" hidden>Hear it in all 12 keys</button><button type="button" id="earTuneStop" class="id-plain" hidden>Stop</button><button type="button" id="earPrev" class="id-plain" hidden>&larr; Previous</button><button type="button" id="earNext" class="id-plain" hidden>Next &rarr;</button><button type="button" id="earHearDo" class="id-plain">Hear do</button><button type="button" id="earMic" class="id-main" hidden>Turn on the microphone</button><button type="button" id="earMidi" class="id-plain">Connect keyboard</button></div><span class="label" id="earMidiStatus" aria-live="polite"></span>
         <p class="lib-count" id="earTip"></p>
       </div>
     </div>
@@ -8857,8 +8857,10 @@ const EAR_PLAY = (() => {
 })();
 function earAllKeys(){ try { return localStorage.getItem('earAllKeys') !== '0'; } catch (e) { return true; } }
 // A keyboard to answer on: two octaves from the C below do, any octave counts
-function earPlayKbSVG(lit){
-  const lo = earTonic() - (earTonic() % 12) - 12 + (earTonic() % 12 > 6 ? 12 : 0), hi = lo + 24, W = 26, H = 110, BW = 16, BH = 68;
+// Bryant (Dec 20): a dot marks the pattern's first key until the student plays it, and the keys are a little larger
+function earPlayKbSVG(lit, first){
+  const lo = earTonic() - (earTonic() % 12) - 12 + (earTonic() % 12 > 6 ? 12 : 0), hi = lo + 24, W = 26, H = 140, BW = 16, BH = 88;
+  if (first != null) { while (first < lo) first += 12; while (first > hi) first -= 12; }
   const black = m => [1, 3, 6, 8, 10].includes(m % 12);
   let x = 0, wh = '', bl = '';
   const xs = {};
@@ -8869,17 +8871,65 @@ function earPlayKbSVG(lit){
     if (m % 12 === 0) wh += '<text x="' + (xs[m] + W / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="9" font-weight="700" fill="#8a8fa6" pointer-events="none">C' + (Math.floor(m / 12) - 1) + '</text>';
   }
   for (let m = lo; m <= hi; m++) if (black(m) && xs[m - 1] != null) bl += '<rect data-ep="' + m + '" x="' + (xs[m - 1] + W - BW / 2) + '" y="0" width="' + BW + '" height="' + BH + '" rx="2" fill="' + (lit === m ? '#43c08a' : '#23253a') + '"/>';
-  return '<svg class="ear-kb" viewBox="-1 -1 ' + (x + 1) + ' ' + (H + 2) + '" role="img" aria-label="A piano keyboard to play the pattern back on">' + wh + bl + '</svg>';
+  let dot = '';
+  if (first != null && xs[first] != null) dot = '<circle cx="' + (xs[first] + (W - 1) / 2) + '" cy="' + (H - 30) + '" r="7" fill="#f59e0b" stroke="#fff" stroke-width="2" pointer-events="none"/>';
+  else if (first != null && xs[first - 1] != null) dot = '<circle cx="' + (xs[first - 1] + W) + '" cy="' + (BH - 16) + '" r="6" fill="#f59e0b" stroke="#fff" stroke-width="2" pointer-events="none"/>';
+  return '<svg class="ear-kb" viewBox="-1 -1 ' + (x + 1) + ' ' + (H + 2) + '" role="img" aria-label="A piano keyboard to play the pattern back on' + (first != null ? '. The dot marks the first note' : '') + '">' + wh + bl + dot + '</svg>';
 }
 function earPlaySong(){ return EAR_PLAY[EAR.level][EAR.song]; }
 // the pattern in its own rhythm, a beat at 100 a minute, each note ringing to the next
 function earPlayTune(song, at, tonic){
   const beat = EAR_BEAT, T = tonic != null ? tonic : earTonic();
+  let keep = null;
   try {
     const a = audio(); let t = at != null ? at : a.currentTime + 0.15;
+    // Bryant (Dec 20): a Stop button cuts the pattern off, even partway through, so each playing runs through its own volume
+    keep = out; const g = a.createGain(); g.connect(keep); out = g;
+    (EAR.tuneOuts = (EAR.tuneOuts || []).filter(x => x.end > a.currentTime)).push({ g, end: t + song.b.reduce((x, y) => x + y, 0) * beat + 3 });
     EAR.quietUntil = performance.now() + (t - a.currentTime) * 1000 + 600 + song.b.reduce((x, y) => x + y, 0) * beat * 1000;
     song.p.forEach((s, i) => { const d = song.b[i] * beat; tone(T + s, t, Math.max(0.25, Math.min(d, 1.6)) - 0.03); t += d; });
   } catch (e) {}
+  if (keep) out = keep;
+}
+// Stop: cuts the pattern (and the all-keys listen, the drums and the count) at once; the student can still play it back
+function earTuneCut(){
+  try { const a = audio(), now = a.currentTime; (EAR.tuneOuts || []).forEach(x => { x.g.gain.cancelScheduledValues(now); x.g.gain.setValueAtTime(x.g.gain.value, now); x.g.gain.linearRampToValueAtTime(0, now + 0.05); setTimeout(() => { try { x.g.disconnect(); } catch (e) {} }, 200); }); } catch (e) {}
+  EAR.tuneOuts = [];
+}
+function earTuneStop(){
+  earTuneCut();
+  EAR.halt = true; EAR.quietUntil = performance.now() + 200;
+  earDemoStop(false); earClickStop(); earDroneStart();
+  try { vcBox().hidden = true; } catch (e) {}
+  const f = document.getElementById('earFeed'); f.className = 'ng-feed';
+  if (EAR.target && EAR.got < EAR.target.length) f.textContent = 'Stopped. Hear it again, or play it back. It starts on ' + earNoteName(earTonic() + EAR.target[0]) + '.';
+}
+function earPlayBtns(){
+  const p = document.getElementById('earPrev'), n = document.getElementById('earNext'); if (!p || !n) return;
+  p.disabled = EAR.mode !== 'play' || ((EAR.song || 0) === 0 && (EAR.kdone || 0) === 0);
+  n.disabled = EAR.mode !== 'play' || ((EAR.song || 0) >= 4 && (!earAllKeys() || (EAR.kdone || 0) >= 11));
+}
+// Bryant (Dec 20): go back to the previous exercise (the key before, or the song before), or on to the next
+function earStepMove(dir){
+  if (EAR.mode !== 'play') return;
+  earTuneStop();
+  EAR.gen = (EAR.gen || 0) + 1; // a pending move to the next song or key never fires on top of this one
+  if (!EAR.on) { // from the end of the level, Previous goes back to the last song
+    if (dir > 0) return;
+    EAR.on = true; EAR.lock = false; document.getElementById('earEnd').hidden = true;
+    EAR.song = 4; EAR.kdone = 0; EAR.key = EAR.key0; earDroneStart(); return earPlayNext();
+  }
+  const all = earAllKeys();
+  if (dir < 0) {
+    if (all && EAR.kdone > 0) { EAR.kdone--; EAR.key = (EAR.key + 7) % 12; }
+    else if (EAR.song > 0) { EAR.song--; EAR.kdone = 0; EAR.key = EAR.key0; }
+    else return earPlayNext();
+  } else {
+    if (all && EAR.kdone < 11) { EAR.kdone++; EAR.key = (EAR.key + 5) % 12; }
+    else if (EAR.song < 4) { EAR.song++; EAR.kdone = 0; EAR.key = EAR.key0; }
+    else return;
+  }
+  earDroneStart(); earPlayNext();
 }
 // Bryant (Dec 15): besides playing the pattern in one key, an option to hear it played in every key.
 // "Hear it in all 12 keys" plays the pattern in the key on screen, then around the circle of fourths (C F Bb Eb ...),
@@ -8968,17 +9018,23 @@ function earPlaySlots(){
   document.getElementById('earStage').innerHTML = '<p class="ear-song">' + (shown ? earPlaySong().name : 'Song ' + (EAR.song + 1) + ': what is it?') + '<small>Key of ' + earNoteName(earTonic()) + (earAllKeys() ? ', key ' + (EAR.kdone + 1) + ' of 12' : '') + '</small></p>' +
     '<div class="ear-slots">' + t.map((s, i) => i < EAR.got
       ? '<span class="ear-slot ok">' + earNoteName(earTonic() + s) + '</span>'
-      : '<span class="ear-slot' + (i === EAR.got ? ' now' : '') + '">?</span>').join('') + '</div>' + earPlayKbSVG(EAR.lit);
+      : '<span class="ear-slot' + (i === EAR.got ? ' now' : '') + '">?</span>').join('') + '</div>' + earPlayKbSVG(EAR.lit, EAR.target && EAR.got === 0 ? earTonic() + EAR.target[0] : null);
 }
 function earPlayNext(){
   if (EAR.demo) { earDemoStop(false); earDroneStart(); }
+  EAR.halt = false; earPlayBtns();
   const song = earPlaySong();
   EAR.target = song.p; EAR.got = 0; EAR.missed = false; EAR.lock = false; EAR.lit = null;
   earRender(); earPlaySlots();
   document.getElementById('earCount').textContent = 'Song ' + (EAR.song + 1) + ' of 5';
   const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = 'Listen, then play it back.';
   EAR.times = []; EAR_PH.last = null;
-  if (!earClick()) { earClickStop(); earPlayTune(song); return; }
+  if (!earClick()) {
+    earClickStop(); earPlayTune(song);
+    const gen0 = EAR.gen, ms = 150 + song.b.reduce((x, y) => x + y, 0) * EAR_BEAT * 1000;
+    setTimeout(() => { if (EAR.on && EAR.gen === gen0 && EAR.target === song.p && EAR.got === 0 && !EAR.lock && !EAR.demo && !EAR.halt) f.textContent = 'Your turn: play it back now. It starts on ' + earNoteName(earTonic() + song.p[0]) + ', the key with the dot.'; }, ms);
+    return;
+  }
   const a = audio(), L = song.b.reduce((x, y) => x + y, 0), gen = EAR.gen;
   // Bryant (Dec 15): moving to the next key, the drums and the tune fell out of step, because each round started the
   // drum loop over from scratch wherever the clock happened to be. Now the loop keeps going: the next key starts on
@@ -8993,15 +9049,14 @@ function earPlayNext(){
     t0 += ab * EAR_BEAT;
   }
   // a bar to count in, the tune, then a bar to count in the student's turn on the next downbeat
-  const turn = Math.ceil((4 + L) / 4) * 4;
   earPlayTune(song, t0 + 4 * EAR_BEAT);
   f.textContent = 'Count in: 1, 2, 3, 4. Then listen.';
   // Bryant (Dec 17): the British voice counts in the tune and the student's turn; it is quiet while the tune plays
-  const live = () => EAR.on && EAR.gen === gen && EAR.target === song.p && !EAR.lock && !EAR.demo;
+  const live = () => EAR.on && EAR.gen === gen && EAR.target === song.p && !EAR.lock && !EAR.demo && !EAR.halt;
   voiceCount(t0 + 4 * EAR_BEAT, EAR_BEAT, '', live, 4);
-  voiceCount(t0 + (turn + 4) * EAR_BEAT, EAR_BEAT, '', () => live() && EAR.got === 0, 4);
-  const at = (beats, txt) => setTimeout(() => { if (EAR.on && EAR.gen === gen && EAR.target === song.p && EAR.got === 0 && !EAR.lock && !EAR.demo) f.textContent = txt; }, Math.max(0, (t0 + beats * EAR_BEAT - a.currentTime) * 1000));
-  at(4, 'Listen.'); at(turn, 'Your turn: 1, 2, 3, 4...'); at(turn + 4, 'Play it back now, with the click.');
+  // Bryant (Dec 20): no count-in for the student's turn; they play it back as soon as the pattern ends
+  const at = (beats, txt) => setTimeout(() => { if (EAR.on && EAR.gen === gen && EAR.target === song.p && EAR.got === 0 && !EAR.lock && !EAR.demo && !EAR.halt) f.textContent = txt; }, Math.max(0, (t0 + beats * EAR_BEAT - a.currentTime) * 1000));
+  at(4, 'Listen.'); at(4 + L, 'Your turn: play it back now. It starts on ' + earNoteName(earTonic() + song.p[0]) + ', the key with the dot.');
 }
 function earPlayKey(m, sound){
   if (!EAR.on || EAR.mode !== 'play' || EAR.lock || !EAR.target) return;
@@ -9307,7 +9362,7 @@ function earFinish(){
   e.hidden = false;
   document.getElementById('earCount').textContent = 'Round done';
 }
-function earStop(){ earDemoStop(false); EAR.on = false; EAR.target = null; earClickStop(); earDroneStop(); earMicOff(); }
+function earStop(){ earDemoStop(false); earTuneCut(); EAR.on = false; EAR.target = null; earClickStop(); earDroneStop(); earMicOff(); }
 function earRender(){
   const lvs = earLevels(), g = lvs[EAR.level], listen = EAR.mode === 'listen', play = EAR.mode === 'play';
   document.getElementById('earLevel').textContent = 'Level ' + (EAR.level + 1) + (play ? ' Play it back' : listen ? ' Listen' : ' Sing');
@@ -9332,6 +9387,7 @@ function earRender(){
   document.getElementById('earVoiceRow').hidden = listen || play;
   document.getElementById('earReplay').hidden = !listen && !play;
   document.getElementById('earAllKeysHear').hidden = !play; earDemoBtn();
+  ['earTuneStop', 'earPrev', 'earNext'].forEach(id => { document.getElementById(id).hidden = !play; }); earPlayBtns();
   document.getElementById('earMidi').hidden = !listen && !play;
   document.getElementById('earMic').hidden = listen || (play && !earUseMic()) || !!earMicNodes;
   document.getElementById('earTip').textContent = play ? (earUseMic() ? (earMicNodes ? 'Play on your piano, in any octave. The app\'s own playing is ignored while it plays.' : 'Tap Turn on the microphone, then play on your piano.') : 'Tap the keys, or play on a connected keyboard. Any octave counts.') : listen ? 'With a keyboard connected, play what you heard, in any octave.' : (earMicNodes ? 'Headphones keep the drone out of the microphone. Any octave counts.' : '');
@@ -9384,6 +9440,9 @@ document.getElementById('libEar').addEventListener('click', e => {
   const vc = e.target.closest('[data-earvoice]'); if (vc) { EAR.voice = vc.dataset.earvoice; restart(); return; }
   const ek = e.target.closest('[data-ep]'); if (ek) { earPlayKey(Number(ek.dataset.ep), true); return; }
   const ks = e.target.closest('[data-earkeys]'); if (ks) { try { localStorage.setItem('earAllKeys', ks.dataset.earkeys === '12' ? '1' : '0'); } catch (er) {} restart(); return; }
+  if (e.target.closest('#earTuneStop')) { earTuneStop(); return; }
+  if (e.target.closest('#earPrev')) { earStepMove(-1); return; }
+  if (e.target.closest('#earNext')) { earStepMove(1); return; }
   if (e.target.closest('#earAllKeysHear')) { if (EAR.demo) earDemoStop(true); else earDemoStart(); return; }
   if (e.target.closest('#earReplay') && EAR.mode === 'play') {
     if (!EAR.target) return;
