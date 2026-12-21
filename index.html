@@ -1196,6 +1196,9 @@ tr.on td{color:#f0b86a}
 .tp-pad.hit{transform:scale(.97);background:linear-gradient(160deg,rgba(111,224,176,.55),rgba(98,184,240,.4))}
 #libRhythm:has(#tpDrill:not([hidden])) > .lib-count{display:none}
 #libRhythm:has(#abDrill:not([hidden])) > .lib-count{display:none}
+/* Bryant (Dec 21): Keep score Off hides the score numbers (red notes, time, points, percent, round totals and bests)
+   and the big score banner; the games themselves and the teacher's practice record carry on */
+html.no-score .opa-sc,html.no-score .ng-end>span,html.no-score .ng-end>b,html.no-score .ab-done .ab-pts,html.no-score .ab-done>p,html.no-score .nk-score,html.no-score .cele-banner{display:none!important}
 #libRhythm:has(#rhDrill:not([hidden])) > .lib-count,#libRhythm:has(#ctDrill:not([hidden])) > .lib-count{display:none}
 /* Bryant (Dec 21): a Rhythm level opens with its whole working area on screen, nothing cut off. On shorter phones the
    figure sits beside its words and the pads and tiles get a little shorter; sideways, the tapping area moves to the right. */
@@ -1463,8 +1466,9 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .tp-staff{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fbfaf6;border-radius:14px;padding:6px 4px}
 .tp-staff svg{display:block;height:auto}
 .tp-staff .tpc{cursor:pointer}
-.tp-staff .tpc.on text,.tp-staff .tpc.on line{fill:#c2410c;stroke:#c2410c}
-.tp-staff .tpc.on rect{fill:rgba(240,168,96,.18)}
+/* Bryant (Dec 21): the chord playing now was lit in orange ("old and stale"); now the app's plum, on a soft plum band */
+.tp-staff .tpc.on text,.tp-staff .tpc.on line{fill:#8e3a9e;stroke:#8e3a9e}
+.tp-staff .tpc.on rect{fill:rgba(180,92,178,.14);stroke:rgba(180,92,178,.55);stroke-width:1.2;rx:8px}
 .tp-lpp{display:grid;gap:12px}
 .tp-steps{display:grid;gap:10px}
 .tp-step{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:14px;background:var(--glass2);box-shadow:inset 0 0 0 1px var(--line)}
@@ -2059,8 +2063,9 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <div class="ng-row" id="ngViewRow"><span class="field-label">Show on</span><button type="button" class="ng-chip on" data-view="staff">Staff</button><button type="button" class="ng-chip" data-view="piano">Piano</button><button type="button" class="ng-chip" data-view="both">Both</button></div>
     <div class="ng-row" id="ngRoundRow"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rounds="10">10</button><button type="button" class="ng-chip" data-rounds="20">20</button><button type="button" class="ng-chip" data-rounds="30">30</button></div>
     <div class="ng-row" id="ngClickRow"><span class="field-label">Drum loop</span><button type="button" class="ng-chip" data-ngclick="1">On</button><button type="button" class="ng-chip" data-ngclick="0">Off</button><div class="ng-level"><button type="button" id="ngClkDown" aria-label="Slower">&minus;</button><span id="ngClkBpm">60</span><button type="button" id="ngClkUp" aria-label="Faster">+</button></div></div>
+    <div class="ng-row" id="ngScoreRow"><span class="field-label">Keep score</span><button type="button" class="ng-chip" data-opascore="1">On</button><button type="button" class="ng-chip" data-opascore="0">Off</button></div>
     <div class="ng-board" id="ngBoardWrap">
-      <div class="ng-top"><span id="ngTimeBox">Time <b id="ngTime">0.0</b> s</span><span id="ngCount"></span><span>Red notes <b id="ngRed" class="ng-red">0</b></span></div>
+      <div class="ng-top"><span id="ngTimeBox" class="opa-sc">Time <b id="ngTime">0.0</b> s</span><span id="ngCount"></span><span class="opa-sc">Red notes <b id="ngRed" class="ng-red">0</b></span></div>
       <div class="ng-staff" id="ngStaff"></div>
       <div class="ng-feed" id="ngFeed" aria-live="polite"></div>
       <div class="ng-letters" id="ngLetters"></div>
@@ -2082,9 +2087,10 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <div class="ng-row"><span class="field-label">Drum loop</span><button type="button" class="ng-chip" data-rhdrums="1">On</button><button type="button" class="ng-chip" data-rhdrums="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rhrounds="10">10</button><button type="button" class="ng-chip" data-rhrounds="20">20</button><button type="button" class="ng-chip" data-rhrounds="30">30</button></div>
       <div class="ng-row"><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-rxbpm="60">60</button><button type="button" class="ng-chip" data-rxbpm="80">80</button><button type="button" class="ng-chip" data-rxbpm="100">100</button></div>
+      <div class="ng-row"><span class="field-label">Keep score</span><button type="button" class="ng-chip" data-opascore="1">On</button><button type="button" class="ng-chip" data-opascore="0">Off</button></div>
       </details>
       <div class="ng-board">
-        <div class="ng-top"><span id="rhCount"></span><span>Red notes <b id="rhRed" class="ng-red">0</b></span></div>
+        <div class="ng-top"><span id="rhCount"></span><span class="opa-sc">Red notes <b id="rhRed" class="ng-red">0</b></span></div>
         <div class="tp-steps" id="rhSteps"><span data-rhstep="hear">1 Hear</span><span data-rhstep="feel">2 Move</span><span data-rhstep="say">3 Say</span><span data-rhstep="play">4 Pick</span><i class="tp-move mini" id="rhMove" aria-hidden="true"><svg viewBox="0 0 54 54"><g class="fig" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="27" cy="11" r="7"/><path d="M12 26 Q27 21 42 26"/><path d="M12 26 L9 40 M42 26 L45 40"/><path d="M27 18 L27 37 M27 37 L20 52 M27 37 L34 52"/></g></svg></i></div>
         <div class="rh-card">
           <div class="rh-card-head"><span>Time <b id="rhSig">4/4</b></span></div>
@@ -2106,9 +2112,10 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <div class="ng-row"><span class="field-label">Metronome</span><button type="button" class="ng-chip" data-rhmetro="1">On</button><button type="button" class="ng-chip" data-rhmetro="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Drum loop</span><button type="button" class="ng-chip" data-rhdrums="1">On</button><button type="button" class="ng-chip" data-rhdrums="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-rxbpm="60">60</button><button type="button" class="ng-chip" data-rxbpm="80">80</button><button type="button" class="ng-chip" data-rxbpm="100">100</button></div>
+      <div class="ng-row"><span class="field-label">Keep score</span><button type="button" class="ng-chip" data-opascore="1">On</button><button type="button" class="ng-chip" data-opascore="0">Off</button></div>
       </details>
       <div class="ng-board">
-        <div class="ng-top"><span id="ctCount"></span><span>Red notes <b id="ctRed" class="ng-red">0</b></span></div>
+        <div class="ng-top"><span id="ctCount"></span><span class="opa-sc">Red notes <b id="ctRed" class="ng-red">0</b></span></div>
         <div class="tp-steps" id="ctSteps"><span data-ctstep="hear">1 Hear</span><span data-ctstep="feel">2 Move</span><span data-ctstep="say">3 Say</span><span data-ctstep="play">4 Write</span><i class="tp-move mini" id="ctMove" aria-hidden="true"><svg viewBox="0 0 54 54"><g class="fig" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="27" cy="11" r="7"/><path d="M12 26 Q27 21 42 26"/><path d="M12 26 L9 40 M42 26 L45 40"/><path d="M27 18 L27 37 M27 37 L20 52 M27 37 L34 52"/></g></svg></i></div>
         <div class="ng-staff rh-stage ct-stage" id="ctStage"></div>
         <div class="ng-feed" id="ctFeed" aria-live="polite"></div>
@@ -2119,8 +2126,11 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     </div>
     <div class="ng-drill" id="abDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="abBack">&larr; All levels</button><b id="abTitle"></b></div>
-      <div class="ab-top"><span id="abCount"></span><span>Points <b id="abPts">0</b></span></div>
+      <div class="ab-top"><span id="abCount"></span><span class="opa-sc">Points <b id="abPts">0</b></span></div>
       <div class="ab-sum" id="abSum"></div>
+      <details class="tp-opts"><summary>Options</summary>
+      <div class="ng-row"><span class="field-label">Keep score</span><button type="button" class="ng-chip" data-opascore="1">On</button><button type="button" class="ng-chip" data-opascore="0">Off</button></div>
+      </details>
       <p class="ab-key">Each beat is one quarter note. A dot adds half the note's value.</p>
       <div class="ng-feed" id="abFeed" aria-live="polite"></div>
       <div class="ab-ans" id="abAns"></div>
@@ -2134,9 +2144,10 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <div class="ng-row"><span class="field-label">Drum loop</span><button type="button" class="ng-chip" data-rhdrums="1">On</button><button type="button" class="ng-chip" data-rhdrums="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Hands</span><button type="button" class="ng-chip on" data-tphands="1">One hand</button><button type="button" class="ng-chip" data-tphands="2">Two hands (thumbs)</button></div>
       <div class="ng-row"><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-tpbpm="60">60</button><button type="button" class="ng-chip" data-tpbpm="80">80</button><button type="button" class="ng-chip" data-tpbpm="100">100</button></div>
+      <div class="ng-row"><span class="field-label">Keep score</span><button type="button" class="ng-chip" data-opascore="1">On</button><button type="button" class="ng-chip" data-opascore="0">Off</button></div>
       </details>
       <div class="ng-board">
-        <div class="ng-top"><span id="tpCount"></span><span id="tpScore"></span></div>
+        <div class="ng-top"><span id="tpCount"></span><span id="tpScore" class="opa-sc"></span></div>
         <div class="tp-steps" id="tpSteps"><span data-tpstep="hear">1 Hear</span><span data-tpstep="feel">2 Move</span><span data-tpstep="say">3 Say</span><span data-tpstep="play">4 Play</span></div>
         <div class="ng-staff rh-stage ct-stage" id="tpStage"></div>
         <div class="tp-move" id="tpMove" aria-hidden="true"><svg viewBox="0 0 54 54"><g class="fig" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="27" cy="11" r="7"/><path d="M12 26 Q27 21 42 26"/><path d="M12 26 L9 40 M42 26 L45 40"/><path d="M27 18 L27 37 M27 37 L20 52 M27 37 L34 52"/></g></svg><span>Move with the beat</span></div>
@@ -2166,10 +2177,11 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
         <div class="ng-row" id="earAgainRow" hidden><span class="field-label">New key</span><button type="button" class="ng-chip on" data-earagain="1">Play the pattern</button><button type="button" class="ng-chip" data-earagain="0">Drone only</button></div>
       </div>
       <div class="ng-row" id="earInRow" hidden><span class="field-label">Play on</span><button type="button" class="ng-chip on" data-earin="keys">Screen or keyboard (MIDI)</button><button type="button" class="ng-chip" data-earin="mic">My piano (microphone)</button></div>
+      <div class="ng-row" id="earScoreRow"><span class="field-label">Keep score</span><button type="button" class="ng-chip" data-opascore="1">On</button><button type="button" class="ng-chip" data-opascore="0">Off</button></div>
       <div class="ng-row" id="earRoundRow"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-earrounds="10">10</button><button type="button" class="ng-chip" data-earrounds="20">20</button><button type="button" class="ng-chip" data-earrounds="30">30</button></div>
       <div class="ng-row" id="earVoiceRow" hidden><span class="field-label">Voice</span><button type="button" class="ng-chip on" data-earvoice="high">Higher voice</button><button type="button" class="ng-chip" data-earvoice="low">Lower voice</button></div>
       <div class="ng-board">
-        <div class="ng-top"><span id="earCount"></span><span>Red notes <b id="earRed" class="ng-red">0</b></span></div>
+        <div class="ng-top"><span id="earCount"></span><span class="opa-sc">Red notes <b id="earRed" class="ng-red">0</b></span></div>
         <div class="ear-stage" id="earStage"></div>
         <div class="ng-feed" id="earFeed" aria-live="polite"></div>
         <div class="ng-letters ear-btns" id="earBtns"></div>
@@ -4213,6 +4225,35 @@ function voiceCount(T, q, label, alive, n){
   setTimeout(() => { if (el.dataset.vc === tok) el.hidden = true; }, Math.max(0, (T - a.currentTime) * 1000 + 400));
 }
 let vcTok = 0;
+// Bryant (Dec 21): "if you're just doing one rhythm that's repeating over and over again, ... add the count in like
+// 1, 2, 3, 4, ready, set, go before you start the next repetition. So the person can have a chance to get back down to
+// the original position." Two measures before each repetition: Imogen says 1, 2, 3, 4 (her counts recording), then
+// Ready, Set, Go on beats 2, 3 and 4 of the next measure, so Go comes right before the first note. Every word shows on
+// screen too. There is no recording of "Set" yet, so for now it shows and is not said.
+const REP_COUNT_BEATS = 8;
+function voiceCountRepeat(T, q, alive){
+  const a = audio(), el = vcBox(), tok = String(++vcTok); el.dataset.vc = tok;
+  vcLoad(); try { if (typeof tpCntLoad === 'function') tpCntLoad(); } catch (e) {}
+  if (!vcOut) { vcOut = a.createGain(); vcOut.connect(masterOut()); }
+  vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+  [['1', 'One', 8], ['2', 'Two', 7], ['3', 'Three', 6], ['4', 'Four', 5], ['Ready', 2, 3], ['Set', -1, 2], ['Go!', 3, 1]].forEach(([show, w, back]) => {
+    const at = T - back * q, ms = (at - a.currentTime) * 1000;
+    if (ms < -60) return;
+    setTimeout(() => {
+      if (!alive() || !voiceOn) return;
+      if (typeof w === 'string') { try { if (typeof tpCntPlay === 'function') tpCntPlay(w, at, q * 0.95); } catch (e) {} return; }
+      if (w < 0 || !vcBufs || !vcOut) return;
+      const st = at - VC_LEAD[w]; if (st < a.currentTime) return;
+      const src = a.createBufferSource(); src.buffer = vcBufs[w]; src.connect(vcOut);
+      src.start(st); src.stop(st + Math.min(vcBufs[w].duration, q * 0.95));
+    }, Math.max(0, ms - 350));
+    setTimeout(() => {
+      if (!alive() || el.dataset.vc !== tok) return;
+      el.innerHTML = '<b>' + show + '</b>'; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    }, Math.max(0, ms));
+  });
+  setTimeout(() => { if (el.dataset.vc === tok) el.hidden = true; }, Math.max(0, (T - a.currentTime) * 1000 + 400));
+}
 // hides the big count word without touching the sound (pausing or leaving a game)
 function vcHide(){ vcTok++; const el = document.getElementById('countBig'); if (el) { el.hidden = true; el.dataset.vc = ''; } }
 // stopping silences any word already scheduled, and hides the count
@@ -4806,6 +4847,8 @@ function playPattern(kind, at){
   // Bryant's fix: play the bottom note once more before the new pattern starts. The 15th triplet fills the beat exactly,
   // so the sixteenths start on the beat on that same note. 14 sixteenths (3 1/2 beats) get it too, held to the beat.
   const changing = lastInKey || (allRhythmsChk.checked && ALL_PATS.indexOf('pat-' + kind) >= 0);
+  // one rhythm repeating: finish on the bottom note and count in again before the next time through (Bryant, Dec 21)
+  const repRest = !changing && repeatChk.checked;
   // the drums keep one steady groove from the first pass (beat 1 of bar 1 is where that pass started)
   if (at === undefined) grooveT0 = t;
   // Bryant (Dec 15): every change of rhythm or key gets the same rest, so the new pass may not fall on a bar line of the
@@ -4819,7 +4862,7 @@ function playPattern(kind, at){
   // a subdivision: the notes fall on the beat's played slots only, and a pass always fills whole beats
   const mask = patSub(kind), plays = mask ? mask.map((x, j) => x ? j : -1).filter(j => j >= 0) : null, pp = plays ? plays.length : 0;
   const span = n => mask ? Math.ceil(n / pp) * q : n * step;
-  if (changing && deg[deg.length - 1] !== 0) deg = deg.concat([0]);
+  if ((changing || repRest) && deg[deg.length - 1] !== 0) deg = deg.concat([0]);
   const top = m.midis.lh.length - 1;
   const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[m.similar ? k : top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
@@ -4838,9 +4881,11 @@ function playPattern(kind, at){
   // Bryant (Dec 20): with the announcements on, a measure (two when fast) for the voice to say what's next comes first
   const annTxt = changing && annReady() ? scaleNextText() : '', annB = annBeats(annTxt, q);
   let fill = changing ? (Math.floor(lastOn / q + 1e-6) + 1 + annB + CHANGE_REST_BEATS) * q - sec
+    : repRest ? (Math.floor(lastOn / q + 1e-6) + 1 + REP_COUNT_BEATS) * q - sec
     : repeatChk.checked ? 0 : Math.max(1, Math.ceil(sec / q - 1e-6)) * q - sec;
   if (fill < 1e-6) fill = 0;
-  if (changing) regroove = true;
+  if (changing || repRest) regroove = true;
+  if (repRest) { const lg = litGen; voiceCountRepeat(t + sec + fill, q, () => playing && litGen === lg); }
   rh.forEach((_, i) => hitBoth([rh[i], lh[i]], when(i), i === rh.length - 1 && fill > 0 ? t + sec + fill - when(i) - 0.05 : dur));
   sec += fill;
   if (changing) {
@@ -5022,8 +5067,10 @@ function setupChordPlayer(box){
     const per = CHORD_PER_BEAT[p.rhythm], step = 60 / p.bpm / per, q = 60 / p.bpm, gen = p.gen;
     const allK = box.querySelector('.chord-allkeys'), allR = box.querySelector('.chord-allrhythms');
     const changing = (allK && allK.checked) || (allR && allR.checked);
+    // one rhythm repeating: a count-in before each time through, with the first chord lit again (Bryant, Dec 21)
+    const rp = box.querySelector('.chord-repeat'), repRest = !changing && !!(rp && rp.checked);
     // every pass is a new rhythm or key, so the drums start their bar with it: each one starts on beat 1
-    if (changing) p.t0 = at;
+    if (changing || repRest) p.t0 = at;
     let t = at;
     intoChordOut(() => {
       order.forEach(i => {
@@ -5040,15 +5087,15 @@ function setupChordPlayer(box){
       // Like the scales (Bryant, Dec 14 and 15): when the next pass changes rhythm or key, the first chord's bottom note
       // plays once more and rings through its beat and one beat more, then the next rhythm or key starts. That is the
       // same rest at every change (ringing to the next bar line of the drums made it different every time).
-      if (changing) {
+      if (changing || repRest) {
         const st = sq[0], m0 = Math.min(...[st.m].concat(st.notes || []));
         // Bryant (Dec 20): first the voice says the next key and rhythm, in a measure of its own
         const ri0 = CHORD_RHYTHMS.findIndex(r => r[0] === p.rhythm), allRon = !!(allR && allR.checked);
         const nR = allRon ? CHORD_RHYTHMS[(ri0 + 1) % CHORD_RHYTHMS.length][0] : p.rhythm;
         const nK = allK && allK.checked && (!allRon || ri0 === CHORD_RHYTHMS.length - 1) ? (Number(keySel.value) + 5) % 12 : Number(keySel.value);
-        const annTxt = annReady() ? chordAnnText(box.dataset.play, nK, nR) : '', annB = annBeats(annTxt, q);
+        const annTxt = changing && annReady() ? chordAnnText(box.dataset.play, nK, nR) : '', annB = annBeats(annTxt, q);
         const restAt = p.t0 + (Math.floor((t - p.t0) / q + 1e-6) + 1) * q;
-        const end = restAt + (annB + CHANGE_REST_BEATS) * q, len = end - t;
+        const end = restAt + (annB + (repRest ? REP_COUNT_BEATS : CHANGE_REST_BEATS)) * q, len = end - t;
         if (annTxt) announce(restAt, annTxt, () => chordNow === p && p.gen === gen);
         tone(m0, t, len - 0.04);
         chordLight(p, gen, 0, st, t, len - 0.04);
@@ -5061,7 +5108,8 @@ function setupChordPlayer(box){
         const ri = CHORD_RHYTHMS.findIndex(r => r[0] === p.rhythm), nx = [];
         if (allR && allR.checked) nx.push(CHORD_RHYTHMS[(ri + 1) % CHORD_RHYTHMS.length][1]);
         if (allK && allK.checked && (!(allR && allR.checked) || ri === CHORD_RHYTHMS.length - 1)) nx.push(nx.length ? 'the next key' : 'The next key');
-        voiceCount(end, q, annTxt ? annTxt.replace(' · ', ', ') : nx.join(', '), () => chordNow === p && p.gen === gen);
+        if (repRest) voiceCountRepeat(end, q, () => chordNow === p && p.gen === gen);
+        else voiceCount(end, q, annTxt ? annTxt.replace(' · ', ', ') : nx.join(', '), () => chordNow === p && p.gen === gen);
       }
       // the click keeps a steady beat from the first pass, whatever the chords are doing
       if (!DRUM.on) for (let b = Math.ceil((at - p.t0) / q - 1e-6); p.t0 + b * q < t - 1e-6; b++) woodBlock(p.t0 + b * q, b % 4 === 0);
@@ -11791,7 +11839,9 @@ document.getElementById('libRhythm').addEventListener('click', e => {
 });
 addEventListener('hashchange', () => { if (document.getElementById('libRhythm').hidden) AB.on = false; });
 window.abReady = true;
-if (!document.getElementById('libRhythm').hidden && !document.getElementById('rhHome').hidden) rhHome();
+// after the rest of the page's code has run (Write the counts is set up further down; opening the app straight on
+// Rhythm called it too early and stopped everything below this point)
+setTimeout(() => { if (!document.getElementById('libRhythm').hidden && !document.getElementById('rhHome').hidden) rhHome(); }, 0);
 
 // ===== Write the counts: a measure in a time signature, and the count under each note =====
 // Simple meters count 1 e & a on each quarter-note beat; compound meters count 1 & a on each dotted-quarter beat.
@@ -12708,6 +12758,14 @@ function pgLoop(at){
     announce(rs, txt, alive, say);
     voiceCount(rs + (ab + CHANGE_REST_BEATS) * q, q, txt.replace(' · ', ', '), alive);
     len += (ab + CHANGE_REST_BEATS) * q;
+  } else if (document.getElementById('pgRepeat').checked && !document.getElementById('pgAllKeys').checked) {
+    // one progression repeating: two measures of count-in, the drums going on, with the first chord lit again so the
+    // student can get back to it (Bryant, Dec 21)
+    const q = 60 / PG.bpm, rs = at + len, alive = () => chordNow === PG && PG.gen === gen;
+    intoChordOut(() => grooveSchedule(PG.t0, rs, rs + REP_COUNT_BEATS * q, q));
+    PG.ui.push(setTimeout(() => { if (alive()) { pgShow(0); document.querySelectorAll('#pgStaff .pgn.on').forEach(e => e.classList.remove('on')); } }, Math.max(0, (rs - audio().currentTime) * 1000)));
+    voiceCountRepeat(rs + REP_COUNT_BEATS * q, q, alive);
+    len += REP_COUNT_BEATS * q;
   }
   const next = at + len;
   PG.timer = setTimeout(() => {
@@ -13074,6 +13132,13 @@ function tpLoop(at){
       announce(rs, txt, alive, nx.say);
       voiceCount(rs + (ab + CHANGE_REST_BEATS) * q, q, txt.replace(' · ', ', '), alive);
       end += (ab + CHANGE_REST_BEATS) * q;
+    } else if (document.getElementById('tpRepeat').checked) {
+      // one path repeating: two measures of count-in with the first chord lit again (Bryant, Dec 21)
+      const q = 60 / TPA.bpm, rs = end, alive = () => chordNow === TPA && TPA.gen === gen;
+      if (document.getElementById('tpDrums').checked) intoChordOut(() => { const was = DRUM.on; DRUM.on = true; try { grooveSchedule(TPA.t0, rs, rs + REP_COUNT_BEATS * q, q); } finally { DRUM.on = was; } });
+      TPA.ui.push(setTimeout(() => { if (alive()) tpShow(0); }, Math.max(0, (rs - audio().currentTime) * 1000)));
+      voiceCountRepeat(rs + REP_COUNT_BEATS * q, q, alive);
+      end += REP_COUNT_BEATS * q;
     } }
   TPA.timer = setTimeout(() => {
     if (chordNow !== TPA || TPA.gen !== gen) return;
@@ -13702,7 +13767,18 @@ function celePick(){
   try { localStorage.setItem('celeLast', String(i)); } catch (e) {}
   return CELE_KINDS[i];
 }
+let OPA_SCORE = (() => { try { return localStorage.getItem('opaScore') !== '0'; } catch (e) { return true; } })();
+function opaScoreRows(){
+  document.documentElement.classList.toggle('no-score', !OPA_SCORE);
+  document.querySelectorAll('[data-opascore]').forEach(b => b.classList.toggle('on', (b.dataset.opascore === '1') === OPA_SCORE));
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-opascore]'); if (!b) return;
+  OPA_SCORE = b.dataset.opascore === '1'; try { localStorage.setItem('opaScore', OPA_SCORE ? '1' : '0'); } catch (er) {} opaScoreRows();
+});
+opaScoreRows();
 function opaCelebrate(pct){
+  if (!OPA_SCORE) return; // Keep score Off: no score banner or fanfare
   pct = pct == null ? 100 : Math.max(0, Math.min(100, Math.round(pct)));
   const nowMs = performance.now(); if (nowMs - celeAt < 4500) return; celeAt = nowMs;
   const win = pct >= 80, tier = pct >= 100 ? 100 : pct >= 90 ? 90 : pct >= 80 ? 80 : pct >= 60 ? 60 : 0, words = CELE_WORDS[tier][Math.floor(Math.random() * 3)];
