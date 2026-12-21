@@ -4229,14 +4229,14 @@ let vcTok = 0;
 // 1, 2, 3, 4, ready, set, go before you start the next repetition. So the person can have a chance to get back down to
 // the original position." Two measures before each repetition: Imogen says 1, 2, 3, 4 (her counts recording), then
 // Ready, Set, Go on beats 2, 3 and 4 of the next measure, so Go comes right before the first note. Every word shows on
-// screen too. There is no recording of "Set" yet, so for now it shows and is not said.
+// screen too. "Set" is Imogen's own (Bryant's Higgsfield recording of "Ready, Set, Go", Dec 21, cut to voice/counts/c_Set.wav).
 const REP_COUNT_BEATS = 8;
 function voiceCountRepeat(T, q, alive){
   const a = audio(), el = vcBox(), tok = String(++vcTok); el.dataset.vc = tok;
   vcLoad(); try { if (typeof tpCntLoad === 'function') tpCntLoad(); } catch (e) {}
   if (!vcOut) { vcOut = a.createGain(); vcOut.connect(masterOut()); }
   vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
-  [['1', 'One', 8], ['2', 'Two', 7], ['3', 'Three', 6], ['4', 'Four', 5], ['Ready', 2, 3], ['Set', -1, 2], ['Go!', 3, 1]].forEach(([show, w, back]) => {
+  [['1', 'One', 8], ['2', 'Two', 7], ['3', 'Three', 6], ['4', 'Four', 5], ['Ready', 2, 3], ['Set', 'Set', 2], ['Go!', 3, 1]].forEach(([show, w, back]) => {
     const at = T - back * q, ms = (at - a.currentTime) * 1000;
     if (ms < -60) return;
     setTimeout(() => {
@@ -12091,10 +12091,10 @@ function tpSayOf(c){ const mm = String(c).match(/^(\d+)(.*)$/); if (!mm) return 
 // Bryant (Dec 21, on his iPhone): "I'm only hearing the rhythm being played. Not counted." The phone's own speech voice
 // can stay silent on an iPhone, so the counts are now recordings that come with the app (voice/counts), played on the
 // same audio clock as the piano, each word right on its note.
-const TP_CNT_WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'and', 'ee', 'uh', 'trip', 'let'];
+const TP_CNT_WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'and', 'ee', 'uh', 'trip', 'let', 'Set'];
 // Bryant (Dec 21): the counts in Imogen's voice, the same voice as the scales (his Higgsfield recording, cut into words).
 // Each word starts this much before its note, so the vowel, not the first consonant, lands on the note.
-const TP_CNT_LEAD = { One: 0.02, Two: 0.02, Three: 0.09, Four: 0.12, Five: 0.08, Six: 0.08, and: 0.02, ee: 0.02, uh: 0.02, trip: 0.02, let: 0.02 };
+const TP_CNT_LEAD = { One: 0.02, Two: 0.02, Three: 0.09, Four: 0.12, Five: 0.08, Six: 0.08, and: 0.02, ee: 0.02, uh: 0.02, trip: 0.02, let: 0.02, Set: 0.1 };
 // Bryant (Dec 21): the food words said out loud too (Watermelon, Strawberry, Lemon, Beet...), recorded the same way
 const TP_FOOD_WORDS = ['Watermelon', 'Strawberry', 'Lemon', 'Beet', 'Cherry', 'Pineapple', 'Avocado', 'Blueberry', 'Coconut', 'Cucumber', 'Mango', 'Cookie'];
 let tpCntBufs = null, tpCntLoading = null;
