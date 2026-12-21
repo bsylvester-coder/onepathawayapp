@@ -11933,16 +11933,16 @@ function tpCall(t0){
   const el = vcBox(), tok = String(++vcTok);
   let lastSay = -1;
   const ks = Object.keys(ev).map(Number).sort((x, y) => x - y);
-  // the counts said out loud: the phone's British voice (Bryant, Dec 21: "for now"), and where the phone has no British
-  // voice or its voice doesn't start, the recorded counts, so a count is always heard
+  // the counts said out loud from recordings that come with the app (Bryant, Dec 21: Imogen's recorded voice, the one
+  // used all through the app); the phone's own voice only if the recordings can't load
   tpCntLoad();
   ks.forEach((k, j) => {
     const T = t0 + k * s16, nx = j + 1 < ks.length ? t0 + ks[j + 1] * s16 : t0 + bar, w = tpSayOf(ev[k].c);
     TP.litT.push(setTimeout(() => {
       if (!alive()) return;
+      if (tpCntPlay(w, T, (nx - T) * 0.95)) return;
       const gb = TP.speechOk !== false ? vcGbVoice() : null;
-      if (gb && (T - lastSay >= 0.24 || TP.speechOk !== true)) { lastSay = T; tpSpeak(w, T, alive, gb, () => tpCntPlay(w, T, (nx - T) * 0.95)); }
-      else if (!gb) tpCntPlay(w, T, (nx - T) * 0.95);
+      if (gb && T - lastSay >= 0.24) { lastSay = T; tpSpeak(w, T, alive, gb, null); }
     }, Math.max(0, (T - 0.4 - a.currentTime) * 1000)));
   });
   ks.forEach(k => {
