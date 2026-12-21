@@ -1260,7 +1260,10 @@ html.psheet-open #practiceView,html.psheet-open #libProg{padding-bottom:48vh}
 .cele-banner{position:fixed;left:50%;top:38%;z-index:9501;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;padding:22px 34px;border-radius:28px;background:linear-gradient(135deg,#f6c768,#ff7eb6 55%,#9d8cff);color:#1b1f4b;box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 0 4px rgba(255,255,255,.6);pointer-events:none;animation:celeIn .9s cubic-bezier(.2,1.6,.4,1) both,celeOut .5s ease-in 3.6s forwards;text-align:center}
 .cele-banner b{font:900 64px/1 Montserrat,system-ui,sans-serif;letter-spacing:-.02em}
 .cele-banner span{font:800 22px Montserrat,system-ui,sans-serif}
-.cele-banner i{font-style:normal;font-size:30px;letter-spacing:6px}
+.cele-banner i{font-style:normal;font-size:30px;letter-spacing:6px}.cele-banner i em{font-style:normal;opacity:.3}
+.cele-banner b{font-size:84px}
+.cele-banner.t90{background:linear-gradient(135deg,#9d8cff,#5ec8f2)}.cele-banner.t80{background:linear-gradient(135deg,#62c27e,#5ec8f2)}
+.cele-banner.low{background:linear-gradient(135deg,#2b2f4a,#3a438f);color:#fff;box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 0 3px rgba(255,255,255,.25)}
 @keyframes celeIn{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}}
 @keyframes celeOut{to{transform:translate(-50%,-60%) scale(.8);opacity:0}}
 /* Learn, Practice and Play open as a pop-up over the scale page, with the step path at the top (Dec 16) */
@@ -13304,16 +13307,77 @@ document.getElementById('tchList').addEventListener('click', e => { const oa = e
 // playing, Note Reading, Rhythm and Ear Training. Confetti bursts from both bottom corners and rains from the top, a
 // banner pops up, and a piano fanfare plays with bells and applause.
 let celeAt = -1e9;
-function opaCelebrate(){
+// Bryant (Dec 20): the score shows in big numbers at the end of every scored round, not only at 100%. At 80% or more it
+// comes with a celebration, and there are a dozen different ones, so it isn't the same confetti every time.
+// Bryant (Dec 20): below 100, an encouraging line with the score, like "You're almost there, you can do it!"
+const CELE_WORDS = { 100: ['Perfect! You nailed it!', 'Flawless! 100%!', 'Perfect round!'], 90: ["You're almost there! You can do it!", 'So close! One more try for 100!', "Excellent! You're almost there!"], 80: ["Great job! You're almost there!", 'You can do it! Keep going!', "Nice work! You're getting close!"], 60: ["You're getting there! You can do it!", "Keep going, you're improving!", 'Almost there! Try it again!'], 0: ['Keep practicing, you can do it!', 'Every try makes you better!', "Don't give up! You can do it!"] };
+const CELE_KINDS = ['confetti', 'fireworks', 'stars', 'balloons', 'notes', 'hearts', 'sparkle', 'streamers', 'bubbles', 'coins', 'rainbow', 'keys', 'emoji'];
+function celePick(){
+  let last = -1; try { last = Number(localStorage.getItem('celeLast')); } catch (e) {}
+  let i = Math.floor(Math.random() * CELE_KINDS.length); if (i === last) i = (i + 1 + Math.floor(Math.random() * (CELE_KINDS.length - 1))) % CELE_KINDS.length;
+  try { localStorage.setItem('celeLast', String(i)); } catch (e) {}
+  return CELE_KINDS[i];
+}
+function opaCelebrate(pct){
+  pct = pct == null ? 100 : Math.max(0, Math.min(100, Math.round(pct)));
   const nowMs = performance.now(); if (nowMs - celeAt < 4500) return; celeAt = nowMs;
-  try { celeSound(); } catch (e) {}
-  try { celeConfetti(); } catch (e) {}
+  const win = pct >= 80, tier = pct >= 100 ? 100 : pct >= 90 ? 90 : pct >= 80 ? 80 : pct >= 60 ? 60 : 0, words = CELE_WORDS[tier][Math.floor(Math.random() * 3)];
+  const stars = pct >= 95 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0, kind = win ? celePick() : null;
+  if (win) { try { if (pct >= 100) celeSound(); else celeChime(); } catch (e) {} try { kind === 'confetti' ? celeConfetti() : celeFx(kind); } catch (e) {} }
   try {
-    const b = document.createElement('div'); b.className = 'cele-banner'; b.setAttribute('role', 'status');
-    b.innerHTML = '<i>&#9733;&#9733;&#9733;</i><b>100%</b><span>Perfect! You nailed it!</span>';
+    const b = document.createElement('div'); b.className = 'cele-banner' + (win ? ' t' + tier : ' low'); b.setAttribute('role', 'status');
+    b.innerHTML = '<i>' + '&#9733;'.repeat(stars) + '<em>' + '&#9733;'.repeat(3 - stars) + '</em></i><b>' + pct + '%</b><span>' + words + '</span>';
     document.body.appendChild(b); setTimeout(() => b.remove(), 4300);
   } catch (e) {}
-  try { if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 120]); } catch (e) {}
+  try { if (win && navigator.vibrate) navigator.vibrate(pct >= 100 ? [60, 40, 60, 40, 120] : [60, 40, 90]); } catch (e) {}
+}
+// a short bright chime for 80% and up (the full fanfare stays for 100%)
+function celeChime(){ const a = audio(), t = a.currentTime + 0.05; [[72, 0], [76, 0.12], [79, 0.24], [84, 0.36]].forEach(([m, d]) => tone(m, t + d, 0.5)); [60, 64, 67, 72].forEach(m => tone(m, t + 0.5, 1.4)); }
+// the other celebrations: one canvas, a few hundred little things, about five seconds
+function celeFx(kind){
+  const cv = document.createElement('canvas'); cv.className = 'cele-canvas'; document.body.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.scale(dpr, dpr);
+  const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const cols = ['#f6c768', '#ff7eb6', '#9d8cff', '#62c27e', '#5ec8f2', '#ff8a5b'], P = [], t0 = performance.now();
+  const star = (r) => { c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); };
+  const heart = (r) => { c.beginPath(); c.moveTo(0, r * 0.35); c.bezierCurveTo(-r, -r * 0.4, -r * 0.4, -r * 1.1, 0, -r * 0.45); c.bezierCurveTo(r * 0.4, -r * 1.1, r, -r * 0.4, 0, r * 0.35); c.fill(); };
+  const spawn = {
+    fireworks: el => { if (el < 3200 && Math.random() < 0.09) { const x = R(W * 0.15, W * 0.85), y = R(H * 0.12, H * 0.5), col = pick(cols); for (let k = 0; k < 46; k++) { const a = k / 46 * 6.28, v = R(2.5, 5.5); P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.06, s: R(2, 3.5), col, life: R(50, 80), d: 'dot', fr: 0.97 }); } } },
+    stars: el => { if (el < 2600) for (let k = 0; k < 3; k++) P.push({ x: R(0, W), y: -20, vx: R(-1, 1), vy: R(2, 5), g: 0.05, s: R(7, 15), col: pick(['#f6c768', '#ffe08a', '#fff3c4']), r: R(0, 6), vr: R(-0.1, 0.1), d: 'star' }); },
+    balloons: el => { if (el < 2400 && Math.random() < 0.35) P.push({ x: R(0, W), y: H + 40, vx: R(-0.4, 0.4), vy: R(-4.5, -2.5), g: -0.01, s: R(18, 30), col: pick(cols), sw: R(0, 6), d: 'balloon' }); },
+    notes: el => { if (el < 2800 && Math.random() < 0.6) P.push({ x: R(0, W), y: H + 20, vx: R(-0.6, 0.6), vy: R(-4, -2), g: -0.005, s: R(22, 40), col: pick(cols), sw: R(0, 6), ch: pick(['\u266A', '\u266B', '\u2669', '\u266C']), d: 'text' }); },
+    hearts: el => { if (el < 2600) for (let k = 0; k < 2; k++) P.push({ x: R(0, W), y: H + 20, vx: R(-0.8, 0.8), vy: R(-5, -2.5), g: -0.01, s: R(9, 18), col: pick(['#ff7eb6', '#ff4f8b', '#ffb3d1', '#e5484d']), sw: R(0, 6), d: 'heart' }); },
+    sparkle: el => { if (el < 120) for (let k = 0; k < 220; k++) { const a = R(0, 6.28), v = R(2, 12); P.push({ x: W / 2, y: H * 0.38, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.12, s: R(4, 10), col: pick(['#fff', '#f6c768', '#9d8cff', '#5ec8f2']), r: R(0, 6), vr: R(-0.2, 0.2), d: 'star', fr: 0.97 }); } },
+    streamers: el => { if (el < 2200) for (let k = 0; k < 3; k++) P.push({ x: R(0, W), y: -30, vx: R(-1, 1), vy: R(3, 6), g: 0.04, s: R(26, 46), col: pick(cols), sw: R(0, 6), r: R(0, 6), vr: R(-0.15, 0.15), d: 'ribbon' }); },
+    bubbles: el => { if (el < 3000) for (let k = 0; k < 2; k++) P.push({ x: R(0, W), y: H + 20, vx: R(-0.5, 0.5), vy: R(-3.5, -1.2), g: -0.01, s: R(8, 24), col: pick(['#bfe9ff', '#d9ccff', '#ffd6ea']), sw: R(0, 6), d: 'bubble' }); },
+    coins: el => { if (el < 2600) for (let k = 0; k < 3; k++) P.push({ x: R(0, W), y: -20, vx: R(-1, 1), vy: R(3, 7), g: 0.2, s: R(9, 14), col: '#f6c768', sw: R(0, 6), d: 'coin' }); },
+    rainbow: el => { if (el < 1800 && Math.random() < 0.25) P.push({ x: W / 2, y: H * 0.6, vx: 0, vy: 0, g: 0, s: 10, grow: R(5, 8), life: 120, d: 'arc' }); },
+    keys: el => { if (el < 2600) for (let k = 0; k < 3; k++) P.push({ x: R(0, W), y: -40, vx: R(-0.6, 0.6), vy: R(3, 6), g: 0.08, s: R(14, 22), col: Math.random() < 0.6 ? '#ffffff' : '#1b1f4b', r: R(-0.6, 0.6), vr: R(-0.05, 0.05), d: 'key' }); },
+    emoji: el => { if (el < 2600 && Math.random() < 0.7) P.push({ x: R(0, W), y: -30, vx: R(-1, 1), vy: R(2, 5), g: 0.06, s: R(26, 42), sw: R(0, 6), ch: pick(['\u{1F389}', '\u{1F3B9}', '\u2B50', '\u{1F3B5}', '\u{1F3C6}', '\u{1F44F}', '\u{1F525}', '\u{1F31F}']), d: 'text' }); }
+  }[kind] || (() => {});
+  (function frame(now){
+    const el = now - t0; spawn(el);
+    c.clearRect(0, 0, W, H);
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i]; p.vy += p.g; if (p.fr) { p.vx *= p.fr; p.vy *= p.fr; } if (p.sw != null) p.sw += 0.05;
+      p.x += p.vx + (p.sw != null && p.d !== 'coin' ? Math.sin(p.sw) * 0.7 : 0); p.y += p.vy; if (p.vr) p.r += p.vr;
+      if (p.life != null && --p.life <= 0 || p.y > H + 80 || p.y < -120) { P.splice(i, 1); continue; }
+      c.save(); c.translate(p.x, p.y); c.globalAlpha = p.life != null ? Math.min(1, p.life / 30) : 1; c.fillStyle = p.col || '#fff';
+      if (p.d === 'dot') { c.beginPath(); c.arc(0, 0, p.s, 0, 6.28); c.fill(); }
+      else if (p.d === 'star') { c.rotate(p.r || 0); star(p.s); }
+      else if (p.d === 'heart') { heart(p.s); }
+      else if (p.d === 'balloon') { c.beginPath(); c.ellipse(0, 0, p.s * 0.8, p.s, 0, 0, 6.28); c.fill(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, p.s); c.quadraticCurveTo(6, p.s + 18, 0, p.s + 36); c.stroke(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-p.s * 0.3, -p.s * 0.35, p.s * 0.18, p.s * 0.3, -0.5, 0, 6.28); c.fill(); }
+      else if (p.d === 'text') { c.font = p.s + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(p.ch, 0, 0); }
+      else if (p.d === 'ribbon') { c.rotate(p.r); c.strokeStyle = p.col; c.lineWidth = 4; c.beginPath(); c.moveTo(-p.s / 2, 0); c.bezierCurveTo(-p.s / 6, Math.sin(p.sw) * 12, p.s / 6, -Math.sin(p.sw) * 12, p.s / 2, 0); c.stroke(); }
+      else if (p.d === 'bubble') { c.strokeStyle = p.col; c.lineWidth = 2; c.globalAlpha *= 0.85; c.beginPath(); c.arc(0, 0, p.s, 0, 6.28); c.stroke(); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(-p.s * 0.35, -p.s * 0.35, p.s * 0.2, 0, 6.28); c.fill(); }
+      else if (p.d === 'coin') { c.scale(Math.abs(Math.cos(p.sw * 3)) + 0.15, 1); c.beginPath(); c.arc(0, 0, p.s, 0, 6.28); c.fill(); c.strokeStyle = '#c99a2e'; c.lineWidth = 2; c.stroke(); }
+      else if (p.d === 'arc') { p.s += p.grow; c.lineWidth = 12; ['#e5484d', '#ff8a5b', '#f6c768', '#62c27e', '#5ec8f2', '#9d8cff'].forEach((col, k) => { c.strokeStyle = col; c.beginPath(); c.arc(0, 0, Math.max(1, p.s - k * 12), Math.PI, 2 * Math.PI); c.stroke(); }); }
+      else if (p.d === 'key') { c.rotate(p.r); c.fillRect(-p.s / 2, -p.s * 1.6, p.s, p.s * 3.2); c.strokeStyle = '#888'; c.lineWidth = 1; c.strokeRect(-p.s / 2, -p.s * 1.6, p.s, p.s * 3.2); }
+      c.restore();
+    }
+    if (el < 5200) requestAnimationFrame(frame); else cv.remove();
+  })(t0);
 }
 function celeSound(){
   const a = audio(), t = a.currentTime + 0.05, dest = masterOut();
@@ -13362,7 +13426,7 @@ function celeConfetti(){
 }
 // A finished round: saved for a signed-in member, quietly skipped otherwise
 function opaRecord(section, level, score, outOf, detail){
-  if (outOf && score >= outOf) opaCelebrate();
+  if (outOf && section !== 'rhythm-tap') opaCelebrate(100 * score / outOf); // Bryant (Dec 20): the score in big numbers after every round
   if (OPA_VIEW) return; // looking at a student's app: nothing is saved
   const sb = opaClient(); if (!sb || !opaUser) return;
   setTimeout(opaProgSync, 4000);
