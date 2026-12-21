@@ -1174,6 +1174,12 @@ tr.on td{color:#f0b86a}
 .ct-pad button.ok{background:linear-gradient(120deg,#1f8a5b,#43c08a);color:#fff}
 .ct-pad button.no{background:linear-gradient(120deg,#c2334d,#e86a7e);color:#fff}
 #libRhythm:has(#ctDrill:not([hidden])) > .lib-count{display:none}
+.tp-opts{border-radius:16px;background:var(--glass,rgba(255,255,255,.06));padding:0 14px}
+.tp-opts>summary{cursor:pointer;list-style:none;padding:11px 0;font:800 14px Montserrat,system-ui,sans-serif;color:var(--accent,#c3c8f6)}
+.tp-opts>summary::-webkit-details-marker{display:none}
+.tp-opts>summary::before{content:"⚙ ";}
+.tp-opts[open]>summary{padding-bottom:6px}
+.tp-opts .ng-row{margin-bottom:10px}
 .tp-steps,#tpSteps{display:flex!important;gap:5px;justify-content:center;flex-wrap:wrap;margin:0 0 10px}
 .tp-steps span{padding:5px 9px;white-space:nowrap;border-radius:999px;background:rgba(255,255,255,.08);color:var(--fg);font:700 12px Montserrat,system-ui,sans-serif;opacity:.65}
 .tp-steps span.on{background:linear-gradient(120deg,#6a2d7c,#b45cb2);color:#fff;opacity:1}
@@ -2062,11 +2068,13 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     </div>
     <div class="ng-drill" id="tpDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="tpBack">&larr; All levels</button><div class="ng-level"><button type="button" id="tpLvDown" aria-label="Easier level">&larr;</button><span id="tpLevel">2/4</span><button type="button" id="tpLvUp" aria-label="Harder level">&rarr;</button></div></div>
-      <p class="ng-notes" id="tpNotes"></p>
+      <p class="ng-notes" id="tpNotes" hidden></p>
+      <details class="tp-opts"><summary>Options</summary>
       <div class="ng-row"><span class="field-label">Metronome</span><button type="button" class="ng-chip" data-rhmetro="1">On</button><button type="button" class="ng-chip" data-rhmetro="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Drum loop</span><button type="button" class="ng-chip" data-rhdrums="1">On</button><button type="button" class="ng-chip" data-rhdrums="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Hands</span><button type="button" class="ng-chip on" data-tphands="1">One hand</button><button type="button" class="ng-chip" data-tphands="2">Two hands (thumbs)</button></div>
       <div class="ng-row"><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-tpbpm="60">60</button><button type="button" class="ng-chip" data-tpbpm="80">80</button><button type="button" class="ng-chip" data-tpbpm="100">100</button></div>
+      </details>
       <div class="ng-board">
         <div class="ng-top"><span id="tpCount"></span><span id="tpScore"></span></div>
         <div class="tp-steps" id="tpSteps"><span data-tpstep="hear">1 Hear</span><span data-tpstep="feel">2 Move</span><span data-tpstep="say">3 Say</span><span data-tpstep="play">4 Play</span></div>
@@ -11954,6 +11962,11 @@ function tpGo(){
     while (TP.clickT0 + TP.nextBeat * beat < now + 0.4) {
       const bt = TP.clickT0 + TP.nextBeat * beat, bn = TP.nextBeat;
       rhBeat(bt, bn, beat, 0.6, tpMeter().beats);
+      // Bryant (Dec 21): "keep the counts going 1, 2, 3, 4 the whole time": Imogen says each beat number with the click,
+      // all through the steps and while the student plays, except during the opening count-in and while she counts the
+      // rhythm itself in Hear it (that measure has its own counts)
+      const nbt = tpMeter().beats;
+      if (bt >= TP.clickT0 + nbt * beat - 0.01 && !(TP.hearUntil && bt >= TP.callT0 - 0.01 && bt < TP.hearUntil - 0.01)) tpCntPlay(TP_NUM[bn % nbt], bt, beat * 0.95);
       // the little figure sways its shoulders on every beat of the click (Bryant: like the shoe in the other app, but shoulders)
       setTimeout(() => { if (TP.gen === gen && TP.on) tpSway(bn); }, Math.max(0, (bt - now) * 1000));
       TP.nextBeat++;
@@ -11976,7 +11989,7 @@ function tpCall(t0){
   const alive = () => TP.gen === gen && TP.cgen === cg && TP.on;
   clearTimeout(TP.timer); (TP.litT || []).forEach(clearTimeout); TP.litT = [];
   tpPadLabel('');
-  TP.callT0 = t0; TP.t0 = t0 + 4 * bar; TP.res = null; TP.lit = null; TP.abs = TP.lines.map(() => []);
+  TP.callT0 = t0; TP.hearUntil = t0 + bar; TP.t0 = t0 + 4 * bar; TP.res = null; TP.lit = null; TP.abs = TP.lines.map(() => []);
   document.getElementById('tpScore').textContent = '';
   tpDraw();
   const at = (T, f) => TP.litT.push(setTimeout(() => { if (alive()) f(); }, Math.max(0, (T - a.currentTime) * 1000)));
@@ -12057,7 +12070,7 @@ function tpStartPlay(t, li){
   (TP.litT || []).forEach(clearTimeout); TP.litT = []; clearTimeout(TP.timer);
   const line = TP.lines[li] || TP.lines[0], first = line.find(n => rhyHit(n)), a0 = first ? first.at * s16 : 0;
   const r0 = TP.clickT0 + Math.round((t - a0 - TP.clickT0) / beat) * beat;
-  TP.t0 = r0; TP.abs = TP.lines.map(() => []); TP.phase = 'resp'; TP.lit = null;
+  TP.t0 = r0; TP.abs = TP.lines.map(() => []); TP.phase = 'resp'; TP.lit = null; if (TP.hearUntil > a.currentTime) TP.hearUntil = a.currentTime;
   tpDraw(); tpStep('play'); tpPadLabel(''); document.getElementById('tpMove').classList.remove('on');
   try { vcBox().hidden = true; } catch (e) {}
   tpFeed('Keep going…');
