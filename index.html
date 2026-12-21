@@ -4179,7 +4179,7 @@ function vcPrime(){
 // the games start their count-in after a wait (a microphone prompt, a piano sample), outside the tap, so the first
 // tap anywhere wakes the British voice once for the whole visit
 let vcPrimed = false;
-document.addEventListener('pointerdown', () => { if (vcPrimed) return; vcPrimed = true; try { vcLoad(); } catch (e) {} }, true);
+document.addEventListener('pointerdown', () => { if (vcPrimed) return; vcPrimed = true; try { vcLoad(); } catch (e) {} try { if (typeof tpCntLoad === 'function') tpCntLoad(); } catch (e) {} }, true);
 function vcSpeak(word, at, alive){
   const a = audio(), gb = vcGbVoice(); if (!gb) return false;
   const u = new SpeechSynthesisUtterance(word);
@@ -12114,7 +12114,7 @@ function tpRender(){
 // the click comes in as soon as a level opens (that tap lets the phone play sound); Pause stops it, Resume brings it back
 function tpReset(){ tpStop(); tpNewLines(); tpRender(); tpDraw(); tpGo(); }
 function tpFeed(t, cls){ const f = document.getElementById('tpFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-function tpStop(){ if (typeof vcHide === 'function') vcHide(); TP.on = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); clearInterval(TP.metro); TP.metro = null; TP.phase = ''; TP.lit = null; (TP.litT || []).forEach(clearTimeout); TP.litT = []; clearTimeout(TP.swayT); if (typeof tpStep === 'function') tpStep(''); { const f = document.getElementById('tpMove'); if (f) f.classList.remove('l', 'r', 'on'); } const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Resume'; g.className = 'id-main'; } }
+function tpStop(){ if (typeof vcHide === 'function') vcHide(); TP.on = false; TP.prep = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); clearInterval(TP.metro); TP.metro = null; TP.phase = ''; TP.lit = null; (TP.litT || []).forEach(clearTimeout); TP.litT = []; clearTimeout(TP.swayT); if (typeof tpStep === 'function') tpStep(''); { const f = document.getElementById('tpMove'); if (f) f.classList.remove('l', 'r', 'on'); } const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Resume'; g.className = 'id-main'; } }
 // Bryant (Dec 21): call and response. The click starts when a level opens and keeps going. After the count-in the
 // app plays the rhythm for one measure (the call), lighting each note and showing and saying its count as it plays
 // ("1, 2 and, 3..."), then the student taps it back on the pad in the very next measure (the response). The marks
@@ -12192,7 +12192,21 @@ function tpSpeak(word, T, alive, gb, fallback){
 // iPhones only let a page speak after a tap: a silent word on the tap that opens a level opens the voice for the round
 function tpSpeechPrime(){ try { if (!window.speechSynthesis) return; speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
 function tpShowOf(c){ const mm = String(c).match(/^(\d+)(.*)$/); return mm && mm[2] ? mm[2] : c; }
+// Bryant (Dec 21): "At the beginning ... it's not saying one ... it's showing numbers that it's not saying". The first
+// time a level opens, Imogen's recordings were still loading when the count-in began, so the first numbers showed with no
+// voice. Now the level waits for her voice (a moment, at most 3 seconds) before the click and the count-in start.
 function tpGo(){
+  if (!vcBufs || !tpCntBufs) {
+    tpStop(); const gen = TP.gen; TP.prep = true; audio(); vcLoad();
+    const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Pause'; g.className = 'id-plain'; }
+    tpFeed('Getting ready…');
+    Promise.race([Promise.all([vcLoading || Promise.resolve(), tpCntLoad()]), new Promise(r => setTimeout(r, 3000))])
+      .then(() => { if (TP.gen === gen && TP.prep && !document.getElementById('tpDrill').hidden && location.hash === '#rhythm') tpGoNow(); });
+    return;
+  }
+  tpGoNow();
+}
+function tpGoNow(){
   tpStop(); TP.res = null; TP.lit = null; tpDraw();
   const a = audio(), beat = tpBeatSec(), gen = TP.gen;
   TP.on = true; TP.phase = 'count'; TP.clickT0 = a.currentTime + 0.15; TP.nextBeat = 0; TP.idle = Date.now();
@@ -12405,7 +12419,7 @@ document.getElementById('libRhythm').addEventListener('click', e => {
   if (e.target.closest('#tpLvUp')) { TP.level++; TP.tries = 0; document.getElementById('tpScore').textContent = ''; tpReset(); return; }
   const hd = e.target.closest('[data-tphands]'); if (hd) { TP.hands = Number(hd.dataset.tphands); tpReset(); return; }
   const bp = e.target.closest('[data-tpbpm]'); if (bp) { try { localStorage.setItem('rhBpm', bp.dataset.tpbpm); } catch (er) {} tpStop(); tpRender(); tpGo(); return; }
-  if (e.target.closest('#tpGo')) { if (TP.on) { tpStop(); tpFeed('Paused. Press Resume to bring the click back.'); } else tpGo(); return; }
+  if (e.target.closest('#tpGo')) { if (TP.on || TP.prep) { tpStop(); tpFeed('Paused. Press Resume to bring the click back.'); } else tpGo(); return; }
   if (e.target.closest('#tpNew')) { document.getElementById('tpScore').textContent = ''; tpReset(); return; }
   if (e.target.closest('#tpHear')) tpHear();
 });
