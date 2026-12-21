@@ -1907,7 +1907,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <div class="pgj" id="pgJam" hidden>
         <div class="ng-row pg-style" id="pgjBarsRow"><span class="field-label">Measures per chord</span><button type="button" class="ng-chip" data-jbars="1">1</button><button type="button" class="ng-chip" data-jbars="2">2</button><button type="button" class="ng-chip" data-jbars="3">3</button><button type="button" class="ng-chip" data-jbars="4">4</button></div>
         <div class="ng-row pg-style" id="pgjKeysRow"><span class="field-label">Keys</span><button type="button" class="ng-chip" data-jall="1">All 12 keys</button><button type="button" class="ng-chip" data-jall="0">One key</button></div>
-        <div class="ng-row pg-style" id="pgjSoundRow"><span class="field-label">Bass</span><button type="button" class="ng-chip" data-jsound="sub">Sub</button><button type="button" class="ng-chip" data-jsound="finger">Finger</button><button type="button" class="ng-chip" data-jsound="pick">Pick</button></div>
+        <div class="ng-row pg-style" id="pgjSoundRow"><span class="field-label">Bass guitar</span><button type="button" class="ng-chip" data-jsound="finger">Finger</button><button type="button" class="ng-chip" data-jsound="pick">Pick</button></div>
         <div class="pgj-board"><b class="pgj-now" id="pgjNow"></b><span class="pgj-next" id="pgjNext"></span><span class="pgj-dots" id="pgjDots" aria-hidden="true"></span><div class="pgj-strip" id="pgjStrip" hidden></div></div>
       </div>
       <div class="pg-staff" id="pgStaff"></div>
@@ -13117,7 +13117,7 @@ const JAM = {
   pbars: (() => { try { const v = Number(localStorage.getItem('pgJamPBars')); return v >= 1 && v <= 4 ? v : 1; } catch (e) { return 1; } })(),
   all: (() => { try { return localStorage.getItem('pgJamAll') !== '0'; } catch (e) { return true; } })(),
   bass: (() => { try { return localStorage.getItem('pgJamBass') !== '0'; } catch (e) { return true; } })(),
-  drumLevel: 0.55, bassLevel: 1.2, subLevel: 0.85, gate: null, gateOn: null,
+  drumLevel: 0.55, bassLevel: 1.2, gate: null, gateOn: null,
   loopBars: 8,
   // gain: the stretched copies are saved quieter so nothing clips; this brings them level with the original
   loops: [62.5, 72.5, 85, 100, 115, 127.5, 137.5].map(b => ({ bpm: b, gain: b === 100 ? 1 : 1 / 0.62, file: 'drums/let-it-be-known-' + (b === 100 ? 'loop-100' : String(b).replace('.', '_')) + '.mp3', state: 0, buf: null, start: 0 }))
@@ -13188,15 +13188,13 @@ function jamGroove(t0, from, to, q){
   }
   return true;
 }
-// The main bass is a sub bass (Bryant, Dec 21: "more of like a sub bass ... that you would hear on like Omnisphere"), made from
-// scratch for the app: a deep round tone with soft overtones above it, so a phone speaker, which can't play the deep part,
-// still carries the note. It rings from note to note. The other two are real, recorded bass guitars (Bryant, Dec 21, on the first, computer-made one: "can you find a better Bass
+// The bass is a real, recorded bass guitar, played with the fingers or a pick (Bryant, Dec 21, on the first, computer-made one: "can you find a better Bass
 // Guitar"). Every note was played on the instrument; sources and licenses are in bass/README.txt. One file per bass holds
 // all its notes, a slot each: E1 up to F2 twice (so a repeated note isn't the same recording), then up to E flat 3 once.
 // A short tick at the start, never played, shows where the file begins on every phone, since MP3 decoders pad differently.
 const JAM_BASS = { first: 0.25, slot: 2.6, lead: 0.012, tick: 0.0505, low: 28, twiceTo: 41 };
-JAM.basses = ['sub', 'finger', 'pick'].reduce((o, n) => (o[n] = { file: 'bass/bass-' + n + '.mp3', state: 0, raw: null, buf: null, t0: 0 }, o), {});
-JAM.sound = (() => { try { const v = localStorage.getItem('pgJamSound2'); return JAM.basses[v] ? v : 'sub'; } catch (e) { return 'sub'; } })();
+JAM.basses = ['finger', 'pick'].reduce((o, n) => (o[n] = { file: 'bass/bass-' + n + '.mp3', state: 0, raw: null, buf: null, t0: 0 }, o), {});
+JAM.sound = (() => { try { const v = localStorage.getItem('pgJamSound'); return Object.prototype.hasOwnProperty.call(JAM.basses, v) ? v : 'finger'; } catch (e) { return 'finger'; } })();
 function jamBassLoad(name){
   const B = JAM.basses[name || JAM.sound];
   if (B.state === 0 && typeof fetch === 'function') {
@@ -13223,7 +13221,7 @@ function jamBass(m, when, dur, vel, second){
   if (JAM.gateOn !== out) { JAM.gate = a.createGain(); JAM.gate.gain.value = JAM.bass ? 1 : 0; JAM.gate.connect(out); JAM.gateOn = out; }
   const slot = m <= Z.twiceTo ? (m - Z.low) * 2 + (second ? 1 : 0) : (Z.twiceTo - Z.low + 1) * 2 + m - Z.twiceTo - 1;
   const off = when + Math.min(dur, 2.3);
-  const lv = JAM.bassLevel * vel * (JAM.sound === 'sub' ? JAM.subLevel : 1);
+  const lv = JAM.bassLevel * vel;
   src.buffer = B.buf; g.gain.setValueAtTime(lv, when - Z.lead); g.gain.setValueAtTime(lv, off); g.gain.linearRampToValueAtTime(0, off + 0.06);
   src.connect(g).connect(JAM.gate); src.start(when - Z.lead, B.t0 + Z.first + slot * Z.slot); src.stop(off + 0.07);
 }
@@ -13237,8 +13235,8 @@ function pgJamBass(J){
       if (J.last && b === J.bar - 1) { if (at > soon) jamBass(jamRoot(PG.key), at, 3.6 * q, 1, false); continue; }
       const ns = jamNotes(b);
       ns.forEach((n, i) => {
-        const t = at + n.at * q / 4, gap = ((i < ns.length - 1 ? ns[i + 1].at : 16) - n.at) * q / 4;
-        if (t > soon) jamBass(n.m, t, JAM.sound === 'sub' ? gap - 0.055 : n.len * q / 4, i ? 0.85 : 1, i % 2 === 1);
+        const t = at + n.at * q / 4;
+        if (t > soon) jamBass(n.m, t, n.len * q / 4, i ? 0.85 : 1, i % 2 === 1);
       });
     }
   });
@@ -13356,7 +13354,7 @@ function pgJamStart(){
   PG.btn.innerHTML = '&#9632; Stop';
   const a = audio(), q = 60 / JAM.bpm, gen = PG.gen, c0 = a.currentTime + 0.15, alive = () => chordNow === PG && PG.gen === gen;
   jamLoad(); jamBassLoad(); jamSayLoad();
-  PG.ui.push(setTimeout(() => Object.keys(JAM.basses).forEach(jamBassLoad), 4000)); // the other basses, ready for a quick switch
+  PG.ui.push(setTimeout(() => Object.keys(JAM.basses).forEach(jamBassLoad), 4000)); // the other bass, ready for a quick switch
   if (typeof musicIntoView === 'function') musicIntoView(document.querySelector('#pgJam .pgj-board'), document.getElementById('pgKb'), document.getElementById('pgBar') || PG.btn);
   // four clicks with "1, 2, ready, go", then bar 1. After that nothing interrupts the groove: the next chord is on screen
   intoChordOut(() => { for (let i = 0; i < 4; i++) woodBlock(c0 + i * q, i === 0); });
@@ -13415,7 +13413,7 @@ function pgJamDrumsBack(){ PG.jam.drumsAt = Math.max(PG.t0, audio().currentTime 
   });
   document.getElementById('pgjSoundRow').addEventListener('click', e => {
     const b = e.target.closest('[data-jsound]'); if (!b || b.dataset.jsound === JAM.sound) return;
-    JAM.sound = b.dataset.jsound; try { localStorage.setItem('pgJamSound2', JAM.sound); } catch (er) {}
+    JAM.sound = b.dataset.jsound; try { localStorage.setItem('pgJamSound', JAM.sound); } catch (er) {}
     pgJamSwap(); pgJamRender();
   });
   // the bass goes quiet or comes back at once, without stopping the drums
