@@ -12256,13 +12256,35 @@ function tpGoNow(){
     }
   };
   tick(); TP.metro = setInterval(tick, 100);
-  // the voice counts the first measure of clicks in the level's meter (Bryant, Dec 17), then the call comes in
+  // Bryant (Dec 21): "remove the ready, set, go ... We just need one, two, three, four", and the big numbers go away after
+  // it; "I only needed to do it one time, and then it should be ready to go". Imogen counts the first measure of clicks
+  // once (1, 2, 3, 4 in the level's meter), then the student taps. Hear it plays the rhythm to them whenever they want.
   const nb = tpMeter().beats;
-  voiceCount(TP.clickT0 + nb * beat, beat, '', () => TP.gen === gen && TP.on && TP.phase === 'count', nb);
-  tpFeed('Hear it, move with the beat, say it, then play it.');
+  tpCountIn(TP.clickT0 + nb * beat, beat, nb, () => TP.gen === gen && TP.on && TP.phase === 'count');
+  tpFeed('Count in with Imogen, then tap the rhythm. Press Hear it to hear it first.');
   const g = document.getElementById('tpGo'); g.textContent = 'Pause'; g.className = 'id-plain';
   tpRender();
-  tpCall(TP.clickT0 + nb * beat);
+  tpTurn(TP.clickT0 + nb * beat);
+}
+// the count-in: Imogen says 1, 2, 3, 4 (her counts) and each number shows big as she says it, then it goes away
+function tpCountIn(T, beat, nb, alive){
+  const el = vcBox(), tok = String(++vcTok), srcs = []; el.dataset.vc = tok;
+  for (let j = 0; j < nb; j++) {
+    const at = T - (nb - j) * beat;
+    tpCntPlay(TP_NUM[j], at, beat * 0.95, srcs);
+    onAudioTime(at, () => { if (!alive() || el.dataset.vc !== tok) return; el.innerHTML = '<b>' + (j + 1) + '</b>'; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
+  }
+  vcWatch(srcs, () => alive() && el.dataset.vc === tok, T - 0.1);
+  onAudioTime(T - 0.05, () => { if (el.dataset.vc === tok) el.hidden = true; });
+}
+// straight to the student's turn: the click and Imogen's 1, 2, 3, 4 keep going, and their first tap starts their measure
+function tpTurn(t0){
+  const gen = TP.gen, cg = ++TP.cgen;
+  clearTimeout(TP.timer); (TP.litT || []).forEach(tpKill); TP.litT = [];
+  TP.callT0 = 0; TP.hearUntil = 0; TP.res = null; TP.lit = null; TP.abs = TP.lines.map(() => []);
+  document.getElementById('tpScore').textContent = ''; tpDraw();
+  const c = { dead: false }; TP.litT.push(c);
+  onAudioTime(t0 - 0.02, () => { if (!c.dead) tpWaitToPlay(gen, cg); });
 }
 // Bryant (Dec 21): "Please provide the fruit names and also count the rhythmic count out loud." The call is now two
 // measures: first the rhythm with the food words said and shown (Watermelon, Lemon, Beet, Cherry...), then the same
@@ -12317,7 +12339,8 @@ function tpCall(t0){
       }, Math.max(0, (T - 0.4 - a.currentTime) * 1000)));
     });
     { const c = { dead: false }; TP.litT.push(c); vcWatch(srcs, () => alive() && !c.dead, p0 + bar + 0.5); }
-    ks.forEach(k => { const e = ev[k]; at(p0 + k * s16, () => { TP.lit = new Set(e.ids); tpDraw(); if (e.show) show('<b>' + e.show + '</b>'); }); });
+    // the big numbers show only in the count-in (Bryant, Dec 21: "make sure they go away"); here the notes light up
+    ks.forEach(k => { const e = ev[k]; at(p0 + k * s16, () => { TP.lit = new Set(e.ids); tpDraw(); }); });
   };
   // Bryant (Dec 21, later): Imogen no longer says the food words; Hear it is one measure with the counts said out loud.
   // The food words stay written under the notes.
@@ -12416,7 +12439,7 @@ const TP_REVIEW_MS = 3000;
 function tpNextQ(){
   tpNewLines(); TP.idle = Date.now();
   document.getElementById('tpScore').textContent = '';
-  tpRender(); tpCall(tpNextBar(audio().currentTime + 0.25));
+  tpRender(); tpTurn(tpNextBar(audio().currentTime + 0.25));
 }
 // Hear it: the call again, on the next bar line (the click must be going; if it's paused, Resume starts it)
 function tpHear(){
