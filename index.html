@@ -9,7 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<!-- Dec 21: the sign-in library is kept with the app (one fixed version), so the app no longer waits on an outside site to open -->
+<script src="vendor/supabase-2.120.1.js" defer></script>
 <script>/* Inside the One Path Away iPhone app only: load the bridge that lets the page hear MIDI keyboards through the app */if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('opa-app');if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&!window.__opaMidiBridge)document.write('<script src="capacitor-midi-bridge.js"><\/script>');</script>
 <script>/* Bryant (Dec 20): iPhone/iPad Safari can't reach a keyboard; these tell the page where it is */
 var OPA_IN_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -13047,7 +13048,8 @@ function opaMemberCheck(){
   if (opaMemberFor === opaUser.id) return;
   opaMemberFor = opaUser.id; opaMember = null; opaGate();
   const uid = opaUser.id;
-  opaSb.rpc('opa_is_member').then(r => { if (!opaUser || opaUser.id !== uid) return; opaMember = !r.error && r.data === true; if (r.error) opaMemberFor = null; opaGate(); });
+  opaSb.rpc('opa_is_member').then(r => { if (!opaUser || opaUser.id !== uid) return; opaMember = !r.error && r.data === true; if (r.error) opaMemberFor = null; opaGate(); },
+    () => { if (opaUser && opaUser.id === uid) { opaMemberFor = null; opaGateSlow(); } });
 }
 // Once a member is signed in: note today's visit (one a day on each device), and show the teacher their page
 var opaTeacher = false, opaTeachChecked = null;
@@ -13784,7 +13786,30 @@ function opaStart(){
   }
   subLoad(); if (!opaClient()) gateFail();
 }
-if (document.readyState === 'complete') opaStart(); else addEventListener('load', opaStart);
+// Bryant (Dec 21, his iPhone): the app sat on "Checking your sign-in..." and never opened. The sign-in check waited for
+// the whole page to finish loading, including the sign-in library from an outside site. Now the library comes with the
+// app, the check starts as soon as the page is read, and if the answer still hasn't come after 8 seconds the screen
+// says so and offers Try again or signing in fresh, instead of waiting forever.
+function opaGateSlow(){
+  const g = document.getElementById('opaGate'); if (!g || g.hidden) return;
+  const f = document.getElementById('gateFeed'); if (f && f.textContent && f.textContent !== 'Checking your sign-in...') return;
+  gateFeed('This is taking longer than it should. Check your internet connection, then tap Try again.', 'no');
+  const r = document.getElementById('gateRetry'); if (r) r.hidden = false;
+  let fresh = document.getElementById('gateFresh');
+  if (!fresh) {
+    fresh = document.createElement('button'); fresh.type = 'button'; fresh.id = 'gateFresh'; fresh.className = 'id-plain'; fresh.textContent = 'Sign in again with my email';
+    fresh.addEventListener('click', () => {
+      try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      location.reload();
+    });
+    if (r && r.parentNode) r.parentNode.insertBefore(fresh, r.nextSibling);
+  }
+  fresh.hidden = false;
+}
+let opaStarted = false;
+function opaStartOnce(){ if (opaStarted) return; opaStarted = true; opaStart(); setTimeout(opaGateSlow, 8000); }
+if (document.readyState !== 'loading') opaStartOnce(); else addEventListener('DOMContentLoaded', opaStartOnce);
+addEventListener('load', opaStartOnce);
 </script>
 
 <div class="fs-vpage" id="fsVPage" hidden role="dialog" aria-modal="true" aria-labelledby="fsVTitle">
