@@ -456,6 +456,7 @@ tr.on td{color:var(--tint)}
 .kb-alt-note{margin:4px 0 14px;padding:14px 16px;border-radius:18px;background:rgba(127,127,160,.12)}
 .kb-alt-note .id-main{display:inline-block;margin-top:10px;text-decoration:none}
 .kb-alt-note .kb-alt-small{margin-top:10px;font-size:13px}
+.mb-other{display:block;width:100%;margin:0 0 12px;padding:6px 0;background:none;border:0;color:inherit;opacity:.75;font:600 14px Montserrat,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 .mb-steps{margin:0 0 16px;padding:0;list-style:none;counter-reset:mb}
 .mb-steps li{position:relative;padding:12px 14px 12px 50px;margin:0 0 10px;border-radius:18px;background:rgba(127,127,160,.12);counter-increment:mb}
 .mb-steps li::before{content:counter(mb);position:absolute;left:14px;top:12px;width:24px;height:24px;border-radius:50%;background:#62c27e;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
@@ -1690,6 +1691,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
         <li><b>Open One Path Away in it</b><span>Go to this address:</span><span class="mb-addr"><code id="mbAddr"></code><button type="button" class="id-plain" id="mbCopy">Copy</button></span></li>
         <li><b>Sign in and plug in</b><span>Sign in with the same email, plug in your keyboard, then tap Connect keyboard.</span></li>
       </ol>
+      <button type="button" class="opa-link mb-other" id="mbOther">No keyboard app? Use the microphone or the screen keys</button>
       <div class="id-actions"><button type="button" class="id-plain" id="mbNever">Don't show again</button><button type="button" class="id-main" id="mbOk">Got it</button></div></div></div>
     <p class="lib-count" id="midiStatus">Tap a key to hear and name it. Hold two or more at once to name an interval or chord, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
     <div id="midiPlayed" hidden></div>
@@ -7641,7 +7643,8 @@ window.connectKeyboard = async () => {
     kbStatus(OPA_IOS ? "Safari on iPhone and iPad can't connect a keyboard. Use the microphone or the keys on the screen, or the One Path Away app."
       : "Keyboards connect in Chrome or Edge on a computer or an Android phone. Here, use the microphone or the keys on the screen.");
     kbPill('no', "Keyboards can't connect in this browser");
-    kbAltOpen();
+    // Bryant (Dec 20, call): on iPhone/iPad, tapping the keyboard icon opens the MIDIWeb Browser card with the download link
+    if (OPA_IOS) mbCardMaybe(true); else kbAltOpen();
     return;
   }
   document.getElementById('bleSheet').hidden = false;
@@ -7738,13 +7741,15 @@ document.getElementById('kbAltMb').href = OPA_MIDI_BROWSER_URL;
 // browser app to use your keyboard, with the link right there, then open One Path Away in it and plug in. Only in Safari
 // on iPhone/iPad (not in the One Path Away app, and not inside a browser that can already reach a keyboard). "Got it"
 // hides it for this visit; "Don't show again" for good on this device.
-function mbCardMaybe(){
+function mbCardMaybe(asked){
   if (!OPA_IOS || !OPA_NO_KB) return;
-  try { if (localStorage.getItem('mbCardOff') === '1' || sessionStorage.getItem('mbCardSeen') === '1') return; } catch (e) {}
+  // asked = they tapped a keyboard button: always show it then, even after Got it or Don't show again
+  if (!asked) try { if (localStorage.getItem('mbCardOff') === '1' || sessionStorage.getItem('mbCardSeen') === '1') return; } catch (e) {}
   const card = document.getElementById('mbCard'); if (!card || !card.hidden) return;
+  document.getElementById('mbNever').hidden = !!asked;
   // wait until the sign-in screen and "Who's practicing?" are out of the way
   const g = document.getElementById('opaGate'), who = document.getElementById('opaWho');
-  if ((g && !g.hidden) || (who && !who.hidden)) { clearTimeout(mbCardMaybe.t); mbCardMaybe.t = setTimeout(mbCardMaybe, 800); return; }
+  if (!asked && ((g && !g.hidden) || (who && !who.hidden))) { clearTimeout(mbCardMaybe.t); mbCardMaybe.t = setTimeout(mbCardMaybe, 800); return; }
   document.getElementById('mbGet').href = OPA_MIDI_BROWSER_URL;
   document.getElementById('mbAddr').textContent = location.host || 'dmaonepathaway.netlify.app';
   card.hidden = false;
@@ -7753,6 +7758,7 @@ function mbCardMaybe(){
 document.getElementById('mbCard').addEventListener('click', e => {
   const card = document.getElementById('mbCard');
   if (e.target.id === 'mbOk' || e.target.id === 'mbCard') card.hidden = true;
+  else if (e.target.id === 'mbOther') { card.hidden = true; kbAltOpen(); }
   else if (e.target.id === 'mbNever') { card.hidden = true; try { localStorage.setItem('mbCardOff', '1'); } catch (er) {} }
   else if (e.target.id === 'mbCopy') {
     const t = 'https://' + document.getElementById('mbAddr').textContent, b = e.target;
