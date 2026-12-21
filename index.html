@@ -14,6 +14,7 @@
 <script>/* Bryant (Dec 20): iPhone/iPad Safari can't reach a keyboard; these tell the page where it is */
 var OPA_IN_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 var OPA_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var OPA_ANDROID = /Android/i.test(navigator.userAgent);
 var OPA_NO_KB = !OPA_IN_APP && !navigator.requestMIDIAccess && !navigator.bluetooth;
 /* the One Path Away App Store link; the "Get the app" button shows once this is filled in */
 var OPA_APP_URL = '';</script>
@@ -1667,7 +1668,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
     <div class="ng-row kb-size-row" role="group" aria-label="Black key names"><span class="field-label">Black keys</span><button type="button" class="ng-chip" data-acc="sharp">Sharps ♯</button><button type="button" class="ng-chip" data-acc="flat">Flats ♭</button></div>
     <div class="id-actions"><button type="button" id="discSoundBtn" class="id-plain" aria-pressed="true">Piano sound: On</button><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
-    <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in. Turn on Bluetooth on your keyboard, then pick it from the list that opens.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
+    <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in yet. Plug it in by USB and it connects on its own (an Android phone needs a USB-C or OTG adapter). Or turn on Bluetooth on your keyboard and pick it from the list.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
     <div class="ble-sheet" id="kbAltSheet" hidden role="dialog" aria-modal="true" aria-labelledby="kbAltTitle"><div class="ble-card kb-alt"><h3 id="kbAltTitle">Play along on iPhone and iPad</h3><p id="kbAltLede">Safari on iPhone and iPad can't connect a keyboard to a web page. These work instead:</p>
       <button type="button" class="kb-alt-opt" data-kbalt="mic"><b>Use the microphone</b><span>Play your piano or keyboard with its sound on. The app listens and checks each note.</span></button>
       <button type="button" class="kb-alt-opt" data-kbalt="screen"><b>Use the keys on the screen</b><span>Tap the keys to play and answer.</span></button>
@@ -7616,7 +7617,20 @@ window.connectKeyboard = async () => {
       // Bryant (Dec 20): nothing plugged in yet. Keep listening, so the keyboard connects on its own the moment it's
       // plugged in or paired (in the iPhone/iPad app too), instead of asking for another tap.
       if (!navigator.bluetooth) { kbWaitForKeyboard(); return; }
-    } catch (err) { /* no cable access here; Bluetooth is tried next */ }
+      // Bryant (Dec 20): "The app won't connect on Android devices either." With Bluetooth on offer too (Chrome on
+      // Android and computers), keep listening for a USB keyboard while the Bluetooth sheet is up, so plugging one in
+      // connects it straight away.
+      kbWaitForKeyboard(true);
+    } catch (err) {
+      // Chrome asks "Allow MIDI devices?" the first time; once that is blocked, every tap failed with no word at all
+      if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+        kbStatus('Keyboard access is blocked for this site. Allow MIDI devices in the browser\'s site settings, then tap Connect keyboard again.');
+        kbPill('no', 'Keyboard access blocked');
+        kbAltOpen('blocked');
+        return;
+      }
+      /* no cable access here; Bluetooth is tried next */
+    }
   }
   if (!navigator.bluetooth) {
     // iPhone and iPad Safari (and Firefox, Safari on a Mac) can't reach a keyboard from a web page: show what does work
@@ -7651,13 +7665,14 @@ document.getElementById('bleGo').addEventListener('click', async () => {
     kbPill('on', 'Connected: ' + (dev.name || 'Bluetooth keyboard'));
   } catch (err) {
     kbPill('no', err.name === 'NotFoundError' ? 'No keyboard picked' : "Couldn't connect");
-    kbStatus(err.name === 'NotFoundError' ? 'No keyboard was picked. Turn on Bluetooth on your keyboard and try again.'
+    kbStatus(err.name === 'NotFoundError' ? 'No keyboard was picked. Turn on Bluetooth on your keyboard' + (OPA_ANDROID ? ' (and Bluetooth and Location on the phone)' : '') + ' and try again.'
       : "Couldn't connect by Bluetooth (" + err.message + "). If you're in the Claude app, open the One Path Away website in Chrome or Edge instead.");
   }
 });
 kbPillsAdd();
 // Connected by cable (Web MIDI or the iPhone/iPad app's own MIDI): one place for the words and the unplug watch
 function kbMidiOn(names){
+  const bs = document.getElementById('bleSheet'); if (bs) bs.hidden = true; // a USB keyboard plugged in while the Bluetooth sheet was up
   setConnected('midi');
   kbStatus('Connected: ' + names.join(', ') + '. Play some notes.');
   kbPill('on', 'Connected: ' + names.join(', '));
@@ -7668,11 +7683,11 @@ function kbMidiOn(names){
     else { kbStatus('Your keyboard was unplugged. Plug it back in to keep playing.'); kbPill('warn', 'Keyboard unplugged'); releaseAll(); }
   };
 }
-function kbWaitForKeyboard(){
-  kbStatus(OPA_IN_APP
+function kbWaitForKeyboard(quiet){
+  if (!quiet) kbStatus(OPA_IN_APP
     ? 'No keyboard yet. Plug it in by USB (iPhone and iPad need the USB-C or Lightning to USB adapter), or tap Connect keyboard to pair by Bluetooth. It connects on its own.'
     : 'No keyboard yet. Plug your keyboard in by USB and it connects on its own.');
-  kbPill('wait', 'Waiting for your keyboard');
+  if (!quiet) kbPill('wait', 'Waiting for your keyboard');
   midiState.access.onstatechange = () => {
     if (kbConn.kind) return;
     const n = hookMidi();
@@ -7685,13 +7700,17 @@ function kbWaitForKeyboard(){
 // One Path Away app (its own MIDI, cable and Bluetooth).  Picking the microphone
 // or the screen keys sets it everywhere that offers it (steps, Name the Key, Play it back, Check my playing), and a step
 // that was waiting for a keyboard starts right away.
-function kbAltOpen(){
+function kbAltOpen(mode){
   const sh = document.getElementById('kbAltSheet'); if (!sh) return;
-  document.getElementById('kbAltTitle').textContent = OPA_IOS ? 'Play along on iPhone and iPad' : 'Play along in this browser';
-  document.getElementById('kbAltLede').textContent = OPA_IOS
-    ? "Safari on iPhone and iPad can't connect a keyboard to a web page. These work instead:"
+  const blocked = mode === 'blocked';
+  document.getElementById('kbAltTitle').textContent = blocked ? 'Allow your keyboard' : OPA_IOS ? 'Play along on iPhone and iPad' : 'Play along in this browser';
+  document.getElementById('kbAltLede').textContent = blocked
+    ? (OPA_ANDROID
+      ? 'Chrome is blocking MIDI devices for this site. Tap the icon to the left of the web address, then Permissions, and set MIDI devices to Allow. Then tap Connect keyboard again. Until then, these work:'
+      : 'Your browser is blocking MIDI devices for this site. Click the icon to the left of the web address, then Site settings, and set MIDI devices to Allow. Reload the page and connect again. Until then, these work:')
+    : OPA_IOS ? "Safari on iPhone and iPad can't connect a keyboard to a web page. These work instead:"
     : "This browser can't connect a keyboard (Chrome or Edge can). These work here:";
-  document.getElementById('kbAltApp').hidden = !OPA_IOS;
+  document.getElementById('kbAltApp').hidden = blocked || !OPA_IOS;
   document.getElementById('kbAltGet').hidden = !OPA_APP_URL;
   sh.hidden = false;
 }
