@@ -1356,6 +1356,12 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 /* nothing empty takes room above the music before it plays */
 #fsRun:not(.on) .fs-say:empty,#fsRun:not(.on) .lpp-count:empty,#fsRun .ng-feed:empty,#fsRun .lpp-actions:empty{display:none}
 #fsRun:not(.on) .lpp-run-top:has(.fs-say:empty){display:none}
+/* Bryant (Dec 20): First Steps fits on one screen like the scales: a smaller step box and result card */
+#fsBody .fs-what{padding:7px 10px;gap:1px}#fsBody .fs-what b{font-size:14px}#fsBody .fs-what span{font-size:12.5px;line-height:1.3}
+#fsBody #fsName{font-size:18px;line-height:1.2}#fsRun[hidden],#fsKb[hidden]{display:none}
+#fsRun .lpp-actions{gap:6px}#fsRun .lpp-actions button{padding:6px 12px;font-size:13px;min-height:0}#fsRun .lpp-actions .lpp-next{padding:9px 14px;font-size:15px}
+#fsRun .lpp-psc{flex-basis:100%;padding:5px 8px;gap:8px;border-radius:10px}#fsRun .lpp-psc-n{width:34px;height:34px;font-size:14px}#fsRun .lpp-psc b{font-size:13px}#fsRun .lpp-psc span{font-size:11.5px}
+#fsRun .ng-feed{margin:0;font-size:13.5px}#fsBody .play-big.lpp-go{padding:12px 16px;font-size:19px;min-height:0}#fsBody .play-big[hidden]{display:none}#fsBody .lpp-do button{padding:6px 11px;font-size:12.5px}#fsTempos{flex-wrap:nowrap;gap:6px}#fsBody #fsTempos .ng-chip{flex:1;padding:8px 6px;font-size:14px;white-space:nowrap}#fsTempos .ng-chip.on{font-weight:800}
 .lpp-kb .near{background:#f0c060!important;color:#2a2108}
 #lppBody>*{min-width:0}
 #lppLearn{display:grid;gap:12px;min-width:0}
@@ -1883,12 +1889,11 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
       <div class="lpp-head"><div class="lpp-name"><b id="fsName">Level 1</b><button type="button" class="lpp-mode" id="fsMode"></button></div></div>
       <div class="fs-path" id="fsPath"></div>
       <p class="fs-what" id="fsWhat"></p>
-      <div id="fsLearn" hidden><button type="button" class="play-big lpp-go" id="fsLearnGo">&#9654; Watch and listen</button><p class="label lpp-tip">Hear it at 60 with the keys lighting up, and see which finger plays each note.</p></div>
+      <div id="fsLearn" hidden><div class="lpp-grid" id="fsStars"></div></div>
       <div id="fsPractice" hidden>
-        <div class="lpp-row"><span class="group-title">Your tempo</span><div class="stepper"><button type="button" id="fsPSlower" aria-label="Slower">&larr;</button><span id="fsPBpm">60</span><button type="button" id="fsPFaster" aria-label="Faster">&rarr;</button></div><small class="label" id="fsPracBest"></small></div>
-        <button type="button" class="play-big lpp-go" id="fsPracGo">&#9654; Practice it</button>
+        <button type="button" class="play-big lpp-go" id="fsPracGo">&#9654; Practice it, no clock</button>
       </div>
-      <div id="fsPlay" hidden><p class="label lpp-tip">Tap a star to play for it. 80% or better earns it.</p><div class="lpp-grid" id="fsStars"></div></div>
+      <div id="fsPlay" hidden><div class="lpp-row" id="fsTempos"></div><button type="button" class="play-big lpp-go" id="fsPlayGo">&#9654; Play it in time</button></div>
       <div class="lpp-run" id="fsRun" hidden>
         <div class="lpp-run-top"><div class="fs-say" id="fsSay" aria-live="polite"></div><button type="button" class="id-plain" id="fsStopBtn">Stop</button></div>
         <div class="lpp-count" id="fsCount" aria-live="polite"></div>
@@ -8331,7 +8336,7 @@ function ngFinish(){
   const best = ngGet('Best', 0), isBest = score > best;
   if (isBest) ngSet('Best', score);
   if (typeof opaRecord === 'function') opaRecord('notes', (NG.custom ? 'custom' : NG.pat) + ' level ' + (NG.level + 1), score, 100, { red: NG.red, secs: +secs.toFixed(1) });
-  if (!NG.red) opaCelebrate(); // every note right, even if the clock cost points
+  if (score >= 100) opaCelebrate(); // only a real 100 (Bryant, Dec 20: no 100% banner on a lower score)
   const e = document.getElementById('ngEnd');
   e.innerHTML = '<span>' + (isBest ? 'New best score' : 'Score') + '</span><b>' + score + ' / 100</b>' +
     '<div class="ng-stats"><div><b>' + score + '</b><span>Score</span></div><div><b class="ng-red">' + NG.red + '</b><span>Red notes</span></div>' +
@@ -10072,7 +10077,7 @@ function lppFinish(r){
     pl.n++; pl.last = score; newHigh = score > pl.high; pl.high = Math.max(pl.high, score);
     if (typeof opaRecord === 'function') opaRecord('scale-play', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.bpm + ' BPM', score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input, drums: !!r.drums });
   }
-  if (on + near === N && !r.wrong) opaCelebrate(); // every note played and none wrong, even if a few were a touch early or late
+  if (score >= 100) opaCelebrate(); // only a real 100% (Bryant, Dec 20)
   lppSummary(d); lppPut(d);
   if (r.kind === 'star' && LPP.sel === r.hand + '|' + r.step.id) LPP.bpm = lppOpenTempo(r.hand, r.step.id); // Play moves on to the next tempo once a star is earned
   const res = score + '%. ' + on + ' of ' + N + ' ' + lppNoun(N) + ' right on the click' + (near ? ', ' + near + ' right but a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong ' + (r.wrong === 1 ? 'note' : 'notes') : '') + '.';
@@ -10500,7 +10505,7 @@ function fsPop(){
   fsEl('fsPath').innerHTML = song ? '<div class="fs-prow solo">' + fsHands(FS.lv).map((h, i) => { const n = FS_STEPS.filter(st => fsDone(d, FS.lv, 'song', h, st)).length, on = h === FS.hand;
     return '<button type="button" class="fs-pstep' + (n === 3 ? ' done' : '') + (on ? ' on' : '') + '" data-fsgo="' + h + ':' + fsFirstStep(d, FS.lv, h) + '" aria-label="' + fsHandNm(FS.lv, h) + ', ' + n + ' of 3 steps done"><i>' + (n === 3 ? '✓' : i + 1) + '</i>' + fsHandNm(FS.lv, h) + '</button>'; }).join('') + '</div>' : '';
   document.querySelectorAll('[data-fsswitch]').forEach(b => b.classList.toggle('done', fsDone(d, FS.lv, FS.ex, FS.hand, b.dataset.fsswitch)));
-  const what = { learn: 'Watch and listen. The keys light up and show the finger for each note.', practice: 'Play along at your own speed. 80% finishes this step.', play: 'Play with the beat. 80% at any speed earns a star and finishes the step.' }[FS.tab];
+  const what = { learn: 'Your stars. Practice it first, then play it in time to earn each star.', practice: 'No clock. The app waits for each right note. Use the finger shown on the key.', play: 'Play with the beat. 80% earns the star for that speed.' }[FS.tab];
   fsEl('fsWhat').innerHTML = '<b>' + (song ? fsHandNm(FS.lv, FS.hand) + ' · ' : '') + 'Step ' + (FS_STEPS.indexOf(FS.tab) + 1) + ' of 3: ' + FS_STEP_NM[FS.tab] + '</b><span>' + what + (song ? ' Fingers ' + (FS.hand === 'both' ? fsSong(FS.lv).fr.join(' ') + ' in the right hand, ' + fsSong(FS.lv).fl.join(' ') + ' in the left' : fsSongFing(FS.lv, FS.hand)) + ' on ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' Play all three keys together on every word. The hands take turns: left hand, right hand, back and forth.' : '') : '') + (song && FS_SONGS[FS.lv].vid ? ' <button type="button" class="ng-chip fs-watch" data-fsvid="' + FS_SONGS[FS.lv].vid + '">Watch the video</button>' : '') + '</span>';
   fsEl('fsSetNoteRow').hidden = song;
   const inName = { midi: 'Keyboard (MIDI)', mic: 'Piano (microphone)', screen: 'On-screen keys' }[LPP.input] || 'On-screen keys', noKb = LPP.input === 'midi' && !window.kbConnected;
@@ -10514,8 +10519,8 @@ function fsPop(){
   fsEl('fsMidi').hidden = LPP.input !== 'midi';
   fsEl('fsMidi').textContent = window.kbConnected ? 'Disconnect keyboard' : 'Connect keyboard';
   ['learn', 'practice', 'play'].forEach(t => { fsEl('fs' + t[0].toUpperCase() + t.slice(1)).hidden = FS.tab !== t; });
-  fsEl('fsPBpm').textContent = FS.pbpm;
-  const pb = d.p[fsKeyOf(FS.lv)]; fsEl('fsPracBest').textContent = pb ? 'Your best: ' + pb + '%' : '';
+  // Play: pick the speed (Bryant, Dec 20), the star you've earned at each one shown on its chip
+  fsEl('fsTempos').innerHTML = FS_TEMPOS.map((t, i) => '<button type="button" class="ng-chip' + (t === FS.bpm ? ' on' : '') + '" data-fsptempo="' + t + '">' + FS_SPEED[i] + ' ' + t + ((d.s[fsKeyOf(FS.lv, FS.ex, FS.hand) + ':' + t] || 0) >= FS_PASS ? ' \u2605' : '') + '</button>').join('');
   // Bryant (Dec 17): the stars look the same as on the scale pages: Slow, Medium and Fast columns with their BPM,
   // one row per hand (songs have right, left and both), the notes and fingers under each name, "Start here" on the next star
   {
@@ -10524,7 +10529,7 @@ function fsPop(){
       : FS.ex === 'int' ? fsName(FS.pc) + ' <em>fingers ' + FS_PAIRS[FS.pair].join(' and ') + '</em>' : fsName(FS.pc) + ' <em>' + FS_ONE_SEQ.join(' ') + ' 1</em>';
     let here = false, g = '<span></span>' + FS_TEMPOS.map((t, i) => '<span class="lpp-h">' + FS_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
     hands.forEach((hd, r) => {
-      g += '<div class="lpp-step"><b>' + (r + 1) + '. ' + (song ? fsHandNm(FS.lv, hd) : fsTitle(L)) + '</b><span>' + sub(hd) + '</span></div>';
+      g += '<div class="lpp-step"><b>' + (r + 1) + '. ' + (song ? fsHandNm(FS.lv, hd) : fsTitle(L)) + '</b><span>' + sub(hd) + '</span><div class="lpp-do"><button type="button" class="id-plain" data-fsdo="practice:' + hd + '">Practice</button><button type="button" class="id-main" data-fsdo="play:' + hd + '">Play in time</button><button type="button" class="id-plain" data-fsdo="hear:' + hd + '">Hear it</button></div></div>';
       FS_TEMPOS.forEach((t, i) => {
         const best = d.s[fsKeyOf(FS.lv, FS.ex, hd) + ':' + t] || 0, got = best >= FS_PASS, mark = !got && !here; if (mark) here = true;
         g += '<div class="lpp-cell"><button type="button" class="lpp-star' + (got ? ' got' : '') + '" data-fsbpm="' + t + '" data-fshand="' + hd + '" aria-label="' + (song ? fsHandNm(FS.lv, hd) + ', ' : '') + FS_SPEED[i] + ' ' + t + ' BPM' + (got ? ', star earned' : '') + ', best ' + best + '%">' + LPP_STAR + '<b>' + best + '</b></button>' + (mark ? '<span class="lpp-here">Start here</span>' : '') + '</div>';
@@ -10532,7 +10537,11 @@ function fsPop(){
     });
     fsEl('fsStars').innerHTML = g;
   }
-  fsEl('fsRun').hidden = false; fsEl('fsStopBtn').hidden = !FS.run;
+  // Learn is just the list of stars; the music and keys come back while "Hear it" plays
+  const showRun = FS.tab !== 'learn' || !!FS.run || !!(FS.shown && FS.shown.kind === 'learn');
+  fsEl('fsRun').hidden = !showRun; fsEl('fsKb').hidden = !showRun; fsEl('fsStopBtn').hidden = !FS.run;
+  // while a round runs or its result shows, its own buttons (Try again, Practice again) take the big button's place
+  fsEl('fsPracGo').hidden = !!(FS.run || (FS.shown && FS.shown.kind === 'wait')); fsEl('fsPlayGo').hidden = !!(FS.run || (FS.shown && FS.shown.kind === 'play'));
   fsMusic(); fsKb();
 }
 // The music: one bar per finger (or per interval), its label over it, treble staff for the right hand and bass staff
@@ -10634,6 +10643,8 @@ function fsMusic(){
   const H = top0 + 4 * sp + (staves.length - 1) * gap + 46 + (ev.some(e => e.ly) ? 10 : 0) + (chordN > 1 ? 34 : 0);
   host.innerHTML = '<svg viewBox="-6 -8 ' + (W + 6) + ' ' + (H + 8) + '" width="' + (W + 6) + '" height="' + (H + 8) + '" role="img" aria-label="' + fsTitleNow(FS.lv) + '">' + out + '</svg>';
   host.hidden = false;
+  // Bryant (Dec 20): the music fits the screen when it can, shrunk a little rather than scrolled
+  { const sv = host.firstElementChild, av = host.clientWidth - 4, w0 = W + 6; if (sv && av > 100 && w0 > av && w0 <= av * 1.6) { sv.setAttribute('width', av); sv.setAttribute('height', Math.round((H + 8) * av / w0)); } }
   if (curBar >= 0 && curBar !== FS.scrolledBar) { FS.scrolledBar = curBar; host.scrollTo({ left: Math.max(0, barX[curBar] - 30), behavior: 'smooth' }); }
   // what to say now: the syllable and the finger of the note being played
   const now = fsEl('fsSay'), ce = r && FS.run === r && r.cur >= 0 ? ev[r.cur] : null;
@@ -10672,12 +10683,19 @@ async function fsStart(kind, bpm){
   try { if (typeof playing !== 'undefined' && playing) stopPlayback(); } catch (e) {}
   const ev = fsEvents(FS.lv);
   const r = { kind, ex: FS.ex, lv: FS.lv, hand: FS.hand, bpm, beat: 60 / bpm, ev, res: [], wrong: 0, cur: -1, started: false, b: -4 };
-  FS.run = r; FS.shown = r; FS.scrolledBar = -1; fsEl('fsActions').innerHTML = ''; fsEl('fsCount').textContent = ''; fsEl('fsRun').hidden = false;
+  FS.run = r; FS.shown = r; FS.scrolledBar = -1; fsEl('fsActions').innerHTML = ''; fsEl('fsCount').textContent = ''; fsEl('fsRun').hidden = false; fsEl('fsKb').hidden = false;
   fsMusic(); fsKb();
   if (kind !== 'learn') {
     if (LPP.input === 'midi' && !window.kbConnected) { fsFeed('Connect your keyboard first: tap the gear at the top.', 'no'); FS.run = null; return; }
     if (LPP.input === 'mic' && !(await lppMicOn())) { if (FS.run === r) FS.run = null; return; }
     if (FS.run !== r) return;
+  }
+  if (kind === 'wait') {
+    // Practice (Bryant, Dec 20): no tempo. The app waits for each right note; notes that sound together are one step.
+    r.groups = []; ev.forEach((e, i) => { const g = r.groups[r.groups.length - 1]; if (g && Math.abs(ev[g[0]].t - e.t) < 1e-6) g.push(i); else r.groups.push([i]); });
+    r.g = 0; r.cur = 0; r.started = true;
+    const e0 = ev[0]; fsFeed('No clock. Play ' + fsName(e0.m) + ' with finger ' + e0.f + (r.groups[0].length > 1 ? ', both hands together' : '') + '.');
+    fsMusic(); fsKb(); fsPop(); return;
   }
   const a = audio(); r.t0 = a.currentTime + 0.35 + 4 * r.beat; r.next = -4; r.ni = 0;
   voiceCount(r.t0, r.beat, '', () => FS.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
@@ -10711,6 +10729,7 @@ function fsTick(r){
 function fsInput(m, lat){
   if (!FS.open) return;
   const r = FS.run;
+  if (r && r.kind === 'wait') { fsWaitNote(r, m); return; }
   if (!r || r.kind === 'learn' || r.t0 == null) { fsLight(m, 'dn'); return; }
   const b = (audio().currentTime - lat - r.t0) / r.beat, L = fsL(r.lv, r.ex);
   const hands = LPP.input === 'mic' || !(L.rh && L.lh) ? ['rh', 'lh'] : [m >= 60 ? 'rh' : 'lh'];
@@ -10730,7 +10749,7 @@ function fsFinish(r){
   if (r.kind === 'learn') { const dl = fsGet(); dl.l[fsKeyOf(r.lv, r.ex, r.hand)] = 1; fsPut(dl); fsFeed('Learn is done. Now try it in Practice.', 'ok'); fsEl('fsActions').innerHTML = '<button type="button" class="id-main" data-fsswitchgo="practice">Next: Practice</button><button type="button" class="id-plain" data-fsagain="1">Hear it again</button>'; fsPop(); return; }
   const N = r.ev.length, on = r.res.filter(x => x === 'ok').length, near = r.res.filter(x => x === 'near').length;
   const score = Math.round(100 * (on + near * 0.5) / N * (N / (N + r.wrong)));
-  if (on + near === N && !r.wrong) opaCelebrate(); // every note played and none wrong
+  if (score >= 100) opaCelebrate(); // Bryant (Dec 20): the 100% confetti only for a real 100, not an 81 with late notes
   const d = fsGet(), L = fsL(r.lv, r.ex);
   let head = score + '%';
   if (r.kind === 'play') { const k = fsKeyOf(r.lv, r.ex, r.hand) + ':' + r.bpm, prev = d.s[k] || 0; d.s[k] = Math.max(prev, score); if (score >= FS_PASS && prev < FS_PASS) head = 'Star earned! ' + head; }
@@ -10738,6 +10757,33 @@ function fsFinish(r){
   fsPut(d);
   if (typeof opaRecord === 'function') opaRecord('first-steps', r.ex === 'song' ? (FS_SONGS[r.lv].vid ? 'Song: ' : 'Black key song: ') + FS_SONGS[r.lv].t + ', ' + fsHandNm(r.lv, r.hand).toLowerCase() + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM') : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L) + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input });
   fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + head + '</b><span>' + on + ' of ' + N + ' notes right on time' + (near ? ', ' + near + ' a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong or extra' : '') + '.' + (r.kind === 'play' ? ' ' + FS_PASS + '% earns the star.' : ' ' + FS_PASS + '% finishes this step.') + '</span></div></div>' + fsNextBtn(r, score) + '<button type="button" class="' + (score >= FS_PASS ? 'id-plain' : 'id-main') + '" data-fsagain="1">Try again</button>';
+  fsFeed(''); fsPop();
+}
+function fsWaitNote(r, m){
+  const grp = r.groups[r.g]; if (!grp) return;
+  const i = grp.find(k => !r.res[k] && lppPcEq(m, r.ev[k].m));
+  if (i == null) {
+    r.wrong++; fsLight(m, 'bad');
+    const w = r.ev[grp.find(k => !r.res[k])];
+    fsFeed('That was ' + fsName(m) + '. Play ' + fsName(w.m) + ' with finger ' + w.f + '.', 'no'); return;
+  }
+  r.res[i] = 'ok'; fsLight(m, 'hit');
+  if (grp.every(k => r.res[k])) {
+    r.g++;
+    if (r.g >= r.groups.length) { fsWaitDone(r); return; }
+    r.cur = r.groups[r.g][0];
+  }
+  const nx = r.ev[r.groups[r.g].find(k => !r.res[k])];
+  fsFeed('Right. Next: ' + fsName(nx.m) + ' with finger ' + nx.f + '.', 'ok'); fsMusic(); fsKb();
+}
+// through it once with no clock: not a score (the stars come from Play), just done or not, and how many wrong notes
+function fsWaitDone(r){
+  FS.run = null; try { lppMicOff(); } catch (e) {}
+  const d = fsGet(), k = fsKeyOf(r.lv, r.ex, r.hand); d.p[k] = Math.max(d.p[k] || 0, FS_PASS); fsPut(d);
+  const L = fsL(r.lv, r.ex);
+  if (typeof opaRecord === 'function') opaRecord('first-steps', (r.ex === 'song' ? 'Song: ' + FS_SONGS[r.lv].t + ', ' + fsHandNm(r.lv, r.hand).toLowerCase() : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L)) + ', practice, no clock', r.wrong, null, { wrong: r.wrong, input: LPP.input });
+  fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">&#10003;</span><div><b>' + (r.wrong ? 'Through it, ' + r.wrong + ' wrong ' + (r.wrong === 1 ? 'note' : 'notes') : 'Clean, no wrong notes') + '</b><span>Practice has no score. Now play it in time.</span></div></div>' +
+    '<button type="button" class="id-main lpp-next" data-fsdo="play:' + r.hand + '">Play it in time</button><button type="button" class="id-plain" data-fsagain="1">Practice again</button>';
   fsFeed(''); fsPop();
 }
 // after a passing Practice or Play: the next step on the path
@@ -10771,11 +10817,20 @@ document.addEventListener('click', e => {
   const inp = q('[data-fsin]'); if (inp) { fsStop(true); LPP.input = inp.dataset.fsin; try { localStorage.setItem('lppIn', LPP.input); } catch (er) {} fsPop(); return; }
   const dr = q('[data-fsdrums]'); if (dr) { FS.drums = dr.dataset.fsdrums === '1'; try { localStorage.setItem('fsDrums', FS.drums ? '1' : '0'); } catch (er) {} if (FS.drums) try { drumLoad(); } catch (er) {} fsPop(); return; }
   if (q('#fsMidi')) { if (window.connectKeyboard) window.connectKeyboard(); setTimeout(fsPop, 800); return; }
-  if (q('#fsLearnGo')) { fsStart('learn', 60); return; }
-  if (q('#fsPracGo')) { fsStart('practice', FS.pbpm); return; }
+  const fdo = q('[data-fsdo]');
+  if (fdo) {
+    const [what, hd] = fdo.dataset.fsdo.split(':'); fsStop(true); if (hd) FS.hand = hd; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed('');
+    if (what === 'hear') { FS.tab = 'learn'; fsPop(); fsStart('learn', 60); return; }
+    FS.tab = what;
+    if (what === 'practice') { fsPop(); fsStart('wait', 60); return; }
+    const dd = fsGet(); FS.bpm = FS_TEMPOS.find(t => (dd.s[fsKeyOf(FS.lv, FS.ex, FS.hand) + ':' + t] || 0) < FS_PASS) || FS.bpm; fsPop(); fsEl('fsBody').scrollTo({ top: 0, behavior: 'smooth' }); return;
+  }
+  const ptp = q('[data-fsptempo]'); if (ptp) { fsStop(true); FS.bpm = Number(ptp.dataset.fsptempo); FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); return; }
+  if (q('#fsPlayGo')) { fsStart('play', FS.bpm); return; }
+  if (q('#fsPracGo')) { fsStart('wait', 60); return; }
   if (q('#fsPSlower')) { FS.pbpm = Math.max(40, FS.pbpm - 5); try { localStorage.setItem('fsPBpm', String(FS.pbpm)); } catch (er) {} fsPop(); return; }
   if (q('#fsPFaster')) { FS.pbpm = Math.min(140, FS.pbpm + 5); try { localStorage.setItem('fsPBpm', String(FS.pbpm)); } catch (er) {} fsPop(); return; }
-  const bp = q('[data-fsbpm]'); if (bp) { if (bp.dataset.fshand && FS.ex === 'song' && FS.hand !== bp.dataset.fshand) { FS.hand = bp.dataset.fshand; FS.shown = null; fsPop(); } FS.bpm = Number(bp.dataset.fsbpm); fsStart('play', FS.bpm); return; }
+  const bp = q('[data-fsbpm]'); if (bp) { if (bp.dataset.fshand && FS.ex === 'song' && FS.hand !== bp.dataset.fshand) { FS.hand = bp.dataset.fshand; FS.shown = null; fsPop(); } FS.bpm = Number(bp.dataset.fsbpm); FS.tab = 'play'; FS.shown = null; fsPop(); fsStart('play', FS.bpm); return; }
   if (q('[data-fsagain]')) { const r = FS.shown; fsStart(r ? r.kind : 'learn', r ? r.bpm : 60); return; }
   if (q('#fsStopBtn')) { fsStop(); return; }
 });
@@ -11758,7 +11813,7 @@ function tpScore(){
   const pct = Math.round(ok / all * 100), best = tpBest(TP_LEVELS[TP.level].id);
   if (pct > best) { try { localStorage.setItem('tpBest:' + TP_LEVELS[TP.level].id, String(pct)); } catch (e) {} }
   if (typeof opaRecord === 'function') opaRecord('rhythm-tap', 'level ' + (TP.level + 1), pct, 100);
-  if (ok + early + late === all && !extra) opaCelebrate(); // every note tapped, no extra taps
+  if (pct === 100 && !extra) opaCelebrate(); // every note on time, no extra taps (Bryant, Dec 20: only a real 100%)
   document.getElementById('tpScore').textContent = pct + '% on time' + (pct > best ? ' (new best)' : '');
   if (!taps) { tpFeed('No taps came in. Tap the big pad (or the space bar) on each note. Next rhythm coming up…', 'no'); }
   else tpFeed((pct === 100 ? 'All ' + all + ' on time (✓)' : ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '')) + '. Next rhythm coming up…', pct >= 80 ? 'ok' : 'no');
