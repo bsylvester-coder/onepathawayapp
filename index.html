@@ -4194,6 +4194,34 @@ function vcBox(){
   if (!el) { el = document.createElement('div'); el.id = 'countBig'; el.className = 'count-big'; el.hidden = true; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
   return el;
 }
+// Bryant (Dec 21): the count word on screen and Imogen's voice "are out of sync". A word on screen now waits for the audio
+// clock itself (the clock the voice and the click play on), plus the phone's own output delay, instead of a wall-clock
+// timer, so it pops up the moment the word is heard, even when the phone starts its sound late or is busy loading.
+function onAudioTime(T, f){
+  const a = audio(), lat = Math.min(0.25, Math.max(0, a.outputLatency || a.baseLatency || 0)), due = T + lat;
+  const giveUp = performance.now() + Math.max(0, due - a.currentTime) * 1000 + 1500;
+  const go = () => {
+    const d = due - a.currentTime;
+    if (d <= 0.012 || performance.now() > giveUp) { f(); return; }
+    if (d > 0.1) setTimeout(go, (d - 0.06) * 1000); else requestAnimationFrame(go);
+  };
+  go();
+}
+// schedules one of the count-in clips (One, Two, Ready, Go) right away on the audio clock, so a busy phone can't drop it
+function vcClip(i, at, q, srcs){
+  const a = audio(); if (!vcBufs || !vcOut || !voiceOn) return false;
+  const st = Math.max(a.currentTime, at - VC_LEAD[i]); if (at < a.currentTime - 0.03) return true;
+  const src = a.createBufferSource(); src.buffer = vcBufs[i]; src.connect(vcOut);
+  src.start(st); src.stop(st + Math.min(vcBufs[i].duration, q * 0.95)); srcs.push(src);
+  return true;
+}
+// stops count words already scheduled once that playing has ended (paused, left the level, Stop)
+function vcWatch(srcs, alive, until){
+  const a = audio(), iv = setInterval(() => {
+    if (!alive()) { srcs.forEach(x => { try { x.stop(); } catch (e) {} }); clearInterval(iv); }
+    else if (a.currentTime > until) clearInterval(iv);
+  }, 60);
+}
 // T: when the next rhythm or key starts (audio time); q: one beat; alive(): still the same playing
 // n: how many beats it counts (Bryant, Dec 17: the games count in to their own meter, so 3/4 hears "One, Ready, Go")
 function voiceCount(T, q, label, alive, n){
@@ -4202,27 +4230,24 @@ function voiceCount(T, q, label, alive, n){
   vcLoad();
   if (!vcOut) { vcOut = a.createGain(); vcOut.connect(masterOut()); }
   vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+  const srcs = [];
   pick.forEach((i, j) => {
     const w = VC_SHOW[i], at = T - (cnt - j) * q, ms = (at - a.currentTime) * 1000;
     if (ms < -60) return;
-    // each word starts a hair before its beat, so its vowel lands on the beat; it stops before the next word
-    // (set on the audio clock a little ahead of time, once the clips are ready and if this is still the same playing)
-    // the recorded Imogen voice for everyone (no more phone speech), on the audio clock like the drums
-    setTimeout(() => {
-      const st = at - VC_LEAD[i];
-      if (!alive() || !voiceOn || !vcBufs || !vcOut || st < a.currentTime) return;
-      const src = a.createBufferSource(); src.buffer = vcBufs[i]; src.connect(vcOut);
-      src.start(st); src.stop(st + Math.min(vcBufs[i].duration, q * 0.95));
-    }, Math.max(0, ms - 350));
-    setTimeout(() => {
+    // each word starts a hair before its beat, so its vowel lands on the beat; it stops before the next word.
+    // It is set on the audio clock right away (or as soon as the clips are ready), like the drums.
+    if (!vcClip(i, at, q, srcs) && vcLoading) vcLoading.then(() => { if (alive() && el.dataset.vc === tok) vcClip(i, at, q, srcs); });
+    // the word shows on screen the moment it is heard
+    onAudioTime(at, () => {
       if (!alive() || el.dataset.vc !== tok) return;
       el.innerHTML = '<b>' + w + '</b>' + (label ? '<span>Next: ' + label + '</span>' : '');
       el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
-    }, Math.max(0, ms));
+    });
   });
+  vcWatch(srcs, () => alive() && el.dataset.vc === tok, T - 0.1);
   // Bryant (Dec 20): "Go" stayed on screen in Tap the rhythm, because the first tap (or Pause) ended the count and the box
   // was only hidden while the count was still going. Now it always clears just after the count, unless a newer count owns it.
-  setTimeout(() => { if (el.dataset.vc === tok) el.hidden = true; }, Math.max(0, (T - a.currentTime) * 1000 + 400));
+  onAudioTime(T + 0.4, () => { if (el.dataset.vc === tok) el.hidden = true; });
 }
 let vcTok = 0;
 // Bryant (Dec 21): "if you're just doing one rhythm that's repeating over and over again, ... add the count in like
@@ -4247,12 +4272,12 @@ function voiceCountRepeat(T, q, alive){
       const src = a.createBufferSource(); src.buffer = vcBufs[w]; src.connect(vcOut);
       src.start(st); src.stop(st + Math.min(vcBufs[w].duration, q * 0.95));
     }, Math.max(0, ms - 350));
-    setTimeout(() => {
+    onAudioTime(at, () => {
       if (!alive() || el.dataset.vc !== tok) return;
       el.innerHTML = '<b>' + show + '</b>'; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
-    }, Math.max(0, ms));
+    });
   });
-  setTimeout(() => { if (el.dataset.vc === tok) el.hidden = true; }, Math.max(0, (T - a.currentTime) * 1000 + 400));
+  onAudioTime(T + 0.4, () => { if (el.dataset.vc === tok) el.hidden = true; });
 }
 // hides the big count word without touching the sound (pausing or leaving a game)
 function vcHide(){ vcTok++; const el = document.getElementById('countBig'); if (el) { el.hidden = true; el.dataset.vc = ''; } }
@@ -12166,12 +12191,13 @@ function tpHeldPlay(word, compound, T){
   return true;
 }
 function cntOutput(){ if (!window.cntOut) { window.cntOut = audio().createGain(); window.cntOut.connect(masterOut()); } return window.cntOut; }
-function tpCntPlay(word, T, maxDur){
+function tpCntPlay(word, T, maxDur, srcs){
   if (!tpCntBufs || !tpCntBufs[word]) return false;
   const a = audio(); if (T < a.currentTime - 0.02) return true;
   const src = a.createBufferSource(), g = a.createGain(); src.buffer = tpCntBufs[word];
   g.gain.value = Math.min(1.6, Number(vol.value) * 1.5); src.connect(g); g.connect(cntOutput());
   const st = Math.max(a.currentTime, T - (TP_CNT_LEAD[word] || 0.02)); src.start(st); src.stop(st + Math.max(0.1, Math.min(src.buffer.duration, maxDur + (TP_CNT_LEAD[word] || 0))));
+  if (srcs) srcs.push(src);
   return true;
 }
 // one count in the phone's voice; if the phone never starts speaking, the recordings take over from then on
@@ -12223,7 +12249,7 @@ function tpGoNow(){
       const nbt = tpMeter().beats;
       if (bt >= TP.clickT0 + nbt * beat - 0.01 && !(TP.hearUntil && bt >= TP.callT0 - 0.01 && bt < TP.hearUntil - 0.01)) tpCntPlay(TP_NUM[bn % nbt], bt, beat * 0.95);
       // the little figure sways its shoulders on every beat of the click (Bryant: like the shoe in the other app, but shoulders)
-      setTimeout(() => { if (TP.gen === gen && TP.on) tpSway(bn); }, Math.max(0, (bt - now) * 1000));
+      onAudioTime(bt, () => { if (TP.gen === gen && TP.on) tpSway(bn); });
       TP.nextBeat++;
     }
   };
@@ -12247,7 +12273,8 @@ function tpCall(t0){
   TP.callT0 = t0; TP.hearUntil = t0 + bar; TP.t0 = t0 + 4 * bar; TP.res = null; TP.lit = null; TP.abs = TP.lines.map(() => []);
   document.getElementById('tpScore').textContent = '';
   tpDraw();
-  const at = (T, f) => TP.litT.push(setTimeout(() => { if (alive()) f(); }, Math.max(0, (T - a.currentTime) * 1000)));
+  // lights, words and steps follow the audio clock, so they land as the sound is heard (Bryant: "out of sync")
+  const at = (T, f) => onAudioTime(T, () => { if (alive()) f(); });
   const el = vcBox(), tok = String(++vcTok);
   const show = (html) => { el.dataset.vc = tok; el.innerHTML = html; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
   tpCntLoad();
@@ -12274,9 +12301,11 @@ function tpCall(t0){
       else { e.say = tpSayOf(rhyCount(n, m)); e.show = tpShowOf(rhyCount(n, m)); }
     }));
     const ks = Object.keys(ev).map(Number).sort((x, y) => x - y), says = ks.filter(k => ev[k].say);
-    let lastSay = -1;
+    let lastSay = -1; const srcs = [];
     says.forEach((k, j) => {
       const T = p0 + k * s16, nx = j + 1 < says.length ? p0 + says[j + 1] * s16 : p0 + bar, w = ev[k].say;
+      // the counts go onto the audio clock right away, so a busy phone can't drop one (Bryant: numbers shown, not said)
+      if (!ev[k].held && tpCntPlay(w, T, (nx - T) * 0.97, srcs)) return;
       TP.litT.push(setTimeout(() => {
         if (!alive()) return;
         if (ev[k].held && tpHeldPlay(ev[k].held, m.compound, T)) return;
@@ -12285,6 +12314,7 @@ function tpCall(t0){
         if (gb && T - lastSay >= 0.24) { lastSay = T; tpSpeak(w, T, alive, gb, null); }
       }, Math.max(0, (T - 0.4 - a.currentTime) * 1000)));
     });
+    vcWatch(srcs, alive, p0 + bar + 0.5);
     ks.forEach(k => { const e = ev[k]; at(p0 + k * s16, () => { TP.lit = new Set(e.ids); tpDraw(); if (e.show) show('<b>' + e.show + '</b>'); }); });
   };
   // Bryant (Dec 21, later): Imogen no longer says the food words; Hear it is one measure with the counts said out loud.
