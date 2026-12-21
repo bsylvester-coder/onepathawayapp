@@ -1506,6 +1506,14 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 #bothStaff g.ok text{fill:#62c27e!important}
 #bothStaff g.bad text{fill:#e5484d!important}
 #bothKb rect[data-m]{cursor:pointer}
+/* Bryant (Dec 20): while a step runs on the scale page, the sheet music is smaller and only the hand being played has
+   its keyboard, so the step box, the music and the keys all fit on one screen */
+html.lpp-step-on #bothStaff svg{width:auto;max-width:100%;max-height:150px}
+html.lpp-step-on #bothStaff{padding:0}
+html.lpp-only-rh #bothKb .kb-lh,html.lpp-only-lh #bothKb .kb-rh{display:none}
+html.lpp-only-rh #bothKb .kb-hand,html.lpp-only-lh #bothKb .kb-hand{display:none}
+@media (max-height:740px){html.lpp-step-on #bothStaff svg{max-height:122px}}
+html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:112px}html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothKb .kb-hand{margin:2px 0 0;font-size:11px}
 .lpp-run-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .lpp-run-top b{font:800 15px Montserrat,system-ui,sans-serif}
 .lpp-run-top .id-plain{padding:8px 16px}
@@ -1838,7 +1846,6 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
         </div>
       </div>
       <select id="tpScale" aria-label="Scale" hidden></select>
-      <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="tpKeyPath"></div></div>
       <div class="play-panel" id="tpPanel">
         <button class="play-big" id="tpPlay" type="button">&#9654; Play</button>
         <div class="ng-row pg-style" id="tpPathRow"></div>
@@ -1852,6 +1859,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
         <div class="volume"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="#1b1f4b"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#1b1f4b" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><input type="range" id="tpVol" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
       </div>
       <div id="tpLppSlot"></div>
+      <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="tpKeyPath"></div></div>
     </section>
     </div>
   </div>
@@ -2115,7 +2123,6 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
           <div class="tile-arrows"><button id="tempoDown" type="button" aria-label="Previous tempo">&larr;</button><button id="tempoUp" type="button" aria-label="Next tempo">&rarr;</button></div>
         </div>
       </div>
-      <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="scaleKeyPath"></div></div>
       <!-- Learn, Practice, Play (Bryant, Dec 16): every scale is learned in small steps. Learn cuts it into chunks with
            the right fingering, each with Slow (60), Medium (80) and Fast (100) stars; Practice waits for each right note;
            Play is the whole scale, scored, with a play count, last score and high score. -->
@@ -2172,6 +2179,8 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
           <div class="lpp-dock"><div class="lpp-pop-tabs" role="tablist" aria-label="Learn, Practice, Play"><button type="button" data-lppswitch="learn"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Learn</button><button type="button" data-lppswitch="practice"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg>Practice</button><button type="button" data-lppswitch="play"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play</button></div></div>
         </div>
       </div>
+      <!-- Bryant (Dec 20): the key path (e.g. "Major path: all 12 keys") sits under Learn, Practice, Play -->
+      <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="scaleKeyPath"></div></div>
     <div class="play-panel">
       <button class="play-big" id="playBtn" type="button">&#9654; Play</button>
       <span class="label" id="playStatus"></span>
@@ -4606,8 +4615,8 @@ function renderRhythmKb(){
   bigWasNarrow = bigKbNarrow();
   document.getElementById('bothStaff').innerHTML = scaleStaffSVG(s, m);
   document.getElementById('bothKb').innerHTML = bigWasNarrow
-    ? '<div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, BIG_KB_PHONE) +
-      '<div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, BIG_KB_PHONE)
+    ? '<div class="kb-rh"><div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, BIG_KB_PHONE) + '</div>' +
+      '<div class="kb-lh"><div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, BIG_KB_PHONE) + '</div>'
     : keyboardSVG(m.all, -1, m.tags, m.colors, false, BIG_KB);
   sizeBigKb();
   // The heading already names the key and scale, so no caption under it
@@ -9853,6 +9862,8 @@ function lppPageLight(){
   document.querySelectorAll('#bothKb rect[data-lppon]').forEach(r => { r.removeAttribute('data-lppon'); r.setAttribute('fill', r.dataset.base); });
   document.querySelectorAll('#bothStaff text.lpp-now').forEach(t => t.classList.remove('lpp-now', 'lit'));
   const staffEl = document.getElementById('bothStaff');
+  { const st = LPP.page ? (LPP.run || LPP.shown) : null, de = document.documentElement;
+    de.classList.toggle('lpp-step-on', !!st); de.classList.toggle('lpp-only-rh', !!st && st.hand === 'rh'); de.classList.toggle('lpp-only-lh', !!st && st.hand === 'lh'); }
   staffEl.querySelectorAll('[data-gm]').forEach(g => g.classList.remove('in', 'ok', 'bad'));
   const fr = LPP.page ? (LPP.run || LPP.shown) : null;
   staffEl.classList.toggle('lpp-focus', !!(fr && fr.notes));
@@ -9981,7 +9992,8 @@ async function lppStart(kind, hand, step, bpm){
   lppEl('lppRun').hidden = false; lppEl('lppActions').innerHTML = '';
   lppRender();
   if (!LPP.cm) try { renderRhythmKb(); } catch (e) {}
-  try { lppEl('lppRun').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+  // straight to the step box, the music and the keys, lined up under the bar at the top (Bryant, Dec 20)
+  try { lppPageLight(); requestAnimationFrame(() => musicIntoView(lppEl('lppRun'), document.getElementById('bothKb'), document.getElementById('playBar'))); } catch (e) {}
   lppEl('lppRunName').textContent = (kind === 'wait' ? 'Practice: ' : 'Play in time: ') + (hand === 'both' ? '' : lppHandName(hand) + ', ') + step.name + (kind === 'wait' ? '' : ', ' + LPP_SPEED[Math.max(0, LPP_TEMPOS.indexOf(r.bpm))] + ' ' + r.bpm);
   if (kind !== 'play') lppSelect(hand, step.id), LPP.bpm = kind === 'wait' ? LPP.bpm : r.bpm;
   lppEl('lppCountIn').textContent = '';
