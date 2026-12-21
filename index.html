@@ -1648,6 +1648,16 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .ng-letters.chords button[style].ok,.ng-letters.chords button[style].no{box-shadow:none}
 /* level cards and their headings: the same type everywhere */
 .lv-card h3{letter-spacing:-.01em}
+.qbar{display:flex;align-items:center;justify-content:center;position:relative;min-height:38px;margin:2px 0}
+.qbar-n{font-size:19px;font-weight:700;letter-spacing:.2px}
+.qbar-n b{font-weight:800}
+.qbar-back{position:absolute;left:0;top:50%;transform:translateY(-50%);border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.16);color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.qbar-back:disabled{opacity:.3;cursor:default}
+.qbar-good{position:absolute;right:0;top:50%;transform:translateY(-50%);color:#2fb67a;font-weight:800;font-size:15px}
+.qbar-good.pop{animation:qbpop .35s ease-out}
+@keyframes qbpop{from{opacity:0;transform:translateY(-50%) scale(.7)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+.qb-on #rhCount,.qb-on #ctCount,.qb-on #abCount,.qb-on #tpCount,.qb-on #ngCount,.qb-on #nkCount{display:none}
+.qb-on #earCount{display:none}
 </style>
 
 <main id="libView" hidden>
@@ -4222,6 +4232,66 @@ function vcWatch(srcs, alive, until){
     else if (a.currentTime > until) clearInterval(iv);
   }, 60);
 }
+// Bryant (Dec 21): "It needs to be more clear, like what question you're on out of the 10 ... just putting it above the
+// sheet music ... Good job completing that one ... it would be actually nice to be able to go back to a previous question".
+// Every level with questions shows a bar right above the music: Back, "Question 2 of 10", and "Good job!" after each one.
+// Back goes to the question before; the score goes back to where it stood then, so redoing it counts once.
+const QB = {};
+const QB_STAGE = { rh: '#rhDrill .rh-card', ct: '#ctStage', ab: '#abSum', tp: '#tpStage', ng: '#ngStaff', ear: '#earStage', nk: '#nkKb' };
+const QB_DRILL = { rh: 'rhDrill', ct: 'ctDrill', ab: 'abDrill', tp: 'tpDrill', ng: 'ngDrill', ear: 'earDrill', nk: 'nkGame' };
+function qbBar(g){
+  let bar = document.getElementById('qb-' + g);
+  if (!bar) {
+    const stage = document.querySelector(QB_STAGE[g]); if (!stage) return null;
+    bar = document.createElement('div'); bar.className = 'qbar'; bar.id = 'qb-' + g;
+    bar.innerHTML = '<button type="button" class="qbar-back" aria-label="Go back to the question before">&larr; Back</button><span class="qbar-n" aria-live="polite"></span><span class="qbar-good" hidden>Good job!</span>';
+    stage.parentNode.insertBefore(bar, stage);
+    bar.querySelector('.qbar-back').addEventListener('click', () => { const f = QB_BACK[g]; if (f) f(); });
+  }
+  return bar;
+}
+function qbStart(g, total){
+  QB[g] = { hist: [], pos: -1, total, back: false };
+  const bar = qbBar(g); if (bar) bar.hidden = false;
+  const d = document.getElementById(QB_DRILL[g]); if (d) d.classList.add('qb-on');
+}
+function qbOff(g){
+  delete QB[g];
+  const bar = document.getElementById('qb-' + g); if (bar) bar.hidden = true;
+  const d = document.getElementById(QB_DRILL[g]); if (d) d.classList.remove('qb-on');
+}
+function qbShow(g){
+  const q = QB[g], bar = qbBar(g); if (!q || !bar) return;
+  bar.querySelector('.qbar-n').innerHTML = 'Question <b>' + (q.pos + 1) + '</b> of ' + q.total;
+  bar.querySelector('.qbar-back').disabled = q.pos <= 0;
+}
+function qbGood(g, text, ms){
+  const bar = qbBar(g); if (!bar) return; const el = bar.querySelector('.qbar-good');
+  el.textContent = text || 'Good job!';
+  el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, ms || 1800);
+}
+// the next question: the one stored if the student went back, or null for a new one (then qbSave keeps it)
+// c: the score as it stands at the start of the question
+function qbTake(g, c){
+  const q = QB[g]; if (!q) return null;
+  q.pos++;
+  if (q.pos > 0 && !q.back) qbGood(g);
+  q.back = false;
+  let d = null;
+  if (q.pos < q.hist.length) { q.hist[q.pos].c = c; d = q.hist[q.pos].d; } else q.hist.push({ c, d: null });
+  qbShow(g);
+  return d;
+}
+function qbSave(g, d){ const q = QB[g]; if (q && q.hist[q.pos]) q.hist[q.pos].d = d; }
+// one question back: returns the score as it stood then (the game puts it back and asks that question again)
+function qbBack(g){
+  const q = QB[g]; if (!q || q.pos <= 0) return null;
+  const e = q.hist[q.pos - 1]; q.pos -= 2; q.back = true;
+  const bar = document.getElementById('qb-' + g); if (bar) bar.querySelector('.qbar-good').hidden = true;
+  return e.c || {};
+}
+const QB_BACK = {};
 // T: when the next rhythm or key starts (audio time); q: one beat; alive(): still the same playing
 // n: how many beats it counts (Bryant, Dec 17: the games count in to their own meter, so 3/4 hears "One, Ready, Go")
 function voiceCount(T, q, label, alive, n){
@@ -8391,6 +8461,7 @@ function ngStop(){
 }
 function ngStart(){
   NG.on = true; NG.done = 0; NG.red = 0; NG.time = 0; NG.prev = null; NG.clean = 0; NG.paused = false;
+  qbStart('ng', ngRounds());
   document.getElementById('ngBoardWrap').classList.remove('paused');
   ngRoundButtons();
   document.getElementById('ngEnd').hidden = true;
@@ -8403,8 +8474,14 @@ function ngStart(){
 }
 function ngNext(){
   const pool = ngPool();
-  NG.value = ['whole', 'half', 'eighth', 'sixteenth'][Math.floor(Math.random() * 4)];
+  const qd = qbTake('ng', { done: NG.done, red: NG.red, clean: NG.clean, time: NG.time });
   let notes;
+  if (qd) {
+    // a question asked again after Back: the same note, interval or chord
+    NG.value = qd.value; NG.target = qd.target && typeof qd.target === 'object' ? Object.assign({}, qd.target) : qd.target; notes = qd.notes; NG.prev = qd.prev;
+    if (ngIsInt()) { NG.got = 0; NG.gotSet = new Set(); NG.pickQ = null; NG.pickN = null; }
+  } else {
+  NG.value = ['whole', 'half', 'eighth', 'sixteenth'][Math.floor(Math.random() * 4)];
   if (ngIsChord()) {
     let key, tries = 0;
     do {
@@ -8446,6 +8523,8 @@ function ngNext(){
     NG.target = m; NG.prev = m;
     notes = [{ m, x: 132 }];
   }
+  qbSave('ng', { value: NG.value, target: NG.target && typeof NG.target === 'object' ? Object.assign({}, NG.target) : NG.target, notes, prev: NG.prev });
+  }
   NG.lock = false; NG.missed = false;
   NG_HELD.clear(); NG.chordMissed = false;
   NG.notes = notes || null;
@@ -8457,6 +8536,7 @@ function ngNext(){
   ngButtons().querySelectorAll('button').forEach(b => { b.disabled = false; b.className = ''; });
   NG.t0 = performance.now();
 }
+QB_BACK.ng = () => { if (!NG.on || NG.lock || NG.paused) return; const c = qbBack('ng'); if (!c) return; Object.assign(NG, c); document.getElementById('ngRed').textContent = NG.red; ngNext(); };
 function ngWrong(btn, msg){
   NG.red++; NG.missed = true;
   document.getElementById('ngRed').textContent = NG.red;
@@ -8915,16 +8995,19 @@ function earSlots(){
 }
 function earListenNext(){
   const set = earListenSets()[EAR.level];
-  let t, tries = 0;
-  do { t = Array.from({ length: EAR.count }, () => set[Math.floor(Math.random() * set.length)]); } while (t.join() === EAR.prev && ++tries < 20);
+  const qd = qbTake('ear', { done: EAR.done, red: EAR.red, clean: EAR.clean });
+  let t = qd ? qd.t : null, tries = 0;
+  if (!t) do { t = Array.from({ length: EAR.count }, () => set[Math.floor(Math.random() * set.length)]); } while (t.join() === EAR.prev && ++tries < 20);
   EAR.prev = t.join(); EAR.target = t; EAR.got = 0; EAR.missed = false; EAR.lock = false;
   earSlots();
   document.getElementById('earCount').textContent = 'Question ' + (EAR.done + 1) + ' of ' + earRounds();
   const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = EAR.count === 1 ? 'Which one was it?' : 'Name the ' + EAR.count + ' pitches in order.';
   document.querySelectorAll('#earBtns button').forEach(b => { b.className = ''; b.disabled = false; });
-  EAR.midis = t.map(earRandOctave);
+  EAR.midis = qd ? qd.midis : t.map(earRandOctave);
+  if (!qd) qbSave('ear', { t, midis: EAR.midis });
   earPlayMidi(EAR.midis);
 }
+QB_BACK.ear = () => { if (!EAR.on || EAR.lock || EAR.mode !== 'listen') return; const c = qbBack('ear'); if (!c) return; Object.assign(EAR, c); document.getElementById('earRed').textContent = EAR.red; earListenNext(); };
 function earAnswer(s){
   if (!EAR.on || EAR.mode !== 'listen' || EAR.lock || !EAR.target) return;
   const want = EAR.target[EAR.got], btn = document.querySelector('#earBtns [data-earans="' + s + '"]'), f = document.getElementById('earFeed');
@@ -9554,6 +9637,7 @@ function earStart(){
   document.getElementById('earEnd').hidden = true;
   earRender();
   earDroneStart();
+  if (EAR.mode === 'listen') qbStart('ear', earRounds()); else qbOff('ear');
   if (EAR.mode === 'listen') {
     earListenButtons(); earSlots();
     document.getElementById('earCount').textContent = 'Question 1 of ' + earRounds();
@@ -11210,6 +11294,7 @@ function nkStart(lv){
   ans.innerHTML = pcs.map(pc => '<button type="button" data-nkpc="' + pc + '">' + nkName(pc, L.names).replace('/', '<br>') + '</button>').join('');
   try { pianoLoad(); } catch (e) {}
   nkInShow();
+  qbStart('nk', NK_N);
   nkNext();
   nkListen();
   nkEl('nkGame').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -11217,7 +11302,9 @@ function nkStart(lv){
 function nkNext(){
   const r = NK.run, L = NK_LEVELS[r.lv];
   const pool = []; for (let m = r.lo; m < r.hi; m++) if (L.pcs.includes(m % 12)) pool.push(m);
-  let m; do { m = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && m === r.m);
+  const qd = qbTake('nk', { done: r.done, right: r.right, wrong: r.wrong, logLen: r.log.length });
+  let m = qd ? qd.m : null;
+  if (m == null) { do { m = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && m === r.m); qbSave('nk', { m }); }
   r.m = m; r.missed = false; r.lock = false;
   r.log.push({ m, tries: [] });
   nkDrawKb();
@@ -11225,6 +11312,7 @@ function nkNext(){
   nkEl('nkCount').textContent = 'Key ' + (r.done + 1) + ' of ' + NK_N;
   nkEl('nkFeed').className = 'ng-feed'; nkEl('nkFeed').textContent = NK.input === 'tap' ? 'Which key is lit?' : 'Play the lit key, or tap its name.';
 }
+QB_BACK.nk = () => { const r = NK.run; if (!r || r.lock) return; const c = qbBack('nk'); if (!c) return; r.done = c.done; r.right = c.right; r.wrong = c.wrong; r.log.length = c.logLen; nkNext(); };
 function nkAnswer(btn){ nkPick(Number(btn.dataset.nkpc), btn, false); }
 function nkPick(pc, btn, played){
   const r = NK.run; if (!r || r.lock) return;
@@ -11667,8 +11755,8 @@ function rhDraw(){
 }
 function rhNext(){
   const L = RH_LEVELS[RH.level], beats = L.b;
-  let t, tries = 0;
-  do { t = rhyMeasure(RH_M(beats), L.keys, L.focus); } while (t.join() === RH.prev && ++tries < 20);
+  let t = qbTake('rh', { done: RH.done, red: RH.red, clean: RH.clean }), tries = 0;
+  if (!t) { do { t = rhyMeasure(RH_M(beats), L.keys, L.focus); } while (t.join() === RH.prev && ++tries < 20); qbSave('rh', t); }
   RH.prev = t.join(); RH.target = t; RH.mel = rhMelody(rhyNotes(t).filter(rhyHit).length); RH.ans = []; RH.marks = []; RH.missed = false; RH.lock = false;
   document.getElementById('rhCount').textContent = 'Measure ' + (RH.done + 1) + ' of ' + ngRounds();
   const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Hear it, move with the beat, say it, then pick ' + (beats > 1 ? 'the rhythms in order.' : 'the rhythm.');
@@ -11722,6 +11810,7 @@ function rhRender(){
 function rhStart(){
   rhClickStop(); rhSoundGen++;
   RH.on = true; RH.done = 0; RH.red = 0; RH.clean = 0; RH.prev = '';
+  qbStart('rh', ngRounds());
   document.getElementById('rhRed').textContent = '0';
   document.getElementById('rhEnd').hidden = true;
   rhRender(); rhNext();
@@ -11737,6 +11826,7 @@ function rhFinish(){
   e.hidden = false;
   document.getElementById('rhCount').textContent = 'Round done';
 }
+QB_BACK.rh = () => { if (!RH.on || RH.lock) return; const c = qbBack('rh'); if (!c) return; Object.assign(RH, c); document.getElementById('rhRed').textContent = RH.red; rhSoundGen++; rhNext(); };
 function rhStop(){ RH.on = false; RH.target = null; rhSoundGen++; rhClickStop(); }
 function rhGoBtn(on){ const g = document.getElementById('rhGo'); if (g) { g.textContent = on ? 'Pause' : 'Resume'; g.className = on ? 'id-plain' : 'id-main'; } }
 function rhOpen(level){
@@ -11852,12 +11942,15 @@ function abOpen(lv){
   Object.assign(AB, { on: true, lv, i: 0, pts: 0, notes: [], firsts: 0 });
   abEl('abDrill').hidden = false; abEl('abDone').hidden = true; abEl('abAns').hidden = false;
   abEl('abTitle').textContent = 'Level ' + (lv + 1) + ': ' + AB_LEVELS[lv].t;
+  qbStart('ab', AB_N);
   abNext();
   rxFit('abDrill');
 }
 function abNext(){
   const L = AB_LEVELS[AB.lv];
-  AB.notes = abMake(L); AB.tries = 0; AB.lock = false;
+  const qd = qbTake('ab', { i: AB.i, pts: AB.pts, firsts: AB.firsts });
+  if (qd) AB.notes = qd; else { AB.notes = AB.notes || []; AB.notes = abMake(L); qbSave('ab', AB.notes); }
+  AB.tries = 0; AB.lock = false;
   const sum = AB.notes.reduce((t, k) => t + AB_NOTES[k].v, 0); AB.sum = sum;
   abEl('abSum').innerHTML = AB.notes.map(k => '<div class="ab-note" aria-label="' + AB_NOTES[k].n + '">' + abNoteSVG(k) + '<small></small></div>').join('<span class="ab-op" aria-hidden="true">+</span>') + '<span class="ab-op" aria-hidden="true">=</span><span class="ab-q">?</span>';
   abEl('abAns').innerHTML = abChoices(sum).map(v => '<button type="button" data-abv="' + v + '">' + abFmt(v) + '<small>' + (v === 1 ? 'beat' : 'beats') + '</small></button>').join('');
@@ -11882,6 +11975,7 @@ function abAnswer(btn){
   try { tone(72, audio().currentTime + 0.01, 0.25); tone(79, audio().currentTime + 0.12, 0.35); } catch (e) {}
   setTimeout(abAfter, 1300);
 }
+QB_BACK.ab = () => { if (!AB.on || AB.lock) return; const c = qbBack('ab'); if (!c) return; Object.assign(AB, c); abEl('abPts').textContent = AB.pts; abNext(); };
 function abAfter(){ if (!AB.on) return; AB.i++; if (AB.i >= AB_N) abFinish(); else abNext(); }
 function abFinish(){
   AB.on = false;
@@ -11957,8 +12051,8 @@ function ctPad(){
 }
 function ctDraw(){ document.getElementById('ctStage').innerHTML = ctSVG(); }
 function ctNext(){
-  let n, tries = 0;
-  do { n = rhyLine(CT_LEVELS[CT.level]); } while (n.map(x => x.ck + x.d).join() === CT.prev && ++tries < 20);
+  let n = qbTake('ct', { done: CT.done, red: CT.red, clean: CT.clean }), tries = 0;
+  if (!n) { do { n = rhyLine(CT_LEVELS[CT.level]); } while (n.map(x => x.ck + x.d).join() === CT.prev && ++tries < 20); qbSave('ct', n); }
   CT.prev = n.map(x => x.ck + x.d).join(); CT.notes = n; CT.hit = n.map((x, i) => rhyHit(x) ? i : -1).filter(i => i >= 0); CT.at = 0; CT.missed = false; CT.lock = false;
   ctDraw();
   document.getElementById('ctCount').textContent = 'Measure ' + (CT.done + 1) + ' of ' + ngRounds();
@@ -12044,8 +12138,10 @@ function ctRender(){
     : m.n + '/' + m.d + ': ' + m.beats + ' beats, counted ' + Array.from({ length: m.beats }, (_, b) => (b + 1) + ' e & a').join(' ') + '.' + (ctSubs().includes(4) ? ' Triplets are counted 1 trip let.' : '');
   ctPad();
 }
+QB_BACK.ct = () => { if (!CT.on || CT.lock) return; const c = qbBack('ct'); if (!c) return; Object.assign(CT, c); document.getElementById('ctRed').textContent = CT.red; ctNext(); };
 function ctStart(){
   CT.on = true; CT.done = 0; CT.red = 0; CT.clean = 0; CT.prev = '';
+  qbStart('ct', ngRounds());
   document.getElementById('ctRed').textContent = '0';
   document.getElementById('ctEnd').hidden = true;
   ctRender(); ctNext();
@@ -12137,7 +12233,24 @@ function tpRender(){
   document.getElementById('tpCount').textContent = TP.tries ? 'Try ' + TP.tries : '';
 }
 // the click comes in as soon as a level opens (that tap lets the phone play sound); Pause stops it, Resume brings it back
-function tpReset(){ tpStop(); tpNewLines(); tpRender(); tpDraw(); tpGo(); }
+function tpReset(){ tpStop(); tpQ(false); tpRender(); tpDraw(); tpGo(); }
+// Bryant (Dec 21): rhythms come in rounds of 10 ("Question 3 of 10" above the music), and Back taps an earlier one again.
+// next: the next question (or the one stored after Back); otherwise the first one, or a new rhythm in place of this one.
+function tpQ(next){
+  const q = QB.tp;
+  if (q && (next || q.pos < 0)) {
+    const d = qbTake('tp', {});
+    if (d && d.length === (TP.hands === 2 ? 2 : 1)) { TP.lines = d; TP.res = null; return; }
+    tpNewLines(); qbSave('tp', TP.lines); return;
+  }
+  tpNewLines(); if (q) qbSave('tp', TP.lines);
+}
+QB_BACK.tp = () => {
+  const q = QB.tp; if (!q || q.pos <= 0 || TP.phase === 'resp') return;
+  qbBack('tp'); clearTimeout(TP.timer); tpQ(true);
+  document.getElementById('tpScore').textContent = '';
+  if (TP.on) { tpRender(); tpTurn(tpNextBar(audio().currentTime + 0.25)); } else { tpRender(); tpDraw(); tpGo(); }
+};
 function tpFeed(t, cls){ const f = document.getElementById('tpFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
 // clears one pending step of the call: a timer, or an audio-clock step (marked dead so it never runs)
 function tpKill(x){ if (x && typeof x === 'object') x.dead = true; else clearTimeout(x); }
@@ -12429,6 +12542,7 @@ function tpScore(){
   if (typeof opaRecord === 'function') opaRecord('rhythm-tap', 'level ' + (TP.level + 1), pct, 100);
   if (pct === 100 && !extra) opaCelebrate(); // every note on time, no extra taps (Bryant, Dec 20: only a real 100%)
   document.getElementById('tpScore').textContent = pct + '% on time' + (pct > best ? ' (new best)' : '');
+  if (QB.tp && QB.tp.hist[QB.tp.pos]) QB.tp.hist[QB.tp.pos].pct = pct;
   if (!taps) { tpFeed('No taps came in. After the count-in, tap the big pad (or the space bar) on each note. Next rhythm coming up…', 'no'); }
   else tpFeed((pct === 100 ? 'All ' + all + ' on time (✓)' : ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '')) + '. Next rhythm coming up…', pct >= 80 ? 'ok' : 'no');
   // the marks stay up long enough to read, then the next rhythm's call comes in on a bar line, the click still going
@@ -12437,7 +12551,13 @@ function tpScore(){
 }
 const TP_REVIEW_MS = 3000;
 function tpNextQ(){
-  tpNewLines(); TP.idle = Date.now();
+  TP.idle = Date.now();
+  const q = QB.tp;
+  if (q && q.pos >= q.total - 1) {
+    // ten rhythms done: the round's average, then a new round from question 1
+    const ps = q.hist.map(h => h.pct).filter(x => x != null), avg = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : 0;
+    qbStart('tp', 10); tpQ(true); qbGood('tp', 'Round done! ' + avg + '% on time', 4000);
+  } else tpQ(true);
   document.getElementById('tpScore').textContent = '';
   tpRender(); tpTurn(tpNextBar(audio().currentTime + 0.25));
 }
@@ -12454,6 +12574,7 @@ function tpOpen(level){
   ['rhHome', 'rhDrill', 'ctDrill'].forEach(id => { document.getElementById(id).hidden = true; });
   document.getElementById('tpDrill').hidden = false;
   document.getElementById('tpScore').textContent = '';
+  qbStart('tp', 10);
   tpReset();
   rxFit('tpDrill');
 }
