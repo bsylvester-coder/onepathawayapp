@@ -1196,6 +1196,58 @@ tr.on td{color:#f0b86a}
 .tp-pad.hit{transform:scale(.97);background:linear-gradient(160deg,rgba(111,224,176,.55),rgba(98,184,240,.4))}
 #libRhythm:has(#tpDrill:not([hidden])) > .lib-count{display:none}
 #libRhythm:has(#abDrill:not([hidden])) > .lib-count{display:none}
+#libRhythm:has(#rhDrill:not([hidden])) > .lib-count,#libRhythm:has(#ctDrill:not([hidden])) > .lib-count{display:none}
+/* Bryant (Dec 21): a Rhythm level opens with its whole working area on screen, nothing cut off. On shorter phones the
+   figure sits beside its words and the pads and tiles get a little shorter; sideways, the tapping area moves to the right. */
+#rhDrill .id-actions,#ctDrill .id-actions,#tpDrill .id-actions{flex-wrap:nowrap}
+#rhDrill .id-actions button,#ctDrill .id-actions button,#tpDrill .id-actions button{flex:1 1 0;min-width:0;padding:0 6px}
+.tp-steps .tp-move.mini{display:inline-flex;margin:0 0 0 2px;align-self:center}
+.tp-steps .tp-move.mini svg{width:28px;height:28px}
+.tp-steps .tp-move.mini.on{color:#f2d54b}
+@media (max-height:860px){
+  #rhDrill .rh-ask{display:none}
+  #rhDrill .rh-tiles button{min-height:84px}#rhDrill .rh-tiles.many button{min-height:70px}
+  #rhDrill .rh-tiles button svg{max-width:96px}
+}
+@media (max-height:780px){
+  #rhDrill .id-actions button,#ctDrill .id-actions button,#tpDrill .id-actions button{min-height:42px;font-size:15px}
+  .rh-bksp{min-height:42px;font-size:16px}
+  .ng-board{gap:8px}
+  .tp-move{flex-direction:row;gap:8px;margin:0}
+  .tp-move svg{width:34px;height:34px}
+  .tp-pad{min-height:104px}
+  .rh-tiles button{min-height:84px}.rh-tiles.many button{min-height:70px}
+  .rh-ask{display:none}
+  .tp-steps,#tpSteps{margin:0}
+}
+@media (max-height:680px){
+  .tp-pad{min-height:88px}
+  .rh-tiles button{min-height:74px;padding:4px}.rh-tiles.many button{min-height:62px}
+  .rh-tiles button svg{max-width:92px}
+  .rh-card-head{display:none}
+  #rhDrill .ng-feed,#ctDrill .ng-feed,#tpDrill .ng-feed{font-size:15px;min-height:20px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #tpDrill .ng-board,#rhDrill .ng-board,#ctDrill .ng-board{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}
+  #tpDrill .ng-board>*,#rhDrill .ng-board>*,#ctDrill .ng-board>*{grid-column:1}
+  #tpDrill .tp-pads{grid-column:2;grid-row:1 / span 6;align-self:stretch}
+  #tpDrill .tp-pad{min-height:0;height:100%}
+  #rhDrill .rh-bksp{grid-column:2;grid-row:1;min-height:40px}
+  #rhDrill .rh-tiles{grid-column:2;grid-row:2 / span 8}
+  #rhDrill .rh-tiles button{min-height:58px}
+  #ctDrill .ct-pad{grid-column:2;grid-row:1 / span 7;align-content:start}
+  .tp-move span{display:none}
+  #libRhythm:has(#rhDrill:not([hidden])) .navbar,#libRhythm:has(#ctDrill:not([hidden])) .navbar,#libRhythm:has(#tpDrill:not([hidden])) .navbar,#libRhythm:has(#abDrill:not([hidden])) .navbar{position:relative;top:0}
+  #abDrill{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+  #abDrill>*{grid-column:1}
+  #abDrill .ab-ans{grid-column:2;grid-row:1 / span 6}
+  #abDrill .ab-done{grid-column:1 / -1}
+  #abDrill .ab-key{display:none}
+  #abDrill .ab-sum{min-height:0;padding:8px 10px 4px}
+  #abDrill .ab-note svg{width:44px;height:92px}
+  #abDrill .ng-drill-head b{font-size:15px}
+  .rh-card-head{display:none}
+}
 /* Add the beats (Bryant, Dec 16): notes joined with plus signs, and the student picks how many beats they make */
 .ab-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 15px Montserrat,system-ui,sans-serif;color:var(--muted)}.ab-top b{color:var(--fg);font-size:18px}
 .ab-sum{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 4px;padding:18px 10px 12px;border-radius:20px;background:#fbfaf6;color:#1b1f4b;min-height:150px}
@@ -2024,20 +2076,24 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <div class="ng-home" id="rhHome"></div>
     <div class="ng-drill" id="rhDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="rhBack">&larr; All levels</button><div class="ng-level"><button type="button" id="rhLvDown" aria-label="Easier level">&larr;</button><span id="rhLevel">Level 1 Rhythm</span><button type="button" id="rhLvUp" aria-label="Harder level">&rarr;</button></div></div>
-      <p class="ng-notes" id="rhNotes"></p>
+      <p class="ng-notes" id="rhNotes" hidden></p>
+      <details class="tp-opts"><summary>Options</summary>
       <div class="ng-row"><span class="field-label">Metronome</span><button type="button" class="ng-chip" data-rhmetro="1">On</button><button type="button" class="ng-chip" data-rhmetro="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Drum loop</span><button type="button" class="ng-chip" data-rhdrums="1">On</button><button type="button" class="ng-chip" data-rhdrums="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rhrounds="10">10</button><button type="button" class="ng-chip" data-rhrounds="20">20</button><button type="button" class="ng-chip" data-rhrounds="30">30</button></div>
+      <div class="ng-row"><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-rxbpm="60">60</button><button type="button" class="ng-chip" data-rxbpm="80">80</button><button type="button" class="ng-chip" data-rxbpm="100">100</button></div>
+      </details>
       <div class="ng-board">
         <div class="ng-top"><span id="rhCount"></span><span>Red notes <b id="rhRed" class="ng-red">0</b></span></div>
+        <div class="tp-steps" id="rhSteps"><span data-rhstep="hear">1 Hear</span><span data-rhstep="feel">2 Move</span><span data-rhstep="say">3 Say</span><span data-rhstep="play">4 Pick</span><i class="tp-move mini" id="rhMove" aria-hidden="true"><svg viewBox="0 0 54 54"><g class="fig" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="27" cy="11" r="7"/><path d="M12 26 Q27 21 42 26"/><path d="M12 26 L9 40 M42 26 L45 40"/><path d="M27 18 L27 37 M27 37 L20 52 M27 37 L34 52"/></g></svg></i></div>
         <div class="rh-card">
-          <div class="rh-card-head"><span>Time <b id="rhSig">4/4</b></span><label class="rh-bpm">Tempo <select id="rhBpmSel" aria-label="Tempo"><option value="60">60 bpm</option><option value="80">80 bpm</option><option value="100">100 bpm</option></select></label></div>
+          <div class="rh-card-head"><span>Time <b id="rhSig">4/4</b></span></div>
           <div class="rh-prog" aria-hidden="true"><i id="rhProg"></i></div>
           <div class="rh-stage" id="rhStage"></div>
         </div>
         <div class="ng-feed" id="rhFeed" aria-live="polite"></div>
         <div class="ng-end" id="rhEnd" hidden></div>
-        <div class="id-actions"><button type="button" id="rhReplay" class="id-plain">Hear it again</button></div>
+        <div class="id-actions"><button type="button" id="rhReplay" class="id-plain">Hear it again</button><button type="button" id="rhGo" class="id-plain">Pause</button></div>
         <h3 class="rh-ask">Tap the notes you hear</h3>
         <button type="button" class="rh-bksp" id="rhBksp" disabled><svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M8 1h15a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8L1 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m12 5.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Backspace</button>
         <div class="rh-tiles" id="rhBtns"></div>
@@ -2045,16 +2101,20 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     </div>
     <div class="ng-drill" id="ctDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="ctBack">&larr; All levels</button><div class="ng-level"><button type="button" id="ctLvDown" aria-label="Easier level">&larr;</button><span id="ctLevel">2/4</span><button type="button" id="ctLvUp" aria-label="Harder level">&rarr;</button></div></div>
-      <p class="ng-notes" id="ctNotes"></p>
+      <p class="ng-notes" id="ctNotes" hidden></p>
+      <details class="tp-opts"><summary>Options</summary>
       <div class="ng-row"><span class="field-label">Metronome</span><button type="button" class="ng-chip" data-rhmetro="1">On</button><button type="button" class="ng-chip" data-rhmetro="0">Off</button></div>
       <div class="ng-row"><span class="field-label">Drum loop</span><button type="button" class="ng-chip" data-rhdrums="1">On</button><button type="button" class="ng-chip" data-rhdrums="0">Off</button></div>
+      <div class="ng-row"><span class="field-label">Tempo</span><button type="button" class="ng-chip" data-rxbpm="60">60</button><button type="button" class="ng-chip" data-rxbpm="80">80</button><button type="button" class="ng-chip" data-rxbpm="100">100</button></div>
+      </details>
       <div class="ng-board">
         <div class="ng-top"><span id="ctCount"></span><span>Red notes <b id="ctRed" class="ng-red">0</b></span></div>
+        <div class="tp-steps" id="ctSteps"><span data-ctstep="hear">1 Hear</span><span data-ctstep="feel">2 Move</span><span data-ctstep="say">3 Say</span><span data-ctstep="play">4 Write</span><i class="tp-move mini" id="ctMove" aria-hidden="true"><svg viewBox="0 0 54 54"><g class="fig" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="27" cy="11" r="7"/><path d="M12 26 Q27 21 42 26"/><path d="M12 26 L9 40 M42 26 L45 40"/><path d="M27 18 L27 37 M27 37 L20 52 M27 37 L34 52"/></g></svg></i></div>
         <div class="ng-staff rh-stage ct-stage" id="ctStage"></div>
         <div class="ng-feed" id="ctFeed" aria-live="polite"></div>
         <div class="ct-pad" id="ctPad"></div>
         <div class="ng-end" id="ctEnd" hidden></div>
-        <div class="id-actions"><button type="button" id="ctHear" class="id-plain">Hear it</button></div>
+        <div class="id-actions"><button type="button" id="ctHear" class="id-plain">Hear it again</button><button type="button" id="ctGo" class="id-plain">Pause</button></div>
       </div>
     </div>
     <div class="ng-drill" id="abDrill" hidden>
@@ -6838,6 +6898,7 @@ function stopAllSound(){
   try { if (window.ngReady) ngStop(); } catch (e) {}
   try { if (window.rhReady) rhStop(); } catch (e) {}
   try { if (window.rhReady) tpStop(); } catch (e) {}
+  try { if (window.rhReady) { CT.on = false; ctClickStop(); } } catch (e) {}
   try { if (window.skReady) skStop(); } catch (e) {}
 }
 function route(){
@@ -11387,18 +11448,43 @@ function rhWhenPiano(fn){
 // The metronome keeps going for the whole round: a count-in, then the rhythm over the click, then the click
 // carries on while the student taps the tiles. Hear it again and the next measure come in on the next downbeat.
 // The click goes soft while the rhythm plays so the piano leads, and stops after two quiet minutes.
-function rhClickStop(){ if (RH.clk) clearInterval(RH.clk.timer); RH.clk = null; }
+// Bryant (Dec 21): every Rhythm section works like Tap the rhythm: Imogen counts 1, 2, 3, 4 on every beat the whole time,
+// the little figure moves with the beat, and Hear, Move, Say and then the section's own step light up as a suggested guide
+// (the student can answer at any time). These are shared by Hear the rhythm and Write the counts.
+function rxStep(pre, k){ document.querySelectorAll('[data-' + pre + 'step]').forEach(x => x.classList.toggle('on', x.dataset[pre + 'step'] === k)); }
+function rxSway(id, n){ const f = document.getElementById(id); if (!f) return; f.classList.toggle('l', n % 2 === 0); f.classList.toggle('r', n % 2 === 1); }
+function rxMoveOff(id){ const f = document.getElementById(id); if (f) f.classList.remove('l', 'r', 'on'); }
+// Bryant (Dec 21): "As soon as the app opens, it should go straight to the section so that you know exactly where you're
+// going to be tapping. Nothing is cut off." A level opens with its whole working area in view under the top bar: the
+// level row too when everything fits, otherwise the board from its first line.
+function rxFit(drillId){
+  const d = document.getElementById(drillId); if (!d || d.hidden) return;
+  const go = () => {
+    const nav = d.closest('[id^="lib"]') && d.closest('[id^="lib"]').querySelector('.navbar'), ns = nav && getComputedStyle(nav), nb = ns && ns.position === 'sticky' ? (parseFloat(ns.top) || 0) + nav.offsetHeight : 0;
+    const b = d.querySelector('.ng-board') || d, kids = [...b.children].filter(x => !x.hidden && x.offsetHeight);
+    const bottom = kids.length ? Math.max(...kids.map(x => x.getBoundingClientRect().bottom)) : b.getBoundingClientRect().bottom;
+    const head = d.firstElementChild.getBoundingClientRect().top, room = innerHeight - nb - 10;
+    const top = bottom - head <= room ? head : b.getBoundingClientRect().top;
+    window.scrollTo(0, Math.max(0, scrollY + top - nb - 8));
+  };
+  requestAnimationFrame(() => { go(); setTimeout(go, 350); });
+}
+addEventListener('orientationchange', () => setTimeout(() => { ['rhDrill', 'ctDrill', 'tpDrill', 'abDrill'].forEach(rxFit); }, 400));
+function rhClickStop(){ if (RH.clk) clearInterval(RH.clk.timer); RH.clk = null; (RH.stepT || []).forEach(clearTimeout); RH.stepT = []; rxStep('rh', ''); rxMoveOff('rhMove'); }
 function rhClickStart(){
   if (RH.clk) return RH.clk;
   const a = audio(), q = 60 / rhBpm(), bar = RH_LEVELS[RH.level].b;
-  const c = RH.clk = { t0: a.currentTime + 0.15, q, bar, next: 0, win: [0, 0], idle: Date.now(), timer: 0 };
+  const c = RH.clk = { t0: a.currentTime + 0.15, q, bar, next: 0, win: [0, 0], idle: Date.now(), timer: 0, quiet: Infinity };
+  try { tpCntLoad(); } catch (e) {}
   const tick = () => {
     if (RH.clk !== c) return;
-    if (Date.now() - c.idle > 120000) { rhClickStop(); const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'The click stopped after two quiet minutes. Tap Hear it again to start it.'; return; }
     const now = audio().currentTime;
     while (c.t0 + c.next * q < now + 0.4) {
-      const t = c.t0 + c.next * q, under = t >= c.win[0] - 0.01 && t < c.win[1] - 0.01;
+      const t = c.t0 + c.next * q, under = t >= c.win[0] - 0.01 && t < c.win[1] - 0.01, n = c.next;
       rhBeat(t, bar > 1 ? c.next % bar : c.next, q, under ? RH_CLICK : 0.8, bar);
+      // Imogen counts every beat from the first measure on (the count-in before it has its own voice)
+      if (t >= c.quiet - 0.01) tpCntPlay(TP_NUM[bar > 1 ? n % bar : 0], t, q * 0.95);
+      setTimeout(() => { if (RH.clk === c) rxSway('rhMove', n); }, Math.max(0, (t - now) * 1000));
       c.next++;
     }
   };
@@ -11435,7 +11521,19 @@ function rhPlay(target){
     c.win = [start, start + barLen];
     // the voice counts in the first measure only, in the level's meter; later measures come in on the click alone
     if (first) voiceCount(start, c.q, '', () => RH.on && gen === rhSoundGen && RH.clk === c, count);
+    c.quiet = Math.min(c.quiet, start);
     rhySched(rhyNotes(target), start, c.q / 12, target === RH.target && RH.mel ? RH.mel : RH_HI);
+    // the suggested steps: Hear while it plays, then Move with the beat, then Say it, then Pick the tiles (a step lasts
+    // about four beats, so a one-beat measure gets four measures a step)
+    (RH.stepT || []).forEach(clearTimeout); RH.stepT = [];
+    const len = barLen * Math.max(1, Math.round(4 / c.bar)), alive = () => RH.on && gen === rhSoundGen && RH.clk === c;
+    const at = (T, f) => RH.stepT.push(setTimeout(() => { if (alive()) f(); }, Math.max(0, (T - audio().currentTime) * 1000)));
+    const tell = t => { if (!RH.ans.length && !RH.lock) { const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = t; } };
+    const mv = document.getElementById('rhMove');
+    at(start - 0.05, () => { rxStep('rh', 'hear'); mv.classList.remove('on'); tell('Hear it: listen over the click.'); });
+    at(start + barLen, () => { rxStep('rh', 'feel'); mv.classList.add('on'); tell('Move with the beat, like the figure.'); });
+    at(start + barLen + len, () => { rxStep('rh', 'say'); mv.classList.remove('on'); tell('Say it: say the rhythm you heard out loud.'); });
+    at(start + barLen + 2 * len, () => { rxStep('rh', 'play'); tell('Pick it: tap the rhythms in order. Hear it again any time.'); });
   });
 }
 function rhButtons(){
@@ -11464,9 +11562,9 @@ function rhNext(){
   do { t = rhyMeasure(RH_M(beats), L.keys, L.focus); } while (t.join() === RH.prev && ++tries < 20);
   RH.prev = t.join(); RH.target = t; RH.mel = rhMelody(rhyNotes(t).filter(rhyHit).length); RH.ans = []; RH.marks = []; RH.missed = false; RH.lock = false;
   document.getElementById('rhCount').textContent = 'Measure ' + (RH.done + 1) + ' of ' + ngRounds();
-  const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Listen over the click, then tap ' + (beats > 1 ? 'the rhythms in order.' : 'the rhythm.');
+  const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Hear it, move with the beat, say it, then pick ' + (beats > 1 ? 'the rhythms in order.' : 'the rhythm.');
   rhDraw();
-  rhPlay(t);
+  rhPlay(t); rhGoBtn(true);
 }
 function rhAnswer(k){
   if (!RH.on || RH.lock || !RH.target) return;
@@ -11509,7 +11607,7 @@ function rhRender(){
   document.getElementById('rhLvUp').disabled = RH.level === RH_LEVELS.length - 1;
   document.getElementById('rhNotes').textContent = beats + '/4' + (L.name ? ', ' + L.name : '') + ': ' + (beats === 1 ? 'one beat' : beats + ' beats') + '. The click keeps a steady beat the whole time: listen to the rhythm over it, then tap the tiles in order to fill the measure. Backspace takes back the last one. ' + (L.name ? 'The rhythms: ' + L.keys.map(k => RHY[k].short + (RHY[k].word ? ' (' + RHY[k].word + ')' : '')).join('; ') + '.' : 'Each beat is a Beet (quarter), Cherry (two eighths), Pineapple (triplet) or Avocado (four sixteenths).') + ' Best: ' + rhBest(RH_LEVELS[RH.level].id) + ' right the first time.';
   document.getElementById('rhSig').textContent = beats + '/4';
-  document.getElementById('rhBpmSel').value = String(rhBpm());
+  document.querySelectorAll('[data-rxbpm]').forEach(x => x.classList.toggle('on', Number(x.dataset.rxbpm) === rhBpm()));
   document.querySelectorAll('[data-rhrounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.rhrounds) === ngRounds()));
 }
 function rhStart(){
@@ -11520,7 +11618,7 @@ function rhStart(){
   rhRender(); rhNext();
 }
 function rhFinish(){
-  RH.on = false; RH.lock = true; rhClickStop(); rhDraw();
+  RH.on = false; RH.lock = true; rhClickStop(); rhDraw(); rhGoBtn(false);
   const best = rhBest(RH_LEVELS[RH.level].id), more = RH.level < RH_LEVELS.length - 1;
   if (RH.clean > best) { try { localStorage.setItem('rhBest:' + RH_LEVELS[RH.level].id, String(RH.clean)); } catch (e) {} }
   if (typeof opaRecord === 'function') opaRecord('rhythm-hear', 'level ' + (RH.level + 1), RH.clean, ngRounds(), { red: RH.red });
@@ -11531,15 +11629,17 @@ function rhFinish(){
   document.getElementById('rhCount').textContent = 'Round done';
 }
 function rhStop(){ RH.on = false; RH.target = null; rhSoundGen++; rhClickStop(); }
+function rhGoBtn(on){ const g = document.getElementById('rhGo'); if (g) { g.textContent = on ? 'Pause' : 'Resume'; g.className = on ? 'id-plain' : 'id-main'; } }
 function rhOpen(level){
   if (window.ngReady) ngStop();
   RH.level = level;
   document.getElementById('rhHome').hidden = true;
-  document.getElementById('ctDrill').hidden = true; CT.on = false;
+  document.getElementById('ctDrill').hidden = true; CT.on = false; try { ctClickStop(); } catch (e) {}
   document.getElementById('tpDrill').hidden = true; tpStop();
   document.getElementById('rhDrill').hidden = false;
+  try { ctClickStop(); tpCntLoad(); } catch (e) {}
   rhStart();
-  const dr = document.getElementById('rhDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
+  rxFit('rhDrill');
 }
 function rhShowHome(){
   rhStop();
@@ -11565,10 +11665,17 @@ document.getElementById('libRhythm').addEventListener('click', e => {
   if (e.target.closest('#rhLvUp') || e.target.closest('#rhUp')) { RH.level++; rhStart(); return; }
   if (e.target.closest('#rhAgain')) { rhStart(); return; }
   const rd = e.target.closest('[data-rhrounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.rhrounds); } catch (er) {} rhStart(); return; }
-  if (e.target.closest('#rhReplay')) { if (RH.target) rhPlay(RH.target); }
+  if (e.target.closest('#rhGo')) { if (!RH.on) return; if (RH.clk) { rhSoundGen++; rhClickStop(); rhGoBtn(false); const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Paused. Press Resume to bring the click back.'; } else if (RH.target) { rhPlay(RH.target); rhGoBtn(true); } return; }
+  if (e.target.closest('#rhReplay')) { if (RH.target) { rhPlay(RH.target); rhGoBtn(true); } }
 });
-// A new tempo plays the same measure again at that speed
-document.getElementById('rhBpmSel').addEventListener('change', e => { try { localStorage.setItem('rhBpm', e.target.value); } catch (er) {} if (RH.on && RH.target && !RH.lock) { rhSoundGen++; rhClickStop(); rhPlay(RH.target); } });
+// Tempo chips under Options in Hear the rhythm and Write the counts: the same measure carries on at the new speed
+document.getElementById('libRhythm').addEventListener('click', e => {
+  const b = e.target.closest('[data-rxbpm]'); if (!b) return;
+  try { localStorage.setItem('rhBpm', b.dataset.rxbpm); } catch (er) {}
+  document.querySelectorAll('[data-rxbpm]').forEach(x => x.classList.toggle('on', Number(x.dataset.rxbpm) === rhBpm()));
+  if (!document.getElementById('rhDrill').hidden && RH.on && RH.target && !RH.lock) { rhSoundGen++; rhClickStop(); rhPlay(RH.target); rhGoBtn(true); }
+  if (!document.getElementById('ctDrill').hidden && CT.on) { ctClickStop(); ctCall(true); }
+});
 // Typing 1 to 9 picks the tiles in order; Backspace takes back the last one
 window.addEventListener('keydown', e => {
   if (document.getElementById('libRhythm').hidden || document.getElementById('rhDrill').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -11631,12 +11738,12 @@ function abChoices(sum){
 function abOpen(lv){
   try { if (typeof rhStop === 'function') rhStop(); if (typeof tpStop === 'function') tpStop(); } catch (e) {}
   ['rhHome', 'rhDrill', 'ctDrill', 'tpDrill'].forEach(id => { const el = abEl(id); if (el) el.hidden = true; });
-  try { CT.on = false; } catch (e) {}
+  try { CT.on = false; ctClickStop(); } catch (e) {}
   Object.assign(AB, { on: true, lv, i: 0, pts: 0, notes: [], firsts: 0 });
   abEl('abDrill').hidden = false; abEl('abDone').hidden = true; abEl('abAns').hidden = false;
   abEl('abTitle').textContent = 'Level ' + (lv + 1) + ': ' + AB_LEVELS[lv].t;
   abNext();
-  abEl('abDrill').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  rxFit('abDrill');
 }
 function abNext(){
   const L = AB_LEVELS[AB.lv];
@@ -11726,7 +11833,7 @@ function ctSubs(){
 function ctSVG(){
   const m = ctMeter(), notes = CT.notes, opt = { sig: true, words: true, u: m.compound ? 6 : 8 }, W = rhLineW(m, opt);
   const pos = i => { let k = i; while (k > 0 && notes[k].tie) k--; return CT.hit.indexOf(k); };
-  const col = i => { if (notes[i].rest) return '#1b1f4b'; const p = pos(i); return p >= 0 && p < CT.at ? '#1f8a5b' : p === CT.at && CT.on ? '#c2410c' : '#1b1f4b'; };
+  const col = i => { if (notes[i].rest) return '#1b1f4b'; if (CT.lit != null && i === CT.lit) return '#b45cb2'; const p = pos(i); return p >= 0 && p < CT.at ? '#1f8a5b' : p === CT.at && CT.on ? '#c2410c' : '#1b1f4b'; };
   const lab = i => { const p = CT.hit.indexOf(i); if (p < 0) return null; return [p < CT.at ? rhyCount(notes[i]).replace(/^\d+(?=\D)/, '') : '?', p < CT.at ? '#1f8a5b' : p === CT.at && CT.on ? '#c2410c' : '#b9aecb', 15]; };
   return '<svg viewBox="0 0 ' + W + ' 156" role="img" aria-label="A measure in ' + m.n + '/' + m.d + ' with ' + CT.hit.length + ' notes to count">' + rhLineSVG(notes, m, 86, col, lab, opt) + '</svg>';
 }
@@ -11743,7 +11850,8 @@ function ctNext(){
   CT.prev = n.map(x => x.ck + x.d).join(); CT.notes = n; CT.hit = n.map((x, i) => rhyHit(x) ? i : -1).filter(i => i >= 0); CT.at = 0; CT.missed = false; CT.lock = false;
   ctDraw();
   document.getElementById('ctCount').textContent = 'Measure ' + (CT.done + 1) + ' of ' + ngRounds();
-  const f = document.getElementById('ctFeed'); f.className = 'ng-feed'; f.textContent = 'Tap the count for the orange note. Rests and tied notes get no count.';
+  const f = document.getElementById('ctFeed'); f.className = 'ng-feed'; f.textContent = 'Hear it, move with the beat, say the counts, then write them.';
+  ctCall(false);
 }
 function ctAnswer(c){
   if (!CT.on || CT.lock || !CT.notes) return;
@@ -11761,15 +11869,59 @@ function ctAnswer(c){
   if (btn) { btn.classList.add('no'); setTimeout(() => btn.classList.remove('no'), 400); }
   f.className = 'ng-feed no'; f.textContent = 'Not ' + ctSay(c) + '. Count from the start of the measure.';
 }
-// Hear it: the beats clicked, the notes on a tone, at the Hear the rhythm tempo (in 6/8, 9/8 and 12/8 the dotted quarter takes the beat)
-function ctPlay(){
-  if (!CT.notes) return;
-  rhWhenPiano(() => {
-    const a = audio(), m = ctMeter(), beat = 60 / rhBpm(), t0 = a.currentTime + 0.15;
-    for (let b = 0; b < m.beats; b++) rhBeat(t0 + b * beat, b, beat, RH_CLICK, m.beats);
-    rhySched(CT.notes, t0, beat / m.beatLen, RH_HI);
-  });
+// Bryant (Dec 21): Write the counts works like Tap the rhythm now. The click starts when a level opens and keeps going,
+// with Imogen counting every beat. Each new measure plays over the click (Hear), then one measure to move with the beat,
+// one to say the counts out loud while the notes light up, then the student writes the counts. The steps are only a
+// guide: the count buttons work the whole time. (In 6/8, 9/8 and 12/8 the dotted quarter takes the beat.)
+function ctGoBtn(on){ const g = document.getElementById('ctGo'); if (g) { g.textContent = on ? 'Pause' : 'Resume'; g.className = on ? 'id-plain' : 'id-main'; } }
+function ctClickStop(){ if (CT.clk) clearInterval(CT.clk.timer); CT.clk = null; CT.gen = (CT.gen || 0) + 1; (CT.stepT || []).forEach(clearTimeout); CT.stepT = []; CT.lit = null; rxStep('ct', ''); rxMoveOff('ctMove'); }
+function ctClickStart(){
+  if (CT.clk) return CT.clk;
+  const a = audio(), m = ctMeter(), q = 60 / rhBpm();
+  const c = CT.clk = { t0: a.currentTime + 0.15, q, bar: m.beats, next: 0, quiet: Infinity, timer: 0 };
+  try { tpCntLoad(); } catch (e) {}
+  const tick = () => {
+    if (CT.clk !== c) return;
+    const now = audio().currentTime;
+    while (c.t0 + c.next * q < now + 0.4) {
+      const t = c.t0 + c.next * q, n = c.next;
+      rhBeat(t, n % c.bar, q, 0.7, c.bar);
+      if (t >= c.quiet - 0.01) tpCntPlay(TP_NUM[n % c.bar], t, q * 0.95);
+      setTimeout(() => { if (CT.clk === c) rxSway('ctMove', n); }, Math.max(0, (t - now) * 1000));
+      c.next++;
+    }
+  };
+  tick(); c.timer = setInterval(tick, 100);
+  return c;
 }
+// play the measure on the next bar line (after a spoken count-in the first time) and light the suggested steps
+function ctCall(first){
+  if (!CT.notes || !CT.on) return;
+  const gen = CT.gen = (CT.gen || 0) + 1;
+  rhWhenPiano(() => {
+    if (CT.gen !== gen || !CT.on) return;
+    const fresh = first || !CT.clk, c = ctClickStart(), m = ctMeter(), now = audio().currentTime, barLen = c.bar * c.q, s16 = c.q / m.beatLen;
+    const earliest = fresh ? c.t0 + Math.ceil(4 / c.bar) * barLen - 0.01 : now + Math.max(0.5, c.q);
+    const start = c.t0 + Math.ceil((earliest - c.t0) / barLen) * barLen;
+    const alive = () => CT.on && CT.gen === gen && CT.clk === c;
+    if (fresh) voiceCount(start, c.q, '', alive, Math.min(4, c.bar < 3 ? c.bar * 2 : c.bar));
+    c.quiet = Math.min(c.quiet, start);
+    rhySched(CT.notes, start, s16, RH_HI);
+    (CT.stepT || []).forEach(clearTimeout); CT.stepT = [];
+    const len = barLen * Math.max(1, Math.round(4 / c.bar));
+    const at = (T, f) => CT.stepT.push(setTimeout(() => { if (alive()) f(); }, Math.max(0, (T - audio().currentTime) * 1000)));
+    const tell = t => { if (!CT.at && !CT.lock) { const f = document.getElementById('ctFeed'); f.className = 'ng-feed'; f.textContent = t; } };
+    const mv = document.getElementById('ctMove'), s0 = start + barLen + len;
+    at(start - 0.05, () => { rxStep('ct', 'hear'); mv.classList.remove('on'); tell('Hear it: listen over the click.'); });
+    at(start + barLen, () => { rxStep('ct', 'feel'); mv.classList.add('on'); tell('Move with the beat, like the figure.'); });
+    at(s0, () => { rxStep('ct', 'say'); mv.classList.remove('on'); tell('Say it: say the counts out loud as the notes light up.'); });
+    // Say it: each note lights on time, silently, so the student says its count
+    CT.hit.forEach(i => at(s0 + CT.notes[i].at * s16, () => { CT.lit = i; ctDraw(); }));
+    at(s0 + barLen - 0.02, () => { CT.lit = null; ctDraw(); rxStep('ct', 'play'); tell('Write it: tap the count for the orange note.'); });
+  });
+  ctGoBtn(true);
+}
+function ctPlay(){ ctCall(false); }
 function ctRender(){
   const m = ctMeter(), S = RHY_SETS[CT_LEVELS[CT.level].set];
   document.getElementById('ctLevel').textContent = m.n + '/' + m.d + (S.name ? ' ' + S.name.toLowerCase() : '');
@@ -11787,7 +11939,7 @@ function ctStart(){
   ctRender(); ctNext();
 }
 function ctFinish(){
-  CT.on = false; CT.lock = true;
+  CT.on = false; CT.lock = true; ctClickStop(); ctGoBtn(false);
   const best = ctBest(CT_LEVELS[CT.level].id), more = CT.level < CT_LEVELS.length - 1;
   if (CT.clean > best) { try { localStorage.setItem('ctBest:' + CT_LEVELS[CT.level].id, String(CT.clean)); } catch (e) {} }
   if (typeof opaRecord === 'function') opaRecord('rhythm-count', 'level ' + (CT.level + 1), CT.clean, ngRounds(), { red: CT.red });
@@ -11803,17 +11955,18 @@ function ctOpen(level){
   document.getElementById('rhDrill').hidden = true;
   document.getElementById('tpDrill').hidden = true;
   document.getElementById('ctDrill').hidden = false;
-  ctStart();
-  const dr = document.getElementById('ctDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
+  ctClickStop(); ctStart();
+  rxFit('ctDrill');
 }
 document.getElementById('libRhythm').addEventListener('click', e => {
   const t = e.target.closest('[data-ctlv]'); if (t) { ctOpen(Number(t.dataset.ctlv)); return; }
   if (document.getElementById('ctDrill').hidden) return;
   const an = e.target.closest('[data-ct]'); if (an) { ctAnswer(an.dataset.ct); return; }
-  if (e.target.closest('#ctBack')) { CT.on = false; document.getElementById('ctDrill').hidden = true; rhHome(); return; }
-  if (e.target.closest('#ctLvDown')) { CT.level--; ctStart(); return; }
-  if (e.target.closest('#ctLvUp') || e.target.closest('#ctUp')) { CT.level++; ctStart(); return; }
-  if (e.target.closest('#ctAgain')) { ctStart(); return; }
+  if (e.target.closest('#ctBack')) { CT.on = false; ctClickStop(); document.getElementById('ctDrill').hidden = true; rhHome(); return; }
+  if (e.target.closest('#ctLvDown')) { CT.level--; ctClickStop(); ctStart(); return; }
+  if (e.target.closest('#ctLvUp') || e.target.closest('#ctUp')) { CT.level++; ctClickStop(); ctStart(); return; }
+  if (e.target.closest('#ctAgain')) { ctClickStop(); ctStart(); return; }
+  if (e.target.closest('#ctGo')) { if (!CT.on) return; if (CT.clk) { ctClickStop(); ctGoBtn(false); const f = document.getElementById('ctFeed'); f.className = 'ng-feed'; f.textContent = 'Paused. Press Resume to bring the click back.'; } else ctCall(true); return; }
   if (e.target.closest('#ctHear')) ctPlay();
 });
 
@@ -12138,13 +12291,13 @@ function tpHear(){
   });
 }
 function tpOpen(level){
-  rhStop(); CT.on = false; TP.level = level; TP.tries = 0;
+  rhStop(); CT.on = false; try { ctClickStop(); } catch (e) {} TP.level = level; TP.tries = 0;
   try { audio(); pianoLoad(); tpCntLoad(); tpSpeechPrime(); } catch (e) {}
   ['rhHome', 'rhDrill', 'ctDrill'].forEach(id => { document.getElementById(id).hidden = true; });
   document.getElementById('tpDrill').hidden = false;
   document.getElementById('tpScore').textContent = '';
   tpReset();
-  const dr = document.getElementById('tpDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
+  rxFit('tpDrill');
 }
 // taps register on touch-down for the best timing (pointer events where the browser has them, touches otherwise)
 document.getElementById('libRhythm').addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', e => {
@@ -13196,7 +13349,7 @@ function opaToOverview(){
     if (h === 'practice') { go('library'); return; }
     if (h === 'notes' && window.ngReady) { ngPanel(false); if (!document.getElementById('ngDrill').hidden) ngShowHome(); }
     if (h === 'rhythm' && window.rhReady) {
-      rhStop(); tpaStop(); CT.on = false;
+      rhStop(); tpaStop(); CT.on = false; try { ctClickStop(); } catch (e) {}
       ['rhDrill', 'ctDrill', 'tpDrill'].forEach(id => { document.getElementById(id).hidden = true; });
       rhHome();
     }
