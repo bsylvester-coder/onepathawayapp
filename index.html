@@ -1045,7 +1045,7 @@ tr.on td{color:#f0b86a}
 .pg-staff .pg-bar.on{fill:rgba(63,138,94,.16);stroke:#3f8a5e;stroke-width:2}
 .pg-staff .pgn.on,.pg-staff .pgc.on{fill:#1f5c3c;stroke:#1f5c3c}
 .pg-staff .pg-sym.on{fill:#2f7a52}
-.pgj{display:grid;gap:14px}.pgj[hidden],#pgStaff[hidden],#pgNow[hidden],#pgBassRow[hidden],#pgRhyRow[hidden],#pgInvRow[hidden],#pgStyleRow[hidden]{display:none}
+.pgj{display:grid;gap:14px}.pgj[hidden],#pgStaff[hidden],#pgNow[hidden],#pgBassRow[hidden],#pgSayRow[hidden],#pgRhyRow[hidden],#pgInvRow[hidden],#pgStyleRow[hidden]{display:none}
 .pgj-board{position:relative;display:grid;justify-items:center;gap:10px;padding:18px 12px;border-radius:20px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
 .pgj-now{font:600 clamp(92px,26vw,150px)/1 "Cormorant Garamond",Georgia,serif;color:var(--fg)}
 .pgj-next{font:700 20px Montserrat,system-ui,sans-serif;color:var(--muted);padding:6px 16px;border-radius:999px}
@@ -1755,7 +1755,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <p><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
       <h3>Credits</h3>
       <p><b>Piano sound:</b> Salamander Grand Piano by Alexander Holm, used under the Creative Commons Attribution 3.0 license.</p>
-      <p><b>Bass guitar sound:</b> Black And Blue Basses and Growlybass by Karoryfer Samples, public domain (CC0).</p>
+      <p><b>Bass guitar sound:</b> Black And Blue Basses by Karoryfer Samples, public domain (CC0).</p>
       <p><b>Music symbols:</b> a subset of the Bravura font by Steinberg, used under the SIL Open Font License.</p>
     </section>
   </div>
@@ -1893,6 +1893,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <div class="ng-row pg-style" id="pgRhyRow" hidden><span class="field-label">Rhythm</span><button type="button" class="ng-chip on" data-rhy="q">Quarter notes</button><button type="button" class="ng-chip" data-rhy="e">Eighth notes</button><button type="button" class="ng-chip" data-rhy="t">Eighth note triplets</button><button type="button" class="ng-chip" data-rhy="s">Sixteenth notes</button></div>
     <div class="ng-row pg-style" id="pgDrumRow"><span class="field-label">Drum loop</span><button type="button" class="ng-chip on" data-drums="1">On</button><button type="button" class="ng-chip" data-drums="0">Off</button></div>
     <div class="ng-row pg-style" id="pgBassRow" hidden><span class="field-label">Bass line</span><button type="button" class="ng-chip on" data-jbass="1">On</button><button type="button" class="ng-chip" data-jbass="0">Off</button></div>
+          <div class="ng-row pg-style" id="pgSayRow" hidden><span class="field-label">Say the next key</span><button type="button" class="ng-chip on" data-jsay="1">On</button><button type="button" class="ng-chip" data-jsay="0">Off</button></div>
     <div class="ng-row pg-style" id="pgInvRow" hidden><span class="field-label">Position</span><button type="button" class="ng-chip on" data-inv="0">Root</button><button type="button" class="ng-chip" data-inv="1">1st</button><button type="button" class="ng-chip" data-inv="2">2nd</button><button type="button" class="ng-chip" data-inv="3">3rd</button></div>
     <section class="card path-sec pg-card" id="pgCard">
       <button type="button" class="pg-change" id="pgChange" aria-controls="pgSheet"><h2 id="pgTitle"></h2><span>Change</span></button>
@@ -1900,7 +1901,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <button class="play-big" id="pgPlay" type="button">&#9654; Play</button>
       <div class="pgj" id="pgJam" hidden>
         <div class="ng-row pg-style" id="pgjBarsRow"><span class="field-label">Measures per chord</span><button type="button" class="ng-chip" data-jbars="1">1</button><button type="button" class="ng-chip" data-jbars="2">2</button><button type="button" class="ng-chip" data-jbars="3">3</button><button type="button" class="ng-chip" data-jbars="4">4</button></div>
-        <div class="ng-row pg-style" id="pgjSoundRow"><span class="field-label">Bass guitar</span><button type="button" class="ng-chip" data-jsound="finger">Finger</button><button type="button" class="ng-chip" data-jsound="pick">Pick</button><button type="button" class="ng-chip" data-jsound="jazz">Jazz</button></div>
+        <div class="ng-row pg-style" id="pgjSoundRow"><span class="field-label">Bass guitar</span><button type="button" class="ng-chip" data-jsound="finger">Finger</button><button type="button" class="ng-chip" data-jsound="pick">Pick</button></div>
         <div class="pgj-board"><b class="pgj-now" id="pgjNow"></b><span class="pgj-next" id="pgjNext"></span><span class="pgj-dots" id="pgjDots" aria-hidden="true"></span></div>
       </div>
       <div class="pg-staff" id="pgStaff"></div>
@@ -12981,7 +12982,7 @@ function pgRender(){
   const P = PG_LIST[PG.prog], ch = pgChords(PG.prog, PG.key);
   // the bass line and drums show a big chord name in place of the sheet music, and only the options that apply to them
   ['pgStaff', 'pgNow'].forEach(id => { document.getElementById(id).hidden = !!P.jam; });
-  document.getElementById('pgJam').hidden = !P.jam; document.getElementById('pgBassRow').hidden = !P.jam;
+  document.getElementById('pgJam').hidden = !P.jam; document.getElementById('pgBassRow').hidden = !P.jam; document.getElementById('pgSayRow').hidden = !P.jam;
   document.getElementById('pgStyleRow').hidden = !!P.jam;
   document.querySelectorAll('#pgAllKeys, #pgSheet .ann-chk, #pgCard .ann-chk').forEach(c => { c.closest('label').style.display = P.jam ? 'none' : ''; });
   const kl = document.querySelector('#pgBar .pbar-step small'); if (kl) kl.textContent = P.jam ? 'Start' : 'Key';
@@ -13153,7 +13154,7 @@ function jamGroove(t0, from, to, q){
 // all its notes, a slot each: E1 up to F2 twice (so a repeated note isn't the same recording), then up to E flat 3 once.
 // A short tick at the start, never played, shows where the file begins on every phone, since MP3 decoders pad differently.
 const JAM_BASS = { first: 0.25, slot: 2.6, lead: 0.012, tick: 0.0505, low: 28, twiceTo: 41 };
-JAM.basses = ['finger', 'pick', 'jazz'].reduce((o, n) => (o[n] = { file: 'bass/bass-' + n + '.mp3', state: 0, raw: null, buf: null, t0: 0 }, o), {});
+JAM.basses = ['finger', 'pick'].reduce((o, n) => (o[n] = { file: 'bass/bass-' + n + '.mp3', state: 0, raw: null, buf: null, t0: 0 }, o), {});
 JAM.sound = (() => { try { const v = localStorage.getItem('pgJamSound'); return JAM.basses[v] ? v : 'finger'; } catch (e) { return 'finger'; } })();
 function jamBassLoad(name){
   const B = JAM.basses[name || JAM.sound];
@@ -13164,14 +13165,14 @@ function jamBassLoad(name){
   jamBassDecode(B);
   return B;
 }
-function jamBassDecode(B){
+function jamBassDecode(B, tick){
   if (!B.raw || !ctx) return;
   const d = B.raw; B.raw = null;
   const got = b => {
     if (!b || !b.length) return;
     const x = b.getChannelData(0), n = Math.min(x.length, Math.floor(b.sampleRate * 0.2)); let pk = 0, at = 0;
     for (let i = 0; i < n; i++) { const v = Math.abs(x[i]); if (v > pk) { pk = v; at = i; } }
-    B.t0 = at / b.sampleRate - JAM_BASS.tick; B.buf = b;
+    B.t0 = at / b.sampleRate - (tick || JAM_BASS.tick); B.buf = b;
   };
   try { const p = ctx.decodeAudioData(d, got, () => { B.state = 0; }); if (p && p.catch) p.catch(() => { B.state = 0; }); } catch (e) { B.state = 0; }
 }
@@ -13188,11 +13189,53 @@ function jamBass(m, when, dur, vel, second){
 function pgJamBass(J){
   const B = jamBassLoad(); if (!B.buf) return;
   const q = J.q, bar = 4 * q, N = JAM.bars, soon = audio().currentTime + JAM_BASS.lead + 0.01;
-  intoChordOut(() => {
+  intoJamBus(() => {
     for (; J.bassBar < J.bar; J.bassBar++) {
       const b = J.bassBar, at = PG.t0 + b * bar, k = (PG.key + 5 * Math.floor(b / N)) % 12;
       if (J.last && b === J.bar - 1) { if (at > soon) jamBass(jamRoot(k), at, 3.6 * q, 1, false); continue; }
       jamNotes(k, b % N, N).forEach((n, i) => { const t = at + n.at * q / 4; if (t > soon) jamBass(n.m, t, n.len * q / 4, i ? 0.85 : 1, i % 2 === 1); });
+    }
+  });
+}
+// Imogen says the next key before the bass moves there (Bryant, Dec 21: "say the key that you're going to before you go to
+// it"). Her names are the ones she already says elsewhere in the app, cut tight and made equally loud in one small file: a
+// second for each key in the order of the keyboard, the letter's vowel 'beat' seconds into it, after the same start tick as
+// the bass files. She speaks on beat 3 of the last measure; above 100 BPM on beat 2, so there is still time to react.
+const JAM_SAY = { file: 'voice/imogen-next-key.mp3', first: 0.25, slot: 1, beat: 0.15, tick: 0.0505, level: 1.6, len: [0.4, 0.52, 0.24, 0.59, 0.32, 0.41, 0.48, 0.36, 0.5, 0.37, 0.57, 0.32], state: 0, raw: null, buf: null, t0: 0,
+  on: (() => { try { return localStorage.getItem('pgJamSay') !== '0'; } catch (e) { return true; } })(), gate: null, gateOn: null };
+function jamSayLoad(){
+  const V = JAM_SAY;
+  if (V.state === 0 && typeof fetch === 'function') {
+    V.state = 1;
+    fetch(V.file).then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); }).then(d => { V.raw = d; jamBassDecode(V, V.tick); }).catch(() => { V.state = 0; });
+  }
+  jamBassDecode(V, V.tick);
+  return V;
+}
+const jamSayBeats = q => 2 * q >= 1.19 ? 2 : 3; // how many beats before the change
+// drums and bass share one gain, so both can dip a little under her voice and come straight back
+function jamBus(){
+  const o = chordOutput();
+  if (JAM.busOn !== o) { JAM.bus = audio().createGain(); JAM.bus.connect(o); JAM.busOn = o; }
+  return JAM.bus;
+}
+function intoJamBus(fn){ const prev = out; out = jamBus(); try { return fn(); } finally { out = prev; } }
+function pgJamSay(J){
+  const V = jamSayLoad(); if (!V.buf) return;
+  const q = J.q, bar = 4 * q, N = JAM.bars, a = audio();
+  intoChordOut(() => {
+    if (V.gateOn !== out) { V.gate = a.createGain(); V.gate.gain.value = V.on ? 1 : 0; V.gate.connect(out); V.gateOn = out; }
+    for (; J.sayBar < J.bar; J.sayBar++) {
+      const b = J.sayBar; if (b % N !== N - 1 || (J.last && b === J.bar - 1)) continue;
+      const at = PG.t0 + (b + 1) * bar - jamSayBeats(q) * q - V.beat, k = (PG.key + 5 * Math.floor(b / N) + 5) % 12;
+      if (at < a.currentTime + 0.01) continue;
+      const src = a.createBufferSource(), g = a.createGain();
+      src.buffer = V.buf; g.gain.value = V.level; src.connect(g).connect(V.gate);
+      src.start(at, V.t0 + V.first + k * V.slot, V.slot - 0.01);
+      if (V.on) {
+        const d = jamBus().gain, from = at + V.beat - 0.06, to = at + V.beat + V.len[k];
+        d.setValueAtTime(1, from - 0.05); d.linearRampToValueAtTime(0.6, from); d.setValueAtTime(0.6, to); d.linearRampToValueAtTime(1, to + 0.12);
+      }
     }
   });
 }
@@ -13229,12 +13272,13 @@ function pgJamRender(){
   document.getElementById('pgjDots').innerHTML = Array.from({ length: JAM.bars }, (_, i) => '<i' + (i <= m ? ' class="on"' : '') + '></i>').join('');
   document.querySelectorAll('#pgjBarsRow [data-jbars]').forEach(b => { const s = Number(b.dataset.jbars) === JAM.bars; b.classList.toggle('on', s); b.setAttribute('aria-pressed', String(s)); });
   document.querySelectorAll('#pgBassRow [data-jbass]').forEach(b => b.classList.toggle('on', (b.dataset.jbass === '1') === JAM.bass));
+  document.querySelectorAll('#pgSayRow [data-jsay]').forEach(b => b.classList.toggle('on', (b.dataset.jsay === '1') === JAM_SAY.on));
   if (!on || m <= 0 || !document.querySelector('#pgKeyPath .kp-stop')) {
     kpRender('pgKeyPath', k, pc => PG_PLAIN[pc], pc => { if (PG.pickKey) PG.pickKey(pc); }, 'Key path: all 12 keys');
     document.getElementById('pgKb').innerHTML = ngKeysSVG([36, 48, 60, 72, 84].map(c => c + k).filter(x => x <= 84), 36, 84, 'pg');
   }
   document.querySelectorAll('#pgjSoundRow [data-jsound]').forEach(b => { const s = b.dataset.jsound === JAM.sound; b.classList.toggle('on', s); b.setAttribute('aria-pressed', String(s)); });
-  if (!on) { jamLoad(); jamBassLoad(); }
+  if (!on) { jamLoad(); jamBassLoad(); jamSayLoad(); }
 }
 function pgJamStart(){
   if (typeof playing !== 'undefined' && playing) stopPlayback();
@@ -13243,12 +13287,12 @@ function pgJamStart(){
   chordNow = PG; PG.gen++; PG.ui.forEach(clearTimeout); PG.ui = [];
   PG.btn.innerHTML = '&#9632; Stop';
   const a = audio(), q = 60 / JAM.bpm, gen = PG.gen, c0 = a.currentTime + 0.15, alive = () => chordNow === PG && PG.gen === gen;
-  jamLoad(); Object.keys(JAM.basses).forEach(jamBassLoad);
+  jamLoad(); Object.keys(JAM.basses).forEach(jamBassLoad); jamSayLoad();
   if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('pgJam'), document.getElementById('pgKb'), document.getElementById('pgBar') || PG.btn);
   // four clicks with "1, 2, ready, go", then bar 1. After that nothing interrupts the groove: the next chord is on screen
   intoChordOut(() => { for (let i = 0; i < 4; i++) woodBlock(c0 + i * q, i === 0); });
   PG.t0 = c0 + 4 * q; PG.passEnd = PG.t0;
-  PG.jam = { bar: 0, bassBar: 0, shown: -1, drumsAt: PG.t0, last: false, q };
+  PG.jam = { bar: 0, bassBar: 0, sayBar: 0, shown: -1, drumsAt: PG.t0, last: false, q };
   vcPrime(); voiceCount(PG.t0, q, '', alive);
   pgJamRender();
   pgJamTick(gen);
@@ -13272,13 +13316,14 @@ function pgJamTick(gen){
     }
   }
   pgJamBass(J);
+  pgJamSay(J);
   pgJamDrums(J);
   PG.timer = setTimeout(() => pgJamTick(gen), 200);
 }
 // the drums follow the bars already set; while the recording is still loading they wait and then come in on the grid
 function pgJamDrums(J){
   const from = Math.max(J.drumsAt, audio().currentTime + 0.01);
-  if (PG.passEnd > from + 0.02) intoChordOut(() => { if (jamGroove(PG.t0, from, PG.passEnd, J.q)) J.drumsAt = PG.passEnd; });
+  if (PG.passEnd > from + 0.02) intoJamBus(() => { if (jamGroove(PG.t0, from, PG.passEnd, J.q)) J.drumsAt = PG.passEnd; });
 }
 // Drum loop turned back on while it plays: in again right away, in time
 function pgJamDrumsBack(){ PG.jam.drumsAt = Math.max(PG.t0, audio().currentTime + 0.05); pgJamDrums(PG.jam); }
@@ -13303,6 +13348,13 @@ function pgJamDrumsBack(){ PG.jam.drumsAt = Math.max(PG.t0, audio().currentTime 
     const b = e.target.closest('[data-jbass]'); if (!b) return;
     JAM.bass = b.dataset.jbass === '1'; try { localStorage.setItem('pgJamBass', JAM.bass ? '1' : '0'); } catch (er) {}
     if (JAM.gate) JAM.gate.gain.value = JAM.bass ? 1 : 0;
+    pgJamRender();
+  });
+  document.getElementById('pgSayRow').addEventListener('click', e => {
+    const b = e.target.closest('[data-jsay]'); if (!b) return;
+    JAM_SAY.on = b.dataset.jsay === '1'; try { localStorage.setItem('pgJamSay', JAM_SAY.on ? '1' : '0'); } catch (er) {}
+    if (JAM_SAY.gate) JAM_SAY.gate.gain.value = JAM_SAY.on ? 1 : 0;
+    if (!JAM_SAY.on && JAM.bus) { const d = JAM.bus.gain, t = audio().currentTime; d.cancelScheduledValues(t); d.setTargetAtTime(1, t, 0.02); }
     pgJamRender();
   });
   const restart = () => { const was = chordNow === PG; pgStop(); PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = 'Tap a chord to hear it.'; if (was) pgStart(); };
