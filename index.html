@@ -9,7 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<!-- Dec 21: the sign-in library is kept with the app (one fixed version), so the app no longer waits on an outside site to open -->
+<script src="vendor/supabase-2.120.1.js" defer></script>
 <script>/* Inside the One Path Away iPhone app only: load the bridge that lets the page hear MIDI keyboards through the app */if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('opa-app');if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&!window.__opaMidiBridge)document.write('<script src="capacitor-midi-bridge.js"><\/script>');</script>
 <script>/* Bryant (Dec 20): iPhone/iPad Safari can't reach a keyboard; these tell the page where it is */
 var OPA_IN_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -2553,7 +2554,11 @@ function keyboardSVG(midis, bass, tags, colors, plain, o){
   let hi = Math.ceil((Math.max(...midis, opt.hi != null ? opt.hi : -Infinity) + 1) / 12) * 12;
   if (hi - lo < 24) hi = lo + 24;
   // o.tight (phones): only the keys the scale uses, starting and ending on a white key, so each key is drawn big enough to read
-  if (opt.tight) {
+  // o.span [low, high]: exactly these keys, out to a white key at each end (the Path of Chords: the notes the path plays)
+  if (opt.span) {
+    lo = opt.span[0]; if (!WHITE_PCS.includes(lo % 12)) lo--;
+    hi = opt.span[1] + (WHITE_PCS.includes(opt.span[1] % 12) ? 1 : 2);
+  } else if (opt.tight) {
     lo = Math.min(...midis); if (!WHITE_PCS.includes(lo % 12)) lo--;
     const top = Math.max(...midis); hi = top + (WHITE_PCS.includes(top % 12) ? 1 : 2);
   }
@@ -12544,7 +12549,10 @@ function tpStaffSVG(seq, per){
   const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', T = 'font-family="Montserrat,system-ui,sans-serif"';
   const ACC = { 1: ['\ue262', 12], '-1': ['\ue260', 11], 0: ['\ue261', 9], 2: ['\ue263', 12], '-2': ['\ue264', 18] };
   const dx = { 1: 40, 2: 32, 3: 30, 4: 28 }[per] || 32;
-  let x = x0, held = {}, bars = [];
+  let x = x0, held = {}, bars = [], nameEnd = -1e9;
+  // Bryant (Dec 21): the chord names were jammed together and overlapping, so each chord sits far enough along for
+  // its name (and the Roman numeral under it) to clear the one before
+  const nameW = (t, fs) => { try { const g = (tpStaffSVG.cv || (tpStaffSVG.cv = document.createElement('canvas'))).getContext('2d'); g.font = '800 ' + fs + 'px Montserrat,system-ui,sans-serif'; return g.measureText(t).width * 1.06; } catch (e) { return t.length * fs * 0.78; } };
   const cs = seq.map((st, ci) => {
     if (ci && ci % (4 * per) === 0) { bars.push(x - 6); x += 10; held = {}; }
     const cn = chordToneNamer(st.root, st.name, st.notes);
@@ -12556,6 +12564,8 @@ function tpStaffSVG(seq, per){
     let nAcc = 0;
     parts.forEach(p => { const k = p.step; p.showAcc = (held[k] || 0) !== p.acc; held[k] = p.acc; if (p.showAcc) nAcc++; });
     x += nAcc ? (nAcc > 1 ? 22 : 12) : 0;
+    if (x < nameEnd + 10) x = nameEnd + 10;
+    nameEnd = x + Math.max(nameW(tpSym(st), 12), nameW(String(st.label || st.role || ''), 11));
     const c = { st, ci, x, parts };
     x += dx;
     return c;
@@ -12588,18 +12598,22 @@ function tpStaffSVG(seq, per){
   cs.forEach(c => {
     let s = '';
     const steps = c.parts.map(p => p.step);
-    // ledger lines below and above the staff
-    for (let k = -2; k >= Math.min(...steps); k -= 2) s += '<line x1="' + (c.x - 4) + '" x2="' + (c.x + w + 4 + (c.up ? w : 0)) + '" y1="' + (y0 - k * sp / 2) + '" y2="' + (y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
-    for (let k = 10; k <= Math.max(...steps); k += 2) s += '<line x1="' + (c.x - 4) + '" x2="' + (c.x + w + 4 + (c.up ? w : 0)) + '" y1="' + (y0 - k * sp / 2) + '" y2="' + (y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
     // two notes a step apart sit side by side on either side of the stem
+    c.parts.forEach((p, i) => { const prev = c.parts[i - 1]; p.side = !!(prev && p.step - prev.step === 1 && !prev.side); });
+    // ledger lines below and above the staff: short ones, just under this chord's own notes (Bryant, Dec 21: they ran
+    // on through the next chords), reaching over to a note set beside the stem only where that note needs the line
+    const ledger = k => { const ext = c.parts.some(p => p.side && (k < 0 ? p.step <= k + 1 : p.step >= k - 1));
+      const a = c.x - 3 - (ext && !c.up ? w - 1.2 : 0), b = c.x + w + 3 + (ext && c.up ? w - 1.2 : 0);
+      s += '<line x1="' + a + '" x2="' + b + '" y1="' + (y0 - k * sp / 2) + '" y2="' + (y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>'; };
+    for (let k = -2; k >= Math.min(...steps); k -= 2) ledger(k);
+    for (let k = 10; k <= Math.max(...steps); k += 2) ledger(k);
     let aj = 0;
     c.parts.slice().sort((p, q) => q.step - p.step).forEach(p => {
       if (!p.showAcc) return;
       const gl = ACC[p.acc] || ACC[0]; s += '<text x="' + (c.x - gl[1] - 1 - (aj++ % 2) * 10) + '" y="' + (y0 - p.step * sp / 2) + '" ' + F + ' fill="' + ink + '">' + gl[0] + '</text>';
     });
     c.parts.forEach((p, i) => {
-      const prev = c.parts[i - 1], side = prev && p.step - prev.step === 1 && !prev.side;
-      p.side = side;
+      const side = p.side;
       const hx = side ? (c.up ? c.x + w - 1.2 : c.x - w + 1.2) : c.x;
       s += '<text class="tpn" data-m="' + p.m + '" x="' + hx + '" y="' + (y0 - p.step * sp / 2) + '" ' + F + ' fill="' + ink + '">\ue0a4</text>';
     });
@@ -12663,7 +12677,10 @@ function tpPal(){
 }
 function tpKeys(st, seq){
   seq = seq || tpSeq();
-  const o = Object.assign({}, BIG_KB, { lo: 48, hi: Math.max(83, ...seq.map(x => Math.max(...x.notes))) });
+  // Bryant (Dec 21): the keyboard was far too small. It now holds only the keys this path plays (lowest note to highest,
+  // out to a white key), so it fills the card with big keys, near the scale pages' size, and stays put chord to chord
+  const lo0 = Math.min(...seq.map(x => Math.min(...x.notes))), hi0 = Math.max(...seq.map(x => Math.max(...x.notes)));
+  const o = Object.assign({}, BIG_KB, { span: [lo0, hi0] });
   if (!st) return keyboardSVG([], -1, null, null, false, o);
   const P = tpPal(), c = P[st.role === 'I' ? 0 : 1], f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh') || [], tags = {}, colors = {};
   st.notes.forEach((m, i) => { tags[m] = [NAMES[m % 12], SOL[((m - TPA.key) % 12 + 12) % 12], String(f[i] != null ? f[i] : '-')]; colors[m] = c; });
@@ -13049,7 +13066,8 @@ function opaMemberCheck(){
   if (opaMemberFor === opaUser.id) return;
   opaMemberFor = opaUser.id; opaMember = null; opaGate();
   const uid = opaUser.id;
-  opaSb.rpc('opa_is_member').then(r => { if (!opaUser || opaUser.id !== uid) return; opaMember = !r.error && r.data === true; if (r.error) opaMemberFor = null; opaGate(); });
+  opaSb.rpc('opa_is_member').then(r => { if (!opaUser || opaUser.id !== uid) return; opaMember = !r.error && r.data === true; if (r.error) opaMemberFor = null; opaGate(); },
+    () => { if (opaUser && opaUser.id === uid) { opaMemberFor = null; opaGateSlow(); } });
 }
 // Once a member is signed in: note today's visit (one a day on each device), and show the teacher their page
 var opaTeacher = false, opaTeachChecked = null;
@@ -13786,7 +13804,30 @@ function opaStart(){
   }
   subLoad(); if (!opaClient()) gateFail();
 }
-if (document.readyState === 'complete') opaStart(); else addEventListener('load', opaStart);
+// Bryant (Dec 21, his iPhone): the app sat on "Checking your sign-in..." and never opened. The sign-in check waited for
+// the whole page to finish loading, including the sign-in library from an outside site. Now the library comes with the
+// app, the check starts as soon as the page is read, and if the answer still hasn't come after 8 seconds the screen
+// says so and offers Try again or signing in fresh, instead of waiting forever.
+function opaGateSlow(){
+  const g = document.getElementById('opaGate'); if (!g || g.hidden) return;
+  const f = document.getElementById('gateFeed'); if (f && f.textContent && f.textContent !== 'Checking your sign-in...') return;
+  gateFeed('This is taking longer than it should. Check your internet connection, then tap Try again.', 'no');
+  const r = document.getElementById('gateRetry'); if (r) r.hidden = false;
+  let fresh = document.getElementById('gateFresh');
+  if (!fresh) {
+    fresh = document.createElement('button'); fresh.type = 'button'; fresh.id = 'gateFresh'; fresh.className = 'id-plain'; fresh.textContent = 'Sign in again with my email';
+    fresh.addEventListener('click', () => {
+      try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      location.reload();
+    });
+    if (r && r.parentNode) r.parentNode.insertBefore(fresh, r.nextSibling);
+  }
+  fresh.hidden = false;
+}
+let opaStarted = false;
+function opaStartOnce(){ if (opaStarted) return; opaStarted = true; opaStart(); setTimeout(opaGateSlow, 8000); }
+if (document.readyState !== 'loading') opaStartOnce(); else addEventListener('DOMContentLoaded', opaStartOnce);
+addEventListener('load', opaStartOnce);
 </script>
 
 <div class="fs-vpage" id="fsVPage" hidden role="dialog" aria-modal="true" aria-labelledby="fsVTitle">
