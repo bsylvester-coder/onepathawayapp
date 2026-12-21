@@ -12112,6 +12112,12 @@ function ctClickStart(){
 function ctCall(first){
   if (!CT.notes || !CT.on) return;
   const gen = CT.gen = (CT.gen || 0) + 1;
+  // the first time, wait (at most 3 seconds) for Imogen's counts to load, so the count-in is said, not only shown
+  if (!CT.voiceWait && typeof tpCntBufs !== 'undefined' && (!tpCntBufs || !vcBufs)) {
+    CT.voiceWait = true; try { vcLoad(); } catch (e) {}
+    Promise.race([Promise.all([vcLoading || Promise.resolve(), tpCntLoad()]), new Promise(r => setTimeout(r, 3000))]).then(() => { if (CT.gen === gen && CT.on) { CT.gen--; ctCall(first); } });
+    return;
+  }
   rhWhenPiano(() => {
     if (CT.gen !== gen || !CT.on) return;
     const fresh = first || !CT.clk, c = ctClickStart(), m = ctMeter(), now = audio().currentTime, barLen = c.bar * c.q, s16 = c.q / m.cl;
