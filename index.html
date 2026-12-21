@@ -715,7 +715,9 @@ html.gated,html.gated body{overflow:hidden}
 .ear-mic{display:flex;align-items:center;gap:10px;font:700 14px Montserrat,system-ui,sans-serif;color:#1b1f4b}
 .ear-lvl{width:90px;height:8px;border-radius:4px;background:#ebe4f3;overflow:hidden}
 .ear-lvl i{display:block;height:100%;width:0;background:#4fb286;transition:width .05s linear}
-.ear-heard{font:700 15px Montserrat,system-ui,sans-serif;color:#4a3a5a;min-height:20px}
+.ear-heard{font:700 15px Montserrat,system-ui,sans-serif;color:#4a3a5a;min-height:20px;display:grid;justify-items:center;gap:6px;text-align:center}
+.ear-hold{display:block;width:min(220px,70%);height:6px;border-radius:3px;background:rgba(127,127,140,.25);overflow:hidden}
+.ear-hold i{display:block;height:100%;background:var(--opa-right,#62c27e);border-radius:3px;transition:width .08s linear}
 @media (max-width:560px){.ear-cols .ng-track h3{font-size:16px}.ear-slot{width:62px;height:62px;font-size:22px}.ear-big{font-size:44px}}
 .lib-pills{flex-wrap:wrap}
 .path-pick{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
@@ -1024,9 +1026,9 @@ tr.on td{color:#f0b86a}
 .pg-staff{background:#fbfaf6;border-radius:16px;padding:8px 6px;color-scheme:light}
 .pg-staff svg{display:block;width:100%;height:auto}
 .pg-staff .pg-bar{fill:transparent;cursor:pointer}
-.pg-staff .pg-bar.on{fill:rgba(180,92,178,.26);stroke:#b45cb2;stroke-width:2}
-.pg-staff .pgn.on,.pg-staff .pgc.on{fill:#d9254a;stroke:#d9254a}
-.pg-staff .pg-sym.on{fill:#d9254a}
+.pg-staff .pg-bar.on{fill:rgba(63,138,94,.16);stroke:#3f8a5e;stroke-width:2}
+.pg-staff .pgn.on,.pg-staff .pgc.on{fill:#1f5c3c;stroke:#1f5c3c}
+.pg-staff .pg-sym.on{fill:#2f7a52}
 .pg-now{margin:0;text-align:center;font:700 17px Montserrat,system-ui,sans-serif;color:var(--fg)}
 .pg-kb svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto}
 #libArp .chord-tempo{display:none}
@@ -1111,9 +1113,17 @@ tr.on td{color:#f0b86a}
 .up-trow{display:grid;gap:10px;background:var(--glass2);border-radius:18px;padding:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;align-items:center}
 @media (max-width:640px){.up-trow{grid-template-columns:1fr}}
 .up-trow .up-order{margin:0;color:var(--muted)}
-.up-trow .up-chord{font:800 1.1em Montserrat,system-ui,sans-serif;color:var(--accent);display:block}
+.up-trow .up-chord{font:800 1.1em Montserrat,system-ui,sans-serif;color:color-mix(in srgb,var(--rc,var(--accent)) 70%,#fff);display:block}
+.up-trow{box-shadow:inset 3px 0 0 var(--rc,transparent)}
 .up-trow svg{display:block;width:100%;height:auto}
-.up-kb .k-now{fill:#ffd166 !important}
+.up-kb .k-now{fill:var(--opa-now) !important}
+/* each level's Play buttons and labels wear the level's own colours (the scale or chord type's card) */
+#libPath .up-card .up-btn{background:linear-gradient(120deg,var(--h1),var(--h2))}
+.up-staff{background:var(--opa-paper,#fbfaf6);border-radius:14px;padding:4px 8px;margin-bottom:10px;color-scheme:light;box-shadow:inset 0 0 0 1px rgba(27,31,75,.06)}
+.up-kb .up-staff svg{display:block;width:100%;max-width:520px;max-height:150px;height:auto;margin:0 auto;border-radius:0}
+.up-staff .up-nh.k-now{fill:#c2410c !important}
+#libPath .up-card .up-sym{color:color-mix(in srgb,var(--h2) 65%,#fff);border-color:color-mix(in srgb,var(--h2) 65%,#fff)}
+#libPath .up-card .up-arrow{color:color-mix(in srgb,var(--h2) 65%,#fff)}
 @media (prefers-reduced-motion:reduce){.up-stop{transition:none}.up-stop:hover,.up-stop:active{transform:none}}
 .path-step{font:800 12px/1 Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--tint);text-align:center;margin:0 0 -6px}
 .path-next{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;border-radius:24px;background:var(--glass);color:var(--fg);text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -1515,6 +1525,24 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .kp-stars svg{width:11px;height:11px;fill:rgba(255,255,255,.14)}
 .kp-stars svg.on{fill:#f6c768}
 @media (max-width:520px){.lpp-tab{font-size:14px;gap:5px}.lpp-grid{grid-template-columns:minmax(0,1fr) repeat(3,52px)}.lpp-star{width:44px;height:42px}.lpp-star b{line-height:42px}.lpp-stats{gap:8px}}
+/* ===== One design system (Bryant, Dec 20: "seamless", "like Apple designed it") =====
+   Marks: green right, red wrong, gold playing now, orange the note to name or that moves.
+   Scale and chord colours come from their cards (LIB_GRAD in the script). */
+:root{--opa-right:#62c27e;--opa-wrong:#ff6b6b;--opa-now:#f2d54b;--opa-mark:#ff9f0a;--opa-paper:#fbfaf6;--opa-ink:#1b1f4b}
+/* every staff sits on the same paper: same corners, padding and a soft edge */
+.ng-staff,.rh-stage,.pg-staff,.dc-staff,.kb-staff,.ear-staff,.ab-sum{border-radius:18px;box-shadow:inset 0 0 0 1px rgba(27,31,75,.06),0 12px 28px -20px rgba(0,0,0,.7)}
+.ng-staff,.pg-staff,.dc-staff,.kb-staff,.ear-staff{background:var(--opa-paper);padding:12px 10px}
+.rh-card .rh-stage{box-shadow:none}
+/* Note Reading's staff: a little smaller, and never so tall that the answer buttons drop off the screen */
+.ng-staff{display:grid;justify-items:center;gap:8px}
+.ng-staff svg{width:100%;max-width:440px;max-height:min(40vh,340px);margin:0 auto}
+.ng-staff svg+svg{max-height:min(22vh,180px)}
+.dc-staff svg,.ear-staff svg{max-height:min(34vh,300px)}
+/* chord answers carry their chord type's colour, a thin bar under the name */
+.ng-letters.chords button[style]{box-shadow:inset 0 -4px 0 var(--cc1),inset 0 -6px 0 var(--cc2)}
+.ng-letters.chords button[style].ok,.ng-letters.chords button[style].no{box-shadow:none}
+/* level cards and their headings: the same type everywhere */
+.lv-card h3{letter-spacing:-.01em}
 </style>
 
 <main id="libView" hidden>
@@ -5544,12 +5572,23 @@ const libCount = document.getElementById('libCount');
 const MODES = ['Ionian (Major)','Dorian','Phrygian','Lydian','Mixolydian','Aeolian (natural minor)','Locrian'];
 const MINORS = ['Aeolian (natural minor)','Melodic minor','Harmonic minor'];
 const LIB_TITLE = { 'Major triad': ['Major triad', 'Triad'], 'Minor triad': ['Minor triad', 'Triad'], 'Augmented triad': ['Augmented triad', 'Triad'], 'Diminished triad': ['Diminished triad', 'Triad'],
-  'Major 7': ['Major 7', 'Seventh chord'], 'Dominant 7': ['Dominant 7', 'Seventh chord'], 'Minor 7': ['Minor 7', 'Seventh chord'], 'Augmented major 7': ['Augmented major 7', 'Seventh chord'],
-  'Half-diminished 7': ['Half-diminished 7', 'Seventh chord'], 'Diminished 7': ['Diminished 7', 'Seventh chord'], 'Major pentatonic': ['Major pentatonic', 'Pentatonic'], 'Minor pentatonic': ['Minor pentatonic', 'Pentatonic'], 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
+  'Major 7': ['Major 7', 'Seventh chord'], 'Dominant 7': ['Dominant 7', 'Seventh chord'], 'Minor 7': ['Major 6 / Minor 7', 'Sixth or seventh chord'], 'Augmented major 7': ['Augmented major 7', 'Seventh chord'],
+  'Half-diminished 7': ['Minor 6 / Half-diminished 7', 'Sixth or seventh chord'], 'Diminished 7': ['Diminished 7', 'Seventh chord'], 'Major pentatonic': ['Major pentatonic', 'Pentatonic'], 'Minor pentatonic': ['Minor pentatonic', 'Pentatonic'], 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
 // Key names for the list; a note name typed in the search picks the key
 const LIB_KEYS = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 // a key's name for one scale type: G-sharp Phrygian, not A-flat Phrygian (Bryant, Dec 16)
 const libKey = (i, k) => HOUSES[i] && HOUSES[i].name === 'Phrygian' && k === 8 ? 'G♯' : LIB_KEYS[k];
+// Bryant (Dec 20): a minor 7 chord is the same notes as the major 6 chord on its third (Am7 = C6), and a half-diminished
+// chord the same as the minor 6 on its third (Aø7 = Cm6). The six name comes first: "C6 / Am7", "Cm6 / Aø7".
+// Null for every other scale or arpeggio. No F-flat or C-flat: those read E and B.
+function arpDual(i, k){
+  const n = HOUSES[i] && HOUSES[i].name; if (n !== 'Minor 7' && n !== 'Half-diminished 7') return null;
+  const root = LIB_KEYS[k], m7 = n === 'Minor 7';
+  let third = null;
+  try { const map = spellChordTones(root.replace('♭', 'b').replace('♯', '#'), k, m7 ? [0, 3, 7, 10] : [0, 3, 6, 10], m7 ? 'minor 7' : 'half-diminished 7'); third = map && map[(k + 3) % 12]; } catch (e) {}
+  third = (third || NAMES_FLAT[(k + 3) % 12]).replace(/^Fb$/, 'E').replace(/^Cb$/, 'B').replace('b', '♭').replace('#', '♯');
+  return m7 ? third + '6 / ' + root + 'm7' : third + 'm6 / ' + root + 'ø7';
+}
 const LIB_KEYTOK = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 };
 function libGroup(n){ return MINORS.includes(n) ? 'Minor' : (MODES.includes(n) ? 'Mode' : 'Symmetric'); }
 // Home page names: Diminished and Dominant take a capital D (6th Diminished, Dominant Diminished); minor keeps its lowercase m
@@ -5557,6 +5596,12 @@ const libCap = s => { s = s.charAt(0).toUpperCase() + s.slice(1); return s.repla
 function libParts(n){ return LIB_TITLE[n] ? { t: LIB_TITLE[n][0], k: LIB_TITLE[n][1] } : { t: libCap(n), k: libGroup(n) }; }
 const libEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const libGrad = i => LIB_GRAD[i % LIB_GRAD.length];
+// One colour system for the whole app (Bryant, Dec 20: "systematically connected and intertwined"). A scale type or a
+// chord type has one colour pair, its card on the Scales or Arpeggios page, and every page that shows it uses that pair.
+// Marks mean the same thing everywhere: green right, red wrong, gold the key or note playing now, orange a note that moves
+// or the one to name. The same values are the --opa-* CSS colours.
+const typeGrad = name => { const i = HOUSES.findIndex(h => h.name === name); return i < 0 ? null : libGrad(i); };
+const OPA_COL = { right: '#62c27e', wrong: '#ff6b6b', now: '#f2d54b', mark: ['#ffb347', '#ff7a00'], arps: ['#8e2f5a', '#e0708f'] };
 const FAV_KEY = 'opa-fav-scales';
 let favs = new Set();
 try { favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch (e) {}
@@ -5574,7 +5619,7 @@ function cardHTML(h, i, name){
 function rowHTML(i, k, showType){
   const p = libParts(HOUSES[i].name), g = libGrad(i);
   return '<button type="button" class="lrow" data-type="' + i + '" data-key="' + k + '" style="--g1:' + g[0] + ';--g2:' + g[1] + '">' +
-    '<span class="lkey">' + libKey(i, k) + '</span><span>' + libKey(i, k) + ' ' + libEsc(p.t) +
+    '<span class="lkey">' + libKey(i, k) + '</span><span>' + libEsc(arpDual(i, k) || libKey(i, k) + ' ' + p.t) +
     (showType ? '<small>' + libEsc(p.k) + '</small>' : '') + '</span><span class="larr" aria-hidden="true">&rsaquo;</span></button>';
 }
 // The library page shows the scales (#library) or the arpeggios (#arps); everything else about it is the same
@@ -5657,7 +5702,7 @@ function libShowPaths(order){
     // the same coloured card as List view on top (Bryant: "put the color back in there"), then its road in the card's colour
     return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' + cardHTML(h, i, name) +
       '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_FOURTHS.map((pc, j) =>
-        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc(libKey(i, pc) + ' ' + p.t + (keySig(i, pc) ? ', key signature ' + keySig(i, pc) : '')) + '">' + libKey(i, pc).replace(/(♭|♯)/, '<small>$1</small>') +
+        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pathtype="' + i + '" data-pathkey="' + pc + '" aria-label="' + libEsc((arpDual(i, pc) || libKey(i, pc) + ' ' + p.t) + (keySig(i, pc) ? ', key signature ' + keySig(i, pc) : '')) + '">' + libKey(i, pc).replace(/(♭|♯)/, '<small>$1</small>') +
         '<i>' + kpTag(j + 1, keySig(i, pc)) + '</i></button>').join('') + '</div></div></section>';
   }).join('');
   libGrid.classList.add('has-paths');
@@ -6344,7 +6389,13 @@ document.getElementById('streetCard').addEventListener('click', e => {
 // seventh chords, then the diminished, major sixth diminished, minor sixth diminished and dominant diminished scales.
 // Every level is words, a piano picture and a play button, in C. Spelling: no F-flat, C-flat, double flats or double sharps.
 (function(){
-  const A = '#7fd1c7', B = '#b39cf4', ONE = '#f4a86a';
+  // Colours (Bryant, Dec 20): every level takes its colours from the Scales and Arpeggios cards, so a scale or chord
+  // looks the same here as on its own page. A scale built from two chords shows the first chord in the card's own
+  // colour and the second in a light shade of it. A note that moves is orange, as on the diminished chart.
+  const WHITE = '#ffffff', G = n => typeGrad(n) || ['#4a55a8', '#7b6fe0'], light = g => [mixHex(g[0], WHITE, 0.55), mixHex(g[1], WHITE, 0.55)];
+  const C = { chrom: G('Chromatic'), wt: G('Whole tone'), dimS: G('Diminished (whole-half)'), six: G('6th diminished'), domd: G('Dominant diminished'),
+    dim3: G('Diminished triad'), dim7: G('Diminished 7'), maj: G('Major triad'), min: G('Minor triad'), aug: G('Augmented triad'), dom7: G('Dominant 7'),
+    arps: OPA_COL.arps, move: OPA_COL.mark };
   const nm = s => s.split(' ').map(x => { const [m, n] = x.split(':'); return { m: Number(m), n }; });
   // notes as "midi:name" lists, spelled the way the levels spell them
   const CHROM = nm('60:C 61:C♯ 62:D 63:D♯ 64:E 65:F 66:F♯ 67:G 68:G♯ 69:A 70:A♯ 71:B 72:C');
@@ -6353,47 +6404,48 @@ document.getElementById('streetCard').addEventListener('click', e => {
     Db: { name:'D♭ diminished', notes: nm('61:D♭ 63:E♭ 64:E 66:F♯ 67:G 69:A 70:B♭ 72:C 73:D♭'), a:[61,64,67,70,73], la:'D♭ diminished 7', lb:'E♭ diminished 7' },
     D:  { name:'D diminished',  notes: nm('62:D 64:E 65:F 67:G 68:A♭ 70:B♭ 71:B 73:D♭ 74:D'),   a:[62,65,68,71,74], la:'D diminished 7',  lb:'E diminished 7' }
   };
-  const tw = (notes, a, col) => notes.map(x => ({ ...x, col: a ? (a.includes(x.m) ? A : B) : (col || ONE) }));
+  // each note's colour pair: notes in a get ca, the rest cb; with no a, every note gets ca
+  const tw = (notes, a, ca, cb) => notes.map(x => ({ ...x, col: a ? (a.includes(x.m) ? ca : cb) : ca }));
   const listOf = notes => { const u = notes.slice(); if (u.length > 1 && u[0].n === u[u.length-1].n) u.pop(); return u.map(x => x.n).join(', '); };
 
   const LEVELS = [
-    { t:'Minor seconds: one key apart', sym:'Minor second (m2), a half step', h:['#1b1f4b','#5260b8'],
+    { t:'Minor seconds: one key apart', sym:'Minor second (m2), a half step', h:C.chrom,
       p:['A minor second is the smallest step on the piano. It\'s the very next key, black or white. Play C, then C-sharp.',
          'Climb one key at a time from C to the next C, and you play all 12 keys. That\'s the chromatic scale.'],
-      kbs:[{ id:'chrom', lo:60, hi:72, notes: tw(CHROM), cap:'The chromatic scale: all 12 keys, C to C' }],
+      kbs:[{ id:'chrom', lo:60, hi:72, notes: tw(CHROM, null, C.chrom), cap:'The chromatic scale: all 12 keys, C to C' }],
       btns:[{ label:'Play the chromatic scale', kb:'chrom', play:'scale', ms: CHROM.map(x => x.m) }] },
-    { t:'Major seconds: two keys apart', sym:'Major second (M2), a whole step', h:['#157b82','#3ea6d8'],
+    { t:'Major seconds: two keys apart', sym:'Major second (M2), a whole step', h:C.wt,
       p:['A major second skips one key. C to D is a major second.',
          'If every step in a scale is a major second, you get a whole tone scale. It has six notes, and every step is the same size. That\'s why it sounds floating and dreamy.',
          'There are two whole tone scales. One starts on C. The other starts on D-flat. Together they use all 12 keys, and no key shows up in both.'],
-      kbs:[{ id:'wtC', lo:60, hi:74, notes: tw(nm('60:C 62:D 64:E 66:F♯ 68:G♯ 70:A♯')), cap:'C whole tone: C, D, E, F♯, G♯, A♯' },
-           { id:'wtDb', lo:60, hi:74, notes: tw(nm('61:D♭ 63:E♭ 65:F 67:G 69:A 71:B'), null, B), cap:'D♭ whole tone: D♭, E♭, F, G, A, B' }],
+      kbs:[{ id:'wtC', lo:60, hi:74, notes: tw(nm('60:C 62:D 64:E 66:F♯ 68:G♯ 70:A♯'), null, C.wt), cap:'C whole tone: C, D, E, F♯, G♯, A♯' },
+           { id:'wtDb', lo:60, hi:74, notes: tw(nm('61:D♭ 63:E♭ 65:F 67:G 69:A 71:B'), null, light(C.wt)), cap:'D♭ whole tone: D♭, E♭, F, G, A, B' }],
       btns:[{ label:'Play C whole tone', kb:'wtC', play:'scale', ms:[60,62,64,66,68,70,72] },
             { label:'Play D-flat whole tone', kb:'wtDb', play:'scale', ms:[61,63,65,67,69,71,73] }] },
-    { t:'Minor thirds: three keys apart', sym:'Minor third (m3) · C° · C°7', h:['#5b2d8e','#9b6fe0'],
+    { t:'Minor thirds: three keys apart', sym:'Minor third (m3) · C° · C°7', h:C.dim7,
       p:['A minor third skips two keys. C to E-flat is a minor third.',
          'Stack minor thirds and you get diminished chords. C, E-flat, G-flat make a diminished triad. Add A and you have a diminished seventh chord.'],
-      kbs:[{ id:'dim3', lo:60, hi:72, notes: tw(nm('60:C 63:E♭ 66:G♭')), cap:'Diminished triad: C, E♭, G♭' },
-           { id:'dim7', lo:60, hi:72, notes: tw(nm('60:C 63:E♭ 66:G♭ 69:A')), cap:'Diminished seventh: C, E♭, G♭, A' }],
+      kbs:[{ id:'dim3', chord:true, lo:60, hi:72, notes: tw(nm('60:C 63:E♭ 66:G♭'), null, C.dim3), cap:'Diminished triad: C, E♭, G♭' },
+           { id:'dim7', chord:true, lo:60, hi:72, notes: tw(nm('60:C 63:E♭ 66:G♭ 69:A'), null, C.dim7), cap:'Diminished seventh: C, E♭, G♭, A' }],
       btns:[{ label:'Play diminished triad', kb:'dim3', play:'chord', ms:[60,63,66] },
             { label:'Play diminished seventh', kb:'dim7', play:'chord', ms:[60,63,66,69] }] },
-    { t:'Thirds make triads', sym:'Cm · C · C+ · C°', h:['#d94677','#f2957a'],
+    { t:'Thirds make triads', sym:'Cm · C · C+ · C°', h:C.arps,
       p:['A triad is two thirds stacked together. The order decides the chord.'],
-      rows:[{ order:'Minor third, then major third', chord:'Minor triad', sym:'Cm', notes: nm('60:C 63:E♭ 67:G') },
-            { order:'Major third, then minor third', chord:'Major triad', sym:'C',  notes: nm('60:C 64:E 67:G') },
-            { order:'Major third, then major third', chord:'Augmented triad', sym:'C+', notes: nm('60:C 64:E 68:G♯') },
-            { order:'Minor third, then minor third', chord:'Diminished triad', sym:'C°', notes: nm('60:C 63:E♭ 66:G♭') }] },
-    { t:'Seventh chords: one note changes everything', sym:'E°7 becomes C7', h:['#8e2f5a','#e0708f'],
+      rows:[{ order:'Minor third, then major third', chord:'Minor triad', sym:'Cm', col:C.min, notes: nm('60:C 63:E♭ 67:G') },
+            { order:'Major third, then minor third', chord:'Major triad', sym:'C',  col:C.maj, notes: nm('60:C 64:E 67:G') },
+            { order:'Major third, then major third', chord:'Augmented triad', sym:'C+', col:C.aug, notes: nm('60:C 64:E 68:G♯') },
+            { order:'Minor third, then minor third', chord:'Diminished triad', sym:'C°', col:C.dim3, notes: nm('60:C 63:E♭ 66:G♭') }] },
+    { t:'Seventh chords: one note changes everything', sym:'E°7 becomes C7', h:C.dom7,
       p:['A seventh chord adds one more note to a triad.',
          'Start with a diminished seventh chord, like E, G, B-flat, D-flat. Lower the D-flat by one half step to C. Now you have C, E, G, B-flat. That\'s a C dominant seventh.',
          'The same move works on any of the four notes. Each diminished seventh chord gives you four dominant sevenths.'],
       arrow:true,
-      kbs:[{ id:'sevB', lo:60, hi:74, notes: tw(nm('64:E 67:G 70:B♭ 73:D♭'), [64,67,70]), cap:'Before: E, G, B♭, D♭ (E diminished 7)' },
-           { id:'sevA', lo:60, hi:74, notes: tw(nm('64:E 67:G 70:B♭ 72:C'), [64,67,70]), cap:'After: C, E, G, B♭ (C dominant 7)' }],
-      legend:[[B,'The note that moves: D♭ down to C']],
+      kbs:[{ id:'sevB', chord:true, lo:60, hi:74, notes: tw(nm('64:E 67:G 70:B♭ 73:D♭'), [64,67,70], C.dim7, C.move), cap:'Before: E, G, B♭, D♭ (E diminished 7)' },
+           { id:'sevA', chord:true, lo:60, hi:74, notes: tw(nm('64:E 67:G 70:B♭ 72:C'), [64,67,70], C.dom7, C.move), cap:'After: C, E, G, B♭ (C dominant 7)' }],
+      legend:[[C.dim7,'E diminished 7'],[C.move,'The note that moves: D♭ down to C'],[C.dom7,'C dominant 7']],
       btns:[{ label:'Play before', kb:'sevB', play:'chord', ms:[64,67,70,73] },
             { label:'Play after', kb:'sevA', play:'chord', ms:[64,67,70,72] }] },
-    { t:'The diminished scale: whole step, half step', sym:'C°7 + D°7 · W H W H W H W H', h:['#1b1f4b','#3ea6d8'],
+    { t:'The diminished scale: whole step, half step', sym:'C°7 + D°7 · W H W H W H W H', h:C.dimS,
       p:['The diminished scale is two diminished seventh chords stacked together. C diminished seventh (C, E-flat, G-flat, A) plus D diminished seventh (D, F, A-flat, B) gives you the C diminished scale: C, D, E-flat, F, G-flat, A-flat, A, B.',
          'The pattern is always whole step, half step, repeated.',
          'The diminished seventh repeats every minor third, so only three diminished scales exist: C, D-flat, and D. Start on E-flat and you get the C scale again.'],
@@ -6401,72 +6453,118 @@ document.getElementById('streetCard').addEventListener('click', e => {
       btns:[{ label:'Play C diminished', kb:'dimS', play:'dim', dim:'C' },
             { label:'Play D-flat diminished', kb:'dimS', play:'dim', dim:'Db' },
             { label:'Play D diminished', kb:'dimS', play:'dim', dim:'D' }] },
-    { t:'The major sixth diminished scale', sym:'C6 + D°7', h:['#157b82','#6fd0a0'],
+    { t:'The major sixth diminished scale', sym:'C6 + D°7', h:C.six,
       p:['Take a major 6 chord and a diminished 7 chord, and combine their notes. C major 6 (C, E, G, A) plus D diminished 7 (D, F, A-flat, B) gives you the C major sixth diminished scale.',
          'It\'s the C major scale with one extra note, A-flat, added between G and A.',
          'You can also build it from the D diminished scale, which is D diminished 7 plus E diminished 7 (E, G, B-flat, D-flat). Lower the B-flat to A and the D-flat to C. That leaves C, E, G, A, which is C major 6. Add D diminished 7 for the full scale.'],
-      kbs:[{ id:'m6d', lo:60, hi:72, notes: tw(nm('60:C 62:D 64:E 65:F 67:G 68:A♭ 69:A 71:B 72:C'), [60,64,67,69,72]), cap:'C major sixth diminished: C, D, E, F, G, A♭, A, B' }],
-      legend:[[A,'C major 6: C, E, G, A'],[B,'D diminished 7: D, F, A♭, B']],
+      kbs:[{ id:'m6d', lo:60, hi:72, notes: tw(nm('60:C 62:D 64:E 65:F 67:G 68:A♭ 69:A 71:B 72:C'), [60,64,67,69,72], C.six, light(C.six)), cap:'C major sixth diminished: C, D, E, F, G, A♭, A, B' }],
+      legend:[[C.six,'C major 6: C, E, G, A'],[light(C.six),'D diminished 7: D, F, A♭, B']],
       btns:[{ label:'Play C major sixth diminished scale', kb:'m6d', play:'scale', ms:[60,62,64,65,67,68,69,71,72] }] },
-    { t:'The minor sixth diminished scale', sym:'Cm6 + D°7', h:['#5b2d8e','#d94677'],
+    { t:'The minor sixth diminished scale', sym:'Cm6 + D°7', h:C.six,
       p:['Take the D diminished scale, which is D diminished 7 plus E diminished 7. Lower the E to E-flat, the C-sharp to C, and the B-flat to A. That leaves E-flat, G, A, C, which is C minor 6. Add D diminished 7 for the full scale.',
          'It\'s the same as the major sixth diminished scale, with one note changed. E becomes E-flat.'],
-      kbs:[{ id:'mi6d', lo:60, hi:72, notes: tw(nm('60:C 62:D 63:E♭ 65:F 67:G 68:A♭ 69:A 71:B 72:C'), [60,63,67,69,72]), cap:'C minor sixth diminished: C, D, E♭, F, G, A♭, A, B' }],
-      legend:[[A,'C minor 6: C, E♭, G, A'],[B,'D diminished 7: D, F, A♭, B']],
+      kbs:[{ id:'mi6d', lo:60, hi:72, notes: tw(nm('60:C 62:D 63:E♭ 65:F 67:G 68:A♭ 69:A 71:B 72:C'), [60,63,67,69,72], C.six, light(C.six)), cap:'C minor sixth diminished: C, D, E♭, F, G, A♭, A, B' }],
+      legend:[[C.six,'C minor 6: C, E♭, G, A'],[light(C.six),'D diminished 7: D, F, A♭, B']],
       btns:[{ label:'Play C minor sixth diminished scale', kb:'mi6d', play:'scale', ms:[60,62,63,65,67,68,69,71,72] }] },
-    { t:'The dominant diminished scale', sym:'C7 + D°7', h:['#8e2f5a','#f4a86a'],
+    { t:'The dominant diminished scale', sym:'C7 + D°7', h:C.domd,
       p:['Take a dominant 7 chord and a diminished 7 chord, and combine their notes. C dominant 7 (C, E, G, B-flat) plus D diminished 7 (D, F, A-flat, B) gives you the C dominant diminished scale.',
          'It\'s the same as the major sixth diminished scale, with one note changed. A becomes B-flat.'],
-      kbs:[{ id:'domd', lo:60, hi:72, notes: tw(nm('60:C 62:D 64:E 65:F 67:G 68:A♭ 70:B♭ 71:B 72:C'), [60,64,67,70,72]), cap:'C dominant diminished: C, D, E, F, G, A♭, B♭, B' }],
-      legend:[[A,'C dominant 7: C, E, G, B♭'],[B,'D diminished 7: D, F, A♭, B']],
+      kbs:[{ id:'domd', lo:60, hi:72, notes: tw(nm('60:C 62:D 64:E 65:F 67:G 68:A♭ 70:B♭ 71:B 72:C'), [60,64,67,70,72], C.domd, light(C.domd)), cap:'C dominant diminished: C, D, E, F, G, A♭, B♭, B' }],
+      legend:[[C.domd,'C dominant 7: C, E, G, B♭'],[light(C.domd),'D diminished 7: D, F, A♭, B']],
       btns:[{ label:'Play C dominant diminished scale', kb:'domd', play:'scale', ms:[60,62,64,65,67,68,70,71,72] }] }
   ];
 
   const WH = [0,2,4,5,7,9,11];
   // a piano from lo to hi (both white keys): lit keys in their colour with their names; wh draws W and H between the notes
+  // Sheet music on every level (Bryant, Dec 20: "make sure to show the sheet music ... for each level"): a treble staff
+  // with the level's notes as whole notes, spelled the way the level spells them. A scale goes left to right, a chord
+  // is stacked. A note carries its sharp, flat or natural sign when its letter last appeared with a different one.
+  // Each note lights up on the staff as it plays, as the keys do.
+  const GL = { clef: '\ue050', whole: '\ue0a2', 1: '\ue262', '-1': '\ue260', 0: '\ue261' }, ACCX = { 1: 11, '-1': 10, 0: 8 };
+  function upStaff(notes, chord){
+    const sp = 9, y0 = 74, hw = 1.69 * sp, x0 = 62, dx = 36, ink = '#1b1f4b', F = `font-family="OPA Music" font-size="${4 * sp}"`;
+    const ns = notes.map(x => { const L = 'CDEFGAB'.indexOf(x.n[0]), acc = x.n.includes('♯') ? 1 : x.n.includes('♭') ? -1 : 0;
+      return { m: x.m, acc, dia: (Math.floor((x.m - acc) / 12) - 1) * 7 + L }; });
+    const W = chord ? 200 : Math.max(200, x0 + ns.length * dx + 10);
+    let o = '';
+    for (let i = 0; i < 5; i++) o += `<line x1="4" x2="${W - 4}" y1="${y0 - i * sp}" y2="${y0 - i * sp}" stroke="${ink}" stroke-width="1"/>`;
+    o += `<text x="10" y="${y0 - sp}" ${F} fill="${ink}">${GL.clef}</text>`;
+    const state = {}, cols = [];
+    const ledgers = (step, x, w) => { const L = (k) => { o += `<line x1="${x - 4}" x2="${x + w + 4}" y1="${y0 - k * sp / 2}" y2="${y0 - k * sp / 2}" stroke="${ink}" stroke-width="1.3"/>`; };
+      for (let k = -2; k >= step; k -= 2) L(k); for (let k = 10; k <= step; k += 2) L(k); };
+    const sorted = chord ? ns.slice().sort((a, b) => a.dia - b.dia) : ns;
+    // in a chord, the upper note of a second sits to the right of the lower one
+    sorted.forEach((n, i) => { n.dx = chord && i && n.dia - sorted[i - 1].dia === 1 && !sorted[i - 1].dx ? hw : 0; });
+    const wide = chord && sorted.some(n => n.dx);
+    sorted.forEach((n, i) => {
+      const step = n.dia - 30, y = y0 - step * sp / 2, x = chord ? x0 + 40 : x0 + i * dx; // E4 sits on the bottom line
+      ledgers(step, x, wide ? 2 * hw : hw);
+      if (n.acc !== (state[n.dia] || 0)) {
+        let c = 0; if (chord) { while ((cols[c] || []).some(d => Math.abs(d - n.dia) < 6)) c++; (cols[c] = cols[c] || []).push(n.dia); }
+        o += `<text x="${x - 4 - ACCX[n.acc] - c * 11}" y="${y}" ${F} fill="${ink}">${GL[n.acc]}</text>`;
+      }
+      state[n.dia] = n.acc;
+      o += `<text class="up-nh" data-m="${n.m}" x="${x + n.dx}" y="${y}" ${F} fill="${ink}">${GL.whole}</text>`;
+    });
+    const what = chord ? 'A chord on the treble staff: ' : 'Notes on the treble staff: ';
+    return `<div class="up-staff"><svg viewBox="0 16 ${W} 82" role="img" aria-label="${what + notes.map(x => x.n).join(', ')}">${o}</svg></div>`;
+  }
+  let UPG = 0;
+  // a lit key's fill: its colour pair as a soft blend; on a black key a deep shade, so it still looks like a black key
+  function upFill(col, black, defs){
+    const p = black ? [mixHex(col[0], '#121216', 0.45), mixHex(col[1], '#121216', 0.4)] : [mixHex(col[0], WHITE, 0.12), mixHex(col[1], WHITE, 0.12)];
+    const id = 'upg' + (++UPG);
+    defs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient>`);
+    return { f: `url(#${id})`, ink: darkFill(mixHex(p[0], p[1], 0.5)) ? '#ffffff' : '#1b1f4b' };
+  }
   function upKb(lo, hi, notes, wh){
-    const W = 30, H = 120, BW = 18, BH = 72, LH = wh ? 26 : 0;
+    const W = 30, H = 120, BW = 18, BH = 72, LH = wh ? 26 : 0, defs = [];
     const whites = []; for (let m = lo; m <= hi; m++) if (WH.includes(m % 12)) whites.push(m);
     const lit = {}; notes.forEach(x => { lit[x.m] = x; });
     const cx = m => WH.includes(m % 12) ? whites.indexOf(m) * W + W / 2 : whites.filter(w => w < m).length * W;
     let s = '';
     whites.forEach((m, i) => {
       const L = lit[m];
-      s += `<rect data-m="${m}" x="${i*W}" y="0" width="${W}" height="${H}" fill="${L ? L.col : '#ffffff'}" stroke="#111"/>`;
-      if (L) s += `<text x="${i*W+W/2}" y="${H-8}" text-anchor="middle" font-size="13" font-weight="700" font-family="Montserrat,system-ui,sans-serif" fill="#1b1f4b">${L.n}</text>`;
+      const F = L && upFill(L.col, false, defs);
+      s += `<rect data-m="${m}" x="${i*W}" y="0" width="${W}" height="${H}" rx="2" fill="${F ? F.f : '#ffffff'}" stroke="#2a2a33" stroke-width="0.8"/>`;
+      if (L) s += `<text x="${i*W+W/2}" y="${H-8}" text-anchor="middle" font-size="13" font-weight="700" font-family="Montserrat,system-ui,sans-serif" fill="${F.ink}">${L.n}</text>`;
     });
     for (let m = lo; m <= hi; m++) {
       if (WH.includes(m % 12)) continue;
       const x = cx(m) - BW / 2, L = lit[m];
-      s += `<rect data-m="${m}" x="${x}" y="0" width="${BW}" height="${BH}" fill="${L ? L.col : '#2a2a2e'}" stroke="#111"/>`;
-      if (L) s += `<text x="${x+BW/2}" y="${BH-7}" text-anchor="middle" font-size="10" font-weight="800" font-family="Montserrat,system-ui,sans-serif" fill="#1b1f4b">${L.n}</text>`;
+      const F = L && upFill(L.col, true, defs);
+      s += `<rect data-m="${m}" x="${x}" y="0" width="${BW}" height="${BH}" rx="1.6" fill="${F ? F.f : '#2a2a2e'}" stroke="#111"/>`;
+      if (L) s += `<text x="${x+BW/2}" y="${BH-7}" text-anchor="middle" font-size="10" font-weight="800" font-family="Montserrat,system-ui,sans-serif" fill="${F.ink}">${L.n}</text>`;
     }
     if (wh) for (let i = 0; i + 1 < notes.length; i++) {
       const d = notes[i+1].m - notes[i].m, x = (cx(notes[i].m) + cx(notes[i+1].m)) / 2;
       s += `<text x="${x}" y="${H+19}" text-anchor="middle" font-size="14" font-weight="800" font-family="Montserrat,system-ui,sans-serif" fill="currentColor">${d === 2 ? 'W' : 'H'}</text>`;
     }
     const label = notes.length ? 'Piano keys: ' + notes.map(x => x.n).join(', ') + ' are lit' : 'Piano keys';
-    return `<svg viewBox="0 0 ${whites.length*W} ${H+LH}" role="img" aria-label="${label}">${s}</svg>`;
+    return `<svg viewBox="0 0 ${whites.length*W} ${H+LH}" role="img" aria-label="${label}"><defs>${defs.join('')}</defs>${s}</svg>`;
   }
-  const legendHtml = lg => lg ? `<div class="up-legend2">${lg.map(([c, t]) => `<span class="up-chip" style="background:${c}">${t}</span>`).join('')}</div>` : '';
-  const dimNotes = k => tw(DIM[k].notes, DIM[k].a);
+  const chipStyle = c => `background:linear-gradient(120deg,${c[0]},${c[1]});color:${darkFill(mixHex(c[0], c[1], 0.5)) ? '#fff' : '#1b1f4b'}`;
+  const legendHtml = lg => lg ? `<div class="up-legend2">${lg.map(([c, t]) => `<span class="up-chip" style="${chipStyle(c)}">${t}</span>`).join('')}</div>` : '';
+  const dimNotes = k => tw(DIM[k].notes, DIM[k].a, C.dimS, light(C.dimS));
   function dimBox(k){
     const d = DIM[k];
-    return `<p class="up-cap">${d.name}: ${listOf(d.notes)}</p>` + upKb(60, 74, dimNotes(k), true) +
-      legendHtml([[A, d.la], [B, d.lb]]);
+    return `<p class="up-cap">${d.name}: ${listOf(d.notes)}</p>` + upStaff(d.notes, false) + upKb(60, 74, dimNotes(k), true) +
+      legendHtml([[C.dimS, d.la], [light(C.dimS), d.lb]]);
   }
   const box = document.getElementById('upLevels'); if (!box) return;
+  // Level 10, the diminished chart, wears the diminished 7th card's colours, like Level 3
+  const dc = document.getElementById('dimCard'); if (dc) { dc.style.setProperty('--h1', C.dim7[0]); dc.style.setProperty('--h2', C.dim7[1]); }
   box.innerHTML = LEVELS.map((L, i) => {
     let body = L.p.map(t => `<p class="up-p">${t}</p>`).join('');
     let vis = '';
     if (L.kbs) {
-      const parts = L.kbs.map(k => `<div class="up-kbox"><p class="up-cap">${k.cap}</p><div class="up-kb" data-kb="${k.id}">${upKb(k.lo, k.hi, k.notes)}</div></div>`);
+      const parts = L.kbs.map(k => `<div class="up-kbox"><p class="up-cap">${k.cap}</p><div class="up-kb" data-kb="${k.id}">${upStaff(k.notes, !!k.chord)}${upKb(k.lo, k.hi, k.notes)}</div></div>`);
       vis = `<div class="up-kbs${L.arrow ? ' arrow' : ''}">${L.arrow ? parts[0] + '<span class="up-arrow" aria-hidden="true">&#8594;</span>' + parts[1] : parts.join('')}</div>`;
     }
     if (L.dim) vis = `<div class="up-kbox"><div class="up-kb" data-kb="dimS">${dimBox(L.dim)}</div></div>`;
     if (L.rows) vis = `<div class="up-rows" role="list">${L.rows.map((r, j) =>
-      `<div class="up-trow" role="listitem"><div><span class="up-chord">${r.chord} <span class="up-sym" style="font-size:.75em;padding:2px 10px">${r.sym}</span></span><p class="up-order">${r.order}</p><p class="up-order">${listOf(r.notes)}</p></div>
-       <div class="up-kb" data-kb="tri${j}">${upKb(60, 72, tw(r.notes))}</div>
+      `<div class="up-trow" role="listitem" style="--rc:${r.col[1]}"><div><span class="up-chord">${r.chord} <span class="up-sym" style="font-size:.75em;padding:2px 10px">${r.sym}</span></span><p class="up-order">${r.order}</p><p class="up-order">${listOf(r.notes)}</p></div>
+       <div class="up-kb" data-kb="tri${j}">${upStaff(r.notes, true)}${upKb(60, 72, tw(r.notes, null, r.col))}</div>
        <button class="up-btn" type="button" data-upkb="tri${j}" data-play="chord" data-ms="${r.notes.map(x => x.m).join(',')}" aria-label="Play the ${r.chord.toLowerCase()}">&#9654; Play</button></div>`).join('')}</div>`;
     const btns = L.btns ? `<div class="up-btns">${L.btns.map(b =>
       `<button class="up-btn" type="button" data-upkb="${b.kb}" data-play="${b.play}"${b.ms ? ` data-ms="${b.ms.join(',')}"` : ''}${b.dim ? ` data-dim="${b.dim}"` : ''}>&#9654; ${b.label}</button>`).join('')}</div>` : '';
@@ -6495,10 +6593,10 @@ document.getElementById('streetCard').addEventListener('click', e => {
       try { notes.forEach(n => tone(n.m, t0 + n.at, n.dur)); } finally { out = prev; }
       if (!kb) return;
       notes.forEach(n => {
-        const r = kb.querySelector(`rect[data-m="${n.m}"]`); if (!r) return;
+        const rs = kb.querySelectorAll(`[data-m="${n.m}"]`); if (!rs.length) return; // the key and its note on the staff
         const ms = (t0 - a.currentTime + n.at) * 1000;
-        window.upLit.push(setTimeout(() => { if (window.upOut === g) r.classList.add('k-now'); }, Math.max(0, ms)));
-        window.upLit.push(setTimeout(() => r.classList.remove('k-now'), Math.max(0, ms + Math.min(n.dur, 1.2) * 1000)));
+        window.upLit.push(setTimeout(() => { if (window.upOut === g) rs.forEach(r => r.classList.add('k-now')); }, Math.max(0, ms)));
+        window.upLit.push(setTimeout(() => rs.forEach(r => r.classList.remove('k-now')), Math.max(0, ms + Math.min(n.dur, 1.2) * 1000)));
       });
     };
     if (a.state === 'running') { go(); return; }
@@ -6846,8 +6944,9 @@ function paintPractice(){
   try { allScalesLabel(); } catch (e) {}
   pracView.style.setProperty('--g1', g[0]); pracView.style.setProperty('--g2', g[1]);
   document.getElementById('navTitle').textContent = NAMES[Number(keySel.value)] + ' ' + p.t;
-  if (h.arp) document.getElementById('navTitle').textContent = NAMES[Number(keySel.value)] + ' ' + p.t + (ARP_INV ? ', ' + INV_NAME[ARP_INV].toLowerCase() : '');
-  document.getElementById('pracBanner').innerHTML = '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(NAMES[Number(keySel.value)] + ' ' + p.t) + '</span><span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span><span class="lfam">' + libEsc(h.f1.name + ' + ' + h.f2.name) + ' families</span>';
+  const dual = arpDual(i, Number(keySel.value));
+  if (h.arp) document.getElementById('navTitle').textContent = (dual || NAMES[Number(keySel.value)] + ' ' + p.t) + (ARP_INV ? ', ' + INV_NAME[ARP_INV].toLowerCase() : '');
+  document.getElementById('pracBanner').innerHTML = '<span class="lkick">' + libEsc(p.k) + '</span><span class="lname">' + libEsc(dual || NAMES[Number(keySel.value)] + ' ' + p.t) + '</span><span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span><span class="lfam">' + libEsc(h.f1.name + ' + ' + h.f2.name) + ' families</span>';
   // Every section title takes the scale's own library colors, so the whole page matches its card
   pracView.querySelectorAll('section.card > h2').forEach(el => { el.style.setProperty('--h1', g[0]); el.style.setProperty('--h2', g[1]); });
 }
@@ -7657,11 +7756,13 @@ const NG_CHORDS = {
   m7b5: { s: [0, 3, 6, 10], name: 'Minor 7 flat 5', ab: 'm7♭5', alt: 'minor 6' }, dim7: { s: [0, 3, 6, 9], name: 'Fully diminished 7', ab: 'dim7' },
   mM7: { s: [0, 3, 7, 11], name: 'Minor major 7', ab: 'mMaj7' }
 };
+// the Arpeggios card each chord type matches (sus chords and minor major 7 have no card)
+const NG_CHORD_CARD = { maj: 'Major triad', min: 'Minor triad', aug: 'Augmented triad', dim: 'Diminished triad', maj7: 'Major 7', dom7: 'Dominant 7', m7: 'Minor 7', m7b5: 'Half-diminished 7', dim7: 'Diminished 7' };
 // Twelve chord levels (Bryant, Dec 16: "same thing with chords. Let's break it down into 12")
 const NG_CHORD_LEVELS = [['maj', 'min'], ['maj', 'aug'], ['min', 'dim'], ['maj', 'min', 'aug', 'dim'], ['sus2', 'sus4'], ['sus2', 'sus4', 'maj', 'min'],
   ['maj7', 'dom7'], ['maj7', 'm7', 'dom7'], ['m7b5', 'dim7'], ['m7b5', 'dim7', 'mM7'], ['maj7', 'm7', 'dom7', 'm7b5', 'dim7', 'mM7'], Object.keys(NG_CHORDS)];
 const NG_PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-// Two octaves of keys from C3, drawn in piano proportions, with a red dot on each key of the chord
+// Two octaves of keys from C3, drawn in piano proportions, with an orange dot on each key to name
 function ngKeysSVG(keys, from, to, pre, noNames, keyName){
   const P = pre || 'ng';
   // Two octaves from C3 drawn like a real piano: a dark case with a red felt strip, white keys with a front lip,
@@ -7679,7 +7780,7 @@ function ngKeysSVG(keys, from, to, pre, noNames, keyName){
     '<linearGradient id="' + P + 'Bk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c1d2a"/><stop offset=".5" stop-color="#2f3246"/><stop offset="1" stop-color="#15161f"/></linearGradient>' +
     '<linearGradient id="' + P + 'BkTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e68"/><stop offset="1" stop-color="#25273a"/></linearGradient>' +
     '<linearGradient id="' + P + 'Case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2d3d"/><stop offset="1" stop-color="#101119"/></linearGradient>' +
-    '<radialGradient id="' + P + 'Dot" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#ff6b80"/><stop offset="1" stop-color="#d1183a"/></radialGradient></defs>';
+    '<radialGradient id="' + P + 'Dot" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#ffc066"/><stop offset="1" stop-color="#ff7a00"/></radialGradient></defs>';
   out += '<rect x="' + (X - 4) + '" y="' + (Y - 9) + '" width="' + (nW * W + 8) + '" height="' + (H + 13) + '" rx="7" fill="url(#' + P + 'Case)"/>';
   out += '<rect x="' + X + '" y="' + (Y - 2.5) + '" width="' + (nW * W) + '" height="2.5" fill="#9e1f3b"/>';
   for (let m = lo; m <= lo + span; m++) {
@@ -7702,7 +7803,7 @@ function ngKeysSVG(keys, from, to, pre, noNames, keyName){
     if (keyName) keyName(m).split('/').forEach((t, j, a) => blacks.push('<text x="' + cx.toFixed(2) + '" y="' + (Y + BH * 0.38 + (j - (a.length - 1) / 2) * 6).toFixed(2) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="4.6" font-weight="800" fill="#fff">' + t + '</text>'));
   }
   out += whites.join('') + shades.join('') + blacks.join('') + '<rect x="' + X + '" y="' + Y + '" width="' + (nW * W) + '" height="3" fill="#000" opacity=".28"/>';
-  const label = on.size === 1 ? 'A piano keyboard with a red dot on one key' : on.size ? 'A piano keyboard with red dots on ' + on.size + ' keys' : 'An empty piano keyboard';
+  const label = on.size === 1 ? 'A piano keyboard with an orange dot on one key' : on.size ? 'A piano keyboard with orange dots on ' + on.size + ' keys' : 'An empty piano keyboard';
   return '<svg viewBox="0 0 ' + Math.ceil(nW * W + 12) + ' ' + Math.ceil(Y + H + 8) + '" role="img" aria-label="' + label + '">' + out + '</svg>';
 }
 // The chord in the chords game as sheet music: a grand staff with the chord written as whole notes,
@@ -7747,7 +7848,7 @@ function ngChordStaffSVG(t){
       });
     });
   }
-  return '<svg viewBox="0 0 ' + W + ' 150" role="img" aria-label="The chord written on a grand staff">' + out + '</svg>';
+  return '<svg viewBox="0 4 ' + W + ' 156" role="img" aria-label="The chord written on a grand staff">' + out + '</svg>';
 }
 function ngNaturals(clef){
   const [lo, hi] = NG_RANGE[clef], out = [];
@@ -7844,7 +7945,10 @@ function ngStaffSVG(clef, notes, value){
   }
   const where = grand ? 'grand staff' : clef + ' staff';
   const label = !notes || !notes.length ? 'Empty ' + where : notes.length === 1 ? 'A ' + value + ' note on the ' + where : 'Two ' + value + ' notes on the ' + where + (notes.harm ? ', stacked together' : ', low then high');
-  return '<svg viewBox="0 0 240 ' + (grand ? 236 : 190) + '" role="img" aria-label="' + label + '">' + out + '</svg>';
+  // the picture is cut evenly above and below the staff (Bryant, Dec 20: smaller, with the low notes in view and
+  // everything symmetrical): the grand staff's middle is y 135, a single staff's y 130, and the highest and lowest notes
+  // of the range, with their ledger lines and stems, fit inside with the same room on both sides
+  return '<svg viewBox="' + (grand ? '0 38 240 194' : '0 78 240 104') + '" role="img" aria-label="' + label + '">' + out + '</svg>';
 }
 // Notes and Intervals can show the question on the staff, on a piano keyboard, or both.
 // The keyboard covers the clef's whole range (C4 to C6 treble, C2 to C4 bass, C2 to C6 grand staff) with C marked on each octave.
@@ -7873,7 +7977,9 @@ function ngButtons(){
     // only the chord types in this level, so the choice stays fair
     L.dataset.kind = want;
     L.classList.remove('ints', 'quals'); L.classList.add('chords');
-    L.innerHTML = ngPool().chords.map(k => '<button type="button" data-chord="' + k + '" aria-label="' + NG_CHORDS[k].name + '">' + NG_CHORDS[k].ab + '</button>').join('');
+    // each chord type wears its Arpeggios card colour, so a chord looks the same here as in Arpeggios and Understanding the Path
+    L.innerHTML = ngPool().chords.map(k => { const g = NG_CHORD_CARD[k] && typeGrad(NG_CHORD_CARD[k]);
+      return '<button type="button" data-chord="' + k + '" aria-label="' + NG_CHORDS[k].name + '"' + (g ? ' style="--cc1:' + g[0] + ';--cc2:' + g[1] + '"' : '') + '>' + NG_CHORDS[k].ab + '</button>'; }).join('');
   }
   if (L.dataset.kind !== want) {
     L.classList.remove('chords');
@@ -8346,8 +8452,8 @@ function ngHome(){
   home.innerHTML = lvViewRow() + '<div class="lv-grid">' +
     lvCard('Notes', 'One note at a time on the ' + clefName + '.', '#7b3f9e', notes) +
     lvCard('Intervals', 'Name the distance between two notes, or play them in.', '#2f6fd6', ints) +
-    lvCard('Chords', 'Name the chord, or play it in.', '#d9771e', chords) + '</div>' +
-    '<section class="lv-card lv-one" style="--c:#d9771e"><div class="lv-head"><h3><i aria-hidden="true"></i>Your own chord mix</h3><p>Pick two or more chord types to practice together.</p></div><div class="lv-picks">' + pick +
+    lvCard('Chords', 'Name the chord, or play it in.', '#e0708f', chords) + '</div>' +
+    '<section class="lv-card lv-one" style="--c:#e0708f"><div class="lv-head"><h3><i aria-hidden="true"></i>Your own chord mix</h3><p>Pick two or more chord types to practice together.</p></div><div class="lv-picks">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
 }
 function ngOpen(track, level, custom){
@@ -8858,6 +8964,23 @@ function earStaffSVG(seq, at){
   return '<svg viewBox="0 0 ' + W + ' 202" width="' + W + '" role="img" aria-label="The pattern on the ' + (low ? 'bass' : 'treble') + ' staff: ' + seq.map(EAR_SYL).join(' ') + '">' + o + '</svg>';
 }
 const EAR_SING_LEN = 8, EAR_SING_SECS = 20;
+// Sing (Bryant, Dec 20: "a little finicky", improve it "drastically"): a pitch counts when the voice stays within
+// EAR_TOL cents of it (any octave) for EAR_HOLD seconds in all. Short breaks for breath or a wobble don't start the count
+// again, and the pitch the app hears is smoothed over the last few readings, so one stray reading can't jump the dial.
+const EAR_TOL = 60, EAR_HOLD = 0.45;
+const EAR_PS = { h: [], miss: 0, m: 0 };
+function earSmoothReset(){ EAR_PS.h = []; EAR_PS.miss = 0; }
+// hz in, steadier hz out: the middle of the last five readings; a reading an octave off the others is folded back
+// (voices often read an octave low for a moment); up to 200 ms without a clear pitch keeps the last one
+function earSmooth(hz){
+  if (!hz) { EAR_PS.miss++; if (EAR_PS.miss > 4) { EAR_PS.h = []; return 0; } return EAR_PS.h.length ? 440 * Math.pow(2, (EAR_PS.m - 69) / 12) : 0; }
+  EAR_PS.miss = 0;
+  let m = 69 + 12 * Math.log2(hz / 440);
+  if (EAR_PS.h.length >= 2) { const d = m - EAR_PS.m; if (Math.abs(Math.abs(d) - 12) < 0.7) m -= 12 * Math.sign(d); }
+  EAR_PS.h.push(m); if (EAR_PS.h.length > 5) EAR_PS.h.shift();
+  const srt = EAR_PS.h.slice().sort((a, b) => a - b); EAR_PS.m = srt[srt.length >> 1];
+  return 440 * Math.pow(2, (EAR_PS.m - 69) / 12);
+}
 // Note names for the tuning dial, spelled by the key: flats in flat keys, sharps in sharp keys
 function earNoteName(m){ const pc = ((m % 12) + 12) % 12; return ([1, 3, 5, 8, 10].includes(EAR.key) ? NAMES_FLAT : [2, 4, 7, 9, 11].includes(EAR.key) ? NAMES_SHARP : NAMES_C)[pc].replace('b', '\u266D').replace('#', '\u266F'); }
 // The dial: the needle leans left when the voice is flat of the target and right when sharp (100 cents to a side),
@@ -8871,7 +8994,7 @@ function earTunerShow(hz, target){
   const cents = (((rel % 12) + 18) % 12 - 6) * 100; // to the nearest octave of the target
   const m = Math.round(midi);
   nd.style.transform = 'rotate(' + (Math.max(-100, Math.min(100, cents)) * 0.8) + 'deg)';
-  t.classList.toggle('good', Math.abs(cents) <= 50);
+  t.classList.toggle('good', Math.abs(cents) <= EAR_TOL);
   sung.textContent = earNoteName(m) + (Math.floor(m / 12) - 1);
   const a = Math.round(Math.abs(cents)), aim = earNoteName(target);
   ct.textContent = a <= 10 ? 'In tune with ' + aim : a <= 100 ? a + ' cents ' + (cents < 0 ? 'flat' : 'sharp') + ' of ' + aim : (cents < 0 ? 'Too low for ' : 'Too high for ') + aim;
@@ -8897,7 +9020,7 @@ function earSingStep(){
   f.textContent = EAR.target.length === 1 ? 'Sing do.' : 'Sing the pattern, one pitch at a time.';
   earSingDraw(); earPitchClock();
 }
-function earPitchClock(){ EAR.t0 = performance.now(); EAR.hold = 0; }
+function earPitchClock(){ EAR.t0 = performance.now(); EAR.hold = 0; EAR.lastT = 0; earSmoothReset(); }
 // Each pitch sung in tune and held for a moment counts, in any octave
 function earHeard(hz){
   if (!EAR.on || EAR.mode !== 'sing' || EAR.lock || !EAR.target) return;
@@ -8910,14 +9033,19 @@ function earHeard(hz){
     const f = document.getElementById('earFeed'); f.className = 'ng-feed no'; f.textContent = 'Time. Here is ' + EAR_SYL(s) + '. Try it again.';
     earPlay([s]); earPitchClock(); return;
   }
-  if (!hz) { EAR.hold = Math.max(0, EAR.hold - 1); earTunerShow(0); return; }
+  const now = performance.now(), dt = EAR.lastT ? Math.min(0.15, (now - EAR.lastT) / 1000) : 0.05; EAR.lastT = now;
+  if (!hz) { EAR.hold = Math.max(0, EAR.hold - dt * 0.4); earTunerShow(0); return; }
   const s = EAR.target[EAR.got], midi = 69 + 12 * Math.log2(hz / 440), rel = midi - (earTonic() + s);
   const cents = (((rel % 12) + 18) % 12 - 6) * 100; // nearest octave of the target
   const near = Math.round(midi), sylHeard = EAR_SYL(((near - earTonic()) % 12 + 12) % 12);
   earTunerShow(hz, earTonic() + s);
-  if (heard) heard.textContent = Math.abs(cents) <= 50 ? 'Right on ' + EAR_SYL(s) : Math.abs(cents) <= 150 ? (cents < 0 ? 'A little low' : 'A little high') : 'Hearing ' + sylHeard;
-  if (Math.abs(cents) <= 50) EAR.hold++; else EAR.hold = Math.max(0, EAR.hold - 1);
-  if (EAR.hold >= 5) {
+  const on = Math.abs(cents) <= EAR_TOL;
+  // in tune adds up; a little off waits; far off slowly takes it back
+  if (on) EAR.hold += dt; else if (Math.abs(cents) > 120) EAR.hold = Math.max(0, EAR.hold - dt * 0.6);
+  const pct = Math.min(100, Math.round(EAR.hold / EAR_HOLD * 100));
+  if (heard) heard.innerHTML = (on ? 'Right on ' + EAR_SYL(s) + '. Hold it' : Math.abs(cents) <= 150 ? (cents < 0 ? 'A little low, slide up' : 'A little high, slide down') : 'Hearing ' + sylHeard) +
+    '<span class="ear-hold" aria-hidden="true"><i style="width:' + pct + '%"></i></span>';
+  if (EAR.hold >= EAR_HOLD) {
     EAR.got++; EAR.hold = 0;
     if (EAR.got < EAR.target.length) { earSingDraw(); earPitchClock(); const f = document.getElementById('earFeed'); f.className = 'ng-feed ok'; f.textContent = 'Yes. Now ' + EAR_SYL(EAR.target[EAR.got]) + '.'; return; }
     EAR.lock = true; earSingDraw();
@@ -8932,15 +9060,16 @@ function earHeard(hz){
 function earPitch(buf, sr){
   const n = buf.length, half = n >> 1;
   let rms = 0; for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
-  if (Math.sqrt(rms / n) < 0.004) return 0;
+  if (Math.sqrt(rms / n) < 0.003) return 0;
   const d = new Float32Array(half);
   for (let tau = 1; tau < half; tau++) { let s = 0; for (let i = 0; i < half; i++) { const x = buf[i] - buf[i + tau]; s += x * x; } d[tau] = s; }
   d[0] = 1; let run = 0;
   for (let tau = 1; tau < half; tau++) { run += d[tau]; d[tau] = run ? d[tau] * tau / run : 1; }
   const lo = Math.max(2, Math.floor(sr / 1100)), hi = Math.min(half - 2, Math.floor(sr / 65));
   let tau = -1;
-  for (let t = lo; t < hi; t++) if (d[t] < 0.15) { while (t + 1 < hi && d[t + 1] < d[t]) t++; tau = t; break; }
-  if (tau < 0) return 0;
+  for (let t = lo; t < hi; t++) if (d[t] < 0.2) { while (t + 1 < hi && d[t + 1] < d[t]) t++; tau = t; break; }
+  // no dip under the line: take the deepest one if it is still clearly a pitch
+  if (tau < 0) { let best = 1; for (let t = lo; t < hi; t++) if (d[t] < best) { best = d[t]; tau = t; } if (best > 0.26) return 0; }
   const a = d[tau - 1], b = d[tau], c = d[tau + 1], den = 2 * (2 * b - a - c);
   return sr / (den ? tau + (c - a) / den : tau);
 }
@@ -8996,9 +9125,9 @@ async function earMicOn(){
       }
       if (silent >= 60 && moved) tip.textContent = 'The microphone is on but no sound is coming through. Close other apps that use the microphone, then leave this page and come back.';
       const quiet = performance.now() < (EAR.quietUntil || 0);
-      const hz = quiet ? 0 : earPitch(buf, n.ctx.sampleRate);
-      earMeterShow(rms, hz, quiet);
-      earHeard(hz);
+      const hz = quiet ? 0 : earPitch(buf, n.ctx.sampleRate), smooth = quiet ? (earSmoothReset(), 0) : earSmooth(hz);
+      earMeterShow(rms, smooth, quiet);
+      earHeard(smooth);
       earPlayHeard(hz, rms);
     }, 50);
     earMicNodes = { stream, timer, src: n.src, an: n.an, sink: n.sink, ctx: n.ctx };
@@ -9117,8 +9246,8 @@ function earHome(){
   }).join('');
   const opts = pick => HOUSES.map((h, i) => h.arp ? '' : '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
   document.getElementById('earHome').innerHTML = lvViewRow() + '<div class="lv-grid two">' +
-    lvCard('Listen', 'Hear a pitch over the drone and name it by syllable or number.', '#0f8b8d', tiles('listen', earListenSets(), 'Listen'), '<label>Scale <select id="earLScale">' + opts(EAR.lscale) + '</select></label>') +
-    lvCard('Sing', 'See the syllable and sing it. One new pitch joins each time.', '#c2410c', tiles('sing', earSingLevels(EAR.scale), 'Sing'), '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>') + '</div>' +
+    lvCard('Listen', 'Hear a pitch over the drone and name it by syllable or number.', libPathColor(EAR.lscale), tiles('listen', earListenSets(), 'Listen'), '<label>Scale <select id="earLScale">' + opts(EAR.lscale) + '</select></label>') +
+    lvCard('Sing', 'See the syllable and sing it. One new pitch joins each time.', libPathColor(EAR.scale), tiles('sing', earSingLevels(EAR.scale), 'Sing'), '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>') + '</div>' +
     '<div class="lv-grid one">' + lvCard('Play it back', 'Hear a short pattern from a song, play it back, then play it in every key.', '#7556dc', EAR_PLAY.map((lv, i) => {
       const best = earBest('play', i);
       return lvRow('data-earmode="play" data-earlv="' + i + '"', i, 'Play it back', 'Five songs by ear', best ? 'Best ' + best : '', best / 5);
