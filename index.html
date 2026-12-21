@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script>/* Inside the One Path Away iPhone app only: load the bridge that lets the page hear MIDI keyboards through the app */if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&!window.__opaMidiBridge)document.write('<script src="capacitor-midi-bridge.js"><\/script>');</script>
+<script>/* Inside the One Path Away iPhone app only: load the bridge that lets the page hear MIDI keyboards through the app */if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('opa-app');if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&!window.__opaMidiBridge)document.write('<script src="capacitor-midi-bridge.js"><\/script>');</script>
 <script>/* Bryant (Dec 20): iPhone/iPad Safari can't reach a keyboard; these tell the page where it is */
 var OPA_IN_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 var OPA_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -30,6 +30,7 @@ var OPA_APP_URL = '';</script>
           <label><span class="opa-vh">Code from the email</span><input type="text" id="gateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email"></label>
           <button type="button" class="opa-btn" id="gateVerify">Sign in</button>
         </div>
+        <a class="opa-link" id="gateBuy" href="plans.html" style="text-align:center;text-decoration:none">Not a student? Get One Path Away</a>
         <button type="button" class="opa-link" id="gateAsk">New to Durham Music Academy? Request access</button>
         <div id="gateAskBox" hidden class="opa-stack">
           <p class="opa-sub" style="margin:0">Type the email above and the student's name. Once your request is approved, sign in with that email.</p>
@@ -812,6 +813,9 @@ body.home-dark .credit{color:rgba(236,236,241,.7)}
 .pl-right{display:grid;gap:4px;justify-items:start;flex:none}
 .pl-price{font:800 40px/1 Montserrat,system-ui,sans-serif;color:#e8a54a;white-space:nowrap}.pl-price small{font-size:18px;color:#a6a6b4;font-weight:700}
 .pl-by{font:600 13px Montserrat,system-ui,sans-serif;color:#9a9aa8}
+.pl-buy{justify-self:end;padding:8px 16px;border-radius:999px;background:#e8a54a;color:#14110b;font:800 15px Montserrat,system-ui,sans-serif;text-decoration:none}
+.pl-how{margin:4px 0 0;color:#b4b4c2;font:600 14px/1.5 Montserrat,system-ui,sans-serif;text-align:center}
+html.opa-app .pl-buy,html.opa-app .pl-how,html.opa-app #gateBuy{display:none}
 @media (max-width:420px){.pl-card{padding:18px 16px}.pl-name{font-size:20px}.pl-price{font-size:32px}.pl-badge{font-size:12.5px}.pl-sub{font-size:14px}}
 .hm-row:active{transform:scale(.98);background:rgba(255,255,255,.12)}
  /* Home holds still: it fits one screen, so it never scrolls or bounces */
@@ -1595,14 +1599,15 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
     </section>
   </div>
   <!-- Plans (Bryant, Dec 20: "Start at $47"), laid out like his pricing screenshot.
-       Display only for now: no checkout yet. -->
+       Dec 20: each plan's Choose Plan button opens its QuickBooks payment link (web only; inside the iPhone/iPad app Apple's in-app purchase stays). -->
   <div id="libPlans" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Plans</span><span></span></nav>
     <section class="pl">
       <h2 class="pl-h">Choose your plan</h2>
-      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Monthly</b></div><span class="pl-sub">Billed every month</span></div><div class="pl-right"><span class="pl-price">$47 <small>USD</small></span></div></div>
-      <div class="pl-card pl-hi"><div class="pl-left"><div class="pl-top"><b class="pl-name">6 months</b><span class="pl-badge">save 34%</span></div><span class="pl-sub">$31/mo</span></div><div class="pl-right"><span class="pl-price">$187 <small>USD</small></span></div></div>
-      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Yearly</b><span class="pl-badge">save 44%</span></div><span class="pl-sub">$26/mo</span></div><div class="pl-right"><span class="pl-price">$317 <small>USD</small></span></div></div>
+      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Monthly</b></div><span class="pl-sub">Billed every month</span></div><div class="pl-right"><span class="pl-price">$47 <small>USD</small></span><a class="pl-buy" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-ff76f02f69ca489fbddfe552d9451ea8400a10a4abcc42fda8b0d350beed739a88df7d029872476cb8405a06914e1da5-0?locale=EN_US" target="_blank" rel="noopener">Choose Plan</a></div></div>
+      <div class="pl-card pl-hi"><div class="pl-left"><div class="pl-top"><b class="pl-name">6 months</b><span class="pl-badge">save 34%</span></div><span class="pl-sub">$31/mo</span></div><div class="pl-right"><span class="pl-price">$187 <small>USD</small></span><a class="pl-buy" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-eaf8b1b28d984644a0c922f5e84b38cbc66483867c42442ab4cad47e48e66f5cb55a8065a0604ecfb2bc1ca3dc69056b-0?locale=EN_US" target="_blank" rel="noopener">Choose Plan</a></div></div>
+      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Yearly</b><span class="pl-badge">save 44%</span></div><span class="pl-sub">$26/mo</span></div><div class="pl-right"><span class="pl-price">$317 <small>USD</small></span><a class="pl-buy" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-b2182025ed694ccd95ab0746f15376da32ecf7ff688246608f76a6ef82e971f5d82dc2d766b24b0789fdb244da457bda-0?locale=EN_US" target="_blank" rel="noopener">Choose Plan</a></div></div>
+          <p class="pl-how" id="plHow">Choose your plan. We add your email within the hour, then you sign in with it. Works on iPhone, iPad, Android and any computer.</p>
     </section>
   </div>
   <div id="libAbout" style="display:grid;gap:18px" hidden>
@@ -13145,7 +13150,9 @@ function opaGate(){
     if (opaMember === null) { me.hidden = true; gateFeed('Checking your sign-in...'); return; }
     if (f.textContent === 'Checking your sign-in...') gateFeed('');
     me.hidden = false; document.getElementById('gateIntro').hidden = true;
-    document.getElementById('gateMeWho').textContent = "You're signed in as " + opaUser.email + '. ' + (opaInApp() ? 'Subscribe below to start practicing.' : 'To practice here, subscribe in the One Path Away iPhone app, then sign in again.');
+    document.getElementById('gateMeWho').textContent = "You're signed in as " + opaUser.email + '. ' + (opaInApp() ? 'Subscribe below to start practicing.' : 'To practice here, get a plan at the link below, then sign in again with this email.');
+    let bl = document.getElementById('gateMeBuy');
+    if (!bl && !opaInApp()) { bl = document.createElement('a'); bl.id = 'gateMeBuy'; bl.className = 'opa-btn'; bl.href = 'plans.html'; bl.textContent = 'Get One Path Away'; bl.style.textAlign = 'center'; bl.style.textDecoration = 'none'; document.getElementById('gateMeWho').after(bl); }
     return;
   }
   me.hidden = true; document.getElementById('gateIntro').hidden = false;
