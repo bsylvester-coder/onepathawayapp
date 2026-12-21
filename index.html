@@ -4203,7 +4203,7 @@ function onAudioTime(T, f){
   const go = () => {
     const d = due - a.currentTime;
     if (d <= 0.012 || performance.now() > giveUp) { f(); return; }
-    if (d > 0.1) setTimeout(go, (d - 0.06) * 1000); else requestAnimationFrame(go);
+    setTimeout(go, d > 0.1 ? (d - 0.06) * 1000 : 8);
   };
   go();
 }
@@ -12139,7 +12139,9 @@ function tpRender(){
 // the click comes in as soon as a level opens (that tap lets the phone play sound); Pause stops it, Resume brings it back
 function tpReset(){ tpStop(); tpNewLines(); tpRender(); tpDraw(); tpGo(); }
 function tpFeed(t, cls){ const f = document.getElementById('tpFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-function tpStop(){ if (typeof vcHide === 'function') vcHide(); TP.on = false; TP.prep = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); clearInterval(TP.metro); TP.metro = null; TP.phase = ''; TP.lit = null; (TP.litT || []).forEach(clearTimeout); TP.litT = []; clearTimeout(TP.swayT); if (typeof tpStep === 'function') tpStep(''); { const f = document.getElementById('tpMove'); if (f) f.classList.remove('l', 'r', 'on'); } const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Resume'; g.className = 'id-main'; } }
+// clears one pending step of the call: a timer, or an audio-clock step (marked dead so it never runs)
+function tpKill(x){ if (x && typeof x === 'object') x.dead = true; else clearTimeout(x); }
+function tpStop(){ if (typeof vcHide === 'function') vcHide(); TP.on = false; TP.prep = false; TP.gen++; rhSoundGen++; clearTimeout(TP.timer); clearInterval(TP.metro); TP.metro = null; TP.phase = ''; TP.lit = null; (TP.litT || []).forEach(tpKill); TP.litT = []; clearTimeout(TP.swayT); if (typeof tpStep === 'function') tpStep(''); { const f = document.getElementById('tpMove'); if (f) f.classList.remove('l', 'r', 'on'); } const g = document.getElementById('tpGo'); if (g) { g.textContent = 'Resume'; g.className = 'id-main'; } }
 // Bryant (Dec 21): call and response. The click starts when a level opens and keeps going. After the count-in the
 // app plays the rhythm for one measure (the call), lighting each note and showing and saying its count as it plays
 // ("1, 2 and, 3..."), then the student taps it back on the pad in the very next measure (the response). The marks
@@ -12268,13 +12270,13 @@ function tpGoNow(){
 function tpCall(t0){
   const gen = TP.gen, cg = ++TP.cgen, a = audio(), m = tpMeter(), s16 = tpBeatSec() / m.beatLen, bar = tpBar();
   const alive = () => TP.gen === gen && TP.cgen === cg && TP.on;
-  clearTimeout(TP.timer); (TP.litT || []).forEach(clearTimeout); TP.litT = [];
+  clearTimeout(TP.timer); (TP.litT || []).forEach(tpKill); TP.litT = [];
   tpPadLabel('');
   TP.callT0 = t0; TP.hearUntil = t0 + bar; TP.t0 = t0 + 4 * bar; TP.res = null; TP.lit = null; TP.abs = TP.lines.map(() => []);
   document.getElementById('tpScore').textContent = '';
   tpDraw();
   // lights, words and steps follow the audio clock, so they land as the sound is heard (Bryant: "out of sync")
-  const at = (T, f) => onAudioTime(T, () => { if (alive()) f(); });
+  const at = (T, f) => { const c = { dead: false }; TP.litT.push(c); onAudioTime(T, () => { if (!c.dead && alive()) f(); }); };
   const el = vcBox(), tok = String(++vcTok);
   const show = (html) => { el.dataset.vc = tok; el.innerHTML = html; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
   tpCntLoad();
@@ -12314,7 +12316,7 @@ function tpCall(t0){
         if (gb && T - lastSay >= 0.24) { lastSay = T; tpSpeak(w, T, alive, gb, null); }
       }, Math.max(0, (T - 0.4 - a.currentTime) * 1000)));
     });
-    vcWatch(srcs, alive, p0 + bar + 0.5);
+    { const c = { dead: false }; TP.litT.push(c); vcWatch(srcs, () => alive() && !c.dead, p0 + bar + 0.5); }
     ks.forEach(k => { const e = ev[k]; at(p0 + k * s16, () => { TP.lit = new Set(e.ids); tpDraw(); if (e.show) show('<b>' + e.show + '</b>'); }); });
   };
   // Bryant (Dec 21, later): Imogen no longer says the food words; Hear it is one measure with the counts said out loud.
@@ -12353,7 +12355,7 @@ function tpWaitToPlay(gen, cg){
 function tpStartPlay(t, li){
   const gen = TP.gen, cg = TP.cgen, a = audio(), bar = tpBar(), beat = tpBeatSec(), m = tpMeter(), s16 = beat / m.beatLen;
   const alive = () => TP.gen === gen && TP.cgen === cg && TP.on;
-  (TP.litT || []).forEach(clearTimeout); TP.litT = []; clearTimeout(TP.timer);
+  (TP.litT || []).forEach(tpKill); TP.litT = []; clearTimeout(TP.timer);
   const line = TP.lines[li] || TP.lines[0], first = line.find(n => rhyHit(n)), a0 = first ? first.at * s16 : 0;
   const r0 = TP.clickT0 + Math.round((t - a0 - TP.clickT0) / beat) * beat;
   TP.t0 = r0; TP.abs = TP.lines.map(() => []); TP.phase = 'resp'; TP.lit = null; if (TP.hearUntil > a.currentTime) TP.hearUntil = a.currentTime;
