@@ -1506,6 +1506,14 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 #bothStaff g.ok text{fill:#62c27e!important}
 #bothStaff g.bad text{fill:#e5484d!important}
 #bothKb rect[data-m]{cursor:pointer}
+/* Bryant (Dec 20): while a step runs on the scale page, the sheet music is smaller and only the hand being played has
+   its keyboard, so the step box, the music and the keys all fit on one screen */
+html.lpp-step-on #bothStaff svg{width:auto;max-width:100%;max-height:150px}
+html.lpp-step-on #bothStaff{padding:0}
+html.lpp-only-rh #bothKb .kb-lh,html.lpp-only-lh #bothKb .kb-rh{display:none}
+html.lpp-only-rh #bothKb .kb-hand,html.lpp-only-lh #bothKb .kb-hand{display:none}
+@media (max-height:740px){html.lpp-step-on #bothStaff svg{max-height:122px}}
+html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:112px}html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothKb .kb-hand{margin:2px 0 0;font-size:11px}
 .lpp-run-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .lpp-run-top b{font:800 15px Montserrat,system-ui,sans-serif}
 .lpp-run-top .id-plain{padding:8px 16px}
@@ -4606,8 +4614,8 @@ function renderRhythmKb(){
   bigWasNarrow = bigKbNarrow();
   document.getElementById('bothStaff').innerHTML = scaleStaffSVG(s, m);
   document.getElementById('bothKb').innerHTML = bigWasNarrow
-    ? '<div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, BIG_KB_PHONE) +
-      '<div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, BIG_KB_PHONE)
+    ? '<div class="kb-rh"><div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, BIG_KB_PHONE) + '</div>' +
+      '<div class="kb-lh"><div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, BIG_KB_PHONE) + '</div>'
     : keyboardSVG(m.all, -1, m.tags, m.colors, false, BIG_KB);
   sizeBigKb();
   // The heading already names the key and scale, so no caption under it
@@ -9853,6 +9861,8 @@ function lppPageLight(){
   document.querySelectorAll('#bothKb rect[data-lppon]').forEach(r => { r.removeAttribute('data-lppon'); r.setAttribute('fill', r.dataset.base); });
   document.querySelectorAll('#bothStaff text.lpp-now').forEach(t => t.classList.remove('lpp-now', 'lit'));
   const staffEl = document.getElementById('bothStaff');
+  { const st = LPP.page ? (LPP.run || LPP.shown) : null, de = document.documentElement;
+    de.classList.toggle('lpp-step-on', !!st); de.classList.toggle('lpp-only-rh', !!st && st.hand === 'rh'); de.classList.toggle('lpp-only-lh', !!st && st.hand === 'lh'); }
   staffEl.querySelectorAll('[data-gm]').forEach(g => g.classList.remove('in', 'ok', 'bad'));
   const fr = LPP.page ? (LPP.run || LPP.shown) : null;
   staffEl.classList.toggle('lpp-focus', !!(fr && fr.notes));
@@ -9981,7 +9991,8 @@ async function lppStart(kind, hand, step, bpm){
   lppEl('lppRun').hidden = false; lppEl('lppActions').innerHTML = '';
   lppRender();
   if (!LPP.cm) try { renderRhythmKb(); } catch (e) {}
-  try { lppEl('lppRun').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+  // straight to the step box, the music and the keys, lined up under the bar at the top (Bryant, Dec 20)
+  try { lppPageLight(); requestAnimationFrame(() => musicIntoView(lppEl('lppRun'), document.getElementById('bothKb'), document.getElementById('playBar'))); } catch (e) {}
   lppEl('lppRunName').textContent = (kind === 'wait' ? 'Practice: ' : 'Play in time: ') + (hand === 'both' ? '' : lppHandName(hand) + ', ') + step.name + (kind === 'wait' ? '' : ', ' + LPP_SPEED[Math.max(0, LPP_TEMPOS.indexOf(r.bpm))] + ' ' + r.bpm);
   if (kind !== 'play') lppSelect(hand, step.id), LPP.bpm = kind === 'wait' ? LPP.bpm : r.bpm;
   lppEl('lppCountIn').textContent = '';
