@@ -11491,8 +11491,9 @@ function rhLineSVG(notes, m, y, colOf, labOf, opt){
   const u = rhLineU(m, opt), x0 = opt.x0 != null ? opt.x0 : opt.sig ? 60 : 14, W = rhLineW(m, opt), ink = opt.ink || '#1b1f4b';
   let o = opt.line === false ? '' : '<line x1="' + (opt.sig ? 8 : 2) + '" x2="' + (W - (opt.bar === false ? 2 : 8)) + '" y1="' + y + '" y2="' + y + '" stroke="' + ink + '" stroke-width="1.2"/>';
   if (opt.sig) {
-    o += '<text x="30" y="' + (y - 6) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="26" fill="' + ink + '">' + m.n + '</text>';
-    o += '<text x="30" y="' + (y + 22) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="26" fill="' + ink + '">' + m.d + '</text>';
+    const sx = opt.sigX || 30;
+    o += '<text x="' + sx + '" y="' + (y - 6) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="26" fill="' + ink + '">' + m.n + '</text>';
+    o += '<text x="' + sx + '" y="' + (y + 22) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="26" fill="' + ink + '">' + m.d + '</text>';
   }
   if (opt.bar !== false) o += '<line x1="' + (W - 8) + '" x2="' + (W - 8) + '" y1="' + (y - 24) + '" y2="' + (y + 24) + '" stroke="' + ink + '" stroke-width="2.2"/>';
   const X = n => x0 + n.at * u + 6, top = y - 40, trip = n => n.d % 3 !== 0;
@@ -11719,7 +11720,9 @@ function rhPlay(target){
     // the voice counts in the first measure only, in the level's meter; later measures come in on the click alone
     if (first) voiceCount(start, c.q, '', () => RH.on && gen === rhSoundGen && RH.clk === c, count);
     c.quiet = Math.min(c.quiet, start);
-    rhySched(rhyNotes(target), start, c.q / 12, target === RH.target && RH.mel ? RH.mel : RH_HI);
+    // Bryant (Dec 21): "use the same drum pad that is used on tapping the rhythm": the rhythm plays on Tap the rhythm's drum
+    (RH.drT || []).forEach(clearTimeout); RH.drT = [];
+    rhyNotes(target).forEach(n => { if (!rhyHit(n)) return; const T = start + n.at * c.q / 12; RH.drT.push(setTimeout(() => { if (gen === rhSoundGen && RH.on) rhDrum(false, T); }, Math.max(0, (T - 0.3 - audio().currentTime) * 1000))); });
     // the suggested steps: Hear while it plays, then Move with the beat, then Say it, then Pick the tiles (a step lasts
     // about four beats, so a one-beat measure gets four measures a step)
     (RH.stepT || []).forEach(clearTimeout); RH.stepT = [];
@@ -12206,16 +12209,27 @@ function tpNewLines(){
 // the labels under the notes: blank before a try, then on time, early, late or missed
 const TP_MARK = { ok: ['✓', '#1f8a5b'], early: ['E', '#b45309'], late: ['L', '#b45309'], miss: ['✗', '#c2334d'] };
 function tpDraw(){
-  const m = tpMeter(), opt = { sig: true, words: true, wordSize: 15, counts: true, countY: 26, labY: 45, wordY: 66 }, W = rhLineW(m, opt), two = TP.lines.length === 2;
+  const two = TP.lines.length === 2, m = tpMeter();
+  // Bryant (Dec 21): two hands are written on a grand staff: right thumb on the treble staff, left thumb on the bass staff
+  const opt = Object.assign({ sig: true, words: true, wordSize: 15, counts: true, countY: 26, labY: 45, wordY: 66 }, two ? { x0: 92, sigX: 64, line: false } : {});
+  const W = rhLineW(m, opt);
   let o = '';
+  if (two) {
+    const ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="40" fill="' + ink + '"';
+    [74, 204].forEach((y, li) => {
+      for (let i = -2; i <= 2; i++) o += '<line x1="8" x2="' + (W - 8) + '" y1="' + (y + i * 10) + '" y2="' + (y + i * 10) + '" stroke="' + ink + '" stroke-width="1.1"/>';
+      o += '<text x="14" y="' + (li ? y - 10 : y + 10) + '" ' + F + '>' + (li ? '\ue062' : '\ue050') + '</text>';
+    });
+    o += '<line x1="8" x2="8" y1="54" y2="224" stroke="' + ink + '" stroke-width="1.8"/><line x1="' + (W - 8) + '" x2="' + (W - 8) + '" y1="54" y2="224" stroke="' + ink + '" stroke-width="2.2"/>';
+  }
   TP.lines.forEach((notes, li) => {
-    const r = TP.res && TP.res[li], y = two ? 70 + li * 130 : 86;
+    const r = TP.res && TP.res[li], y = two ? 74 + li * 130 : 86;
     const col = i => TP.lit && TP.lit.has(li + ':' + i) ? '#b45cb2' : !r || !r[i] ? '#1b1f4b' : r[i] === 'ok' ? '#1f8a5b' : r[i] === 'miss' ? '#c2334d' : '#b45309';
     const lab = i => r && r[i] ? [TP_MARK[r[i]][0], TP_MARK[r[i]][1], 15] : null;
     o += rhLineSVG(notes, m, y, col, lab, opt);
-    if (two) o += '<text x="10" y="' + (y - 34) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="12" fill="#6b6b78">' + (li ? 'Left thumb' : 'Right thumb') + '</text>';
+    if (two) o += '<text x="' + opt.x0 + '" y="' + (y - 46) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="800" font-size="12" fill="#6b6b78">' + (li ? 'Left thumb' : 'Right thumb') + '</text>';
   });
-  document.getElementById('tpStage').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (two ? 290 : 162) + '" role="img" aria-label="The rhythm to tap">' + o + '</svg>';
+  document.getElementById('tpStage').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (two ? 290 : 162) + '" role="img" aria-label="' + (two ? 'The rhythm to tap on a grand staff: right thumb on top, left thumb below' : 'The rhythm to tap') + '">' + o + '</svg>';
   const padsEl = document.getElementById('tpPads');
   if (padsEl.children.length !== (two ? 2 : 1)) padsEl.innerHTML = two
     ? '<button type="button" class="tp-pad" data-tppad="1">Left thumb</button><button type="button" class="tp-pad" data-tppad="0">Right thumb</button>'
@@ -12249,7 +12263,7 @@ QB_BACK.tp = () => {
   const q = QB.tp; if (!q || q.pos <= 0 || TP.phase === 'resp') return;
   qbBack('tp'); clearTimeout(TP.timer); tpQ(true);
   document.getElementById('tpScore').textContent = '';
-  if (TP.on) { tpRender(); tpTurn(tpNextBar(audio().currentTime + 0.25)); } else { tpRender(); tpDraw(); tpGo(); }
+  if (TP.on) { tpRender(); tpQStart(); } else { tpRender(); tpDraw(); tpGo(); }
 };
 function tpFeed(t, cls){ const f = document.getElementById('tpFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
 // clears one pending step of the call: a timer, or an audio-clock step (marked dead so it never runs)
@@ -12362,7 +12376,7 @@ function tpGoNow(){
       // all through the steps and while the student plays, except during the opening count-in and while she counts the
       // rhythm itself in Hear it (that measure has its own counts)
       const nbt = tpMeter().beats;
-      if (bt >= TP.clickT0 + nbt * beat - 0.01 && !(TP.hearUntil && bt >= TP.callT0 - 0.01 && bt < TP.hearUntil - 0.01)) tpCntPlay(TP_NUM[bn % nbt], bt, beat * 0.95);
+      if (bt >= TP.clickT0 + nbt * beat - 0.01 && !(TP.hearUntil && bt >= TP.callT0 - 0.01 && bt < TP.hearUntil - 0.01) && !(TP.cinUntil && bt >= TP.cinT0 - 0.01 && bt < TP.cinUntil - 0.01)) tpCntPlay(TP_NUM[bn % nbt], bt, beat * 0.95);
       // the little figure sways its shoulders on every beat of the click (Bryant: like the shoe in the other app, but shoulders)
       onAudioTime(bt, () => { if (TP.gen === gen && TP.on) tpSway(bn); });
       TP.nextBeat++;
@@ -12374,10 +12388,19 @@ function tpGoNow(){
   // once (1, 2, 3, 4 in the level's meter), then the student taps. Hear it plays the rhythm to them whenever they want.
   const nb = tpMeter().beats;
   tpCountIn(TP.clickT0 + nb * beat, beat, nb, () => TP.gen === gen && TP.on && TP.phase === 'count');
-  tpFeed('Count in with Imogen, then tap the rhythm. Press Hear it to hear it first.');
+  tpFeed('Count in with Imogen, hear the drum play the rhythm, then tap it.');
   const g = document.getElementById('tpGo'); g.textContent = 'Pause'; g.className = 'id-plain';
   tpRender();
-  tpTurn(TP.clickT0 + nb * beat);
+  tpCall(TP.clickT0 + nb * beat, true);
+}
+// Bryant (Dec 21): "when it first starts an exercise on tap the rhythm, make sure it says 1, 2, 3, 4". Each new rhythm:
+// on the next bar line Imogen counts 1, 2, 3, 4 (big numbers too), the drum plays the rhythm, then the student taps it.
+function tpQStart(){
+  const a = audio(), beat = tpBeatSec(), nb = tpMeter().beats, bar = tpBar(), t0 = tpNextBar(a.currentTime + 0.25), gen = TP.gen;
+  tpCall(t0 + bar, true);
+  TP.phase = 'count'; TP.cinT0 = t0; TP.cinUntil = t0 + bar;
+  tpStep(''); tpFeed('Count in with Imogen: 1, 2, 3, 4…');
+  tpCountIn(t0 + bar, beat, nb, () => TP.gen === gen && TP.on && TP.phase === 'count');
 }
 // the count-in: Imogen says 1, 2, 3, 4 (her counts) and each number shows big as she says it, then it goes away
 function tpCountIn(T, beat, nb, alive){
@@ -12402,7 +12425,7 @@ function tpTurn(t0){
 // Bryant (Dec 21): "Please provide the fruit names and also count the rhythmic count out loud." The call is now two
 // measures: first the rhythm with the food words said and shown (Watermelon, Lemon, Beet, Cherry...), then the same
 // rhythm again with the counts said and shown (1, 2 &, 3...). Then the student taps it back in the next measure.
-function tpCall(t0){
+function tpCall(t0, short){
   const gen = TP.gen, cg = ++TP.cgen, a = audio(), m = tpMeter(), s16 = tpBeatSec() / m.beatLen, bar = tpBar();
   const alive = () => TP.gen === gen && TP.cgen === cg && TP.on;
   clearTimeout(TP.timer); (TP.litT || []).forEach(tpKill); TP.litT = [];
@@ -12457,8 +12480,11 @@ function tpCall(t0){
   };
   // Bryant (Dec 21, later): Imogen no longer says the food words; Hear it is one measure with the counts said out loud.
   // The food words stay written under the notes.
-  at(t0 - 0.05, () => { TP.phase = 'call'; tpStep('hear'); tpFeed('Hear it: listen and count along…'); });
+  at(t0 - 0.05, () => { TP.phase = 'call'; tpStep('hear'); tpFeed(short ? 'Listen to the drum play the rhythm, and count along…' : 'Hear it: listen and count along…'); });
   pass(t0, false);
+  // Bryant (Dec 21): "make sure to allow the student to hear the drum pattern being played". Each rhythm is played once on
+  // the drum (the same drum as the pad), then it's the student's turn to tap it.
+  if (short) { at(t0 + bar - 0.02, () => { tpWaitToPlay(gen, cg); }); return; }
   // Bryant (Dec 21): "Feel the beat, say it, and then play it." After the call: one measure of feeling the beat (move your
   // shoulders side to side with the click), one measure where the student says the rhythm out loud while the notes light
   // up silently, then the student plays it when ready: a tap on the pad starts a count-in, and the measure after it is
@@ -12494,7 +12520,7 @@ function tpStartPlay(t, li){
   (TP.litT || []).forEach(tpKill); TP.litT = []; clearTimeout(TP.timer);
   const line = TP.lines[li] || TP.lines[0], first = line.find(n => rhyHit(n)), a0 = first ? first.at * s16 : 0;
   const r0 = TP.clickT0 + Math.round((t - a0 - TP.clickT0) / beat) * beat;
-  TP.t0 = r0; TP.abs = TP.lines.map(() => []); TP.phase = 'resp'; TP.lit = null; if (TP.hearUntil > a.currentTime) TP.hearUntil = a.currentTime;
+  TP.t0 = r0; TP.abs = TP.lines.map(() => []); TP.phase = 'resp'; TP.lit = null; if (TP.hearUntil > a.currentTime) TP.hearUntil = a.currentTime; if (TP.cinUntil > a.currentTime) TP.cinUntil = a.currentTime;
   tpDraw(); tpStep('play'); tpPadLabel(''); document.getElementById('tpMove').classList.remove('on');
   try { vcBox().hidden = true; } catch (e) {}
   tpFeed('Keep going…');
@@ -12559,13 +12585,13 @@ function tpNextQ(){
     qbStart('tp', 10); tpQ(true); qbGood('tp', 'Round done! ' + avg + '% on time', 4000);
   } else tpQ(true);
   document.getElementById('tpScore').textContent = '';
-  tpRender(); tpTurn(tpNextBar(audio().currentTime + 0.25));
+  tpRender(); tpQStart();
 }
 // Hear it: the call again, on the next bar line (the click must be going; if it's paused, Resume starts it)
 function tpHear(){
   rhWhenPiano(() => {
     if (!TP.on) { tpGo(); return; }
-    tpCall(tpNextBar(audio().currentTime + 0.25));
+    tpCall(tpNextBar(audio().currentTime + 0.25), true);
   });
 }
 function tpOpen(level){
