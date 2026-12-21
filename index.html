@@ -11875,6 +11875,26 @@ function tpCntLoad(){
     .catch(() => { tpCntLoading = null; return null; });
   return tpCntLoading;
 }
+// Bryant (Dec 21): each food word held for the length of its rhythm, a syllable on each note ("Wa - ter - mel - on" over a
+// whole note, "Lem - on" over a half, "Beet" held through its beat, "Av-o-ca-do" on the four sixteenths). Imogen's words
+// are stretched ahead of time for each tempo (voice/foods/held), so each syllable starts right on its note.
+const tpHeld = {}, tpHeldLoading = {};
+function tpHeldKey(word, compound, bpm){ return word + (compound ? '_c' : '') + '_' + bpm; }
+function tpHeldLoad(bpm){
+  if (tpHeldLoading[bpm]) return tpHeldLoading[bpm];
+  const a = audio(), keys = TP_FOOD_WORDS.map(w => tpHeldKey(w, false, bpm)).concat([tpHeldKey('Strawberry', true, bpm)]);
+  tpHeldLoading[bpm] = Promise.all(keys.map(k => fetch('voice/foods/held/h_' + k + '.wav').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(b => new Promise((res, rej) => a.decodeAudioData(b, res, rej))).then(buf => { tpHeld[k] = buf; }).catch(() => {})));
+  return tpHeldLoading[bpm];
+}
+function tpHeldPlay(word, compound, T){
+  const buf = tpHeld[tpHeldKey(word, compound, rhBpm())]; if (!buf) return false;
+  const a = audio(); if (T < a.currentTime - 0.02) return true;
+  const src = a.createBufferSource(), g = a.createGain(); src.buffer = buf;
+  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5); src.connect(g); g.connect(masterOut());
+  src.start(Math.max(a.currentTime, T - 0.01));
+  return true;
+}
 function tpCntPlay(word, T, maxDur){
   if (!tpCntBufs || !tpCntBufs[word]) return false;
   const a = audio(); if (T < a.currentTime - 0.02) return true;
@@ -11933,15 +11953,21 @@ function tpCall(t0){
   const at = (T, f) => TP.litT.push(setTimeout(() => { if (alive()) f(); }, Math.max(0, (T - a.currentTime) * 1000)));
   const el = vcBox(), tok = String(++vcTok);
   const show = (html) => { el.dataset.vc = tok; el.innerHTML = html; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
-  tpCntLoad();
+  tpCntLoad(); tpHeldLoad(rhBpm());
   // one pass of the call: the rhythm played, each note lit, and the food word or the count said and shown on its note
   const pass = (p0, foods) => {
-    TP.lines.forEach((notes, li) => rhySched(notes, p0, s16, li ? RH_LO : RH_HI));
+    // the call plays on the same drum as the pad the student taps (Bryant: "change the rhythm sound to ... the same sound
+    // as the drum pad"), the right thumb's drum on the top line and the left thumb's deeper drum on the bottom line
+    TP.lines.forEach((notes, li) => notes.forEach(n => { if (rhyHit(n)) { const T = p0 + n.at * s16; TP.litT.push(setTimeout(() => { if (alive()) rhDrum(!!li, T); }, Math.max(0, (T - 0.3 - a.currentTime) * 1000))); } }));
     const ev = {};
+    // the counts pass says every beat ("one, two, three, four", Bryant: "continuous"), held notes included, and the
+    // e / & / a / trip / let where a note falls between beats
+    if (!foods) for (let b = 0; b < m.beats; b++) { const k = b * m.beatLen; const c = ctCountOf(k, m); ev[k] = { ids: [], say: tpSayOf(c), show: tpShowOf(c) }; }
     TP.lines.forEach((notes, li) => notes.forEach((n, i) => {
       if (!rhyHit(n)) return;
       const e = ev[n.at] = ev[n.at] || { ids: [] }; e.ids.push(li + ':' + i);
       if (e.say) return;
+      if (foods && RHY[n.ck] && RHY[n.ck].word && n.first) e.held = RHY[n.ck].word;
       const w = RHY[n.ck] && RHY[n.ck].word;
       if (!foods) { e.say = tpSayOf(rhyCount(n, m)); e.show = tpShowOf(rhyCount(n, m)); }
       // the food word on the first note of its rhythm, nothing on the rest of that rhythm; a rhythm with no food word
@@ -11955,6 +11981,7 @@ function tpCall(t0){
       const T = p0 + k * s16, nx = j + 1 < says.length ? p0 + says[j + 1] * s16 : p0 + bar, w = ev[k].say;
       TP.litT.push(setTimeout(() => {
         if (!alive()) return;
+        if (ev[k].held && tpHeldPlay(ev[k].held, m.compound, T)) return;
         if (tpCntPlay(w, T, (nx - T) * 0.97)) return;
         const gb = TP.speechOk !== false ? vcGbVoice() : null;
         if (gb && T - lastSay >= 0.24) { lastSay = T; tpSpeak(w, T, alive, gb, null); }
@@ -12034,7 +12061,7 @@ function tpHear(){
 }
 function tpOpen(level){
   rhStop(); CT.on = false; TP.level = level; TP.tries = 0;
-  try { audio(); pianoLoad(); tpCntLoad(); tpSpeechPrime(); } catch (e) {}
+  try { audio(); pianoLoad(); tpCntLoad(); tpHeldLoad(rhBpm()); tpSpeechPrime(); } catch (e) {}
   ['rhHome', 'rhDrill', 'ctDrill'].forEach(id => { document.getElementById(id).hidden = true; });
   document.getElementById('tpDrill').hidden = false;
   document.getElementById('tpScore').textContent = '';
