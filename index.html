@@ -453,6 +453,7 @@ tr.on td{color:var(--tint)}
 .kb-alt-opt b,.kb-alt-note b{display:block;font-size:16px;font-weight:800;margin-bottom:3px}
 .kb-alt-opt span,.kb-alt-note span{display:block;font-size:14px;line-height:1.4;opacity:.8}
 .kb-alt-opt:active{transform:scale(.98)}
+.kb-alt-how{text-decoration:none;border-color:rgba(157,140,255,.7);background:rgba(157,140,255,.16)}
 .kb-alt-note{margin:4px 0 14px;padding:14px 16px;border-radius:18px;background:rgba(127,127,160,.12)}
 .kb-alt-note .id-main{display:inline-block;margin-top:10px;text-decoration:none}
 @media (min-width:640px){.ble-sheet{align-items:center}}
@@ -1671,6 +1672,30 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 @keyframes qbpop{from{opacity:0;transform:translateY(-50%) scale(.7)}to{opacity:1;transform:translateY(-50%) scale(1)}}
 .qb-on #rhCount,.qb-on #ctCount,.qb-on #abCount,.qb-on #tpCount,.qb-on #ngCount,.qb-on #nkCount{display:none}
 .qb-on #earCount{display:none}
+/* Bryant (Dec 21): in Note Reading, Next level and Connect keyboard sit up in this bar, beside the question number */
+.ng-pp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ng-pp button{display:grid;gap:2px;justify-items:center;padding:14px 10px;border-radius:20px;border:2px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;font:inherit;cursor:pointer}
+.ng-pp b{font-size:30px;font-weight:900;line-height:1.05;letter-spacing:-.01em}
+.ng-pp span{font-size:14px;font-weight:600;opacity:.75}
+.ng-pp button.on{border-color:#9d8cff;background:rgba(157,140,255,.24);box-shadow:0 0 22px -8px rgba(157,140,255,.8)}
+.ng-pp button[data-timed="1"].on{border-color:#e8a54a;background:rgba(232,165,74,.2);box-shadow:0 0 22px -8px rgba(232,165,74,.8)}
+.qbar.qbar-x{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-height:0}
+.qbar-x .qbar-back{position:static;transform:none;white-space:nowrap}
+.qbar-x .qbar-n{text-align:center;white-space:nowrap;font-size:18px}
+.qbar-next{border:1px solid rgba(157,140,255,.6);background:rgba(157,140,255,.22);color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.qbar-next:disabled{opacity:.3;cursor:default}
+.qbar-row2{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px}
+.qbar-kb{display:inline-flex;align-items:center;gap:7px;border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;opacity:.85}
+.qbar-kb i{flex:none;width:9px;height:9px;border-radius:50%;background:rgba(127,127,127,.7)}
+.qbar-kb[data-st=on]{text-decoration:none;opacity:1;color:#2fb67a;cursor:default}.qbar-kb[data-st=on] i{background:#2fb67a}
+.qbar-kb[data-st=wait] i{background:#9d8cff;animation:kbPulse 1s ease-in-out infinite}
+.qbar-kb[data-st=no] i,.qbar-kb[data-st=warn] i{background:#f0a860}
+.qbar-kb.hit i{transform:scale(1.7);box-shadow:0 0 8px currentColor}
+.qbar-x .qbar-good{position:static;transform:none}
+.qbar-x .qbar-good.pop{animation:qbpop2 .35s ease-out}
+@media (max-width:420px){.qbar.qbar-x{column-gap:6px}.qbar-x .qbar-n{font-size:15px}.qbar-x .qbar-back,.qbar-next{font-size:13px;padding:5px 9px}}
+@media (max-width:359px){.qbar-x .qbar-q{display:none}}
+@keyframes qbpop2{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
 </style>
 
 <main id="libView" hidden>
@@ -1786,6 +1811,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <div class="id-actions"><button type="button" id="discSoundBtn" class="id-plain" aria-pressed="true">Piano sound: On</button><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in yet. Plug it in by USB and it connects on its own (an Android phone needs a USB-C or OTG adapter). Or turn on Bluetooth on your keyboard and pick it from the list.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
     <div class="ble-sheet" id="kbAltSheet" hidden role="dialog" aria-modal="true" aria-labelledby="kbAltTitle"><div class="ble-card kb-alt"><h3 id="kbAltTitle">Play along on iPhone and iPad</h3><p id="kbAltLede">Safari on iPhone and iPad can't connect a keyboard to a web page. These work instead:</p>
+      <a id="kbAltHow" class="kb-alt-opt kb-alt-how" href="keyboard-help.html" target="_blank" rel="noopener" hidden><b>Show me how to unblock it</b><span>Opens a page with the steps, with pictures, in a new tab.</span></a>
       <button type="button" class="kb-alt-opt" data-kbalt="mic"><b>Use the microphone</b><span>Play your piano or keyboard with its sound on. The app listens and checks each note.</span></button>
       <button type="button" class="kb-alt-opt" data-kbalt="screen"><b>Use the keys on the screen</b><span>Tap the keys to play and answer.</span></button>
       <div id="kbAltApp" class="kb-alt-note"><b>Connect your keyboard by cable or Bluetooth</b><span>Keyboards connect in the One Path Away app for iPhone and iPad. Plug in with Apple's USB-C or Lightning to USB adapter, or pair by Bluetooth.</span><a id="kbAltGet" class="id-main" target="_blank" rel="noopener" hidden>Get the app</a></div>
@@ -2078,6 +2104,9 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
   </div>
   <div id="libNotes" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Note Reading</span><span></span></nav>
+    <!-- Bryant (Dec 21): "under the note reading section, let's put like in really big bold letters at the top ... two options.
+         It's gonna be either practice or play. So practice is without the timer, and then play is with the timer." -->
+    <div class="ng-pp" role="group" aria-label="Practice or play"><button type="button" class="on" data-timed="0"><b>Practice</b><span>No timer</span></button><button type="button" data-timed="1"><b>Play</b><span>Timed and scored</span></button></div>
     <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, name or play chords. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
     <div class="ng-bar"><button type="button" class="ng-gear" id="ngGear" aria-label="Settings" aria-expanded="false" aria-controls="ngPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button><span class="ng-summary" id="ngSummary"></span></div>
     <div class="ng-shade" id="ngShade" hidden></div>
@@ -2093,7 +2122,6 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <div class="ng-drill" id="ngDrill" hidden>
     <div class="ng-drill-head"><button type="button" class="ng-gear" id="ngBack">&larr; All levels</button><div class="ng-level"><button type="button" id="ngLvDown" aria-label="Easier level">&larr;</button><span id="ngLevel">Level 1 Notes</span><button type="button" id="ngLvUp" aria-label="Harder level">&rarr;</button></div></div>
     <p class="ng-notes" id="ngNotes"></p>
-    <div class="ng-row" id="ngTimedRow"><button type="button" class="ng-chip on" data-timed="0">Practice: no timer</button><button type="button" class="ng-chip" data-timed="1">Play: timed and scored</button></div>
     <div class="ng-row" id="ngViewRow"><span class="field-label">Show on</span><button type="button" class="ng-chip on" data-view="staff">Staff</button><button type="button" class="ng-chip" data-view="piano">Piano</button><button type="button" class="ng-chip" data-view="both">Both</button></div>
     <div class="ng-row" id="ngRoundRow"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-rounds="10">10</button><button type="button" class="ng-chip" data-rounds="20">20</button><button type="button" class="ng-chip" data-rounds="30">30</button></div>
     <div class="ng-row" id="ngClickRow"><span class="field-label">Drum loop</span><button type="button" class="ng-chip" data-ngclick="1">On</button><button type="button" class="ng-chip" data-ngclick="0">Off</button><div class="ng-level"><button type="button" id="ngClkDown" aria-label="Slower">&minus;</button><span id="ngClkBpm">60</span><button type="button" id="ngClkUp" aria-label="Faster">+</button></div></div>
@@ -4268,9 +4296,19 @@ function qbBar(g){
   if (!bar) {
     const stage = document.querySelector(QB_STAGE[g]); if (!stage) return null;
     bar = document.createElement('div'); bar.className = 'qbar'; bar.id = 'qb-' + g;
-    bar.innerHTML = '<button type="button" class="qbar-back" aria-label="Go back to the question before">&larr; Back</button><span class="qbar-n" aria-live="polite"></span><span class="qbar-good" hidden>Good job!</span>';
+    const back = '<button type="button" class="qbar-back" aria-label="Go back to the question before">&larr; Back</button>', n = '<span class="qbar-n" aria-live="polite"></span>', good = '<span class="qbar-good" hidden>Good job!</span>';
+    // Bryant (Dec 21): "on the note reading section, and everything under note reading, the word next level, let's put it
+    // ... next to it, where it shows you what question you're on ... and then also put a link up there somewhere to connect
+    // your keyboard." Note Reading's bar: Back, the question number, Next level; under them Connect keyboard and Good job.
+    if (QB_NEXT[g]) {
+      bar.classList.add('qbar-x');
+      bar.innerHTML = back + n + '<button type="button" class="qbar-next">Next level &rarr;</button><div class="qbar-row2"><button type="button" class="qbar-kb" data-st="off"><i></i><span>Connect keyboard</span></button>' + good + '</div>';
+      bar.querySelector('.qbar-next').addEventListener('click', () => QB_NEXT[g].go());
+      bar.querySelector('.qbar-kb').addEventListener('click', () => { if (!window.kbConnected && window.connectKeyboard) window.connectKeyboard(); });
+    } else bar.innerHTML = back + n + good;
     stage.parentNode.insertBefore(bar, stage);
     bar.querySelector('.qbar-back').addEventListener('click', () => { const f = QB_BACK[g]; if (f) f(); });
+    if (typeof qbKb === 'function') qbKb();
   }
   return bar;
 }
@@ -4286,8 +4324,9 @@ function qbOff(g){
 }
 function qbShow(g){
   const q = QB[g], bar = qbBar(g); if (!q || !bar) return;
-  bar.querySelector('.qbar-n').innerHTML = 'Question <b>' + (q.pos + 1) + '</b> of ' + q.total;
+  bar.querySelector('.qbar-n').innerHTML = '<span class="qbar-q">Question </span><b>' + (q.pos + 1) + '</b> of ' + q.total;
   bar.querySelector('.qbar-back').disabled = q.pos <= 0;
+  const nx = bar.querySelector('.qbar-next'); if (nx && QB_NEXT[g]) nx.disabled = !QB_NEXT[g].can();
 }
 function qbGood(g, text, ms){
   const bar = qbBar(g); if (!bar) return; const el = bar.querySelector('.qbar-good');
@@ -4316,6 +4355,17 @@ function qbBack(g){
   return e.c || {};
 }
 const QB_BACK = {};
+// games whose bar also has Next level and Connect keyboard: can() says whether there is a next level, go() opens it
+const QB_NEXT = {};
+// the bar's keyboard link follows the same state as the Connect keyboard pills
+function qbKb(){
+  const st = kbPill.state || 'off', on = st === 'on';
+  document.querySelectorAll('.qbar-kb').forEach(b => {
+    b.dataset.st = st;
+    b.querySelector('span').textContent = on ? 'Keyboard connected' : st === 'wait' ? 'Connecting keyboard...' : 'Connect keyboard';
+    b.title = kbPill.text || '';
+  });
+}
 // T: when the next rhythm or key starts (audio time); q: one beat; alive(): still the same playing
 // n: how many beats it counts (Bryant, Dec 17: the games count in to their own meter, so 3/4 hears "One, Ready, Go")
 function voiceCount(T, q, label, alive, n){
@@ -7869,6 +7919,7 @@ const kbConn = { kind: null, dev: null };
 function kbPill(state, text){
   document.querySelectorAll('.kb-pill').forEach(p => { p.className = 'kb-pill ' + state; p.textContent = ''; p.appendChild(document.createElement('i')); p.appendChild(document.createTextNode(text)); p.title = text; });
   kbPill.state = state; kbPill.text = text;
+  qbKb();
   document.querySelectorAll('#hmMidi, .lpp-pi').forEach(hb => { hb.dataset.st = state; if (state !== 'on') hb.title = text === 'Not connected' ? 'Connect your piano' : text; });
 }
 function kbPillsAdd(){
@@ -7881,8 +7932,8 @@ function kbPillsAdd(){
 let kbHitTimer = null;
 function kbNoteFlash(){
   if (kbPill.state !== 'on') return;
-  document.querySelectorAll('.kb-pill, #hmMidi, .lpp-pi').forEach(p => p.classList.add('hit'));
-  clearTimeout(kbHitTimer); kbHitTimer = setTimeout(() => document.querySelectorAll('.kb-pill, #hmMidi, .lpp-pi').forEach(p => p.classList.remove('hit')), 160);
+  document.querySelectorAll('.kb-pill, #hmMidi, .lpp-pi, .qbar-kb').forEach(p => p.classList.add('hit'));
+  clearTimeout(kbHitTimer); kbHitTimer = setTimeout(() => document.querySelectorAll('.kb-pill, #hmMidi, .lpp-pi, .qbar-kb').forEach(p => p.classList.remove('hit')), 160);
 }
 const kbStatus = t => { document.getElementById('midiStatus').textContent = t; const g = document.getElementById('ngMidiStatus'); if (g) g.textContent = t; const k = document.getElementById('skMidiStatus'); if (k) k.textContent = t; const ea = document.getElementById('earMidiStatus'); if (ea) ea.textContent = t; };
 function setConnected(kind, dev){
@@ -8007,6 +8058,43 @@ function kbWaitForKeyboard(quiet){
     if (n.length) kbMidiOn(n);
   };
 }
+// Bryant (Dec 21): "as soon as they sign in, it should put out the signal to connect their keyboard. And if it's
+// blocked ... it should trigger a message to unblock it" ... "if they're on a laptop ... especially if they're using
+// Chrome ... open up another page to show them how to unblock it."
+// Once a student is signed in (and each time the app opens already signed in), the app asks for the keyboard by itself:
+// a keyboard already plugged in connects, and one plugged in later connects the moment it arrives. Chrome asks
+// "Allow MIDI devices?" the first time. If MIDI is blocked for the site, the "Allow your keyboard" sheet comes up with
+// a link to the how-to page (keyboard-help.html). Browsers that can't connect a keyboard at all (Safari on iPhone and
+// iPad, Firefox) get nothing here, and Bluetooth still needs a tap on Connect keyboard (browsers only allow it after one).
+async function kbAuto(){
+  if (kbAuto.done || kbConn.kind) return;
+  if (!navigator.requestMIDIAccess || /Firefox\//.test(navigator.userAgent)) return;
+  kbAuto.done = true;
+  const midiPerm = async () => { try { return (await navigator.permissions.query({ name: 'midi' })).state; } catch (e) { return null; } };
+  const blocked = () => {
+    kbStatus('Keyboard access is blocked for this site. Allow MIDI devices in the browser\'s site settings, then tap Connect keyboard again.');
+    kbPill('no', 'Keyboard access blocked');
+    kbAltOpen('blocked');
+    // a page may open a new tab only right after a tap or click (a fresh sign-in); otherwise the sheet's link opens it
+    try { if (!OPA_IN_APP && !OPA_ANDROID && navigator.userActivation && navigator.userActivation.isActive) window.open('keyboard-help.html', '_blank', 'noopener'); } catch (e) {}
+  };
+  if (!OPA_IN_APP) {
+    const st = await midiPerm();
+    if (st === null) { kbAuto.done = false; return; } // this browser can't say, so it waits for a tap
+    if (st === 'denied') { blocked(); return; }
+  }
+  try {
+    const acc = await navigator.requestMIDIAccess();
+    if (kbConn.kind) return;
+    midiState.access = acc;
+    const names = hookMidi();
+    if (names.length) kbMidiOn(names); else kbWaitForKeyboard(true);
+  } catch (err) {
+    // closing Chrome's question without answering is not a block: it asks again next time
+    if (!OPA_IN_APP && await midiPerm() === 'denied') blocked();
+  }
+}
+window.kbAuto = kbAuto;
 // Bryant (Dec 20): "a workaround so that individuals with iPads and using iPhones can still access the keyboard feature".
 // Safari on iPhone and iPad has no Web MIDI and no Web Bluetooth, so a web page can't hear a keyboard there. Connect
 // keyboard now opens a sheet with what does work: the microphone (the piano's own sound), the keys on the screen, the
@@ -8019,11 +8107,12 @@ function kbAltOpen(mode){
   document.getElementById('kbAltTitle').textContent = blocked ? 'Allow your keyboard' : OPA_IOS ? 'Play along on iPhone and iPad' : 'Play along in this browser';
   document.getElementById('kbAltLede').textContent = blocked
     ? (OPA_ANDROID
-      ? 'Chrome is blocking MIDI devices for this site. Tap the icon to the left of the web address, then Permissions, and set MIDI devices to Allow. Then tap Connect keyboard again. Until then, these work:'
-      : 'Your browser is blocking MIDI devices for this site. Click the icon to the left of the web address, then Site settings, and set MIDI devices to Allow. Reload the page and connect again. Until then, these work:')
+      ? 'Chrome is blocking MIDI devices for this site. Tap the icon to the left of the web address, then Permissions, and set MIDI devices to Allow. Then tap Connect keyboard again. Show me how has every step, or use one of these for now:'
+      : 'Your browser is blocking MIDI devices for this site. Click the icon to the left of the web address, then Site settings, and set MIDI devices to Allow. Reload the page and connect again. Show me how has every step, or use one of these for now:')
     : OPA_IOS ? "Safari on iPhone and iPad can't connect a keyboard to a web page. These work instead:"
     : "This browser can't connect a keyboard (Chrome or Edge can). These work here:";
   document.getElementById('kbAltApp').hidden = blocked || !OPA_IOS;
+  document.getElementById('kbAltHow').hidden = !blocked;
   document.getElementById('kbAltGet').hidden = !OPA_APP_URL;
   sh.hidden = false;
 }
@@ -8146,7 +8235,7 @@ function ngQualOf(n, semis){
   if (NG_PERFECT[n]) return d === 0 ? 'P' : d === 1 ? 'A' : d === -1 ? 'd' : '?';
   return d === 0 ? 'M' : d === -1 ? 'm' : d === 1 ? 'A' : d === -2 ? 'd' : '?';
 }
-const NG = { timed: false, clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'grand', pat: 'steps', mode: 'name', ask: 'dist', pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
+const NG = { timed: (() => { try { return localStorage.getItem('ngTimed') === '1'; } catch (e) { return false; } })(), clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'grand', pat: 'steps', mode: 'name', ask: 'dist', pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
   t0: 0, done: 0, red: 0, time: 0, lock: false, got: 0, timer: null };
 const ngDia = m => (Math.floor(m / 12) - 1) * 7 + NG_LETTER[m % 12];
 const ngName = m => NG_LETTERS[NG_LETTER[m % 12]] + (Math.floor(m / 12) - 1);
@@ -8560,6 +8649,7 @@ function ngNext(){
   ngButtons().querySelectorAll('button').forEach(b => { b.disabled = false; b.className = ''; });
   NG.t0 = performance.now();
 }
+QB_NEXT.ng = { can: () => !NG.custom && NG.level < ngLevelCount() - 1, go: () => { if (!QB_NEXT.ng.can()) return; NG.level++; document.getElementById('ngEnd').hidden = true; ngStart(); } };
 QB_BACK.ng = () => { if (!NG.on || NG.lock || NG.paused) return; const c = qbBack('ng'); if (!c) return; Object.assign(NG, c); document.getElementById('ngRed').textContent = NG.red; ngNext(); };
 function ngWrong(btn, msg){
   NG.red++; NG.missed = true;
@@ -8876,6 +8966,7 @@ function ngOpen(track, level, custom){
   document.getElementById('ngHome').hidden = true;
   document.getElementById('ngDrill').hidden = false;
   document.getElementById('ngEnd').hidden = true;
+  ngPPPlace(true);
   ngStop(); ngRender();
   ngStart(); // the first question comes up straight away
   const dr = document.getElementById('ngDrill'); if (dr.scrollIntoView) dr.scrollIntoView({ block: 'start' });
@@ -8884,7 +8975,14 @@ function ngShowHome(){
   ngStop(); opaCutAll();
   document.getElementById('ngDrill').hidden = true;
   document.getElementById('ngHome').hidden = false;
+  ngPPPlace(false);
   ngRender();
+}
+// Practice / Play stays at the top: under the title on the levels list, and at the top of a level once one is open
+function ngPPPlace(inLevel){
+  const pp = document.querySelector('#libNotes .ng-pp'); if (!pp) return;
+  if (inLevel) { const h = document.querySelector('#ngDrill .ng-drill-head'); if (h && h.nextElementSibling !== pp) h.after(pp); }
+  else { const nav = document.querySelector('#libNotes > .navbar'); if (nav && nav.nextElementSibling !== pp) nav.after(pp); }
 }
 document.getElementById('libNotes').addEventListener('click', e => {
   const t = e.target.closest('[data-go]'); if (t) { ngOpen(t.dataset.go, Number(t.dataset.lv)); return; }
@@ -8894,7 +8992,13 @@ document.getElementById('libNotes').addEventListener('click', e => {
   if (e.target.closest('#ngBack')) { ngShowHome(); return; }
   const rd = e.target.closest('[data-rounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.rounds); } catch (er) {} document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   const vw = e.target.closest('[data-view]'); if (vw) { try { localStorage.setItem('ngView', vw.dataset.view); } catch (er) {} document.querySelectorAll('#libNotes [data-view]').forEach(b => b.classList.toggle('on', b === vw)); document.getElementById('ngStaff').innerHTML = ngShowSVG(NG.on ? NG.notes : null); return; }
-  const tm = e.target.closest('[data-timed]'); if (tm) { NG.timed = tm.dataset.timed === '1'; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
+  const tm = e.target.closest('[data-timed]');
+  if (tm) {
+    NG.timed = tm.dataset.timed === '1'; try { localStorage.setItem('ngTimed', NG.timed ? '1' : '0'); } catch (er) {}
+    // on the levels list it only picks the mode; inside a level the round starts over in that mode
+    if (document.getElementById('ngDrill').hidden) { ngRender(); return; }
+    document.getElementById('ngEnd').hidden = true; ngStart(); return;
+  }
   if (e.target.closest('#ngPause')) { ngPause(!NG.paused); return; }
   if (e.target.closest('#ngEndRound')) { ngStop(); ngRender(); document.getElementById('ngCount').textContent = 'Round stopped'; document.getElementById('ngFeed').textContent = ''; return; }
 });
@@ -14152,6 +14256,7 @@ function opaSignedIn(){
   opaMemberCheck();
   if (!opaUser) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaProfShow(); return; }
   if (!opaProfiles) opaProfLoad();
+  setTimeout(() => { try { if (opaUser && window.kbAuto) window.kbAuto(); } catch (e) {} }, 400);
   setTimeout(opaPendFlush, 1500); setTimeout(opaProgSync, 5000);
   const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   let seen = null; try { seen = localStorage.getItem('opaVisit:' + opaUser.id); } catch (e) {}
