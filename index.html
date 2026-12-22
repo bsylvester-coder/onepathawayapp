@@ -105,7 +105,7 @@ addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload();
 <button type="button" class="opa-who-badge" id="opaWhoBadge" hidden aria-label="Change profile"><span class="opa-who-dot" id="whoBadgeDot"></span><b id="whoBadgeName"></b><svg class="opa-who-chev" width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <script>/* the sign-in screen covers the app from the first moment, before anything else draws */document.documentElement.classList.add('gated');</script>
 <script>/* Bryant (Dec 20): if the teacher closed the app while looking at it as a student, put his own stars back first */
-var OPA_PROG_RE = /^(lpp|lppc|tp|fs1|nk1|ab1):|^(ngBest|earBest|rhBest|ctBest|tpBest):/;
+var OPA_PROG_RE = /^(lpp|lppc|tp|fs1|nk1|ab1|gm1):|^(ngBest|earBest|rhBest|ctBest|tpBest):/;
 function opaViewRestore(){ try {
   var raw = localStorage.getItem('opaViewBackup'); if (!raw) return false;
   var b = JSON.parse(raw) || {}, drop = [];
@@ -1736,6 +1736,24 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .ng-staff svg{width:100%;max-width:440px;max-height:min(40vh,340px);margin:0 auto}
 .ng-staff svg+svg{max-height:min(22vh,180px)}
 .dc-staff svg,.ear-staff svg{max-height:min(34vh,300px)}
+/* Note characters (Bryant, Dec 22): a picture for every note, drawn for this app. In Learn, both staffs with each note's
+   character under it; in a round, the character comes up beside its note. */
+.nc-card .lv-head{padding-bottom:8px}
+.nc-clef{margin:0;padding:4px 14px 7px;font:700 15px/1.3 var(--sys);color:#f2f2f7}
+.nc-roll+.nc-clef{padding-top:14px}
+.nc-roll{margin:0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:16px;background:var(--opa-paper);box-shadow:inset 0 0 0 1px rgba(27,31,75,.06);color-scheme:light}
+.nc-in{position:relative;width:986px;margin:0 auto}
+.nc-in>svg{display:block;width:986px;height:122px}
+.nc-row{display:grid;grid-template-columns:repeat(15,62px);padding:0 0 10px 52px}
+.nc-one{display:grid;justify-items:center;gap:2px;min-width:0;padding:4px 0 6px;border:0;border-radius:12px;background:none;box-shadow:none;color:var(--opa-ink);font:800 19px/1.1 Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.nc-one img{width:54px;height:54px;display:block}
+.nc-one:active{transform:scale(.95)}
+.nc-one:focus-visible{outline:3px solid #7b3f9e;outline-offset:-3px}
+.nc-one.on{background:rgba(123,63,158,.14)}
+.nc-say{margin:0;padding:10px 14px 14px;min-height:44px;font:600 15px/1.35 var(--sys);color:#98989f}
+.nc-say b{color:#f2f2f7}
+#nkFeed:not(:empty){min-height:50px;display:flex;align-items:center;justify-content:center}
+.ng-feed .nc-feed{display:inline-block;width:46px;height:46px;vertical-align:middle;margin-right:8px;padding:2px;border-radius:12px;background:var(--opa-paper)}
 /* chord answers carry their chord type's colour, a thin bar under the name */
 .ng-letters.chords button[style]{box-shadow:inset 0 -4px 0 var(--cc1),inset 0 -6px 0 var(--cc2)}
 .ng-letters.chords button[style].ok,.ng-letters.chords button[style].no{box-shadow:none}
@@ -1770,6 +1788,176 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 @media (max-width:420px){.qbar.qbar-x{column-gap:6px}.qbar-x .qbar-n{font-size:15px}.qbar-x .qbar-back,.qbar-next{font-size:13px;padding:5px 9px}}
 @media (max-width:359px){.qbar-x .qbar-q{display:none}}
 @keyframes qbpop2{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+/* ===== First Steps games (Bryant, Dec 22): seven hands-on games for beginners. Ivory tiles like piano keys go into dark
+   wells; right is green, wrong is red and floats back. One game fills the screen at a time. ===== */
+.gm-card .lv-head{padding-bottom:6px}
+.gm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:6px 14px 16px}
+@media (min-width:640px){.gm-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* an odd one out at the end fills its row */
+.gm-pick:last-child:nth-child(odd){grid-column:1/-1}
+.gm-pick{display:grid;justify-items:center;gap:8px;padding:14px 8px 12px;border:0;border-radius:18px;box-shadow:none;background:color-mix(in srgb,var(--c) 15%,#22222c);color:#f2f2f7;font:700 15px/1.2 Montserrat,system-ui,sans-serif;text-align:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.gm-pick:active{transform:scale(.97)}
+.gm-pick:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.gm-pick svg{width:64px;height:52px;color:var(--c)}
+.gm-pips{display:flex;gap:5px}
+.gm-pips i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.18)}
+.gm-pips i.on{background:#f6c768}
+/* one game at a time: the rest of First Steps steps aside while a game is open */
+#libFirst.gm-on>:not(.navbar):not(#gmGame){display:none!important}
+#gmGame{--c:#f0a860;gap:10px;padding:14px;border-radius:22px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.gm-top{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.gm-top b{font:800 19px/1.2 Montserrat,system-ui,sans-serif}
+.gm-lvs{display:flex;gap:6px}
+.gm-lvs button{position:relative;width:36px;height:36px;padding:0;border-radius:50%;background:rgba(255,255,255,.08);color:var(--fg);box-shadow:none;font:800 15px/1 Montserrat,system-ui,sans-serif;touch-action:manipulation}
+.gm-lvs button.on{background:var(--c);color:#14151d}
+.gm-lvs button.got::after{content:"★";position:absolute;right:-3px;bottom:-5px;font-size:13px;color:#f6c768;text-shadow:0 0 2px #14151d,0 0 2px #14151d}
+.gm-ask{margin:0;text-align:center;font:700 18px/1.3 Montserrat,system-ui,sans-serif;color:var(--fg)}
+.gm-stage{display:grid;gap:14px;justify-items:center;min-width:0}
+.gm-stage>*{min-width:0;max-width:100%}
+#gmFeed{margin:0;min-height:24px;font-size:16px}
+/* tiles and wells */
+.gm-tray{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;min-height:64px}
+.gm-tile,.gm-ghost{display:grid;place-items:center;width:58px;height:64px;padding:0;border:0;border-radius:14px;background:linear-gradient(180deg,#fffdf8 0%,#f7f2e6 78%,#dcd3bf 100%);color:#1b1f4b;box-shadow:0 1px 0 #fff inset,0 8px 16px -8px rgba(0,0,0,.7);font:800 27px/1 Montserrat,system-ui,sans-serif;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .12s,opacity .15s}
+.gm-tile:active{transform:scale(1.05)}
+.gm-tile:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.gm-tile.gone{visibility:hidden}
+.gm-tile.lift{opacity:.25}
+.gm-tile.hint{animation:gmHint 1s ease-in-out infinite}
+.gm-ghost{position:fixed;left:0;top:0;z-index:9500;pointer-events:none;transition:none;box-shadow:0 18px 30px -10px rgba(0,0,0,.75)}
+.gm-ghost.home{transition:transform .28s cubic-bezier(.3,.8,.4,1),opacity .28s}
+.gm-ghost.no{background:linear-gradient(180deg,#f28a8a,#d94b4b);color:#fff}
+@keyframes gmHint{0%,100%{box-shadow:0 0 0 0 var(--c),0 8px 16px -8px rgba(0,0,0,.7)}50%{box-shadow:0 0 0 5px var(--c),0 0 22px 2px var(--c)}}
+.gm-slots{display:flex;justify-content:center;gap:7px;width:100%}
+.gm-slot{position:relative;flex:1 1 0;max-width:66px;height:66px;display:grid;place-items:center;border:2px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(0,0,0,.28);color:#1b1f4b;font:800 26px/1 Montserrat,system-ui,sans-serif;box-shadow:none;padding:0;min-width:0;touch-action:manipulation;transition:border-color .15s,background .15s}
+.gm-slots.many .gm-slot{height:58px;font-size:21px;border-radius:11px}.gm-slots.many{gap:5px}
+.gm-slot.now{border-color:var(--c);box-shadow:0 0 16px -2px var(--c)}
+.gm-slot.over{background:color-mix(in srgb,var(--c) 38%,transparent);border-color:var(--c)}
+.gm-slot.full{border-color:transparent;background:linear-gradient(180deg,#fffdf8,#f1eadb)}
+.gm-slot.ok{background:linear-gradient(180deg,#8be0a4,#5cc07a);color:#0e2417;animation:gmPop .3s ease-out}
+.gm-slot.no{border-color:#e05656;background:rgba(224,86,86,.35);animation:gmShake .32s}
+.gm-slot.lit{background:linear-gradient(180deg,#ffe3a6,#f6c768);transform:translateY(-4px)}
+@keyframes gmPop{0%{transform:scale(.8)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes gmShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* the hand */
+.gm-hands{display:flex;justify-content:center;gap:10px;width:100%}
+.gm-hand{flex:0 1 270px;min-width:0;text-align:center}
+.gm-hand svg{display:block;width:100%;height:auto;max-height:min(46vh,340px);overflow:visible}
+.gm-hands.small .gm-hand{flex-basis:150px}.gm-hands.small svg{max-height:min(24vh,170px)}
+.gm-hand span{display:block;font:700 13px/1.4 Montserrat,system-ui,sans-serif;color:var(--muted)}
+.gm-f{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.gm-f:focus{outline:none}.gm-f:focus-visible .gm-sk{stroke:#fff}
+.gm-f .gm-sk{transition:stroke .12s}
+.gm-f.lit .gm-sk{stroke:#f6c768}.gm-f.ok .gm-sk{stroke:#62c27e}.gm-f.no .gm-sk{stroke:#e05656}.gm-f.over .gm-sk{stroke:var(--c)}
+.gm-ring{fill:none;stroke:var(--c);stroke-width:5;animation:gmRing 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes gmRing{50%{transform:scale(1.14)}}
+.gm-well{fill:rgba(0,0,0,.35);stroke:var(--c);stroke-width:3;stroke-dasharray:7 6}
+.gm-wellg.over .gm-well{fill:color-mix(in srgb,var(--c) 40%,transparent)}
+.gm-wellg.ok .gm-well{fill:#62c27e;stroke:#62c27e;stroke-dasharray:none}.gm-wellg.no .gm-well{fill:rgba(224,86,86,.6);stroke:#e05656}
+.gm-wellg text{font:800 26px Montserrat,system-ui,sans-serif;fill:#0e2417;text-anchor:middle}
+/* the keys */
+/* the hand position picker in Finger Numbers */
+.gm-pos{display:flex;align-items:center;justify-content:center;gap:8px}
+.gm-pos span{font:700 14px/1 Montserrat,system-ui,sans-serif;color:var(--muted);margin-right:2px}
+.gm-pos button{min-width:46px;height:40px;padding:0 10px;border-radius:12px;box-shadow:none;transition:none;background:rgba(255,255,255,.1);color:var(--fg);font:800 16px/1 Montserrat,system-ui,sans-serif;touch-action:manipulation}
+.gm-pos button.on{background:var(--c);color:#14151d}
+.gm-kb{position:relative;display:flex;width:100%;max-width:600px;height:128px;padding:6px;border-radius:14px;background:#0b0c12}
+.gm-kb button{transition:none;padding:0 0 8px;border:0;box-shadow:none;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font:800 15px/1 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.gm-kb .w{position:relative;flex:1 1 0;min-width:0;margin:0 1px;border-radius:0 0 9px 9px;background:linear-gradient(180deg,#e9e6df,#fffdf8 12%,#f7f3ea 88%,#d9d2c2);color:#1b1f4b}
+.gm-kb .b{position:absolute;top:6px;height:58%;border-radius:0 0 7px 7px;background:linear-gradient(#34374a,#12131b);color:#fff;font-size:11px;z-index:2;box-shadow:0 3px 4px rgba(0,0,0,.45)}
+.gm-kb em{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--c);color:#14151d;font-size:15px}
+.gm-kb .dn{background:#f6c768}.gm-kb .hit{background:#62c27e}.gm-kb .bad{background:#e05656;color:#fff}
+.gm-kb.short{height:112px}
+/* the musical alphabet: letters scattered about */
+.gm-scatter{gap:12px 14px;padding:8px 0 10px;min-height:150px;align-content:center}
+.gm-scatter .gm-tile{width:54px;height:54px;border-radius:50%;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}
+.gm-ghost.round{width:54px;height:54px;border-radius:50%}
+/* fill the measure */
+.gm-bars{display:grid;gap:12px;width:100%;max-width:640px}
+.gm-bar{position:relative;display:flex;align-items:stretch;gap:0;min-height:104px;padding:8px 10px 24px 8px;border-radius:16px;background:#fbfaf6;color:#1b1f4b}
+.gm-sig{flex:none;width:32px;display:grid;align-content:center;justify-items:center;font:700 30px/.86 "Times New Roman",Georgia,serif}
+.gm-beats{position:relative;flex:1;min-width:0;display:flex;border-right:3px solid #1b1f4b}
+.gm-beats .gm-slot{position:relative;flex:none;max-width:none;height:auto;min-height:72px;margin:0;border:2px dashed #b9b1d6;background:#efecf8;border-radius:12px;background-clip:padding-box;outline:3px solid #fbfaf6;outline-offset:-2px;overflow:visible}
+.gm-beats .gm-slot.now{border-color:#6a2d7c;background:#e6dcf5;box-shadow:none}
+.gm-beats .gm-slot.over{background:#d9c6f0}
+.gm-beats .gm-slot.no{background:#f7c9c9;border-color:#e05656}
+.gm-beats .gm-slot.full,.gm-beats .gm-slot.ok{border:2px solid transparent;background:#d6f2de}
+.gm-beats .gm-slot.lit{background:#ffe3a6;transform:none}
+.gm-nums{position:absolute;left:0;right:0;bottom:-21px;display:flex}
+.gm-nums span{flex:1 1 0;padding-left:8px;text-align:left;font:700 14px/1 Montserrat,system-ui,sans-serif;color:#8a83a3}
+.gm-nums span.lit{color:#c2571a;font-weight:800}
+.gm-tile.note{width:64px;height:84px}.gm-tile.note svg,.gm-ghost.note svg,.gm-beats svg{width:46px;height:64px;display:block}
+.gm-ghost.note{width:64px;height:84px}
+.gm-room{flex:1;display:grid;place-items:center;min-width:0;border-radius:12px;color:#8a83a3;font:700 14px/1.2 Montserrat,system-ui,sans-serif}
+/* add the beats */
+.gm-sum{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;width:100%;max-width:640px;padding:14px 8px;border-radius:18px;background:#fbfaf6;color:#1b1f4b}
+.gm-adds,.gm-eq{display:flex;align-items:center;justify-content:center;gap:4px}
+.gm-op{font:800 28px/1 Montserrat,system-ui,sans-serif;color:#1b1f4b}
+.gm-adds .gm-op{margin-bottom:26px}
+.gm-nt{display:grid;justify-items:center;gap:6px;min-width:50px;padding:6px 3px;border:0;border-radius:14px;background:none;box-shadow:none;color:#1b1f4b;transition:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.gm-nt svg{display:block;width:60px;height:84px}
+.gm-nt.lit{background:#ffe3a6}
+.gm-nt:focus-visible{outline:3px solid #6a2d7c}
+.gm-dots{display:flex;gap:2px;height:20px}
+.gm-dots i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#3f6212;color:#fff;font:800 12px/1 Montserrat,system-ui,sans-serif;visibility:hidden}
+.gm-dots i.on{visibility:visible}.gm-dots i.lit{background:#c2571a}
+.gm-eq{gap:12px}
+.gm-eq .gm-slot{flex:none;width:70px;border-color:#b9b1d6;border-style:dashed;background:#f0f5df}
+.gm-eq .gm-slot.now{border-color:#5d7c14;box-shadow:none}.gm-eq .gm-slot.over{background:#d5e6a0}.gm-eq .gm-slot.no{background:#f7c9c9;border-color:#e05656}
+.gm-eq .gm-slot.full,.gm-eq .gm-slot.ok{border:0;background:linear-gradient(180deg,#8be0a4,#5cc07a);color:#0e2417}
+.gm-nrow{max-width:300px}
+@media (min-width:640px){.gm-nrow{max-width:none}}
+/* compose */
+.gm-tune{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:640px}
+@media (min-width:640px){.gm-tune{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.gm-tune .gm-slot{max-width:none;width:100%;height:62px;touch-action:none}
+.gm-tune .gm-slot.full{cursor:grab}
+.gm-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.gm-acts button{box-shadow:none;font:700 16px/1.2 Montserrat,system-ui,sans-serif;padding:12px 20px;touch-action:manipulation}
+.gm-acts .main{background:var(--c);color:#14151d}
+.gm-acts .quiet{background:rgba(255,255,255,.1);color:var(--fg)}
+.gm-acts button:disabled{opacity:.4;cursor:default}
+/* lines and spaces */
+.gm-ls{display:grid;gap:10px;width:100%;justify-items:center}
+.gm-paper{width:100%;max-width:720px;border-radius:18px;background:#fbfaf6;overflow:hidden;touch-action:none;cursor:crosshair}
+.gm-paper svg{display:block;width:100%;height:auto;touch-action:none}
+.gm-tools{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:100%}
+.gm-tool{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.1);color:var(--fg);box-shadow:none;font:700 15px/1 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.gm-tool svg{width:22px;height:22px;flex:none}
+.gm-tool,.gm-acts button{transition:none}
+.gm-tool.on{background:#f5f1ff;color:#1b1f4b}
+.gm-tool[data-gmtile]{touch-action:none;cursor:grab}
+.gm-cols{display:flex;gap:8px;align-items:center}
+.gm-cols button{width:36px;height:36px;padding:0;border-radius:50%;box-shadow:none;border:3px solid rgba(255,255,255,.18);background-clip:padding-box;touch-action:manipulation}
+.gm-cols button.on{border-color:#fff}
+.gm-ghost.stamp{width:44px;height:44px;border-radius:50%;background:none;box-shadow:none}
+.gm-ghost.stamp svg{width:44px;height:44px}
+.gm-st.ok{animation:gmPop .3s ease-out;transform-box:fill-box;transform-origin:center}
+.gm-st.lit{filter:drop-shadow(0 0 5px #f0a020)}
+/* the end of a round */
+.gm-done{display:grid;gap:12px;justify-items:center;text-align:center;padding:14px 0}
+.gm-done .nk-score{font:800 46px/1 Montserrat,system-ui,sans-serif;color:var(--fg)}
+.gm-done .gm-star{font-size:30px;line-height:1;color:#f6c768;letter-spacing:3px}
+.gm-done p{margin:0;color:var(--muted);font-size:16px}
+.gm-kbl{justify-self:center}
+/* a phone on its side: the picture and the tiles sit side by side, and the page opens at the game */
+@media (max-height:520px) and (min-width:560px){
+  #libFirst.gm-on .navbar{position:relative;top:0}
+  #gmGame{scroll-margin-top:4px}
+  .gm-stage:has(>.gm-hands:first-child){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center}
+  .gm-hand svg{max-height:52vh}
+  .gm-stage:has(>.gm-sum){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}
+  .gm-nrow{max-width:300px}
+  .gm-bars{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+  .gm-ls{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-content:center}
+  .gm-ls .gm-paper{grid-row:1/span 4;align-self:center}
+  .gm-tool{padding:8px 10px}
+  .gm-kb{height:104px}
+}
+@media (max-width:480px){.gm-acts{gap:8px}.gm-acts button{font-size:15px;padding:13px 14px}.gm-tools{gap:6px}.gm-tool{gap:5px;padding:8px 9px;font-size:14px}.gm-tool svg{width:20px;height:20px}}
+@media (max-width:430px){#gmGame .qbar-n{padding-left:70px}#gmGame .qbar-good{display:none!important}}
+@media (max-width:360px){.gm-tile{width:46px;height:54px;font-size:23px}.gm-tray{gap:6px}#gmGame .qbar-n{font-size:17px}.gm-lvs button{width:32px;height:32px}.gm-pos{gap:5px}.gm-pos button{min-width:42px}.gm-nt{min-width:44px}.gm-nt svg{width:52px;height:73px}.gm-dots{gap:1px}.gm-dots i{width:18px;height:18px}}
+@media (prefers-reduced-motion:reduce){.gm-ring,.gm-tile.hint,.gm-slot.ok,.gm-slot.no{animation:none}}
+.gm-bar.no{animation:gmShake .32s;box-shadow:0 0 0 3px #e05656}
 </style>
 
 <main id="libView" hidden>
@@ -2078,6 +2266,17 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
   <div id="libFirst" style="display:grid;gap:16px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">First Steps</span><span></span></nav>
     <p class="lib-count">Learn the keys, then build strong, even fingers, one note and one interval at a time.</p>
+    <!-- Bryant (Dec 22): "create these games ... very interactive ... under first steps". Seven games; code: "First Steps games" -->
+    <div id="gmHome"></div>
+    <section class="card" id="gmGame" hidden>
+      <div class="gm-top"><b id="gmTitle"></b><div class="gm-lvs" id="gmLvs" role="group" aria-label="Levels"></div></div>
+      <p class="gm-ask" id="gmAsk" aria-live="polite"></p>
+      <div class="gm-stage" id="gmStage"></div>
+      <p class="ng-feed" id="gmFeed" aria-live="polite"></p>
+      <div class="gm-done" id="gmDone" hidden></div>
+      <button type="button" class="qbar-kb gm-kbl" id="gmMidi" data-st="off" hidden><i></i><span>Connect keyboard</span></button>
+      <button type="button" id="gmStop" hidden>Stop</button>
+    </section>
     <div id="nkLevels"></div>
     <section class="card nk-game" id="nkGame" hidden>
       <div class="nk-top"><b id="nkTitle"></b><button type="button" class="id-plain" id="nkStop">Stop</button></div>
@@ -2194,6 +2393,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <div class="ng-row" id="ngModeRow" hidden><span class="field-label">Answer</span><button type="button" class="ng-chip on" data-mode="name">Name it</button><button type="button" class="ng-chip" data-mode="play">Play it</button></div>
       <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="both">Distance and quality</button></div>
       <div class="ng-row"><span class="field-label">Target</span><div class="ng-level"><button type="button" id="ngTgDown" aria-label="Less time">&minus;</button><span id="ngTarget">40 s</span><button type="button" id="ngTgUp" aria-label="More time">+</button></div><span class="ng-notes" id="ngTargetFor">for a round of 10</span></div>
+      <div class="ng-row" id="ngCharRow"><span class="field-label">Characters</span><button type="button" class="ng-chip" data-ngchars="1">On</button><button type="button" class="ng-chip" data-ngchars="0">Off</button></div>
     </div>
     <div class="ng-home" id="ngHome"></div>
     <div class="ng-drill" id="ngDrill" hidden>
@@ -4368,8 +4568,8 @@ function vcWatch(srcs, alive, until){
 // Every level with questions shows a bar right above the music: Back, "Question 2 of 10", and "Good job!" after each one.
 // Back goes to the question before; the score goes back to where it stood then, so redoing it counts once.
 const QB = {};
-const QB_STAGE = { rh: '#rhDrill .rh-card', ct: '#ctStage', ab: '#abSum', tp: '#tpStage', ng: '#ngStaff', ear: '#earStage', nk: '#nkKb' };
-const QB_DRILL = { rh: 'rhDrill', ct: 'ctDrill', ab: 'abDrill', tp: 'tpDrill', ng: 'ngDrill', ear: 'earDrill', nk: 'nkGame' };
+const QB_STAGE = { rh: '#rhDrill .rh-card', ct: '#ctStage', ab: '#abSum', tp: '#tpStage', ng: '#ngStaff', ear: '#earStage', nk: '#nkKb', gm: '#gmAsk' };
+const QB_DRILL = { rh: 'rhDrill', ct: 'ctDrill', ab: 'abDrill', tp: 'tpDrill', ng: 'ngDrill', ear: 'earDrill', nk: 'nkGame', gm: 'gmGame' };
 function qbBar(g){
   let bar = document.getElementById('qb-' + g);
   if (!bar) {
@@ -7273,7 +7473,7 @@ function route(){
   else if (ear) { libHome.hidden = true; libType.hidden = true; if (window.earReady) earEnter(); }
   else if (prog) { libHome.hidden = true; libType.hidden = true; if (window.pgReady) pgEnter(); }
   else if (tpaths) { libHome.hidden = true; libType.hidden = true; if (window.tpReady) tpEnter(); }
-  else if (first) { libHome.hidden = true; libType.hidden = true; if (window.fsReady) fsRender(); if (window.nkReady) nkRender(); }
+  else if (first) { libHome.hidden = true; libType.hidden = true; if (window.fsReady) fsRender(); if (window.nkReady) nkRender(); if (window.gmReady) gmHome(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { const was = libArps; libArps = h === 'arps'; if (was !== libArps) libSearch.value = ''; libHome.hidden = false; libType.hidden = true; renderHome(); }
   const shown = practice ? pracView : home ? libMenu : about ? libAbout : plans ? libPlans : account ? libAccount : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : tpaths ? libTP : first ? libFirst : (libType.hidden ? libHome : libType);
@@ -8236,7 +8436,7 @@ document.querySelectorAll('.navbar').forEach(nav => {
 // Ear Training, Name the Key), reading "All levels", with the house button beside it for Home. Out of a level, Back is
 // Home again, as before.
 const NAV_DRILLS = { libNotes: [['ngDrill', 'ngBack']], libRhythm: [['rhDrill', 'rhBack'], ['ctDrill', 'ctBack'], ['abDrill', 'abBack'], ['tpDrill', 'tpBack']],
-  libEar: [['earDrill', 'earBack']], libFirst: [['nkGame', 'nkStop']] };
+  libEar: [['earDrill', 'earBack']], libFirst: [['nkGame', 'nkStop'], ['gmGame', 'gmStop', 'First Steps']] };
 function navDrillSync(){
   Object.entries(NAV_DRILLS).forEach(([sec, list]) => {
     const view = document.getElementById(sec), nav = view && view.querySelector('.navbar'), back = nav && nav.querySelector('.nav-back');
@@ -8251,7 +8451,7 @@ function navDrillSync(){
     const open = list.find(([d]) => { const el = document.getElementById(d); return el && !el.hidden; });
     const home = nav.querySelector('.nav-home');
     if (open) {
-      if (back.dataset.drillBack !== open[1]) { back.dataset.drillBack = open[1]; const sv = back.querySelector('svg'); back.innerHTML = (sv ? sv.outerHTML : '&larr;') + '<span class="nb-t">All levels</span>'; back.setAttribute('aria-label', 'All levels'); }
+      if (back.dataset.drillBack !== open[1]) { back.dataset.drillBack = open[1]; const sv = back.querySelector('svg'); back.innerHTML = (sv ? sv.outerHTML : '&larr;') + '<span class="nb-t">' + (open[2] || 'All levels') + '</span>'; back.setAttribute('aria-label', open[2] || 'All levels'); }
       if (home) home.hidden = false; 
     } else if (back.dataset.drillBack) {
       delete back.dataset.drillBack; back.innerHTML = back.dataset.home; back.setAttribute('aria-label', 'Home');
@@ -8336,7 +8536,8 @@ const NG_CHORD_LEVELS = [['maj', 'min'], ['maj', 'aug'], ['min', 'dim'], ['maj',
   ['maj7', 'dom7'], ['maj7', 'm7', 'dom7'], ['m7b5', 'dim7'], ['m7b5', 'dim7', 'mM7'], ['maj7', 'm7', 'dom7', 'm7b5', 'dim7', 'mM7'], Object.keys(NG_CHORDS)];
 const NG_PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 // Two octaves of keys from C3, drawn in piano proportions, with an orange dot on each key to name
-function ngKeysSVG(keys, from, to, pre, noNames, keyName){
+// keyPic(m) gives a picture for a white key, or nothing; with one, the name and the dot move down to make room for it
+function ngKeysSVG(keys, from, to, pre, noNames, keyName, keyPic){
   const P = pre || 'ng';
   // Two octaves from C3 drawn like a real piano: a dark case with a red felt strip, white keys with a front lip,
   // black keys with a lit top and a dark front, a soft shadow under each black key, and C3, C4 marked on the keys
@@ -8362,8 +8563,10 @@ function ngKeysSVG(keys, from, to, pre, noNames, keyName){
     whites.push('<rect x="' + (x + 0.5).toFixed(2) + '" y="' + Y + '" width="' + (W - 1).toFixed(2) + '" height="' + H.toFixed(2) + '" rx="2.6" fill="url(#' + P + 'Wk)" stroke="#a9aabb" stroke-width=".5"/>' +
       '<rect x="' + (x + 0.5).toFixed(2) + '" y="' + (Y + H - 4).toFixed(2) + '" width="' + (W - 1).toFixed(2) + '" height="4" rx="2" fill="#d3d4de"/>');
     if (m % 12 === 0 && !noNames) whites.push('<text x="' + (x + W / 2).toFixed(2) + '" y="' + (Y + H - 7).toFixed(2) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="6.5" font-weight="700" fill="#8a8fa6">C' + (Math.floor(m / 12) - 1) + '</text>');
-    if (on.has(m)) whites.push('<circle cx="' + (x + W / 2).toFixed(2) + '" cy="' + (Y + H - W * 1.05).toFixed(2) + '" r="' + (W * 0.32).toFixed(2) + '" fill="url(#' + P + 'Dot)" stroke="#fff" stroke-width="1.2"/>');
-    if (keyName) whites.push('<text x="' + (x + W / 2).toFixed(2) + '" y="' + (Y + H - W * 1.05 - W * 0.55).toFixed(2) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="7" font-weight="800" fill="#1b1f4b">' + keyName(m) + '</text>');
+    const pic = keyPic && keyPic(m), dotY = Y + H - W * (pic ? 0.66 : 1.05);
+    if (pic) whites.push('<image class="nc-key" href="' + pic + '" x="' + (x + W * 0.05).toFixed(2) + '" y="' + (Y + BH + W * 0.05).toFixed(2) + '" width="' + (W * 0.9).toFixed(2) + '" height="' + (W * 0.9).toFixed(2) + '"/>');
+    if (on.has(m)) whites.push('<circle cx="' + (x + W / 2).toFixed(2) + '" cy="' + dotY.toFixed(2) + '" r="' + (W * (pic ? 0.29 : 0.32)).toFixed(2) + '" fill="url(#' + P + 'Dot)" stroke="#fff" stroke-width="1.2"/>');
+    if (keyName) whites.push('<text x="' + (x + W / 2).toFixed(2) + '" y="' + (dotY - W * (pic ? 0.4 : 0.55)).toFixed(2) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="7" font-weight="800" fill="#1b1f4b">' + keyName(m) + '</text>');
   }
   for (let m = lo; m < lo + span; m++) {
     if (!isBlack(m)) continue;
@@ -8523,6 +8726,74 @@ function ngStaffSVG(clef, notes, value){
   // of the range, with their ledger lines and stems, fit inside with the same room on both sides
   return '<svg viewBox="' + (grand ? '0 38 240 194' : '0 78 240 104') + '" role="img" aria-label="' + label + '">' + out + '</svg>';
 }
+// ===== Note characters (Bryant, Dec 22): the names his students learn the notes by, one for every natural from C2 to C6.
+// The pictures in characters/ were drawn from scratch for this app. In Learn, the Note characters card shows each one under
+// its note; in a Notes round, a right answer brings the character up beside the note, and a miss brings it up as a hint.
+const NC_WORD = { 36: 'Cobra', 38: 'Dog', 40: 'Eagle', 41: 'Flute', 43: 'Ground', 45: 'Anchor', 47: 'Boy', 48: 'Crab', 50: 'Daughter', 52: 'Eel', 53: 'Father', 55: 'Goldfish', 57: 'Alligator', 59: 'Bee', 60: 'Camel',
+  62: 'Dolphin', 64: 'Edge', 65: 'Feather', 67: 'Goat', 69: 'Axe', 71: 'Bear', 72: 'Candle', 74: 'Dragon', 76: 'Elf', 77: 'Fire', 79: 'Girl', 81: 'Ape', 83: 'Bird', 84: 'Camel Queen' };
+const ncSrc = m => 'characters/' + (ngName(m) + '-' + NC_WORD[m]).toLowerCase().replace(/ /g, '-') + '.svg';
+function ncOn(){ try { return localStorage.getItem('ngChars') !== '0'; } catch (e) { return true; } }
+// where a note sits on its staff, in words; middle C can be asked for on either staff
+function ncWhere(m, clef){
+  const step = ngDia(m) - ngDia(clef === 'treble' ? 64 : 43), nth = ['bottom', 'second', 'middle', 'fourth', 'top'], sp = ['bottom', 'second', 'third', 'top'];
+  const t = step >= 0 && step <= 8 ? (step % 2 ? 'in the ' + sp[(step - 1) / 2] + ' space' : 'on the ' + nth[step / 2] + ' line')
+    : step === -1 ? 'just below the staff' : step === 9 ? 'just above the staff'
+    : step === -2 ? 'on the first ledger line below' : step === 10 ? 'on the first ledger line above'
+    : step === -3 ? 'under the first ledger line below' : step === 11 ? 'over the first ledger line above'
+    : step === -4 ? 'on the second ledger line below' : 'on the second ledger line above';
+  return (m === 60 ? 'Middle C, ' : '') + t;
+}
+const NC = { clef: 'treble', sel: null };
+function ncStaff(c){
+  const s = 9, y0 = c === 'treble' ? 88 : 72, base = ngDia(c === 'treble' ? 64 : 43), F = 'font-family="OPA Music" font-size="' + 4 * s + '"', w = 1.18 * s;
+  let g = '';
+  for (let i = 0; i < 5; i++) g += '<line x1="6" x2="980" y1="' + (y0 - i * s) + '" y2="' + (y0 - i * s) + '" stroke="#1b1f4b" stroke-width="1.1"/>';
+  g += '<text x="12" y="' + (c === 'treble' ? y0 - s : y0 - 3 * s) + '" ' + F + ' fill="#1b1f4b">' + (c === 'treble' ? '\ue050' : '\ue062') + '</text>';
+  const row = ngNaturals(c).map((m, i) => {
+    const x = 52 + i * 62 + 31, step = ngDia(m) - base, y = y0 - step * s / 2, on = NC.sel === m && NC.clef === c;
+    const led = k => { g += '<line x1="' + (x - w / 2 - 4) + '" x2="' + (x + w / 2 + 4) + '" y1="' + (y0 - k * s / 2) + '" y2="' + (y0 - k * s / 2) + '" stroke="#1b1f4b" stroke-width="1.3"/>'; };
+    for (let k = -2; k >= step; k -= 2) led(k);
+    for (let k = 10; k <= step; k += 2) led(k);
+    g += '<text data-ncn="' + c + m + '" x="' + (x - w / 2) + '" y="' + y + '" ' + F + ' fill="' + (on ? '#b04fd0' : '#1b1f4b') + '">\ue0a4</text>';
+    return '<button type="button" class="nc-one' + (on ? ' on' : '') + '" data-nc="' + m + '" data-ncs="' + c + '" aria-label="' + ngName(m) + ', ' + NC_WORD[m] + '"><img src="' + ncSrc(m) + '" alt="" width="54" height="54" draggable="false">' + ngName(m)[0] + '</button>';
+  }).join('');
+  return '<h4 class="nc-clef">' + (c === 'treble' ? 'Treble clef' : 'Bass clef') + '</h4><div class="nc-roll"><div class="nc-in"><svg viewBox="0 0 986 122" aria-hidden="true">' + g + '</svg><div class="nc-row">' + row + '</div></div></div>';
+}
+function ncCard(){
+  return '<section class="lv-card nc-card" id="ncCard" style="--c:#7b3f9e"><div class="lv-head"><h3><i aria-hidden="true"></i>Note characters</h3><p>Every note has a character whose name starts with its letter. Tap one to hear its note.</p></div>' +
+    ncStaff('treble') + ncStaff('bass') + '<p class="nc-say" id="ncSay" aria-live="polite">' + ncSay() + '</p></section>';
+}
+function ncSay(){ return NC.sel == null ? 'Slide each staff sideways to see them all.' : '<b>' + NC_WORD[NC.sel] + ' is ' + ngName(NC.sel)[0] + '.</b> ' + ncWhere(NC.sel, NC.clef).replace(/^./, x => x.toUpperCase()) + '.'; }
+// Beside the note on the staff (or by the answer when only the piano shows). A second call for the same note changes nothing.
+function ncShow(m){
+  if (!ncOn() || !NC_WORD[m]) return;
+  const svg = ngView() !== 'piano' && document.querySelector('#ngStaff svg');
+  if (!svg) { document.getElementById('ngFeed').insertAdjacentHTML('afterbegin', '<img class="nc-feed" src="' + ncSrc(m) + '" alt="">'); return; }
+  if (svg.querySelector('.nc-pic')) return;
+  const [, vy, , vh] = svg.getAttribute('viewBox').split(' ').map(Number), tre = NG.clef === 'treble' || (NG.clef === 'grand' && m >= 60);
+  const y = (NG.clef === 'grand' ? (tre ? 110 : 200) : 150) - (ngDia(m) - ngDia(tre ? 64 : 43)) * 5, S = 50, top = Math.max(vy + 2, Math.min(vy + vh - S - 2, y - S / 2));
+  svg.insertAdjacentHTML('beforeend', '<g class="nc-pic"><rect x="173" y="' + (top - 1) + '" width="' + (S + 4) + '" height="' + (S + 2) + '" rx="10" style="fill:var(--opa-paper)"/><image href="' + ncSrc(m) + '" x="175" y="' + top + '" width="' + S + '" height="' + S + '"/></g>');
+}
+document.getElementById('libNotes').addEventListener('click', e => {
+  const b = e.target.closest('[data-nc]');
+  if (b) {
+    NC.sel = Number(b.dataset.nc); NC.clef = b.dataset.ncs;
+    document.querySelectorAll('#ncCard [data-nc]').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('#ncCard [data-ncn]').forEach(x => x.setAttribute('fill', x.dataset.ncn === NC.clef + NC.sel ? '#b04fd0' : '#1b1f4b'));
+    document.getElementById('ncSay').innerHTML = ncSay();
+    try { tone(NC.sel, audio().currentTime + 0.02, 1); } catch (er) {}
+    return;
+  }
+  const t = e.target.closest('[data-ngchars]');
+  if (t) { try { localStorage.setItem('ngChars', t.dataset.ngchars); } catch (er) {} ncRow(); if (!ncOn()) document.querySelectorAll('#ngStaff .nc-pic, #ngFeed .nc-feed').forEach(x => x.remove()); }
+});
+function ncRow(){
+  document.getElementById('ngCharRow').hidden = ngIsInt() || ngIsChord();
+  document.querySelectorAll('#libNotes [data-ngchars]').forEach(b => { const on = (b.dataset.ngchars === '1') === ncOn(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+}
+// fetched once when a Notes round opens, so the first answer's picture is ready
+let ncGot = false;
+function ncLoad(){ if (ncGot || !ncOn()) return; ncGot = true; Object.keys(NC_WORD).forEach(m => { new Image().src = ncSrc(Number(m)); }); }
 // Notes and Intervals can show the question on the staff, on a piano keyboard, or both.
 // The keyboard covers the clef's whole range (C4 to C6 treble, C2 to C4 bass, C2 to C6 grand staff) with C marked on each octave.
 function ngView(){ try { const v = localStorage.getItem('ngView'); return ['staff', 'piano', 'both'].includes(v) ? v : 'staff'; } catch (e) { return 'staff'; } }
@@ -8569,7 +8840,7 @@ function ngButtons(){
   return L;
 }
 function ngRender(){
-  ngClickShow();
+  ngClickShow(); ncRow();
   const pool = ngPool();
   document.querySelectorAll('#libNotes [data-clef]').forEach(b => b.classList.toggle('on', b.dataset.clef === NG.clef));
   document.querySelectorAll('#libNotes [data-pat]').forEach(b => b.classList.toggle('on', b.dataset.pat === NG.notePat));
@@ -8654,6 +8925,7 @@ function ngStop(){
 }
 function ngStart(){
   NG.on = true; NG.done = 0; NG.red = 0; NG.time = 0; NG.prev = null; NG.clean = 0; NG.paused = false;
+  if (!ngIsInt() && !ngIsChord()) ncLoad();
   qbStart('ng', ngRounds());
   document.getElementById('ngBoardWrap').classList.remove('paused');
   ngRoundButtons();
@@ -8743,7 +9015,8 @@ function ngRight(msg, sound){
   ngTick();
   const f = document.getElementById('ngFeed'); f.className = 'ng-feed ok'; f.textContent = msg;
   if (sound) { try { const a = audio(), gap = ngIsChord() || (ngIsInt() && NG.target && NG.target.harm) ? 0 : 0.35; sound.forEach((m, i) => tone(m, a.currentTime + 0.02 + i * gap, ngIsChord() ? 1.1 : 0.6)); } catch (e) {} }
-  setTimeout(() => { if (!NG.on) return; if (NG.done >= ngRounds()) ngFinish(); else ngNext(); }, 700);
+  // a Notes answer in Practice stays up a little longer, so the character can be seen; Play keeps its quick pace
+  setTimeout(() => { if (!NG.on) return; if (NG.done >= ngRounds()) ngFinish(); else ngNext(); }, !NG.timed && !ngIsInt() && !ngIsChord() && ncOn() ? 1200 : 700);
 }
 // An answer: a letter (tapped or typed), an interval number (tapped) or a key played (midi, with its letter)
 function ngAnswer(a){
@@ -8759,8 +9032,9 @@ function ngAnswer(a){
   if (!ngIsInt()) {
     const want = NG_LETTERS[NG_LETTER[NG.target % 12]], btn = a.letter && L.querySelector('[data-letter="' + a.letter + '"]');
     const ok = a.midi != null ? a.midi === NG.target : a.letter === want;
-    if (ok) { if (btn) btn.classList.add('ok'); ngRight(ngName(NG.target), a.midi == null ? [NG.target] : null); }
+    if (ok) { if (btn) btn.classList.add('ok'); ngRight(ngName(NG.target) + (ncOn() && NC_WORD[NG.target] ? ', ' + NC_WORD[NG.target] : ''), a.midi == null ? [NG.target] : null); }
     else ngWrong(btn, a.midi != null && a.letter === want ? 'Right letter, wrong octave. Play the ' + want + ' shown.' : 'Not ' + a.letter + '. Try again.');
+    ncShow(NG.target); // the note's character: with the name when right, as a hint after a miss
     return;
   }
   const t = NG.target, hiName = NG_LETTERS[(t.hiDia % 7 + 7) % 7] + (t.acc > 0 ? '#' : t.acc < 0 ? 'b' : '') + Math.floor(t.hiDia / 7);
@@ -8869,7 +9143,7 @@ function ngMidiNote(m){
   if (ngIsChord()) { NG_HELD.add(m); ngChordPlayed(); return; }
   // in Intervals a keyboard always answers by playing the two notes (in either order, or together), whatever the answer setting
   if (ngIsInt()) { ngIntPlayed(m); return; }
-  if (NG_LETTER[m % 12] == null) { if (!NG.lock) ngWrong(null, 'Not that one. Try again.'); return; }
+  if (NG_LETTER[m % 12] == null) { if (!NG.lock) { ngWrong(null, 'Not that one. Try again.'); ncShow(NG.target); } return; }
   ngAnswer({ letter: NG_LETTERS[NG_LETTER[m % 12]], midi: m });
 }
 document.getElementById('libNotes').addEventListener('click', e => {
@@ -9038,12 +9312,14 @@ function ngHome(){
   // bars to split, so the cards set how long a round is: 10 questions, 20, or all 30.
   const NG_GROUPS = [['pieces', 10, 'Short rounds of 10 questions.'], ['pairs', 20, 'Longer rounds of 20 questions.'], ['performance', 30, 'The full round: 30 questions.']], rn = ngRounds();
   const cards = '<div class="lpp-sub ng-sub" role="tablist" aria-label="Pieces, Pairs, Performance">' + NG_GROUPS.map(([k, n]) => '<button type="button" role="tab" data-rounds="' + n + '" class="' + (n === rn ? 'on' : '') + '" aria-selected="' + (n === rn) + '"><b>' + k[0].toUpperCase() + k.slice(1) + '</b><small>' + n + ' questions</small></button>').join('') + '</div><p class="label lpp-subwhat">' + ((NG_GROUPS.find(x => x[1] === rn) || NG_GROUPS[0])[2]) + '</p>';
-  home.innerHTML = cards + lvViewRow() + '<div class="lv-grid">' +
+  const ncX = [...document.querySelectorAll('#ncCard .nc-roll')].map(r => r.scrollLeft); // keep the characters where they were
+  home.innerHTML = cards + lvViewRow() + ncCard() + '<div class="lv-grid">' +
     lvCard('Notes', 'One note at a time on the ' + clefName + '.', '#7b3f9e', notes) +
     lvCard('Intervals', 'Name the distance between two notes, or play them in.', '#2f6fd6', ints) +
     lvCard('Chords', 'Name the chord, or play it in.', '#e0708f', chords) + '</div>' +
     '<section class="lv-card lv-one" style="--c:#e0708f"><div class="lv-head"><h3><i aria-hidden="true"></i>Your own chord mix</h3><p>Pick two or more chord types to practice together.</p></div><div class="lv-picks">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
+  home.querySelectorAll('#ncCard .nc-roll').forEach((r, i) => { if (ncX[i]) r.scrollLeft = ncX[i]; });
   // Bryant (Dec 22): "Start here" under the stars of the next level on each road; tapping a level opens it in Practice
   home.querySelectorAll('.lv-node.lv-next .lv-stars').forEach(st => st.insertAdjacentHTML('afterend', '<span class="lv-here">Start here</span>'));
 }
@@ -10828,6 +11104,7 @@ function lppMicOff(){
 // A note from a plugged-in keyboard always counts: if the input was set to something else, switch it to the keyboard.
 function lppMidiNote(m){
   if (typeof tpMidiNote === 'function' && tpMidiNote(m)) return;
+  if (window.GM && GM.run) { gmPlayed(m); return; } // a First Steps game is open
   if (window.NK && NK.run) { nkPlayed(m); return; }
   if (window.FS && FS.open) { if (LPP.input !== 'midi') { LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} fsPop(); } fsInput(m, 0); return; }
   if (!LPP.tab) return;
@@ -11612,8 +11889,10 @@ async function nkListen(){
 // Bryant (Dec 16): an Answer key switch writes every key's name on the keyboard, to turn on and off as needed.
 // A round where it was on at any point is a practice round: its score shows but earns no stars and isn't saved.
 // Black keys show the level's names; on the white-key levels they show both the sharp and the flat.
+// Bryant (Dec 22): the white keys show their note characters too, and a right answer brings up the key's character.
+// Black keys have no character. Characters On/Off in Note Reading's Settings covers this game as well.
 function nkLabel(m){ const L = NK_LEVELS[NK.run ? NK.run.lv : NK.lv]; return nkName(m % 12, L.names === 'white' ? 'both' : L.names); }
-function nkDrawKb(){ const r = NK.run; if (!r || r.m == null) return; nkEl('nkKb').innerHTML = ngKeysSVG([r.m], r.lo, r.hi, 'nk', true, NK.key ? nkLabel : null); }
+function nkDrawKb(){ const r = NK.run; if (!r || r.m == null) return; nkEl('nkKb').innerHTML = ngKeysSVG([r.m], r.lo, r.hi, 'nk', true, NK.key ? nkLabel : null, NK.key && ncOn() ? m => NC_WORD[m] && ncSrc(m) : null); }
 function nkPlayed(m){ const r = NK.run; if (!r || r.lock) return; nkPick(((m % 12) + 12) % 12, null, true); }
 const nkEl = id => document.getElementById(id);
 function nkKey(){ let p = 'me'; try { const pr = typeof opaCurProfile === 'function' ? opaCurProfile() : (typeof opaProfile !== 'undefined' && opaProfile); if (pr && pr.id) p = pr.id; } catch (e) {} return 'nk1:' + p; }
@@ -11637,6 +11916,7 @@ function nkStart(lv){
   ans.innerHTML = pcs.map(pc => '<button type="button" data-nkpc="' + pc + '">' + nkName(pc, L.names).replace('/', '<br>') + '</button>').join('');
   try { pianoLoad(); } catch (e) {}
   nkInShow();
+  ncLoad();
   qbStart('nk', NK_N);
   nkNext();
   nkListen();
@@ -11672,8 +11952,10 @@ function nkPick(pc, btn, played){
   // a tapped answer plays the key; a played one has already sounded (and the microphone must not hear an echo)
   if (!played) try { tone(r.m, audio().currentTime + 0.01, 0.6); if (LPP.mic) LPP.quietUntil = performance.now() + 900; } catch (e) {}
   nkEl('nkFeed').className = 'ng-feed ok'; nkEl('nkFeed').textContent = 'Yes, ' + nkName(want, L.names) + '!';
+  const pic = ncOn() && NC_WORD[r.m];
+  if (pic) { nkEl('nkFeed').textContent += ' ' + pic; nkEl('nkFeed').insertAdjacentHTML('afterbegin', '<img class="nc-feed" src="' + ncSrc(r.m) + '" alt="">'); }
   r.done++;
-  setTimeout(() => { if (NK.run !== r) return; if (r.done >= NK_N) nkFinish(); else nkNext(); }, 700);
+  setTimeout(() => { if (NK.run !== r) return; if (r.done >= NK_N) nkFinish(); else nkNext(); }, pic ? 1200 : 700);
 }
 function nkFinish(){
   const r = NK.run, L = NK_LEVELS[r.lv], score = Math.round(100 * r.right / NK_N), secs = (performance.now() - r.t0) / 1000;
@@ -11706,6 +11988,601 @@ document.addEventListener('change', e => { if (e.target && e.target.id === 'nkKe
 addEventListener('hashchange', () => setTimeout(() => { if (nkEl('libFirst').hidden && NK.run) nkStop(); }, 0));
 window.nkReady = true;
 if (location.hash === '#first') nkRender();
+
+// ===== First Steps games (Bryant, Dec 22: "create these games in the One Path Away app ... very interactive ... under
+// first steps") =====
+// Seven games on one card at the top of First Steps: Finger Numbers (finish the pattern, then play it), Which Finger?
+// (number the ringed finger, or find the finger), Musical Alphabet (scattered letters into order), Fill the Measure
+// (note tiles into wells as long as they are), Add the Beats (how many beats do these notes make?), Compose a Tune (letters into eight places, hear it, then play it) and
+// Lines and Spaces (dots and stars on a big staff, plus a drawing board). Every tile can be dragged or just tapped; a
+// tap goes to the well that glows, and tapping a well makes it the one that glows. The keys on the screen and a
+// connected keyboard answer too, wherever a key makes sense. A round scores how many went right the first time; bests
+// stay on the device per student (gm1:) and each round is saved like every other First Steps round.
+const GM = { run: null, drag: null, noTap: 0, color: '#e79a2f', tool: 'dot' };
+window.GM = GM;
+const gmEl = id => document.getElementById(id);
+const gmPickOne = a => a[Math.floor(Math.random() * a.length)];
+function gmMix(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function gmKey(){ return nkKey().replace(/^nk1:/, 'gm1:'); }
+function gmGet(){ let d = null; try { d = JSON.parse(localStorage.getItem(gmKey())); } catch (e) {} return d && typeof d === 'object' ? d : {}; }
+function gmPut1(f){ if (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) return; const d = gmGet(); f(d); try { localStorage.setItem(gmKey(), JSON.stringify(d)); } catch (e) {} }
+// ----- sound -----
+function gmTone(m, dur){ try { tone(m, audio().currentTime + 0.01, dur || 0.5); } catch (e) {} }
+// a soft low "not that one": two short notes going down
+function gmBuzz(){ try { const a = audio(), t = a.currentTime + 0.01; [[196, 0], [147, 0.13]].forEach(([f, d]) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.22, t + d + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.18); o.connect(g).connect(out); o.start(t + d); o.stop(t + d + 0.2); }); } catch (e) {} }
+const GM_WORD = ['', 'One', 'Two', 'Three', 'Four', 'Five'], GM_CNT = GM_WORD.concat('Six', 'Seven', 'Eight');
+function gmSayNum(n){ try { tpCntPlay(GM_WORD[n], audio().currentTime + 0.12, 1); } catch (e) {} }
+// a letter's name in the recorded voice the app already has (the same switch as the other announcements)
+function gmSayLetter(L){ try {
+  if (!annOn || !annBuf) return; const c = ANN_CLIPS[L.toLowerCase().replace('♯', ' sharp')], a = audio(); if (!c) return;
+  if (!annOut) { annOut = a.createGain(); annOut.connect(masterOut()); }
+  annOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+  const s = a.createBufferSource(); s.buffer = annBuf; s.connect(annOut); s.start(a.currentTime + 0.02, Math.max(0, c[0] - 0.03), c[1] + 0.06);
+} catch (e) {} }
+// ----- pieces of a screen -----
+const gmFeed = (t, cls) => { const f = gmEl('gmFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t || ''; };
+const gmAsk = t => { gmEl('gmAsk').textContent = t; };
+const gmTile = (v, html, cls, extra) => '<button type="button" class="gm-tile' + (cls ? ' ' + cls : '') + '" data-gmtile="' + v + '"' + (extra || '') + '>' + html + '</button>';
+// a timer that only fires if the student is still on the same question of the same game
+function gmLater(fn, ms){ const r = GM.run, tok = r.tok; setTimeout(() => { if (GM.run === r && r.tok === tok) fn(r); }, ms); }
+// The hand, seen from the back, the way a student sees their own hand on the keys: the thumb is finger 1 on both.
+const GM_HAND = [null, [[78, 206], [26, 146], 35], [[82, 150], [66, 52], 33], [[112, 142], [110, 30], 34], [[142, 148], [154, 50], 32], [[166, 166], [194, 94], 28]];
+// o: ring (finger with a ring round its tip), well (a place for a number over that tip), nums ({finger: number shown}), tap (fingers can be tapped)
+function gmHand(hand, o){
+  o = o || {}; const flip = hand === 'l', X = x => flip ? 220 - x : x, id = 'gmg' + hand + (o.id || '');
+  const palm = 'M64 152 C62 128 84 122 112 124 C144 122 172 134 180 158 C186 196 178 226 168 256 L84 256 C78 236 56 218 52 196 C50 178 60 172 64 152 Z';
+  const line = (f, w, st, c) => { const [a, b] = GM_HAND[f]; return '<path d="M' + a.join(' ') + ' L' + b.join(' ') + '" stroke-width="' + w + '" stroke="' + st + '" stroke-linecap="round" fill="none"' + (c || '') + '/>'; };
+  let s = '<svg viewBox="0 -52 220 332" role="img" aria-label="' + (flip ? 'Left' : 'Right') + ' hand"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1" ><stop offset="0" stop-color="#cd986b"/><stop offset="1" stop-color="#b67f52"/></linearGradient></defs><g' + (flip ? ' transform="translate(220 0) scale(-1 1)"' : '') + '>';
+  s += [1, 2, 3, 4, 5].map(f => line(f, GM_HAND[f][2] + 7, '#5c3820')).join('') + '<path d="' + palm + '" fill="#5c3820" stroke="#5c3820" stroke-width="7" stroke-linejoin="round"/>';
+  s += '<rect x="76" y="250" width="100" height="30" rx="9" fill="#4b3f8f"/><rect x="76" y="250" width="100" height="8" rx="4" fill="#7b6fe0"/>';
+  s += '<path d="' + palm + '" fill="#c28b5e"/>';
+  s += [1, 2, 3, 4, 5].map(f => { const [a, b, w] = GM_HAND[f], dx = b[0] - a[0], dy = b[1] - a[1], ln = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI + 90, nx = b[0] - dx / ln * 1, ny = b[1] - dy / ln * 1;
+    return '<g class="gm-f" data-gmf="' + f + '" data-gmh="' + hand + '"' + (o.tap ? ' tabindex="0" role="button" aria-label="Finger ' + (o.tap === 'quiet' ? 'on the ' + (flip ? 'left' : 'right') + ' hand' : f) + '"' : '') + '>' + line(f, w, '#c28b5e', ' class="gm-sk"') +
+      '<rect x="' + (nx - w * 0.27) + '" y="' + (ny - w * 0.3) + '" width="' + w * 0.54 + '" height="' + w * 0.62 + '" rx="' + w * 0.25 + '" fill="#f0cdae" opacity=".85" transform="rotate(' + ang.toFixed(1) + ' ' + nx + ' ' + ny + ')"/>' + line(f, w + 12, 'transparent') + '</g>'; }).join('');
+  s += '<path d="M88 176 C100 168 112 168 120 174 M128 172 C138 168 148 172 154 180" stroke="#935f3b" stroke-width="3" stroke-linecap="round" fill="none"/></g>';
+  const tip = f => { const [, b] = GM_HAND[f]; return [X(b[0]), b[1]]; }, over = f => { const [x, y] = tip(f); return f === 1 ? [x + (flip ? 4 : -4), y - 46] : f === 5 ? [x + (flip ? -4 : 4), y - 46] : [x, y - 48]; };
+  if (o.ring) { const [x, y] = tip(o.ring); s += '<circle class="gm-ring" cx="' + x + '" cy="' + y + '" r="27"/>'; }
+  if (o.well) { const [x, y] = over(o.well); s += '<g class="gm-wellg" data-gmslot="0"><circle class="gm-well" cx="' + x + '" cy="' + y + '" r="24"/><text x="' + x + '" y="' + (y + 9) + '"></text></g>'; }
+  Object.entries(o.nums || {}).forEach(([f, t]) => { const [x, y] = over(Number(f)); s += '<g class="gm-wellg ok"><circle class="gm-well" cx="' + x + '" cy="' + y + '" r="24"/><text x="' + x + '" y="' + (y + 9) + '">' + t + '</text></g>'; });
+  s += [1, 2, 3, 4, 5].map(f => { const [x, y] = tip(f); return '<circle data-gmtip="' + f + '" data-gmh="' + hand + '" cx="' + x + '" cy="' + y + '" r="3" fill="none"/>'; }).join('');
+  return '<div class="gm-hand">' + s + '</svg><span>' + (flip ? 'Left hand' : 'Right hand') + '</span></div>';
+}
+function gmLightFinger(f, h, cls, ms){ document.querySelectorAll('#gmStage .gm-f[data-gmf="' + f + '"]' + (h ? '[data-gmh="' + h + '"]' : '')).forEach(g => { g.classList.add(cls); if (ms) setTimeout(() => g.classList.remove(cls), ms); }); }
+// Keys from lo to hi (both white). top: a round badge on a key; name: the letter on a key.
+function gmKeys(lo, hi, top, name, cls){
+  const ws = []; for (let m = lo; m <= hi; m++) if (!BLACK_PCS.includes(m % 12)) ws.push(m);
+  const pc = 100 / ws.length; let h = '';
+  ws.forEach(m => { const t = top && top(m), n = name ? name(m) : ''; h += '<button type="button" class="w" data-gmk="' + m + '" aria-label="' + (n || gmLetter(m)) + '">' + (t ? '<em>' + t + '</em>' : '') + (n || '') + '</button>'; });
+  ws.forEach((m, i) => { if (i < ws.length - 1 && ws[i + 1] - m === 2) { const k = m + 1, t = top && top(k), n = name ? name(k) : ''; h += '<button type="button" class="b" data-gmk="' + k + '" aria-label="' + (n || gmLetter(k)) + '" style="left:calc(6px + (100% - 12px) * ' + ((i + 1) * pc - pc * 0.3).toFixed(3) / 100 + ');width:calc((100% - 12px) * ' + (pc * 0.6 / 100).toFixed(4) + ')">' + (t ? '<em>' + t + '</em>' : '') + (n || '') + '</button>'; } });
+  return '<div class="gm-kb' + (cls ? ' ' + cls : '') + '" id="gmKb">' + h + '</div>';
+}
+const gmLetter = m => NK_SHARP[((m % 12) + 12) % 12];
+function gmLightKey(m, cls, ms){ const pc = ((m % 12) + 12) % 12, ks = [...document.querySelectorAll('#gmKb [data-gmk]')], k = ks.find(b => Number(b.dataset.gmk) === m) || ks.find(b => Number(b.dataset.gmk) % 12 === pc); if (!k) return; k.classList.remove('hit', 'bad', 'dn'); k.classList.add(cls); clearTimeout(k._t); k._t = setTimeout(() => k.classList.remove(cls), ms || 420); }
+const GM_WHITE = [0, 2, 4, 5, 7, 9, 11];
+const gmWhite = k => 60 + 12 * Math.floor(k / 7) + GM_WHITE[((k % 7) + 7) % 7]; // the k-th white key up from middle C
+// ----- wells: Finger Numbers, Musical Alphabet and Fill the Measure share them -----
+function gmSlotsHtml(r, many){ return r.s.map((s, i) => '<button type="button" class="gm-slot' + (s.val != null ? ' full' : '') + (i === r.now && !r.lock ? ' now' : '') + '" data-gmslot="' + i + '" aria-label="' + (s.val != null ? s.val : 'Empty place ' + (i + 1)) + '">' + (s.val != null ? s.val : '') + '</button>').join(''); }
+function gmNextEmpty(r, from){ for (let i = from; i < r.s.length; i++) if (r.s[i].val == null) return i; for (let i = 0; i < r.s.length; i++) if (r.s[i].val == null) return i; return -1; }
+const gmSlotEl = i => document.querySelector('#gmStage [data-gmslot="' + i + '"]');
+function gmBlink(el, cls, ms){ if (!el) return; el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms || 420); }
+// one more thing got right: it counts toward the score if nothing went wrong on it first
+function gmHit(r, miss){ r.total++; if (!miss) r.first++; }
+function gmWrong(r, msg){ r.wrong++; gmBuzz(); gmFeed(msg, 'no'); }
+// put a tile in a well. true: right, false: wrong, null: nothing happened (no such well, or it's full)
+function gmFill(val, i, tile){
+  const r = GM.run; if (!r || r.lock || !r.s || r.phase) return null;
+  if (i == null) i = r.now;
+  const s = r.s[i]; if (!s || s.val != null) return null;
+  if (!r.G.fits(val, s, r)) { s.miss = (s.miss || 0) + 1; gmWrong(r, r.G.no(val, s, i, r)); gmBlink(gmSlotEl(i), 'no'); if (s.miss >= 2) { r.now = i; r.hint = true; r.G.paint(r); } return false; }
+  s.val = val; gmHit(r, s.miss); r.hint = false; gmFeed('');
+  if (r.tiles) { const t = r.tiles.find(x => tile && x.id === Number(tile.dataset.gmid)) || r.tiles.find(x => !x.used && x.v === val); if (t) t.used = true; }
+  r.G.sound(val, i, r);
+  r.now = gmNextEmpty(r, i + 1);
+  const all = r.now < 0; if (all) r.lock = true;
+  r.G.paint(r); const el = gmSlotEl(i); if (el) gmBlink(el, 'ok', 600);
+  if (all) gmLater(() => r.G.filled(r), 650);
+  return true;
+}
+// light a row of wells one after another, with a sound for each, then go on
+function gmWalk(n, step, each, then){ for (let i = 0; i < n; i++) gmLater(() => { document.querySelectorAll('#gmStage .gm-slot.lit').forEach(x => x.classList.remove('lit')); const el = gmSlotEl(i); if (el) el.classList.add('lit'); each(i); }, i * step); gmLater(() => { document.querySelectorAll('#gmStage .gm-slot.lit').forEach(x => x.classList.remove('lit')); then(); }, n * step + 120); }
+function gmQDone(r, wait){ r.lock = true; r.done++; gmLater(() => { if (r.done >= r.n) gmFinish(); else gmNext(); }, wait == null ? 700 : wait); }
+
+// ===== the games =====
+const GM_FN_KEY = { r: [0, 60, 62, 64, 65, 67], l: [0, 55, 53, 52, 50, 48] }; // the key under each finger, C to G
+const GM_FN_PC = { r: { 0: 1, 2: 2, 4: 3, 5: 4, 7: 5 }, l: { 0: 5, 2: 4, 4: 3, 5: 2, 7: 1 } };
+// Bryant (Dec 22): "let's do a couple of different positions instead of just C position". Lowest note of each hand, and the names of its five keys.
+const GM_POS = { C: { r: 60, l: 48, n: ['C', 'D', 'E', 'F', 'G'] }, G: { r: 67, l: 43, n: ['G', 'A', 'B', 'C', 'D'] }, F: { r: 65, l: 53, n: ['F', 'G', 'A', 'B♭', 'C'] }, D: { r: 62, l: 50, n: ['D', 'E', 'F♯', 'G', 'A'] } };
+let gmPosNow = 'C';
+const gmPosKeys = h => { const P = GM_POS[gmPosNow], k = [0, 2, 4, 5, 7].map(x => P[h] + x); return [0].concat(h === 'l' ? k.reverse() : k); }; // the key under each finger
+const gmPosFinger = (h, m) => { const i = gmPosKeys(h).findIndex((k, f) => f && (k - m) % 12 === 0); return i > 0 ? i : 0; };
+const gmPosName = m => { const i = [0, 2, 4, 5, 7].indexOf((((m - GM_POS[gmPosNow].r) % 12) + 12) % 12); return i < 0 ? '' : GM_POS[gmPosNow].n[i]; };
+function gmSetPos(p){ const r = GM.run; if (!r || r.over || !r.G.pos || !GM_POS[p] || p === gmPosNow) return; gmPosNow = p; gmDragEnd(true); if (!r.lock) gmFeed(''); if (r.phase === 'play') { r.pm = 0; gmAsk(r.G.playAsk()); } r.G.paint(r); }
+const gmBlanks = (n, k, keepFirst) => gmMix(Array.from({ length: n }, (_, i) => i).filter(i => !keepFirst || i)).slice(0, k);
+const gmThree = () => gmMix([1, 2, 3, 4, 5]).slice(0, 3);
+const GM_FN_PAT = {
+  up: () => ({ seq: [1, 2, 3, 4, 5], blank: gmBlanks(5, 3) }),
+  down: () => ({ seq: [5, 4, 3, 2, 1], blank: gmBlanks(5, 3) }),
+  two: () => { const [a, b] = gmThree(); return { seq: [a, b, a, b, a, b], blank: [3, 4, 5] }; },
+  three: () => { const [a, b, c] = gmThree(); return { seq: [a, b, c, a, b, c], blank: [3, 4, 5] }; },
+  twice: () => { const [a, b] = gmThree(); return { seq: gmPickOne([[a, a, b, a, a, b], [a, b, b, a, b, b]]), blank: [3, 4, 5] }; }
+};
+const GM_FNGAME = {
+  id: 'fn', t: 'Finger Numbers', c: '#f0a860', midi: true, pos: true, voice: 'num',
+  ic: '<rect x="3" y="14" width="17" height="24" rx="5" fill="currentColor"/><rect x="23.5" y="14" width="17" height="24" rx="5" fill="currentColor" opacity=".6"/><rect x="44" y="14" width="17" height="24" rx="5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3"/><text x="11.5" y="32" text-anchor="middle" font-size="16" font-weight="800" fill="#1b1f2b">1</text><text x="32" y="32" text-anchor="middle" font-size="16" font-weight="800" fill="#1b1f2b">2</text>',
+  levels: [{ t: 'Counting up', p: ['up'], h: 'r' }, { t: 'Up and down', p: ['up', 'down'], h: 'r' }, { t: 'Two fingers', p: ['two'], h: 'r' }, { t: 'Three fingers', p: ['three'], h: 'r' }, { t: 'Left hand', p: ['up', 'down', 'two', 'three'], h: 'l' }, { t: 'Mix it up', p: ['two', 'three', 'twice'], h: 'rl' }],
+  n: 5,
+  make(L){ const p = GM_FN_PAT[gmPickOne(L.p)](); p.h = gmPickOne(L.h.split('')); return p; },
+  start(r){ r.s = r.q.seq.map((w, i) => r.q.blank.includes(i) ? { want: w, val: null } : { want: w, val: w }); r.now = gmNextEmpty(r, 0); r.pi = 0; gmAsk('Finish the pattern.'); this.paint(r); },
+  paint(r){
+    const play = r.phase === 'play', K = gmPosKeys(r.q.h);
+    gmEl('gmStage').innerHTML = '<div class="gm-pos" role="group" aria-label="Hand position"><span>Position</span>' + Object.keys(GM_POS).map(p => '<button type="button" data-gmpos="' + p + '" class="' + (p === gmPosNow ? 'on' : '') + '" aria-label="' + p + ' position" aria-pressed="' + (p === gmPosNow) + '">' + p + '</button>').join('') + '</div><div class="gm-slots">' + r.s.map((s, i) => '<button type="button" class="gm-slot' + (s.val != null ? ' full' : '') + (play ? (i < r.pi ? ' ok' : i === r.pi ? ' now' : '') : i === r.now && !r.lock ? ' now' : '') + '" data-gmslot="' + i + '" aria-label="' + (s.val || 'Empty') + '">' + (s.val || '') + '</button>').join('') + '</div>' +
+      (play ? gmKeys(Math.min(...K.slice(1)), Math.max(...K.slice(1)), m => K.indexOf(m) > 0 ? K.indexOf(m) : '', gmPosName, 'short')
+        : '<div class="gm-tray">' + [1, 2, 3, 4, 5].map(n => gmTile(n, n, r.hint && r.s[r.now] && r.s[r.now].want === n ? 'hint' : '', ' aria-label="Finger ' + n + '"')).join('') + '</div>') +
+      '<div class="gm-hands small">' + gmHand(r.q.h) + '</div>';
+    if (play && r.s[r.pi]) gmLightFinger(r.s[r.pi].want, null, 'lit');
+  },
+  fits: (v, s) => Number(v) === s.want,
+  no: (v, s, i, r) => 'Not ' + v + '. Look at the pattern again.',
+  sound(v, i, r){ gmTone(gmPosKeys(r.q.h)[v]); gmSayNum(Number(v)); gmLater(() => gmLightFinger(v, null, 'ok', 500), 0); },
+  filled(r){ gmFeed('Watch the fingers.', 'ok');
+    gmWalk(r.s.length, 480, i => { gmTone(gmPosKeys(r.q.h)[r.s[i].want], 0.4); gmLightFinger(r.s[i].want, null, 'lit', 400); }, () => { r.phase = 'play'; r.pi = 0; r.pm = 0; r.lock = false; gmAsk(this.playAsk()); gmFeed(''); this.paint(r); }); },
+  playAsk: () => 'Now play it in ' + gmPosNow + ' position.',
+  key(m, r){
+    const f = gmPosFinger(r.q.h, m);
+    if (r.phase !== 'play') { if (f) { gmFill(f, null); } return; }
+    const want = r.s[r.pi].want;
+    if (f !== want) { r.pm++; gmLightKey(m, 'bad'); gmWrong(r, f ? 'That was finger ' + f + '. Play finger ' + want + '.' : 'Stay in ' + gmPosNow + ' position. Play finger ' + want + '.'); return; }
+    gmHit(r, r.pm); r.pm = 0; r.pi++; gmFeed(''); 
+    if (r.pi >= r.s.length) { r.lock = true; this.paint(r); gmLightKey(m, 'hit'); gmFeed('You played it!', 'ok'); gmQDone(r, 1000); return; }
+    this.paint(r); gmLightKey(m, 'hit');
+  }
+};
+const GM_WFGAME = {
+  id: 'wf', t: 'Which Finger?', c: '#e88ab0', midi: true, voice: 'num',
+  ic: '<g transform="translate(13 -2) scale(.18)"><path d="M78 206 26 146M82 150 66 52M112 142 110 40M142 148 154 56M166 166 194 100" stroke="currentColor" stroke-width="32" stroke-linecap="round" fill="none"/><path d="M64 152C62 128 84 122 112 124c32-2 60 10 68 34 6 38-2 68-12 98H84c-6-20-28-38-32-60-2-18 8-24 12-44Z" fill="currentColor"/></g><circle cx="42" cy="8" r="7" fill="none" stroke="#f6c768" stroke-width="2.6"/>',
+  levels: [{ t: 'Right hand', m: ['name'], h: 'r' }, { t: 'Left hand', m: ['name'], h: 'l' }, { t: 'Find it, right hand', m: ['find'], h: 'r' }, { t: 'Find it, left hand', m: ['find'], h: 'l' }, { t: 'Both hands', m: ['find', 'name'], h: 'rl', two: true }],
+  n: 10,
+  make(L, r){ const last = r.q; let f; do f = 1 + Math.floor(Math.random() * 5); while (last && last.f === f); return { f, h: gmPickOne(L.h.split('')), m: gmPickOne(L.m) }; },
+  start(r){ r.s = null; r.miss = 0; r.hint = false; gmAsk(r.q.m === 'name' ? 'What number is this finger?' : (r.L.two ? (r.q.h === 'l' ? 'Left hand: tap finger ' : 'Right hand: tap finger ') : 'Tap finger ') + r.q.f + '.'); this.paint(r); },
+  paint(r){
+    const q = r.q, hs = r.L.two ? ['l', 'r'] : [q.h], won = r.won;
+    const hands = '<div class="gm-hands">' + hs.map(h => gmHand(h, h !== q.h ? { tap: q.m === 'find' && 'quiet' } : q.m === 'name' ? { ring: q.f, well: q.f } : { tap: 'quiet', nums: won ? { [q.f]: q.f } : null, ring: r.hint && !won ? q.f : 0 })).join('') + '</div>';
+    gmEl('gmStage').innerHTML = hands + '<div class="gm-tray">' + (q.m === 'name' ? [1, 2, 3, 4, 5] : won ? [] : [q.f]).map(n => gmTile(n, n, r.hint && q.m === 'name' && n === q.f ? 'hint' : '', ' aria-label="Number ' + n + '"')).join('') + '</div>';
+  },
+  answer(ok, f, r, h){
+    if (r.lock) return null; const q = r.q;
+    if (!ok) { r.miss++; r.hint = r.miss >= 2; gmWrong(r, q.m === 'name' ? 'Not ' + f + '. Count from the thumb: the thumb is 1.' : h && h !== q.h ? 'That\'s the other hand.' : 'That\'s finger ' + f + '. Count from the thumb.'); if (r.hint) this.paint(r); if (q.m === 'find') gmLightFinger(f, h || q.h, 'no', 500); else gmBlink(gmSlotEl(0), 'no'); return false; }
+    r.lock = true; r.won = true; gmHit(r, r.miss); gmTone(GM_FN_KEY[q.h][q.f]); gmSayNum(q.f); gmFeed('Yes, finger ' + q.f + '!', 'ok');
+    if (q.m === 'find') this.paint(r); else { const w = gmSlotEl(0); w.classList.add('ok'); w.querySelector('text').textContent = q.f; }
+    gmLightFinger(q.f, q.h, 'ok'); gmQDone(r, 850); return true;
+  },
+  tile(v, slot, r, tip){ if (r.q.m === 'name') return this.answer(v === r.q.f, v, r); if (!tip) return null; return this.answer(tip.f === r.q.f && tip.h === r.q.h, tip.f, r, tip.h); },
+  tap(v, r){ return r.q.m === 'name' ? this.answer(v === r.q.f, v, r) : (gmFeed('Drag it to finger ' + r.q.f + ', or tap the finger.'), null); },
+  finger(f, h, r){ if (r.q.m === 'find') this.answer(f === r.q.f && h === r.q.h, f, r, h); },
+  key(m, r){ const f = GM_FN_PC[r.q.h][((m % 12) + 12) % 12]; if (f) this.answer(f === r.q.f, f, r); }
+};
+const GM_ALGAME = {
+  id: 'al', t: 'Musical Alphabet', c: '#5fd0d8', midi: true, voice: 'let',
+  ic: '<circle cx="12" cy="34" r="10.5" fill="currentColor"/><circle cx="33" cy="17" r="10.5" fill="currentColor" opacity=".75"/><circle cx="53" cy="32" r="10.5" fill="currentColor" opacity=".5"/><g font-size="13" font-weight="800" fill="#12232b" text-anchor="middle"><text x="12" y="38.6">C</text><text x="33" y="21.6">D</text><text x="53" y="36.6">E</text></g>',
+  levels: [{ t: 'Three in a row' }, { t: 'Five in a row' }, { t: 'C to C', n: 3 }, { t: 'Start anywhere', n: 3 }, { t: 'Missing letters' }, { t: 'Backwards' }],
+  n: 5,
+  make(L, r){
+    const run = (a, n, d) => Array.from({ length: n }, (_, i) => a + i * (d || 1)), rnd = n => Math.floor(Math.random() * n); let seq, blank, extra = 0;
+    if (r.lv === 0) { seq = run(rnd(6), 3); blank = [1, 2]; extra = 1; }
+    else if (r.lv === 1) { seq = run(rnd(5), 5); blank = [1, 2, 3, 4]; }
+    else if (r.lv === 2) { seq = run(0, 8); blank = [0, 1, 2, 3, 4, 5, 6, 7]; }
+    else if (r.lv === 3) { seq = run(1 + rnd(6), 8); blank = [1, 2, 3, 4, 5, 6, 7]; }
+    else if (r.lv === 4) { seq = run(rnd(7), 8); blank = gmBlanks(8, 4, true); extra = 1; }
+    else { seq = run(4 + rnd(4), 5, -1); blank = [1, 2, 3, 4]; }
+    const need = blank.map(i => ((seq[i] % 7) + 7) % 7), more = gmMix([0, 1, 2, 3, 4, 5, 6].filter(k => !need.includes(k) && !seq.some(x => x % 7 === k))).slice(0, extra);
+    return { seq, blank, tiles: gmMix(need.concat(more)).map(k => ({ v: NG_LETTERS[k], dx: rnd(13) - 6, dy: rnd(25) - 12, r: rnd(21) - 10 })) };
+  },
+  start(r){ const q = r.q; r.s = q.seq.map((k, i) => ({ want: NG_LETTERS[((k % 7) + 7) % 7], val: q.blank.includes(i) ? null : NG_LETTERS[((k % 7) + 7) % 7] })); r.tiles = q.tiles.map((t, id) => Object.assign({ id, used: false }, t)); r.now = gmNextEmpty(r, 0);
+    gmAsk(r.lv === 5 ? 'Go down the alphabet.' : r.lv === 4 ? 'Fill in the missing letters.' : 'Put the letters in order.'); this.paint(r); },
+  paint(r){
+    const q = r.q, lo = Math.min(...q.seq), hi = Math.max(...q.seq), a = hi <= 8 ? 0 : lo, b = hi <= 8 ? Math.max(7, hi) : hi, shown = {}; r.s.forEach((s, i) => { if (s.val != null) shown[gmWhite(q.seq[i])] = s.val; });
+    const want = r.hint && r.s[r.now] ? r.s[r.now].want : null; let hinted = false;
+    gmEl('gmStage').innerHTML = '<div class="gm-slots' + (r.s.length > 6 ? ' many' : '') + '">' + gmSlotsHtml(r) + '</div><div class="gm-tray gm-scatter">' + r.tiles.map(t => { const h = want === t.v && !t.used && !hinted; if (h) hinted = true; return gmTile(t.v, t.v, (t.used ? 'gone' : '') + (h ? ' hint' : ''), ' data-gmid="' + t.id + '" style="--dx:' + t.dx + 'px;--dy:' + t.dy + 'px;--r:' + t.r + 'deg"'); }).join('') + '</div>' + gmKeys(gmWhite(a), gmWhite(b), null, m => shown[m] || '', 'short');
+  },
+  fits: (v, s) => v === s.want,
+  no: (v, s, i, r) => { const prev = r.s[i - 1], near = prev && prev.val != null ? prev.val : null; return near ? 'Not ' + v + '. What comes ' + (r.lv === 5 ? 'before ' : 'after ') + near + (r.lv === 5 ? '?' : '?') : 'Not ' + v + '. Try another letter.'; },
+  sound(v, i, r){ const m = gmWhite(r.q.seq[i]); gmTone(m); gmSayLetter(v); gmLater(() => gmLightKey(m, 'hit', 600), 0); },
+  filled(r){ gmFeed('Listen to it.', 'ok'); gmWalk(r.s.length, 330, i => { const m = gmWhite(r.q.seq[i]); gmTone(m, 0.35); gmLightKey(m, 'dn', 300); }, () => { gmFeed('That\'s it!', 'ok'); gmQDone(r, 600); }); },
+  key(m, r){ const pc = ((m % 12) + 12) % 12; if (r.lock) return; if (BLACK_PCS.includes(pc)) { gmLightKey(m, 'dn'); gmFeed('That\'s a black key. The letters are on the white keys.'); return; } const ok = gmFill(gmLetter(m), null); if (ok === false) gmLightKey(m, 'bad'); }
+};
+// ----- Fill the Measure -----
+const GM_BEATS = { w: 4, hd: 3, h: 2, q: 1, ee: 1 }, GM_NNAME = { w: 'Whole note', hd: 'Dotted half note', h: 'Half note', q: 'Quarter note', ee: 'Two eighth notes' };
+const GM_BPM = 84;
+function gmNote(k){
+  const F = 'font-family="OPA Music" font-size="52" fill="#1b1f4b"', st = (x, y1, y2) => '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '" stroke="#1b1f4b" stroke-width="2.2"/>';
+  if (k === 'w') return '<svg viewBox="0 0 46 64" aria-hidden="true"><text x="12" y="38" ' + F + '>\ue0a2</text></svg>';
+  if (k === 'ee') return '<svg viewBox="0 0 56 64" aria-hidden="true"><text x="4" y="52" ' + F + '>\ue0a4</text><text x="32" y="52" ' + F + '>\ue0a4</text>' + st(18.3, 50, 12) + st(46.3, 50, 12) + '<rect x="17.2" y="11" width="30.2" height="6.5" fill="#1b1f4b"/></svg>';
+  return '<svg viewBox="0 0 46 64" aria-hidden="true"><text x="13" y="52" ' + F + '>' + (k === 'q' ? '\ue0a4' : '\ue0a3') + '</text>' + st(27.3, 50, 11) + (k === 'hd' ? '<circle cx="35" cy="48" r="2.7" fill="#1b1f4b"/>' : '') + '</svg>';
+}
+const GM_CUT = { wh: [[4], [2, 2]], hq: [[2, 1, 1], [1, 1, 2], [1, 2, 1], [2, 2], [1, 1, 1, 1]], all: [[4], [2, 2], [2, 1, 1], [1, 1, 2], [1, 2, 1], [1, 1, 1, 1]], three: [[3], [2, 1], [1, 2], [1, 1, 1]] };
+const GM_FMGAME = {
+  id: 'fm', t: 'Fill the Measure', c: '#c58cf0', voice: 'num',
+  ic: '<rect x="2" y="9" width="60" height="34" rx="7" fill="currentColor"/><g fill="#231a33"><ellipse cx="14" cy="32" rx="5" ry="3.8" transform="rotate(-20 14 32)"/><path d="M17.6 31V14h2.2v17z"/></g><rect x="27" y="14" width="13" height="24" rx="4" fill="none" stroke="#231a33" stroke-width="2.2" stroke-dasharray="3.5 2.6"/><rect x="44" y="14" width="13" height="24" rx="4" fill="none" stroke="#231a33" stroke-width="2.2" stroke-dasharray="3.5 2.6"/>',
+  levels: [{ t: 'Whole and half notes', sig: 4, cut: 'wh', bars: 2, k: ['w', 'h'] }, { t: 'Half and quarter notes', sig: 4, cut: 'hq', bars: 2, k: ['h', 'q'] }, { t: 'All three', sig: 4, cut: 'all', bars: 2, k: ['w', 'h', 'q'] }, { t: 'Three beats', sig: 3, cut: 'three', bars: 2, k: ['hd', 'h', 'q'] }, { t: 'Build your own', sig: 4, build: true, bars: 2, k: ['w', 'h', 'q'] }, { t: 'Build with eighth notes', sig: 4, build: true, bars: 2, k: ['h', 'q', 'ee'] }],
+  n: 5,
+  make(L){ if (L.build) return { build: true, id: Math.random() }; let a, b; do { a = gmPickOne(GM_CUT[L.cut]); b = gmPickOne(GM_CUT[L.cut]); } while (a === b); return { bars: [a, b] }; },
+  start(r){
+    const L = r.L; r.miss = 0;
+    if (L.build) { r.s = null; r.b = Array.from({ length: L.bars }, () => []); gmAsk('Fill each measure with ' + L.sig + ' beats, any way you like.'); }
+    else { r.s = []; r.q.bars.forEach((c, bi) => c.forEach(w => r.s.push({ want: w, val: null, bar: bi }))); r.now = 0; gmAsk('Match each note to its space.'); }
+    this.paint(r);
+  },
+  paint(r){
+    const L = r.L, box = (inner, bi) => '<div class="gm-bar"><div class="gm-sig" aria-label="' + L.sig + ' 4 time">' + (bi ? '' : '<span>' + L.sig + '</span><span>4</span>') + '</div><div class="gm-beats"' + (L.build ? ' data-gmslot="' + bi + '"' : '') + '>' + inner + '<div class="gm-nums" aria-hidden="true">' + Array.from({ length: L.sig }, (_, i) => '<span data-gmbeat="' + (bi * L.sig + i) + '">' + (i + 1) + '</span>').join('') + '</div></div></div>', pc = b => 'width:' + (100 * b / L.sig).toFixed(3) + '%';
+    let h = '';
+    if (L.build) r.b.forEach((ns, bi) => { const left = L.sig - ns.reduce((t, k) => t + GM_BEATS[k], 0); h += box(ns.map((k, i) => '<button type="button" class="gm-slot full" style="' + pc(GM_BEATS[k]) + '" data-gmtake="' + bi + ':' + i + '" data-gmn="' + bi + ':' + i + '" aria-label="' + GM_NNAME[k] + '. Tap to take it out">' + gmNote(k) + '</button>').join('') + (left ? '<div class="gm-room" style="' + pc(left) + '">' + left + (left === 1 ? ' beat' : ' beats') + ' left</div>' : ''), bi); });
+    else for (let bi = 0; bi < L.bars; bi++) h += box(r.s.map((s, i) => s.bar !== bi ? '' : '<button type="button" class="gm-slot' + (s.val ? ' full' : '') + (i === r.now && !r.lock ? ' now' : '') + '" style="' + pc(s.want) + '" data-gmslot="' + i + '" aria-label="' + (s.val ? GM_NNAME[s.val] : 'Space for ' + s.want + (s.want > 1 ? ' beats' : ' beat')) + '">' + (s.val ? gmNote(s.val) : '') + '</button>').join(''), bi);
+    gmEl('gmStage').innerHTML = '<div class="gm-bars">' + h + '</div><div class="gm-tray">' + L.k.map(k => gmTile(k, gmNote(k), 'note' + (r.hint && r.s && r.s[r.now] && r.s[r.now].want === GM_BEATS[k] ? ' hint' : ''), ' aria-label="' + GM_NNAME[k] + '"')).join('') + '</div>';
+  },
+  fits: (v, s) => GM_BEATS[v] === s.want,
+  no: (v, s) => 'That one lasts ' + GM_BEATS[v] + (GM_BEATS[v] > 1 ? ' beats' : ' beat') + '. This space is ' + s.want + (s.want > 1 ? ' beats.' : ' beat.'),
+  sound(v){ gmTone(72, GM_BEATS[v] * 60 / GM_BPM * 0.9); },
+  filled(r){ this.hear(r, r.q.bars && r.s.map(s => s.val)); },
+  // building: any note that still fits goes in; a note already in can be tapped out until both measures are full
+  build(v, bi, r){
+    if (r.lock) return null; if (bi == null) bi = r.b.findIndex(ns => ns.reduce((t, k) => t + GM_BEATS[k], 0) < r.L.sig);
+    const ns = r.b[bi]; if (!ns) return null; const left = r.L.sig - ns.reduce((t, k) => t + GM_BEATS[k], 0);
+    if (!left) return null;
+    if (GM_BEATS[v] > left) { r.miss++; gmWrong(r, 'Too long. There ' + (left === 1 ? 'is 1 beat' : 'are ' + left + ' beats') + ' left.'); gmBlink(document.querySelector('#gmStage .gm-beats[data-gmslot="' + bi + '"]').parentNode, 'no'); return false; }
+    ns.push(v); r.miss2 = r.miss; gmFeed(''); this.sound(v);
+    const full = r.b.every(b => b.reduce((t, k) => t + GM_BEATS[k], 0) === r.L.sig); if (full) r.lock = true;
+    this.paint(r); gmBlink(document.querySelector('[data-gmn="' + bi + ':' + (ns.length - 1) + '"]'), 'ok', 500);
+    // each measure filled counts once, and a note that was too long counts against it
+    if (full) { r.total += r.b.length + r.miss; r.first += r.b.length; gmLater(() => this.hear(r, r.b.flat()), 650); }
+    return true;
+  },
+  tile(v, slot, r){ return this.build(v, slot, r); }, tap(v, r){ return r.L.build ? this.build(v, null, r) : gmFill(v, null); },
+  take(ref, r){ if (r.lock || !r.b) return; const [b, i] = ref.split(':').map(Number); r.b[b].splice(i, 1); this.paint(r); },
+  // hear it: the drum plays each note, the voice counts every beat, and the note and the count light up together
+  hear(r, notes){
+    gmFeed('Count along.', 'ok'); const q = 60 / GM_BPM, sig = r.L.sig, beats = sig * r.L.bars; let t0; try { t0 = audio().currentTime + 0.3; } catch (e) { t0 = 0; }
+    let at = 0; const els = [...document.querySelectorAll('#gmStage .gm-beats .gm-slot')];
+    notes.forEach((k, i) => { const b = at; try { rhDrum(false, t0 + b * q); if (k === 'ee') rhDrum(false, t0 + (b + 0.5) * q); } catch (e) {} gmLater(() => { els.forEach(e => e.classList.remove('lit')); if (els[i]) els[i].classList.add('lit'); }, 300 + b * q * 1000); at += GM_BEATS[k]; });
+    for (let b = 0; b < beats; b++) { try { tpCntPlay(GM_WORD[b % sig + 1], t0 + b * q, q * 0.95); } catch (e) {} gmLater(() => document.querySelectorAll('[data-gmbeat]').forEach(e => e.classList.toggle('lit', Number(e.dataset.gmbeat) === b)), 300 + b * q * 1000); }
+    gmLater(() => { els.forEach(e => e.classList.remove('lit')); document.querySelectorAll('[data-gmbeat]').forEach(e => e.classList.remove('lit')); gmFeed(sig + ' beats in every measure!', 'ok'); gmQDone(r, 700); }, 300 + beats * q * 1000);
+  }
+};
+// ----- Add the Beats (Bryant, Dec 22: a version of the first levels of Rhythm's Add the beats, as one of these games, with
+// "really simple rhythms": whole, half, dotted half, quarter and maybe eighth notes). Notes are joined with plus signs and
+// the student drags the number of beats into the box. Tapping a note counts its beats out loud, one dot a beat. A right
+// answer is counted all the way through. Eighth notes come in pairs, one beat, so every answer is a whole number. -----
+const GM_ABGAME = {
+  id: 'ab', t: 'Add the Beats', c: '#b9d65a', voice: 'num',
+  ic: '<g fill="currentColor"><ellipse cx="10" cy="38" rx="7" ry="5.2" transform="rotate(-20 10 38)"/><path d="M14.400 37V10h2.800v27z"/><ellipse cx="43" cy="38" rx="7" ry="5.2" transform="rotate(-20 43 38)"/><path d="M47.400 37V10h2.800v27z"/></g><path d="M27 18v14M20 25h14" stroke="#f6c768" stroke-width="3.6" stroke-linecap="round"/><path d="M55 21h7M55 29h7" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".7"/>',
+  levels: [{ t: 'Half and quarter notes', k: ['h', 'q'], c: 2, max: 5 }, { t: 'Whole, half and quarter', k: ['w', 'h', 'q'], c: 2, max: 8 }, { t: 'Dotted half notes', k: ['w', 'h', 'q', 'hd'], must: 'hd', c: 2, max: 8 }, { t: 'Three notes', k: ['w', 'hd', 'h', 'q'], c: 3, max: 8 }, { t: 'Eighth notes', k: ['h', 'q', 'ee'], must: 'ee', c: 3, max: 6 }],
+  n: 8, bpm: 100,
+  sum: ns => ns.reduce((t, k) => t + GM_BEATS[k], 0),
+  make(L){ let ns; do ns = Array.from({ length: L.c }, () => gmPickOne(L.k)); while (this.sum(ns) > L.max || (L.must && !ns.includes(L.must))); return { ns }; },
+  start(r){ r.s = [{ want: this.sum(r.q.ns), val: null }]; r.now = 0; r.open = r.q.ns.map(() => 0); r.ct = 0; gmAsk('How many beats?'); if (!r.done) gmFeed(r.L.must === 'ee' ? 'Two eighth notes make one beat.' : 'Tap a note to count its beats.'); this.paint(r); },
+  paint(r){
+    let run = 0; const all = r.hint || r.won;
+    gmEl('gmStage').innerHTML = '<div class="gm-sum"><div class="gm-adds">' + r.q.ns.map((k, i) => { const v = GM_BEATS[k], from = run; run += v;
+      return (i ? '<span class="gm-op" aria-hidden="true">+</span>' : '') + '<button type="button" class="gm-nt" data-gmcount="' + i + '" aria-label="' + GM_NNAME[k] + '. Tap to count its beats">' + gmNote(k) + '<span class="gm-dots" aria-hidden="true">' + Array.from({ length: v }, (_, b) => '<i class="' + (all || b < r.open[i] ? 'on' : '') + '" data-gmdot="' + (from + b) + '">' + (all ? from + b + 1 : b + 1) + '</i>').join('') + '</span></button>'; }).join('') +
+      '</div><div class="gm-eq"><span class="gm-op" aria-hidden="true">=</span>' + gmSlotsHtml(r) + '</div></div><div class="gm-tray gm-nrow">' + Array.from({ length: r.L.max }, (_, i) => gmTile(i + 1, i + 1, r.hint && r.s[0].want === i + 1 && !r.won ? 'hint' : '', ' aria-label="' + (i + 1) + (i ? ' beats"' : ' beat"'))).join('') + '</div>';
+  },
+  // tap a note: its beats are counted one at a time
+  count(i, r){
+    if (r.lock) return; const v = GM_BEATS[r.q.ns[i]], c = ++r.ct, q = 60 / this.bpm; r.open = r.open.map((o, j) => o ? GM_BEATS[r.q.ns[j]] : 0); r.open[i] = 0; gmFeed('');
+    for (let b = 0; b < v; b++) gmLater(() => { if (r.ct !== c || r.lock) return; r.open[i] = b + 1; this.paint(r); const el = document.querySelector('#gmStage [data-gmcount="' + i + '"]'); if (el) { el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), q * 900); }
+      try { const t = audio().currentTime + 0.12; if (!b) rhDrum(false, t); if (!b && r.q.ns[i] === 'ee') rhDrum(false, t + q / 2); tpCntPlay(GM_CNT[b + 1], t, q * 0.95); } catch (e) {} }, b * q * 1000);
+  },
+  fits: (v, s) => Number(v) === s.want,
+  // one miss: every note shows its own beats, ready to add
+  no(v, s, i, r){ r.ct++; r.open = r.q.ns.map(k => GM_BEATS[k]); this.paint(r); return 'Not ' + v + '. Count all the dots.'; },
+  sound(v, i, r){ r.ct++; r.won = true; },
+  filled(r){
+    const ns = r.q.ns, sum = this.sum(ns), q = 60 / this.bpm, off = () => document.querySelectorAll('#gmStage .gm-nt.lit,#gmStage .gm-dots i.lit').forEach(e => e.classList.remove('lit')); let t0, at = 0; gmFeed('Count along.', 'ok');
+    try { t0 = audio().currentTime + 0.3; } catch (e) { t0 = 0; }
+    ns.forEach((k, i) => { const b = at; try { rhDrum(false, t0 + b * q); if (k === 'ee') { rhDrum(false, t0 + (b + 0.5) * q); tpCntPlay('and', t0 + (b + 0.5) * q, q * 0.45); } } catch (e) {}
+      for (let j = 0; j < GM_BEATS[k]; j++) { const n = b + j; try { tpCntPlay(GM_CNT[n + 1], t0 + n * q, q * (k === 'ee' ? 0.48 : 0.95)); } catch (e) {} gmLater(() => { off(); const a = document.querySelector('#gmStage [data-gmcount="' + i + '"]'), d = document.querySelector('#gmStage [data-gmdot="' + n + '"]'); if (a) a.classList.add('lit'); if (d) d.classList.add('lit'); }, 300 + n * q * 1000); } at += GM_BEATS[k]; });
+    gmLater(() => { off(); gmFeed(ns.map(k => GM_BEATS[k]).join(' + ') + ' = ' + sum + ' beats!', 'ok'); gmQDone(r, 900); }, 300 + sum * q * 1000);
+  }
+};
+// ----- Compose a Tune -----
+const GM_CTGAME = {
+  id: 'ct', t: 'Compose a Tune', c: '#62c27e', midi: true, voice: 'let',
+  ic: '<rect x="3" y="27" width="13" height="16" rx="4" fill="currentColor"/><rect x="18.5" y="18" width="13" height="16" rx="4" fill="currentColor" opacity=".8"/><rect x="34" y="9" width="13" height="16" rx="4" fill="currentColor" opacity=".6"/><rect x="49.5" y="18" width="13" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3.5 2.6"/>',
+  levels: [{ t: 'C, E and G', set: [60, 64, 67], lo: 60, hi: 67 }, { t: 'C to G', set: [60, 62, 64, 65, 67], lo: 60, hi: 67 }, { t: 'C to C', set: [60, 62, 64, 65, 67, 69, 71, 72], lo: 60, hi: 72 }, { t: 'Black keys', set: [61, 63, 66, 68, 70], lo: 60, hi: 71 }],
+  free: true, step: 560,
+  start(r){ const d = gmGet(), old = d.tunes && d.tunes[r.lv]; r.tune = Array.from({ length: 8 }, (_, i) => old && r.L.set.includes(old[i]) ? old[i] : null); r.mode = 'write'; r.at = 0; gmAsk('Make up your own tune.'); this.paint(r); },
+  paint(r){
+    const L = r.L, mine = r.mode === 'mine', has = r.tune.filter(m => m != null).length, now = mine ? r.at : r.tune.indexOf(null), name = m => gmLetter(m) + (m === 72 ? '<sup style="font-size:.6em">high</sup>' : '');
+    gmEl('gmStage').innerHTML = '<div class="gm-tune">' + r.tune.map((m, i) => '<button type="button" class="gm-slot' + (m != null ? ' full' : '') + (i === now ? ' now' : '') + (mine && m != null && i < r.at ? ' ok' : '') + '" data-gmslot="' + i + '"' + (m != null && !mine ? ' data-gmtile="' + m + '" data-gmfrom="' + i + '"' : '') + ' aria-label="' + (m != null ? gmLetter(m) + (mine ? '' : '. Tap to take it out') : 'Empty place ' + (i + 1)) + '">' + (m != null ? name(m) : '') + '</button>').join('') + '</div>' +
+      (mine ? '' : '<div class="gm-tray">' + L.set.map(m => gmTile(m, name(m), '', ' aria-label="' + gmLetter(m) + '"')).join('') + '</div>') +
+      '<div class="gm-acts">' + (mine ? '<button type="button" class="quiet" data-gmact="hear">Hear it</button><button type="button" class="quiet" data-gmact="write">Change it</button>'
+        : '<button type="button" class="main" data-gmact="hear"' + (has ? '' : ' disabled') + '>' + (r.playing ? '■ Stop' : '▶ Hear it') + '</button><button type="button" class="quiet" data-gmact="mine"' + (has > 1 ? '' : ' disabled') + '>I\'ll play it</button><button type="button" class="quiet" data-gmact="clear"' + (has ? '' : ' disabled') + '>Clear</button>') + '</div>' +
+      gmKeys(L.lo, L.hi, null, m => L.set.includes(m) ? gmLetter(m) : '', 'short');
+  },
+  keep(r){ gmPut1(d => { d.tunes = d.tunes || {}; d.tunes[r.lv] = r.tune; }); },
+  halt(r){ r.tok++; r.playing = false; try { opaCutAll(); } catch (e) {} },
+  put(m, i, r, from){
+    if (r.playing) this.halt(r);
+    if (i == null) i = r.tune.indexOf(null);
+    if (i < 0) { gmFeed('All eight are full. Tap a letter to take it out.'); return null; }
+    if (from != null) { r.tune[from] = r.tune[i]; }
+    r.tune[i] = m; gmFeed(''); gmTone(m); this.keep(r); this.paint(r); gmBlink(gmSlotEl(i), 'ok', 400); gmLightKey(m, 'hit', 400); return true;
+  },
+  out(i, r){ if (r.playing) this.halt(r); r.tune[i] = null; this.keep(r); gmFeed(''); this.paint(r); },
+  tile(v, slot, r, tip, from){ if (r.mode !== 'write') return null; if (slot == null) { if (from != null) { this.out(from, r); return true; } return null; } if (from === slot) return null; return this.put(v, slot, r, from); },
+  tap(v, r, from){ if (r.mode !== 'write') return; if (from != null) this.out(from, r); else this.put(v, null, r); },
+  slot(i, r){ if (r.mode === 'mine' && r.tune[i] != null) gmTone(r.tune[i]); },
+  hear(r, then){
+    if (r.playing) { this.halt(r); this.paint(r); return; }
+    r.playing = true; this.paint(r); const end = r.tune.reduce((a, m, i) => m != null ? i : a, 0) + 1;
+    gmWalk(end, this.step, i => { const m = r.tune[i]; if (m != null) { gmTone(m, i === end - 1 ? 1.1 : 0.45); gmLightKey(m, 'dn', this.step - 90); } }, () => { r.playing = false; this.paint(r); if (then) then(); });
+  },
+  act(a, r){
+    if (a === 'hear') { this.hear(r); return; }
+    if (r.playing) this.halt(r);
+    if (a === 'clear') { r.tune = r.tune.map(() => null); this.keep(r); gmFeed(''); }
+    if (a === 'write') { r.mode = 'write'; gmAsk('Make up your own tune.'); gmFeed(''); }
+    if (a === 'mine') { r.mode = 'mine'; r.at = r.tune.findIndex(m => m != null); r.pm = 0; r.first = r.total = r.wrong = 0; r.t0 = performance.now(); gmAsk('Play your tune.'); gmFeed(''); }
+    this.paint(r);
+  },
+  key(m, r){
+    const pc = ((m % 12) + 12) % 12;
+    if (r.playing) this.halt(r);
+    if (r.mode === 'write') { const x = r.L.set.includes(m) ? m : r.L.set.find(k => k % 12 === pc); if (x == null) { gmLightKey(m, 'dn'); gmFeed('That key isn\'t in this set.'); return; } this.put(x, null, r); return; }
+    const want = r.tune[r.at]; if (want == null) return;
+    if (pc !== want % 12) { r.pm++; gmLightKey(m, 'bad'); gmWrong(r, 'That was ' + gmLetter(m) + '. Play ' + gmLetter(want) + '.'); return; }
+    gmHit(r, r.pm); r.pm = 0; gmFeed(''); let i = r.at + 1; while (i < 8 && r.tune[i] == null) i++; r.at = i;
+    this.paint(r); gmLightKey(m, 'hit');
+    if (i >= 8) { r.mode = 'over'; gmFeed('You wrote it and you played it!', 'ok'); gmLater(gmFinish, 900); }
+  }
+};
+// ----- Lines and Spaces -----
+const GM_LS = { sp: 30, y0: 172, h: 220 }, GM_PITCH = { t: [64, 65, 67, 69, 71, 72, 74, 76, 77], b: [43, 45, 47, 48, 50, 52, 53, 55, 57] };
+const GM_COLORS = ['#e79a2f', '#e2679a', '#7b5bd6', '#2f8fd0', '#17a2a2', '#1b1f4b'];
+const gmLsY = p => GM_LS.y0 - p * GM_LS.sp / 2;
+const gmLsNm = p => (p % 2 ? 'space ' + (p + 1) / 2 : 'line ' + (p / 2 + 1));
+function gmStarPts(x, y, R){ let s = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? R * 0.46 : R; s += (x + Math.cos(a) * q).toFixed(1) + ',' + (y + Math.sin(a) * q).toFixed(1) + ' '; } return s.trim(); }
+const gmStamp = (k, x, y, c, cls) => k === 'dot' ? '<circle class="gm-st' + (cls || '') + '" cx="' + x + '" cy="' + y + '" r="13" fill="' + c + '"/>' : '<polygon class="gm-st' + (cls || '') + '" points="' + gmStarPts(x, y + 1, 14.5) + '" fill="' + c + '" stroke="' + c + '" stroke-width="2" stroke-linejoin="round"/>';
+const gmStampIcon = (k, c) => '<svg viewBox="0 0 34 34" aria-hidden="true">' + gmStamp(k, 17, 17, c) + '</svg>';
+const GM_TOOLIC = { pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>', eraser: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 19 4 14.500a1.500 1.500 0 0 1 0-2.100l8.400-8.400a1.500 1.500 0 0 1 2.100 0l5.500 5.500a1.500 1.500 0 0 1 0 2.100L12.500 19zM8 8.500l7.500 7.500M8 19h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>' };
+const GM_LSGAME = {
+  id: 'ls', t: 'Lines and Spaces', c: '#62b8f0',
+  ic: '<path d="M2 8h60M2 17h60M2 26h60M2 35h60M2 44h60" stroke="currentColor" stroke-width="1.8" opacity=".7"/><circle cx="14" cy="35" r="5.4" fill="currentColor"/><circle cx="44" cy="17" r="5.4" fill="currentColor"/><polygon points="29,24.5 30.9,28.600 35.200,29 32,32 32.900,36.200 29,34 25.100,36.200 26,32 22.800,29 27.100,28.600" fill="#f6c768"/>',
+  levels: [{ t: 'Lines', k: ['dot'], clef: 't' }, { t: 'Spaces', k: ['star'], clef: 't' }, { t: 'Lines and spaces', k: ['dot', 'star'], clef: 't' }, { t: 'Bass staff', k: ['dot', 'star'], clef: 'b' }, { t: 'Your board', board: true, k: ['dot', 'star'], clef: 't', free: true }],
+  n: 5,
+  make(L, r){
+    const ln = [0, 2, 4, 6, 8], sc = [1, 3, 5, 7], both = L.k.length > 1, all = both ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : L.k[0] === 'dot' ? ln : sc;
+    if (r.done === 0) return { need: all, all: true };
+    return { need: both ? [gmPickOne(ln), gmPickOne(sc)] : [gmPickOne(all)] };
+  },
+  start(r){
+    const q = r.q, L = r.L; r.placed = []; r.miss = {}; r.show = null; r.nums = false;
+    if (!L.k.includes(GM.tool)) GM.tool = L.k[0];
+    if (L.board) { r.items = []; r.undo = []; gmAsk('Dots, stars, pen. Draw what you like, then hear it.'); }
+    else gmAsk(q.all ? (L.k.length > 1 ? 'Dots on the lines, stars in the spaces.' : L.k[0] === 'dot' ? 'Put a dot on every line.' : 'Put a star in every space.') : 'Put ' + q.need.map(p => (p % 2 ? 'a star in ' : 'a dot on ') + gmLsNm(p)).join(' and ') + '.');
+    this.paint(r);
+  },
+  width(){ return gmEl('gmStage').clientWidth > 560 ? 560 : 360; },
+  paint(r){
+    const L = r.L, W = r.W = this.width(), Y = gmLsY, b = L.board, btn = (k, t, drag) => '<button type="button" class="gm-tool' + (GM.tool === k ? ' on' : '') + '" data-gmtool="' + k + '"' + (drag ? ' data-gmtile="' + k + '"' : '') + ' aria-pressed="' + (GM.tool === k) + '">' + (drag ? gmStampIcon(k, GM.color) : GM_TOOLIC[k]) + t + '</button>';
+    let s = '<svg id="gmStaff" viewBox="0 0 ' + W + ' ' + GM_LS.h + '" role="img" aria-label="' + (L.clef === 't' ? 'Treble' : 'Bass') + ' staff"><g id="gmZone"></g>';
+    for (let i = 0; i < 5; i++) s += '<line x1="10" x2="' + (W - 10) + '" y1="' + Y(i * 2) + '" y2="' + Y(i * 2) + '" stroke="#1b1f4b" stroke-width="2.4"/>';
+    s += '<text x="14" y="' + Y(L.clef === 't' ? 2 : 6) + '" font-family="OPA Music" font-size="' + 4 * GM_LS.sp + '" fill="#1b1f4b">' + (L.clef === 't' ? '\ue050' : '\ue062') + '</text>';
+    s += '<g id="gmMarks"></g></svg>';
+    gmEl('gmStage').innerHTML = '<div class="gm-ls"><div class="gm-paper" id="gmPaper">' + s + '</div><div class="gm-tools">' + L.k.map(k => btn(k, k === 'dot' ? 'Dot' : 'Star', true)).join('') + (b ? btn('pen', 'Pen') + btn('eraser', 'Eraser') : '') + '</div><div class="gm-tools"><div class="gm-cols" role="group" aria-label="Colors">' + GM_COLORS.map((c, i) => '<button type="button" data-gmcolor="' + c + '" class="' + (c === GM.color ? 'on' : '') + '" style="background-color:' + c + '" aria-label="' + ['Orange', 'Pink', 'Purple', 'Blue', 'Teal', 'Navy'][i] + '"></button>').join('') + '</div></div>' +
+      (b ? '<div class="gm-acts"><button type="button" class="main" data-gmact="hear" id="gmBHear">▶ Hear it</button><button type="button" class="quiet" data-gmact="undo" id="gmBUndo">Undo</button><button type="button" class="quiet" data-gmact="clear" id="gmBClear">Clear</button></div>' : '') + '</div>';
+    this.marks(r);
+  },
+  marks(r){
+    const g = gmEl('gmMarks'); if (!g) return;
+    if (r.L.board) {
+      g.innerHTML = r.items.map((it, i) => it.t === 'pen' ? '<polyline points="' + it.pts.map(p => p.join(',')).join(' ') + '" fill="none" stroke="' + it.c + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : gmStamp(it.t, it.x, it.y, it.c, '" data-gmi="' + i)).join('');
+      const any = r.items.length > 0; gmEl('gmBHear').disabled = !r.items.some(i => i.p != null); gmEl('gmBHear').textContent = r.playing ? '■ Stop' : '▶ Hear it'; gmEl('gmBUndo').disabled = !r.undo.length; gmEl('gmBClear').disabled = !any; return;
+    }
+    let s = r.placed.map((m, i) => gmStamp(m.p % 2 ? 'star' : 'dot', m.x, gmLsY(m.p), m.c, (i === r.fresh ? ' ok' : '') + '" data-gmi="' + i)).join('');
+    if (r.nums) for (let p = 0; p < 9; p++) if (r.L.k.length > 1 ? true : (p % 2 === 0) === (r.L.k[0] === 'dot')) s += '<text x="' + (r.W - (p % 2 ? 16 : 34)) + '" y="' + (gmLsY(p) + 5) + '" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="14" font-weight="800" fill="' + (p % 2 ? '#c2571a' : '#5b45d6') + '" stroke="#fbfaf6" stroke-width="4" paint-order="stroke">' + (p % 2 ? (p + 1) / 2 : p / 2 + 1) + '</text>';
+    g.innerHTML = s;
+  },
+  // where a point on the screen is on the staff: x, y in staff units and p, the nearest line or space (null when well off the staff)
+  at(cx, cy){
+    const sv = gmEl('gmStaff'); if (!sv) return null; const b = sv.getBoundingClientRect(), r = GM.run;
+    if (cx < b.left - 6 || cx > b.right + 6 || cy < b.top - 6 || cy > b.bottom + 6) return null;
+    const k = Math.min(b.width / r.W, b.height / GM_LS.h) || 1, x = (cx - b.left - (b.width - r.W * k) / 2) / k, y = (cy - b.top - (b.height - GM_LS.h * k) / 2) / k, p = Math.round((GM_LS.y0 - y) / (GM_LS.sp / 2));
+    return { x, y, p: p < 0 || p > 8 ? null : p };
+  },
+  zone(a){ const z = gmEl('gmZone'); if (!z) return; const r = GM.run; if (!a || a.p == null) { z.innerHTML = ''; return; } z.innerHTML = a.p % 2 ? '<rect x="10" width="' + (r.W - 20) + '" y="' + (gmLsY(a.p) - GM_LS.sp / 2) + '" height="' + GM_LS.sp + '" fill="#62b8f0" opacity=".32"/>' : '<rect x="10" width="' + (r.W - 20) + '" y="' + (gmLsY(a.p) - 5) + '" height="10" rx="5" fill="#62b8f0" opacity=".6"/>'; },
+  // a stamp lands: k is dot or star
+  land(k, a, r){
+    if (!a || r.lock) return null; const x0 = r.L.clef === 't' ? 104 : 116, x = Math.round(Math.max(x0, Math.min(r.W - 24, a.x)));
+    if (r.L.board) { this.halt(r); this.save(r); r.items.push({ t: k, x: a.p == null ? Math.round(Math.max(14, Math.min(r.W - 14, a.x))) : x, y: a.p == null ? Math.round(a.y) : gmLsY(a.p), p: a.p, c: GM.color }); if (a.p != null) gmTone(GM_PITCH[r.L.clef][a.p]); this.marks(r); return true; }
+    const q = r.q; if (a.p == null) { gmFeed('Put it on the staff.'); return null; }
+    const isLine = a.p % 2 === 0, want = q.need.includes(a.p), had = r.placed.some(m => m.p === a.p);
+    if (had && (k === 'dot') === isLine) { gmFeed(isLine ? 'That line has one. Try another.' : 'That space has one. Try another.'); return null; }
+    if ((k === 'dot') !== isLine || !want) {
+      const open = q.need.filter(p => !r.placed.some(m => m.p === p)), key = open.filter(p => (p % 2 === 0) === (k === 'dot'))[0]; const mk = key == null ? open[0] : key; r.miss[mk] = (r.miss[mk] || 0) + 1;
+      gmWrong(r, (k === 'dot') !== isLine ? (isLine ? 'That\'s a line. Stars go in the spaces.' : 'That\'s a space. Dots go on the lines.') : 'That\'s ' + gmLsNm(a.p) + '. Count up from the bottom.');
+      if (!q.all) { r.nums = true; this.marks(r); }
+      const g = gmEl('gmMarks'); g.insertAdjacentHTML('beforeend', gmStamp(k, x, gmLsY(a.p), '#e05656', ' bad')); const el = g.lastElementChild; setTimeout(() => el.remove(), 650);
+      return false;
+    }
+    r.placed.push({ p: a.p, x, c: GM.color }); r.fresh = r.placed.length - 1; gmHit(r, r.miss[a.p]); gmFeed(''); gmTone(GM_PITCH[r.L.clef][a.p]); this.marks(r); r.fresh = -1;
+    if (r.placed.length >= q.need.length) { r.lock = true; gmLater(() => this.sweep(r), 550); }
+    return true;
+  },
+  // all in: they light up and sound from the lowest to the highest
+  sweep(r){
+    gmFeed(r.q.all ? 'Listen: up the staff.' : 'Yes!', 'ok'); if (!r.q.all) { gmQDone(r, 650); return; }
+    const o = r.placed.map((m, i) => ({ p: m.p, i })).sort((a, b) => a.p - b.p);
+    o.forEach((m, k) => gmLater(() => { document.querySelectorAll('#gmMarks .lit').forEach(e => e.classList.remove('lit')); const e = document.querySelector('#gmMarks [data-gmi="' + m.i + '"]'); if (e) e.classList.add('lit'); gmTone(GM_PITCH[r.L.clef][m.p], 0.35); }, k * 330));
+    gmLater(() => gmQDone(r, 400), o.length * 330 + 150);
+  },
+  tile(v, slot, r, tip, from, x, y){ return this.land(v, this.at(x, y), r); },
+  save(r){ r.undo.push(JSON.stringify(r.items)); if (r.undo.length > 60) r.undo.shift(); },
+  halt(r){ if (!r.playing) return; r.playing = false; r.tok++; try { opaCutAll(); } catch (e) {} },
+  // a finger on the staff: with a stamp it shows the line or space under it and lands when you let go; the pen draws; the eraser rubs out
+  down(cx, cy, r){ const a = this.at(cx, cy); if (!a || r.lock) return false; this.halt(r); const t = r.L.board ? GM.tool : (r.L.k.includes(GM.tool) ? GM.tool : r.L.k[0]);
+    if (t === 'pen') { this.save(r); r.items.push({ t: 'pen', c: GM.color, pts: [[+a.x.toFixed(1), +a.y.toFixed(1)], [+(a.x + 0.1).toFixed(1), +a.y.toFixed(1)]] }); this.marks(r); }
+    else if (t === 'eraser') { r.rub = JSON.stringify(r.items); this.rub(a, r); }
+    else this.zone(a);
+    r.pt = t; return true; },
+  move(cx, cy, r){ const a = this.at(cx, cy); if (r.pt === 'pen') { if (!a) return; const it = r.items[r.items.length - 1]; it.pts.push([+a.x.toFixed(1), +a.y.toFixed(1)]); const pl = gmEl('gmMarks').lastElementChild; if (pl) pl.setAttribute('points', it.pts.map(p => p.join(',')).join(' ')); } else if (r.pt === 'eraser') { if (a) this.rub(a, r); } else this.zone(a); },
+  up(cx, cy, r, cancel){ const t = r.pt; r.pt = null; this.zone(null); if (t === 'eraser') { if (r.rub !== JSON.stringify(r.items)) r.undo.push(r.rub); this.marks(r); return; } if (t === 'pen') { this.marks(r); return; } if (!cancel) this.land(t, this.at(cx, cy), r); },
+  rub(a, r){ const n = r.items.length, seg = (p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], l = dx * dx + dy * dy, u = l ? Math.max(0, Math.min(1, ((a.x - p[0]) * dx + (a.y - p[1]) * dy) / l)) : 0; return Math.hypot(a.x - p[0] - u * dx, a.y - p[1] - u * dy); };
+    r.items = r.items.filter(it => it.t === 'pen' ? !it.pts.some((p, i) => i && seg(it.pts[i - 1], p) < 13) : Math.hypot(it.x - a.x, it.y - a.y) > 19); if (r.items.length !== n) this.marks(r); },
+  act(a, r){
+    if (a === 'hear') { if (r.playing) { this.halt(r); this.marks(r); return; }
+      const o = r.items.map((it, i) => ({ it, i })).filter(x => x.it.p != null).sort((x, y) => x.it.x - y.it.x); if (!o.length) return; r.playing = true; this.marks(r);
+      // stamps one above the other sound together, like a chord
+      const cols = []; o.forEach(x => { const c = cols[cols.length - 1]; if (c && x.it.x - c[0].it.x < 12) c.push(x); else cols.push([x]); });
+      cols.forEach((c, k) => gmLater(() => { document.querySelectorAll('#gmMarks .lit').forEach(e => e.classList.remove('lit')); c.forEach(x => { const e = document.querySelector('#gmMarks [data-gmi="' + x.i + '"]'); if (e) e.classList.add('lit'); gmTone(GM_PITCH[r.L.clef][x.it.p], 0.45); }); }, k * 480));
+      gmLater(() => { r.playing = false; this.marks(r); }, cols.length * 480 + 200); return; }
+    this.halt(r);
+    if (a === 'undo' && r.undo.length) r.items = JSON.parse(r.undo.pop());
+    if (a === 'clear' && r.items.length) { this.save(r); r.items = []; }
+    this.marks(r);
+  }
+};
+const GM_GAMES = [GM_FNGAME, GM_WFGAME, GM_ALGAME, GM_FMGAME, GM_ABGAME, GM_CTGAME, GM_LSGAME];
+const gmScored = G => G.levels.map((L, i) => i).filter(i => !G.levels[i].board);
+
+// ----- the card on First Steps -----
+function gmHome(){
+  const host = gmEl('gmHome'); if (!host) return; const d = gmGet();
+  host.innerHTML = '<section class="lv-card gm-card" style="--c:#f0a860"><div class="lv-head"><h3><i aria-hidden="true"></i>Games</h3><p>Drag it, tap it, play it.</p></div><div class="gm-grid">' + GM_GAMES.map(G => { const b = d[G.id] || {}, sc = gmScored(G), n = sc.filter(i => b[i]).length;
+    return '<button type="button" class="gm-pick" style="--c:' + G.c + '" data-gmopen="' + G.id + '" aria-label="' + G.t.replace('?', '') + ', ' + n + ' of ' + sc.length + ' levels done"><svg viewBox="0 0 64 52" aria-hidden="true" font-family="Montserrat,system-ui,sans-serif">' + G.ic + '</svg><span>' + G.t + '</span><span class="gm-pips" aria-hidden="true">' + sc.map(i => '<i class="' + (b[i] ? 'on' : '') + '"></i>').join('') + '</span></button>'; }).join('') + '</div></section>';
+}
+// ----- a round -----
+function gmOpen(id, lv){
+  const G = GM_GAMES.find(g => g.id === id); if (!G) return; const b = gmGet()[id] || {};
+  try { if (NK.run) nkStop(); } catch (e) {} try { opaCutAll(); } catch (e) {}
+  if (lv == null) { lv = gmScored(G).find(i => !b[i]); if (lv == null) lv = 0; }
+  gmDragEnd(true);
+  const L = G.levels[lv], r = GM.run = { G, L, lv, n: L.n || G.n || 0, done: 0, first: 0, total: 0, wrong: 0, tok: 0, t0: performance.now(), q: null, lock: false };
+  try { pianoLoad(); } catch (e) {} try { if (G.voice === 'num') tpCntLoad(); if (G.voice === 'let') annLoad(); } catch (e) {}
+  gmEl('libFirst').classList.add('gm-on');
+  const box = gmEl('gmGame'); box.hidden = false; box.style.setProperty('--c', G.c);
+  gmEl('gmTitle').textContent = G.t;
+  gmLvs(); gmEl('gmDone').hidden = true; ['gmAsk', 'gmStage', 'gmFeed'].forEach(i => { gmEl(i).hidden = false; });
+  gmEl('gmMidi').hidden = !G.midi; try { qbKb(); } catch (e) {}
+  gmFeed('');
+  if (G.free || L.free) { qbOff('gm'); G.start(r); } else { qbStart('gm', r.n); gmNext(); }
+  if (window.innerHeight <= 520 && window.innerWidth >= 560 && box.scrollIntoView) box.scrollIntoView(); else window.scrollTo(0, 0);
+}
+function gmLvs(){ const r = GM.run, b = gmGet()[r.G.id] || {}; gmEl('gmLvs').innerHTML = r.G.levels.map((L, i) => '<button type="button" data-gmlv="' + i + '" class="' + (i === r.lv ? 'on' : '') + (b[i] ? " got" : "") + '" aria-label="Level ' + (i + 1) + ', ' + L.t + (b[i] ? ', best ' + b[i] + ' percent' : '') + '"' + (i === r.lv ? ' aria-current="true"' : '') + '>' + (L.board ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block;margin:auto"><path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>' : i + 1) + '</button>').join(''); }
+function gmNext(){
+  const r = GM.run; r.tok++; gmDragEnd(true);
+  const qd = qbTake('gm', { done: r.done, first: r.first, total: r.total, wrong: r.wrong });
+  let q = qd ? JSON.parse(qd) : null;
+  if (!q) { const was = JSON.stringify(r.q); let k = 0; do q = r.G.make(r.L, r); while (JSON.stringify(q) === was && ++k < 12); qbSave('gm', JSON.stringify(q)); }
+  r.q = q; r.lock = false; r.phase = null; r.hint = false; r.won = false; r.miss = 0; r.tiles = null; r.b = null;
+  gmFeed(''); r.G.start(r);
+}
+QB_BACK.gm = () => { const r = GM.run; if (!r || r.lock) return; const c = qbBack('gm'); if (!c) return; Object.assign(r, c); gmNext(); };
+function gmFinish(){
+  const r = GM.run, G = r.G, secs = Math.round((performance.now() - r.t0) / 1000), score = r.total ? (r.first >= r.total ? 100 : Math.min(99, Math.round(100 * r.first / r.total))) : 0, before = (gmGet()[G.id] || {})[r.lv] || 0;
+  r.tok++; r.lock = true; r.over = true;
+  gmPut1(d => { d[G.id] = d[G.id] || {}; d[G.id][r.lv] = Math.max(before, score, 1); });
+  qbOff('gm'); ['gmAsk', 'gmStage', 'gmFeed'].forEach(i => { gmEl(i).hidden = true; });
+  const stars = lvStars(score / 100), next = r.lv + 1 < G.levels.length;
+  gmEl('gmDone').hidden = false;
+  gmEl('gmDone').innerHTML = '<div class="nk-score">' + score + '%</div><div class="gm-star" aria-label="' + stars + ' of 3 stars">' + '★'.repeat(stars) + '<span style="opacity:.25">' + '★'.repeat(3 - stars) + '</span></div><p class="opa-sc">' + r.first + ' of ' + r.total + ' right the first time</p><div class="gm-acts">' +
+    (next ? '<button type="button" class="main" data-gmlv="' + (r.lv + 1) + '">Next: ' + G.levels[r.lv + 1].t + '</button>' : '') + '<button type="button" class="' + (next ? 'quiet' : 'main') + '" data-gmlv="' + r.lv + '">' + (G.free ? 'Back to my tune' : 'Play again') + '</button><button type="button" class="quiet" data-gmall>All games</button></div>';
+  gmLvs();
+  try { opaRecord('first-steps', G.t + ', level ' + (r.lv + 1) + ': ' + G.levels[r.lv].t, score, 100, { seconds: secs, wrong: r.wrong }); } catch (e) {}
+}
+function gmStop(){ gmDragEnd(true); if (GM.run) GM.run.tok++; GM.run = null; try { opaCutAll(); } catch (e) {} qbOff('gm'); gmEl('gmGame').hidden = true; gmEl('gmStage').innerHTML = ''; gmEl('libFirst').classList.remove('gm-on'); gmHome(); }
+// a key, from the screen or a connected keyboard. Any octave counts.
+function gmPlayed(m){ const r = GM.run; if (!r || r.over || (r.lock && !r.playing) || GM.drag && GM.drag.on || !r.G.key) return; r.G.key(m, r); }
+
+// ----- dragging. Pointer events, so a finger, a pencil and a mouse all work the same -----
+function gmSlotAt(x, y){
+  let best = null, bd = 1e9;
+  document.querySelectorAll('#gmStage [data-gmslot]').forEach(el => { const b = el.getBoundingClientRect(), dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom), d = Math.hypot(dx, dy), c = Math.hypot(x - (b.left + b.right) / 2, y - (b.top + b.bottom) / 2) / 1000; if (d + c < bd) { bd = d + c; best = d <= 26 ? el : best; } });
+  return best;
+}
+function gmTipAt(x, y){ let best = null, bd = 70; document.querySelectorAll('#gmStage [data-gmtip]').forEach(el => { const b = el.getBoundingClientRect(), d = Math.hypot(x - (b.left + b.right) / 2, y - (b.top + b.bottom) / 2); if (d < bd) { bd = d; best = { f: Number(el.dataset.gmtip), h: el.dataset.gmh }; } }); return best; }
+const gmVal = t => /^\d+$/.test(t.dataset.gmtile) ? Number(t.dataset.gmtile) : t.dataset.gmtile;
+function gmMoveGhost(d, x, y){ d.gx = x - d.ox; d.gy = y - d.oy; d.g.style.transform = 'translate(' + d.gx + 'px,' + d.gy + 'px)'; }
+function gmDragEnd(now){ const d = GM.drag; if (!d) return; GM.drag = null; if (d.t) d.t.classList.remove('lift'); document.querySelectorAll('#gmStage .over').forEach(e => e.classList.remove('over')); if (d.g && now) d.g.remove(); }
+document.addEventListener('pointerdown', e => {
+  const r = GM.run; if (!r || r.over || !e.target.closest || !e.target.closest('#gmGame') || e.button > 0) return;
+  const k = e.target.closest('[data-gmk]');
+  if (k) { e.preventDefault(); const m = Number(k.dataset.gmk); if (r.lock && !r.playing) return; gmKeyTap = true; gmTone(m); gmLightKey(m, 'dn'); gmPlayed(m); gmKeyTap = false; return; }
+  if (GM.drag) return; // one tile at a time
+  const t = e.target.closest('[data-gmtile]');
+  if (t && !(r.lock && !r.playing)) { const b = t.getBoundingClientRect(); GM.drag = { t, id: e.pointerId, x: e.clientX, y: e.clientY, w: b.width, h: b.height, on: false, touch: e.pointerType !== 'mouse' }; return; }
+  if (e.target.closest('#gmPaper') && r.G.down && r.G.down(e.clientX, e.clientY, r)) { e.preventDefault(); GM.drag = { id: e.pointerId, paper: true, on: true }; try { gmEl('gmPaper').setPointerCapture(e.pointerId); } catch (er) {} }
+});
+document.addEventListener('pointermove', e => {
+  const d = GM.drag, r = GM.run; if (!d || !r || e.pointerId !== d.id) return;
+  if (d.paper) { r.G.move(e.clientX, e.clientY, r); return; }
+  if (!d.on) {
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return;
+    d.on = true; const stamp = d.t.classList.contains('gm-tool'), g = d.g = document.createElement('div'), round = !!d.t.closest('.gm-scatter');
+    g.className = 'gm-ghost' + (stamp ? ' stamp' : round ? ' round' : d.t.classList.contains('note') ? ' note' : ''); g.innerHTML = stamp ? gmStampIcon(d.t.dataset.gmtile, GM.color) : d.t.innerHTML; g.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(g); d.t.classList.add('lift'); const gb = g.getBoundingClientRect(); d.gw = gb.width || 58; d.gh = gb.height || 64;
+    if (stamp && GM.tool !== d.t.dataset.gmtile) { GM.tool = d.t.dataset.gmtile; document.querySelectorAll('[data-gmtool]').forEach(b => b.classList.toggle('on', b.dataset.gmtool === GM.tool)); }
+    // under a finger the tile floats a little higher, so it stays in sight
+    d.ox = d.gw / 2; d.oy = d.gh / 2 + (d.touch ? 26 : 0);
+  }
+  gmMoveGhost(d, e.clientX, e.clientY);
+  const cx = d.gx + d.gw / 2, cy = d.gy + d.gh / 2;
+  if (r.G.zone) { r.G.zone(r.G.at(cx, cy)); return; }
+  const tip = r.G.id === 'wf' && r.q.m === 'find' ? gmTipAt(cx, cy) : null, s = gmSlotAt(cx, cy) || (d.touch ? gmSlotAt(e.clientX, e.clientY) : null);
+  document.querySelectorAll('#gmStage .over').forEach(x => { if (x !== s) x.classList.remove('over'); });
+  if (tip) document.querySelectorAll('#gmStage .gm-f[data-gmf="' + tip.f + '"][data-gmh="' + tip.h + '"]').forEach(x => x.classList.add('over'));
+  else if (s) s.classList.add('over');
+});
+function gmDrop(e, cancel){
+  const d = GM.drag, r = GM.run; if (!d || e.pointerId !== d.id) return;
+  if (d.paper) { GM.drag = null; if (r && r.G.up) r.G.up(e.clientX, e.clientY, r, cancel); GM.noTap = performance.now() + 400; return; }
+  gmDragEnd(false);
+  if (!d.on) return; // a tap: the click does it
+  GM.noTap = performance.now() + 400;
+  let ok = null; const cx = d.gx + d.gw / 2, cy = d.gy + d.gh / 2;
+  if (r && !cancel && !(r.lock && !r.playing)) {
+    if (r.G.zone) r.G.zone(null);
+    const sl = gmSlotAt(cx, cy) || (d.touch ? gmSlotAt(e.clientX, e.clientY) : null), i = sl ? Number(sl.dataset.gmslot) : null, v = gmVal(d.t), from = d.t.dataset.gmfrom != null ? Number(d.t.dataset.gmfrom) : null;
+    if (r.s && !r.phase) { if (sl) ok = gmFill(v, i, d.t); }
+    else if (r.G.tile && (sl || r.G.id !== 'wf' || r.q.m === 'find') && (sl || !r.b)) ok = r.G.tile(v, i, r, gmTipAt(cx, cy), from, cx, cy);
+  }
+  if (r && cancel && r.G.zone) r.G.zone(null);
+  const g = d.g; if (!g) return;
+  if (ok === true) { g.remove(); return; }
+  // not right, or let go somewhere else: it floats back to where it came from
+  if (ok === false) g.classList.add('no');
+  const src = d.t.isConnected ? d.t : document.querySelector('#gmStage [data-gmtile="' + d.t.dataset.gmtile + '"]'), b = src && src.getBoundingClientRect();
+  g.classList.add('home'); if (b && b.width) g.style.transform = 'translate(' + (b.left + b.width / 2 - d.gw / 2) + 'px,' + (b.top + b.height / 2 - d.gh / 2) + 'px)'; g.style.opacity = '0.2';
+  setTimeout(() => g.remove(), 300);
+}
+let gmKeyTap = false;
+document.addEventListener('pointerup', e => gmDrop(e, false));
+document.addEventListener('pointercancel', e => gmDrop(e, true));
+document.addEventListener('contextmenu', e => { if (GM.run && e.target.closest && e.target.closest('#gmGame')) e.preventDefault(); }); // a long press is a slow drag, not a menu
+document.addEventListener('click', e => {
+  if (!e.target.closest) return; const q = s => e.target.closest(s);
+  const op = q('[data-gmopen]'); if (op) { gmOpen(op.dataset.gmopen); return; }
+  if (!q('#gmGame')) return;
+  if (q('#gmStop') || q('[data-gmall]')) { gmStop(); window.scrollTo(0, 0); return; }
+  const lv = q('[data-gmlv]'); if (lv) { gmOpen(GM.run.G.id, Number(lv.dataset.gmlv)); return; }
+  if (q('#gmMidi')) { if (!window.kbConnected && window.connectKeyboard) window.connectKeyboard(); return; }
+  const r = GM.run; if (!r || r.over) return;
+  const po = q('[data-gmpos]'); if (po) { gmSetPos(po.dataset.gmpos); return; }
+  const co = q('[data-gmcolor]'); if (co) { GM.color = co.dataset.gmcolor; document.querySelectorAll('[data-gmcolor]').forEach(b => b.classList.toggle('on', b === co)); document.querySelectorAll('.gm-tool[data-gmtile]').forEach(b => { b.querySelector('svg').outerHTML = gmStampIcon(b.dataset.gmtile, GM.color); }); return; }
+  const ac = q('[data-gmact]'); if (ac && r.G.act) { r.G.act(ac.dataset.gmact, r); return; }
+  if (performance.now() < GM.noTap) return; // the end of a drag, not a tap
+  const to = q('[data-gmtool]'); if (to) { GM.tool = to.dataset.gmtool; document.querySelectorAll('[data-gmtool]').forEach(b => { b.classList.toggle('on', b === to); b.setAttribute('aria-pressed', b === to); }); return; }
+  if (r.lock && !r.playing) return;
+  const tk = q('[data-gmtake]'); if (tk) { r.G.take(tk.dataset.gmtake, r); return; }
+  const cn = q('[data-gmcount]'); if (cn && r.G.count) { r.G.count(Number(cn.dataset.gmcount), r); return; }
+  const t = q('[data-gmtile]'); if (t) { const v = gmVal(t), from = t.dataset.gmfrom != null ? Number(t.dataset.gmfrom) : null; if (r.s && !r.phase) gmFill(v, null, t); else if (r.G.tap) r.G.tap(v, r, from); return; }
+  const f = q('[data-gmf]'); if (f && r.G.finger) { r.G.finger(Number(f.dataset.gmf), f.dataset.gmh, r); return; }
+  const s = q('[data-gmslot]'); if (s) { const i = Number(s.dataset.gmslot); if (r.s && !r.phase && r.s[i] && r.s[i].val == null) { r.now = i; r.hint = false; r.G.paint(r); } else if (r.G.slot) r.G.slot(i, r); return; }
+  const k = q('[data-gmk]'); if (k && e.detail === 0) { const m = Number(k.dataset.gmk); gmTone(m); gmPlayed(m); } // Enter or Space on a key
+});
+document.addEventListener('keydown', e => { const f = GM.run && (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#gmGame .gm-f[tabindex]'); if (f) { e.preventDefault(); GM.run.G.finger(Number(f.dataset.gmf), f.dataset.gmh, GM.run); } });
+addEventListener('hashchange', () => setTimeout(() => { if (gmEl('libFirst').hidden && GM.run) gmStop(); }, 0));
+window.gmReady = true;
+if (location.hash === '#first') gmHome();
 
 // ===== Rhythm: hear a measure over the click and name the rhythm in each beat =====
 // ===== Rhythm vocabulary, shared by the three Rhythm games =====
