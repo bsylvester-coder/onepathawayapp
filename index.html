@@ -19,6 +19,20 @@ var OPA_ANDROID = /Android/i.test(navigator.userAgent);
 var OPA_NO_KB = !OPA_IN_APP && !navigator.requestMIDIAccess && !navigator.bluetooth;
 /* the One Path Away App Store link; the "Get the app" button shows once this is filled in */
 var OPA_APP_URL = '';</script>
+<script>/* Bryant (Dec 22): "students can just scan a QR code that I give them, and that will be their sign in." The code's
+   address ends in #s= and a long random value. It's taken off the address bar before anything else runs, so it isn't left
+   in the browser's history or in a link someone copies, and it waits in this tab until the server has answered. */
+var opaScanCode = null;
+function opaScanGrab(){
+  var m = /^#s=(.*)$/.exec(location.hash); if (!m) return false;
+  opaScanCode = m[1].slice(0, 40);
+  try { sessionStorage.setItem('opaScan', opaScanCode); } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.search);
+  return true;
+}
+if (!opaScanGrab()) { try { opaScanCode = sessionStorage.getItem('opaScan'); } catch (e) {} }
+/* scanned into a tab where the app is already open: start over with the new code */
+addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload(); });</script>
 </head><body>
 <div class="opa-gate" id="opaGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="opa-gate-card">
@@ -32,6 +46,7 @@ var OPA_APP_URL = '';</script>
           <label><span class="opa-vh">Code from the email</span><input type="text" id="gateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email"></label>
           <button type="button" class="opa-btn" id="gateVerify">Sign in</button>
         </div>
+        <button type="button" class="opa-link" id="gateScan" hidden>Scan my student code</button>
         <a class="opa-link" id="gateBuy" href="plans.html" style="text-align:center;text-decoration:none">Not a student? Get One Path Away</a>
         <button type="button" class="opa-link" id="gateAsk">New to Durham Music Academy? Request access</button>
         <div id="gateAskBox" hidden class="opa-stack">
@@ -60,6 +75,7 @@ var OPA_APP_URL = '';</script>
     </div>
     <p class="ng-feed" id="gateFeed" aria-live="polite">Checking your sign-in...</p>
     <button type="button" class="opa-link" id="gateRetry" hidden>Try again</button>
+    <button type="button" class="opa-link" id="gateOther" hidden>Sign in another way</button>
     <p class="opa-foot">We'll email you a sign-in code, so there's no password to remember. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
   </div>
 </div>
@@ -75,6 +91,15 @@ var OPA_APP_URL = '';</script>
     <p class="ng-feed" id="whoFeed" aria-live="polite"></p>
     <button type="button" class="opa-link" id="whoKeep" hidden></button>
     <button type="button" class="opa-link" id="whoOut">Sign out</button>
+  </div>
+</div>
+<div class="opa-gate opa-scan" id="opaScan" role="dialog" aria-modal="true" aria-labelledby="scanTitle" hidden>
+  <div class="opa-gate-card">
+    <h1 id="scanTitle">Scan your code</h1>
+    <p class="opa-sub">Hold the QR code from your teacher in front of the camera.</p>
+    <div class="opa-scan-box"><video id="scanVideo" playsinline muted></video></div>
+    <p class="ng-feed" id="scanFeed" aria-live="polite"></p>
+    <button type="button" class="opa-link" id="scanStop">Cancel</button>
   </div>
 </div>
 <button type="button" class="opa-who-badge" id="opaWhoBadge" hidden aria-label="Change profile"><span class="opa-who-dot" id="whoBadgeDot"></span><b id="whoBadgeName"></b><svg class="opa-who-chev" width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -664,6 +689,18 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .tch-ask-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tch-ask-row input{flex:1 1 140px;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);font:inherit;background:transparent;color:inherit}
 .tch-ask-row button{border:0;border-radius:10px;padding:9px 14px;font:600 15px system-ui,sans-serif;cursor:pointer}.tch-ask-row .ok{background:#0071e3;color:#fff}.tch-ask-row .no{background:rgba(127,127,127,.18);color:inherit}
 .tch-tries span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(127,127,127,.14)}
+.tch-code{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#e3f4e8;color:#17663a;font-size:12px;font-weight:700;vertical-align:1px}
+.opa-scan-box{position:relative;width:100%;aspect-ratio:1;border-radius:20px;overflow:hidden;background:#1d1d1f}.opa-scan-box video{width:100%;height:100%;object-fit:cover;display:block}
+.opa-scan-box::after{content:"";position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:18px;pointer-events:none}
+.qrs{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;overflow:auto;background:rgba(17,20,45,.55);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
+.qrs-card{box-sizing:border-box;width:100%;max-width:400px;display:grid;gap:14px;padding:22px 20px;border-radius:22px;background:#fff;color:#1d1d1f;text-align:center;font:15px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.qrs-card h3{margin:0;font:700 24px/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}.qrs-card p{margin:0;color:#55555b}.qrs-card p.no{color:#d70015}
+.qrs-pic{width:min(240px,70vw);margin:0 auto;border:1px solid #e3e3e8;border-radius:14px;overflow:hidden;background:#fff}.qrs-pic svg{display:block;width:100%;height:auto}
+.qrs-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qrs-card button{all:unset;box-sizing:border-box;cursor:pointer;min-height:46px;padding:10px 12px;border-radius:12px;background:#f0f1f5;color:#1f2a5a;font-weight:700;text-align:center}
+.qrs-card button.main{background:#1f2a5a;color:#fff}.qrs-card button.red{color:#c0101c}.qrs-card button:disabled{opacity:.5}.qrs-card button:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
+.qrs-card button.on{background:#dfe5f7;box-shadow:inset 0 0 0 2px #1f2a5a}
+#opaPrint{display:none}
+@media print{html.opa-printing body>*:not(#opaPrint){display:none!important}html.opa-printing #opaPrint{display:block;color:#000;background:#fff;text-align:center;font-family:Georgia,"Times New Roman",serif;padding-top:20mm}html.opa-printing #opaPrint svg{width:55mm;height:55mm}html.opa-printing #opaPrint h1{font:600 26pt Georgia,serif;margin:0 0 6mm}html.opa-printing #opaPrint p{font-size:13pt;margin:4mm 0 0}}
 #opaViewBar{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#c2410c;color:#fff;font:15px/1.3 system-ui,-apple-system,sans-serif}
 #opaViewBar button{all:unset;cursor:pointer;font-weight:700;padding:8px 18px;border-radius:999px;background:#fff;color:#c2410c}
 html.opa-viewing body{padding-bottom:64px}
@@ -1753,7 +1790,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button></div>
     <a class="hm-about hm-acct" id="hmAcct" href="#account">Sign in to save your scores</a>
     <a class="hm-about hm-acct" id="hmTeach" href="#teacher" hidden>Students' practice</a>
-    <a class="hm-about" href="#plans">Plans and pricing</a>
+    <a class="hm-about" id="hmPlans" href="#plans">Plans and pricing</a>
     <a class="hm-about" href="#about">About and credits</a>
   </nav>
   <header class="lib-head lib-head-foot">
@@ -14693,15 +14730,100 @@ function opaClient(){
   if (opaSb) return opaSb;
   if (!window.supabase || !window.supabase.createClient) return null;
   opaSb = window.supabase.createClient(OPA_DB.url, OPA_DB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
-  opaSb.auth.onAuthStateChange((ev, session) => { opaUser = session ? session.user : null; opaAcctRender(); opaMenuBadge(); opaSignedIn(); });
-  opaSb.auth.getSession().then(r => { opaUser = r.data && r.data.session ? r.data.session.user : null; opaChecked = true; opaAcctRender(); opaMenuBadge(); opaSignedIn(); }, () => { opaChecked = true; opaMenuBadge(); });
+  opaSb.auth.onAuthStateChange((ev, session) => { opaAuthUser = session ? session.user : null; opaUserNow(); });
+  opaSb.auth.getSession().then(r => { opaAuthUser = r.data && r.data.session ? r.data.session.user : null; opaAuthChecked = true; opaUserNow(); }, () => { opaAuthChecked = true; opaUserNow(); });
+  opaCodeStart();
   return opaSb;
 }
+// ===== Signing in with a scanned QR code (Bryant, Dec 22) =====
+// Each student's code is a long random value and holds no name or email. The server (opa_code_open) trades it for a key
+// that this device keeps, and that key only works for that one student's practice and scores: it is not a sign-in to the
+// family's account, so it can't reach the family's email, the other students, the plans, Delete my account or the teacher's page.
+// A device stays signed in until it goes 30 days unused, or Bryant replaces the code or turns it off.
+var opaAuthUser = null, opaAuthChecked = false, opaCode = null, opaCodeBusy = false;
+function opaCodeKept(){ try { const c = JSON.parse(localStorage.getItem('opaCode')); return c && typeof c.s === 'string' ? c : null; } catch (e) { return null; } }
+function opaUserNow(){
+  opaChecked = opaAuthChecked && !opaCodeBusy;
+  opaUser = opaCodeBusy ? null : opaCode ? { id: 'code:' + opaCode.id, email: '', code: true } : opaAuthUser;
+  opaAcctRender(); opaMenuBadge(); opaSignedIn();
+}
+function opaScanDone(){ opaScanCode = null; try { sessionStorage.removeItem('opaScan'); } catch (e) {} }
+async function opaCodeStart(){
+  const scan = opaScanCode, kept = opaCodeKept(); if (!scan && !kept) return;
+  opaCodeBusy = true; gateFeed(scan ? 'Signing you in...' : 'Opening your practice...');
+  const wait = new Promise(r => setTimeout(() => r({ error: 'slow' }), 15000));
+  let r;
+  try { r = await Promise.race([scan ? opaSb.rpc('opa_code_open', { p_code: scan }) : opaSb.rpc('opa_code_me', { p_session: kept.s }), wait]); } catch (e) { r = { error: e }; }
+  const d = r && r.data;
+  if (!r || r.error || !d) {
+    // no answer: keep the code or key, so Try again picks up where this left off
+    gateFeed("One Path Away couldn't be reached. Check your internet connection, then tap Try again.", 'no');
+    document.getElementById('gateRetry').hidden = false; document.getElementById('gateOther').hidden = false; return;
+  }
+  if (d.ok) {
+    if (scan && kept) opaSb.rpc('opa_code_close', { p_session: kept.s }).then(() => {}, () => {});
+    opaCode = { s: scan ? d.session : kept.s, id: d.id, u: d.username };
+    try { localStorage.setItem('opaCode', JSON.stringify(opaCode)); } catch (e) {}
+    opaScanDone(); opaCodeBusy = false; gateFeed(''); opaUserNow(); return;
+  }
+  if (!scan) try { localStorage.removeItem('opaCode'); } catch (e) {}
+  opaScanDone();
+  const msg = d.reason === 'wait' ? 'Too many codes were tried from here. Wait 15 minutes, then scan again.'
+    : scan ? "This code doesn't work. It may have been replaced or turned off. Ask your teacher for a new one."
+    : 'Your student code was replaced or turned off, or it has been a while. Scan your code again.';
+  let other = !!(scan && kept);
+  if (!other) try { const g = await opaSb.auth.getSession(); other = !!(g.data && g.data.session); } catch (e) {}
+  if (other) { // someone is already signed in on this device: say what happened before going back to them
+    gateFeed(msg, 'no'); const b = document.getElementById('gateRetry'); b.textContent = 'Go back to the app'; b.hidden = false; return;
+  }
+  opaCodeBusy = false; opaUserNow(); gateFeed(msg + ' Or sign in with your email.', 'no');
+}
+function opaCodeForget(){ opaScanDone(); try { localStorage.removeItem('opaCode'); } catch (e) {} location.reload(); }
+function opaSignOut(){
+  const sb = opaClient(); if (!sb) return;
+  if (!opaCode) { sb.auth.signOut(); return; }
+  Promise.race([sb.rpc('opa_code_close', { p_session: opaCode.s }), new Promise(r => setTimeout(r, 4000))]).then(opaCodeForget, opaCodeForget);
+}
+document.getElementById('gateOther').addEventListener('click', opaCodeForget);
+// "Scan my student code" on the sign-in screen, for a computer or tablet where the camera app doesn't read codes. Not inside the
+// iPhone app: that build has no camera permission. Nothing it sees leaves the device; it only looks for a student code.
+function opaLib(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+let opaCam = null;
+function opaScanStop(){ if (opaCam) opaCam.getTracks().forEach(t => t.stop()); opaCam = null; document.getElementById('scanVideo').srcObject = null; document.getElementById('opaScan').hidden = true; }
+async function opaScanOpen(){
+  const box = document.getElementById('opaScan'), v = document.getElementById('scanVideo'), f = document.getElementById('scanFeed');
+  const say = (t, c) => { f.className = 'ng-feed' + (c ? ' ' + c : ''); f.textContent = t; };
+  box.hidden = false; say('Starting the camera...');
+  try {
+    if (!window.jsQR) await opaLib('vendor/jsqr-1.4.0.js');
+    const cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    if (box.hidden) { cam.getTracks().forEach(t => t.stop()); return; }
+    opaCam = cam; v.srcObject = cam; await v.play();
+  } catch (e) { say(e && e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this site in your browser, or sign in with your email.' : "The camera couldn't start. Sign in with your email instead.", 'no'); return; }
+  say('Looking for your code...');
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const look = () => {
+    if (!opaCam) return;
+    if (v.videoWidth) {
+      const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+      cx.drawImage(v, 0, 0, cv.width, cv.height);
+      const hit = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height), m = hit && /#s=([A-Za-z0-9_-]{22})$/.exec(hit.data);
+      if (m) { try { sessionStorage.setItem('opaScan', m[1]); } catch (e) {} opaScanStop(); location.reload(); return; }
+      if (hit && hit.data) say("That isn't a One Path Away student code.", 'no');
+    }
+    setTimeout(look, 160);
+  };
+  look();
+}
+document.getElementById('gateScan').hidden = OPA_IN_APP || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+document.getElementById('gateScan').addEventListener('click', opaScanOpen);
+document.getElementById('scanStop').addEventListener('click', opaScanStop);
 // Bryant (Dec 17): the app opens to the public. Anyone can make a free account with their email, but only Durham
 // Music Academy students (the member list, checked by the server) get in free; everyone else subscribes in the iPhone app.
 var opaMember = null, opaMemberFor = null;
 function opaMemberCheck(){
   if (!opaUser) { opaMember = null; opaMemberFor = null; return; }
+  if (opaUser.code) { opaMember = true; opaMemberFor = opaUser.id; opaGate(); return; } // the server just checked the code
   if (opaMemberFor === opaUser.id) return;
   opaMemberFor = opaUser.id; opaMember = null; opaGate();
   const uid = opaUser.id;
@@ -14714,9 +14836,12 @@ function opaSignedIn(){
   const tl = document.getElementById('hmTeach');
   opaMemberCheck();
   if (!opaUser) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaProfShow(); return; }
-  if (!opaProfiles) opaProfLoad();
+  document.getElementById('hmPlans').hidden = !!opaUser.code;
+  if (opaUser.code) { opaProfile = { id: opaCode.id, username: opaCode.u }; opaProfiles = [opaProfile]; opaProfShow(); }
+  else if (!opaProfiles) opaProfLoad();
   setTimeout(() => { try { if (opaUser && window.kbAuto) window.kbAuto(); } catch (e) {} }, 400);
   setTimeout(opaPendFlush, 1500); setTimeout(opaProgSync, 5000);
+  if (opaUser.code) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; return; } // one student only, never the teacher's page
   const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   let seen = null; try { seen = localStorage.getItem('opaVisit:' + opaUser.id); } catch (e) {}
   if (seen !== day) {
@@ -14751,7 +14876,7 @@ function opaProfShow(pick){
   const show = !!(opaUser && opaProfiles && pick);
   who.hidden = !show;
   badge.hidden = !(opaUser && opaProfile && !show);
-  if (opaProfile) { document.getElementById('whoBadgeName').textContent = opaProfile.username; document.getElementById('whoBadgeDot').textContent = opaProfile.username.trim().charAt(0); badge.setAttribute('aria-label', 'Practicing as ' + opaProfile.username + '. Change profile'); badge.title = 'Practicing as ' + opaProfile.username + ' · tap to change'; }
+  if (opaProfile) { document.getElementById('whoBadgeName').textContent = opaProfile.username; document.getElementById('whoBadgeDot').textContent = opaProfile.username.trim().charAt(0); const own = !!(opaUser && opaUser.code); badge.setAttribute('aria-label', 'Practicing as ' + opaProfile.username + (own ? '. My practice' : '. Change profile')); badge.title = 'Practicing as ' + opaProfile.username + (own ? '' : ' · tap to change'); }
   opaWhoPlace();
   document.documentElement.classList.toggle('gated', !opaUser || show);
   if (!show) return;
@@ -14769,7 +14894,7 @@ function opaProfPick(p){
 }
 document.getElementById('whoList').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (!b || !opaProfiles) return; const p = opaProfiles.find(x => x.id === b.dataset.pid); if (p) opaProfPick(p); });
 document.getElementById('whoKeep').addEventListener('click', () => opaProfShow(false));
-document.getElementById('opaWhoBadge').addEventListener('click', () => { if (OPA_VIEW) { if (confirm('Leave ' + OPA_VIEW.name + "'s view and go back to your own?")) opaViewExit(); return; } opaProfShow(true); });
+document.getElementById('opaWhoBadge').addEventListener('click', () => { if (OPA_VIEW) { if (confirm('Leave ' + OPA_VIEW.name + "'s view and go back to your own?")) opaViewExit(); return; } if (opaUser && opaUser.code) { location.hash = '#account'; return; } opaProfShow(true); });
 // Bryant (Dec 16): the profile badge sits at the top, in the open right corner of each page's top bar (it used to float at
 // the bottom right, over Discovery's keyboard). Home has no top bar, so there it rests in the top right corner.
 function opaWhoPlace(){
@@ -14782,7 +14907,7 @@ function opaWhoPlace(){
 // follow whichever page is showing (pages switch by hash, and some by a button)
 let opaWhoT = 0;
 new MutationObserver(() => { clearTimeout(opaWhoT); opaWhoT = setTimeout(opaWhoPlace, 0); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
-document.getElementById('whoOut').addEventListener('click', () => { const sb = opaClient(); if (sb) sb.auth.signOut(); });
+document.getElementById('whoOut').addEventListener('click', opaSignOut);
 // Bryant (Dec 16): students don't make their own usernames. They type the one he assigned to their family's email.
 function opaProfAdd(){
   const f = document.getElementById('whoFeed'), name = document.getElementById('whoName').value.trim().replace(/\s+/g, ' ');
@@ -14806,6 +14931,10 @@ function opaProgSync(){
   const data = opaProgSnap(), txt = JSON.stringify(data);
   if (txt === opaProgLast || txt.length > 900000) return;
   opaProgBusy = true; const uid = opaUser.id;
+  if (opaUser.code) { // the server keeps only this student's stars and this device's best scores
+    sb.rpc('opa_code_progress_save', { p_session: opaCode.s, p_device: opaDevice(), p_data: data }).then(r => { opaProgBusy = false; if (!r.error && r.data && r.data.ok) opaProgLast = txt; }, () => { opaProgBusy = false; });
+    return;
+  }
   sb.from('opa_progress').upsert({ user_id: uid, email: String(opaUser.email || '').toLowerCase(), device: opaDevice(), data, updated_at: new Date().toISOString() }, { onConflict: 'user_id,device' })
     .then(r => { opaProgBusy = false; if (!r.error && opaUser && opaUser.id === uid) opaProgLast = txt; }, () => { opaProgBusy = false; });
 }
@@ -14818,11 +14947,14 @@ async function opaOpenAs(key){
   const s = OPA_T && OPA_T.find(x => x.key === key), sb = opaClient(); if (!s || !sb || OPA_VIEW) return;
   const btns = document.querySelectorAll('[data-openas]'); btns.forEach(b => { b.disabled = true; b.textContent = 'Opening...'; });
   const r = await sb.from('opa_progress').select('email,data,updated_at').in('email', s.emails).order('updated_at', { ascending: true });
+  // and the stars from devices they opened with their QR code
+  if (!r.error && s.pids.length) { const q = await sb.from('opa_code_progress').select('data,updated_at').in('profile_id', s.pids); if (!q.error) r.data = (r.data || []).concat(q.data || []).sort((a, b) => a.updated_at.localeCompare(b.updated_at)); }
   btns.forEach(b => { b.disabled = false; b.textContent = 'Open the app as this student'; });
   if (r.error) { alert('The stars could not be loaded just now. Try again.'); return; }
   const pid = s.pids[0] || null, merged = {};
   const fix = k => { let out = k; s.pids.forEach(p => { if (pid && p !== pid) out = out.split(':' + p + ':').join(':' + pid + ':').replace(new RegExp(':' + p + '$'), ':' + pid); }); return out; };
   (r.data || []).forEach(row => Object.entries(row.data || {}).forEach(([k, v]) => {
+    if (!OPA_PROG_RE.test(k) || typeof v !== 'string') return; // stars and best scores, nothing else
     const k2 = fix(k), a = merged[k2];
     merged[k2] = a != null && /^\d+(\.\d+)?$/.test(a) && /^\d+(\.\d+)?$/.test(v) ? String(Math.max(Number(a), Number(v))) : v; // newer device wins, best numbers kept
   }));
@@ -14853,18 +14985,26 @@ async function opaTeacherRender(){
   const sum = document.getElementById('tchSum'), list = document.getElementById('tchList');
   const sb = opaClient();
   if (!sb || !opaUser) { sum.textContent = 'Sign in first.'; list.innerHTML = ''; return; }
+  if (opaUser.code) { OPA_T = null; sum.textContent = 'This page is only for the teacher.'; list.innerHTML = ''; return; } // a student code never opens it, even on his own phone
   sum.textContent = 'Loading...'; list.innerHTML = '';
   const ok = await sb.rpc('opa_is_teacher');
   if (ok.error || ok.data !== true) { sum.textContent = 'This page is only for the teacher.'; return; }
   opaAskRender();
-  const [res, mem, vis, sig, prf] = await Promise.all([
+  const [res, mem, vis, sig, prf, cRes, cDay, cList] = await Promise.all([
     sb.from('practice_results').select('email,username,section,level,score,out_of,created_at').order('created_at', { ascending: false }).limit(10000),
     sb.from('members').select('email,name,active'),
     sb.from('opa_visits').select('email,day').limit(10000),
     sb.rpc('opa_teacher_signins'),
-    sb.from('opa_profiles').select('id,email,username')
+    sb.from('opa_profiles').select('id,email,username'),
+    sb.from('opa_code_results').select('profile_id,section,level,score,out_of,created_at').order('created_at', { ascending: false }).limit(10000),
+    sb.from('opa_code_days').select('profile_id,day').limit(10000),
+    sb.rpc('opa_code_list')
   ]);
   if (res.error || mem.error) { sum.textContent = 'The practice records could not be loaded just now.'; return; }
+  // rounds from a QR code sign-in belong to a student, not an email: put the student's name and family on them
+  const whose = {}; (prf.data || []).forEach(p => { whose[p.id] = p; });
+  (cRes.data || []).forEach(r => { const p = whose[r.profile_id]; if (p) res.data.push(Object.assign(r, { email: p.email, username: p.username })); });
+  if (cRes.data && cRes.data.length) res.data.sort((a, b) => b.created_at.localeCompare(a.created_at));
   // one entry per student profile (username) under a family email, and one for a family email with no profiles
   const by = {}, fam = {}, names = {};
   // Bryant (Dec 16): one student can sign in from more than one family email (Sophia from hers and her mom's), so a
@@ -14880,12 +15020,16 @@ async function opaTeacherRender(){
   (sig.data || []).forEach(g => Object.values(by).forEach(x => { if (x.emails.includes(g.email)) {
     if (g.first_sign_in && (!x.first || g.first_sign_in < x.first)) x.first = g.first_sign_in;
     if (g.last_sign_in && (!x.last || g.last_sign_in > x.last)) x.last = g.last_sign_in; } }));
+  Object.values(by).forEach(x => { x.code = null; });
+  const forPid = id => Object.values(by).find(x => x.pids.includes(id));
+  (cDay.data || []).forEach(d => { const x = forPid(d.profile_id); if (x) x.days.add(d.day); });
+  (cList.data || []).forEach(c => { const x = forPid(c.profile_id); if (!x) return; if (!x.code || (c.active && !x.code.active)) x.code = c; if (c.last_used && (!x.last || c.last_used > x.last)) x.last = c.last_used; if (c.last_used && !x.first) x.first = c.last_used; });
   OPA_T = Object.values(by).sort((a, b) => {
     const la = a.rows[0] ? a.rows[0].created_at : '', lb = b.rows[0] ? b.rows[0].created_at : '';
     return lb.localeCompare(la) || (a.name || a.email).localeCompare(b.name || b.email);
   });
   const active = OPA_T.filter(s => s.rows.length).length;
-  sum.textContent = OPA_T.length + ' students and family accounts. ' + active + ' have finished at least one round. ' + res.data.length + ' rounds saved in all. Tap a student to see everything.';
+  sum.textContent = OPA_T.length + ' students and family accounts. ' + active + ' have finished at least one round. ' + res.data.length + ' rounds saved in all. Tap a student to see everything, or to make their QR sign-in code.';
   opaTeacherList();
 }
 // Access requests from the sign-in screen. Approve adds the email to the member list and the student's username;
@@ -14917,7 +15061,7 @@ function opaTeacherList(){
   list.innerHTML = OPA_T.filter(s => !q || s.emails.join(' ').includes(q) || (s.name || '').toLowerCase().includes(q)).map(s => {
     const lastR = s.rows[0] ? 'last practiced ' + opaWhen(s.rows[0].created_at) : 'no rounds yet';
     const signed = s.last ? 'last signed in ' + opaWhen(s.last) : 'not signed in yet';
-    return '<div class="tch-st"><button type="button" data-tch="' + opaEsc(s.key) + '"><b>' + opaEsc(s.name || s.email) + '</b><span>' + s.rows.length + ' ' + (s.rows.length === 1 ? 'round' : 'rounds') + '</span><small>' + (s.name ? opaEsc(s.emails.join(' & ')) + ' · ' : '') + lastR + ' · ' + signed + '</small></button><div class="tch-body" hidden></div></div>';
+    return '<div class="tch-st"><button type="button" data-tch="' + opaEsc(s.key) + '"><b>' + opaEsc(s.name || s.email) + (s.code && s.code.active ? '<span class="tch-code">QR code on</span>' : '') + '</b><span>' + s.rows.length + ' ' + (s.rows.length === 1 ? 'round' : 'rounds') + '</span><small>' + (s.name ? opaEsc(s.emails.join(' & ')) + ' · ' : '') + lastR + ' · ' + signed + '</small></button><div class="tch-body" hidden></div></div>';
   }).join('') || '<p class="label">No student matches that.</p>';
 }
 function opaTeacherOpen(email, body){
@@ -14936,9 +15080,71 @@ function opaTeacherOpen(email, body){
       rs.map(r => '<span>' + r.score + (r.out_of ? '/' + r.out_of : '') + ' · ' + opaWhen(r.created_at) + '</span>').join('') + '</div></div>';
   });
   // Bryant (Dec 20): he couldn't open a student who had no saved rounds yet, so the button is always there now
-  h = '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tch-vas" data-openas="' + opaEsc(s.key) + '">Open the app as this student</button><button type="button" class="tch-vas" style="background:#e8eaf3;color:#1f2a5a" data-vas="' + opaEsc(s.key) + '">Scores and stars</button></div>' + h;
+  h = '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tch-vas" data-openas="' + opaEsc(s.key) + '">Open the app as this student</button><button type="button" class="tch-vas" style="background:#e8eaf3;color:#1f2a5a" data-vas="' + opaEsc(s.key) + '">Scores and stars</button>' + (s.pids.length ? '<button type="button" class="tch-vas" style="background:#e8eaf3;color:#1f2a5a" data-qr="' + opaEsc(s.key) + '">QR sign-in code</button>' : '') + '</div>' + h;
   body.innerHTML = h; body.hidden = false;
 }
+// Bryant (Dec 22): his sheet for one student's QR code: make it, see it, print it, save the picture, replace it, turn it off.
+// Every step is checked on the server (opa_code_*), so only his account can do any of it. The printed code always holds the
+// live app's address, wherever he made it, so a printed cover keeps working.
+var OPA_LIVE = 'https://dmaonepathaway.netlify.app/';
+function opaQrSvg(url){ const q = window.qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 8, margin: 32, scalable: true }); }
+async function opaQrSheet(key){
+  const s = OPA_T && OPA_T.find(x => x.key === key), sb = opaClient(); if (!s || !sb || !s.pids.length) return;
+  const pid = s.code ? s.code.profile_id : s.pids[0], live = location.origin + '/' === OPA_LIVE, w = document.createElement('div');
+  let code = null, note = '', bad = false, here = false, busy = true, info = s.code;
+  w.className = 'qrs'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'QR sign-in code for ' + s.name);
+  const url = test => (test ? location.origin + location.pathname : OPA_LIVE) + '#s=' + code;
+  const draw = () => {
+    const nm = opaEsc(s.name), off = busy ? ' disabled' : '';
+    w.innerHTML = '<div class="qrs-card"><h3>' + nm + '</h3>' + (code
+      ? '<div class="qrs-pic">' + opaQrSvg(url(here)) + '</div>' +
+        (live ? '' : '<div class="qrs-row"><button type="button" data-q="print-addr"' + (here ? '' : ' class="on"') + '>For printing</button><button type="button" data-q="here"' + (here ? ' class="on"' : '') + '>Try it on this preview</button></div>') +
+        '<p>' + (here ? 'This one opens the preview, for testing only. Print and Save picture use the one for the live app.' : 'Scan it with a phone or tablet camera. It opens One Path Away signed in as ' + nm + '.') + '</p>' +
+        '<p>' + (info && info.last_used ? 'Last used ' + opaWhen(info.last_used) + '. Signed in on ' + info.devices + (info.devices === 1 ? ' device.' : ' devices.') : 'Not used yet.') + '</p>' +
+        '<div class="qrs-row"><button type="button" class="main" data-q="print"' + off + '>Print</button><button type="button" class="main" data-q="save"' + off + '>Save picture</button><button type="button" data-q="new"' + off + '>Replace code</button><button type="button" class="red" data-q="off"' + off + '>Turn off</button></div>' +
+        '<p style="font-size:13px">Anyone holding this code can practice as ' + nm + ' and see ' + nm + "'s scores, and nothing else. If it's lost, tap Replace code.</p>"
+      : busy ? '<p>One moment...</p>' : '<p>' + (info && !info.active ? 'The code is turned off.' : 'No code yet.') + '</p><button type="button" class="main" data-q="make">Make a new code</button>') +
+      (note ? '<p' + (bad ? ' class="no"' : '') + ' role="status">' + opaEsc(note) + '</p>' : '') + '<button type="button" data-q="close">Close</button></div>';
+  };
+  const call = async (fn, done) => {
+    busy = true; note = ''; draw(); let r; try { r = await sb.rpc(fn, { p_profile: pid }); } catch (e) { r = { error: e }; }
+    busy = false; bad = !!(r.error || !r.data); if (bad) note = "That didn't go through. Check your connection and try again."; else done(r.data); draw();
+  };
+  const made = d => { code = d.code; here = false; info = { profile_id: pid, active: true, last_used: null, devices: 0 }; s.code = info; opaTeacherTag(s); };
+  document.body.appendChild(w); draw();
+  w.addEventListener('click', e => {
+    if (e.target === w) { w.remove(); return; }
+    const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; const q = b.dataset.q;
+    if (q === 'close') w.remove();
+    else if (q === 'here' || q === 'print-addr') { here = q === 'here'; draw(); }
+    else if (q === 'make') call('opa_code_make', made);
+    else if (q === 'new') { if (confirm('Replace the code for ' + s.name + '? The printed one stops working, and every device it signed in is signed out.')) call('opa_code_make', d => { made(d); note = 'New code made. The old one no longer works.'; }); }
+    else if (q === 'off') { if (confirm('Turn off the code for ' + s.name + '? It stops working, and every device it signed in is signed out.')) call('opa_code_off', () => { code = null; info = { profile_id: pid, active: false }; s.code = info; opaTeacherTag(s); }); }
+    else if (q === 'print') opaQrPrint(s.name, opaQrSvg(url(false)));
+    else if (q === 'save') opaQrSave(s.name, url(false));
+  });
+  try { if (!window.qrcode) await opaLib('vendor/qrcode-2.0.4.js'); } catch (e) { busy = false; bad = true; note = "The code couldn't be drawn. Check your connection, then close this and try again."; draw(); return; }
+  if (info && info.active) call('opa_code_show', d => { code = d.ok ? d.code : null; if (!d.ok) info = null; }); else { busy = false; draw(); }
+}
+function opaTeacherTag(s){
+  const b = [...document.querySelectorAll('#tchList [data-tch]')].find(x => x.dataset.tch === s.key), t = b && b.querySelector('.tch-code'); if (!b) return;
+  if (s.code && s.code.active) { if (!t) b.querySelector('b').insertAdjacentHTML('beforeend', '<span class="tch-code">QR code on</span>'); } else if (t) t.remove();
+}
+function opaQrPrint(name, svg){
+  let p = document.getElementById('opaPrint'); if (!p) { p = document.createElement('div'); p.id = 'opaPrint'; document.body.appendChild(p); }
+  p.innerHTML = '<h1>' + opaEsc(name) + '</h1>' + svg + '<p>Scan to open One Path Away</p><p>Durham Music Academy</p>';
+  document.documentElement.classList.add('opa-printing');
+  addEventListener('afterprint', () => { document.documentElement.classList.remove('opa-printing'); }, { once: true });
+  window.print();
+}
+function opaQrSave(name, url){
+  const q = window.qrcode(0, 'M'); q.addData(url); q.make();
+  const n = q.getModuleCount(), k = 24, c = document.createElement('canvas'); c.width = c.height = (n + 8) * k; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) x.fillRect((i + 4) * k, (r + 4) * k, k, k);
+  const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'One Path Away code - ' + name + '.png'; document.body.appendChild(a); a.click(); a.remove();
+}
+document.getElementById('tchList').addEventListener('click', e => { const b = e.target.closest('[data-qr]'); if (b) opaQrSheet(b.dataset.qr); });
 // Bryant (Dec 20): "log in as the student, so I can see like the stars that they've completed, like everything that
 // they've done." Stars are kept on the student's own device, so this rebuilds them from the rounds the app saves to the
 // server: a Learn star is any saved round of that step at that tempo scoring 80 or more (the same rule the app uses).
@@ -15144,7 +15350,7 @@ function opaRecord(section, level, score, outOf, detail){
   const sb = opaClient(); if (!sb || !opaUser) return;
   setTimeout(opaProgSync, 4000);
   const row = { user_id: opaUser.id, email: opaUser.email, profile_id: opaProfile ? opaProfile.id : null, username: opaProfile ? opaProfile.username : null, section, level: String(level), score: Math.round(score), out_of: outOf || null, detail: detail || {}, created_at: new Date().toISOString() };
-  sb.from('practice_results').insert(row).then(r => {
+  (opaUser.code ? opaCodeSave([row]) : sb.from('practice_results').insert(row)).then(r => {
     if (r.error) { console.warn('score not saved yet, kept on this device', r.error.message); opaPendAdd(row); }
     else opaPendFlush();
   }, () => opaPendAdd(row));
@@ -15152,6 +15358,10 @@ function opaRecord(section, level, score, outOf, detail){
 // Bryant (Dec 20): "I am not seeing everybody's scores." A round the server turns down (offline, or a server rule) used
 // to be dropped. Now it waits on this device, with the time it was played, and goes up the next time the app opens
 // signed in, or after the next round that saves.
+function opaCodeSave(rows){
+  return opaSb.rpc('opa_code_save', { p_session: opaCode.s, p_rows: rows.map(r => ({ section: r.section, level: r.level, score: r.score, out_of: r.out_of, detail: r.detail, created_at: r.created_at })) })
+    .then(r => r.error || (r.data && r.data.ok) ? r : { error: { message: 'code sign-in ' + ((r.data && r.data.reason) || 'refused') } });
+}
 function opaPendKey(){ return 'opaPending:' + (opaUser ? opaUser.id : ''); }
 function opaPendGet(){ let a = null; try { a = JSON.parse(localStorage.getItem(opaPendKey())); } catch (e) {} return Array.isArray(a) ? a : []; }
 function opaPendSet(a){ try { if (a.length) localStorage.setItem(opaPendKey(), JSON.stringify(a.slice(-500))); else localStorage.removeItem(opaPendKey()); } catch (e) {} }
@@ -15161,7 +15371,7 @@ function opaPendFlush(){
   const sb = opaClient(); if (!sb || !opaUser || opaPendBusy) return;
   const old = Date.now() - 30 * 864e5, a = opaPendGet().filter(r => r && r.user_id === opaUser.id && Date.parse(r.created_at) > old); if (!a.length) { opaPendSet([]); return; }
   opaPendBusy = true;
-  sb.from('practice_results').insert(a).then(r => { opaPendBusy = false; if (!r.error) opaPendSet([]); }, () => { opaPendBusy = false; });
+  (opaUser.code ? opaCodeSave(a) : sb.from('practice_results').insert(a)).then(r => { opaPendBusy = false; if (!r.error) opaPendSet([]); }, () => { opaPendBusy = false; });
 }
 function opaFeed(t, cls){ const f = document.getElementById('acctFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
 var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', 'play-along': 'Play along', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'First Steps' };
@@ -15171,20 +15381,28 @@ function opaAcctRender(){
   out.hidden = !!opaUser; inn.hidden = !opaUser;
   const sc = document.getElementById('acctSub'); if (sc) sc.hidden = !opaSubActive || !!opaUser;
   if (!opaUser) return;
-  document.getElementById('acctWho').textContent = (opaProfile ? 'Practicing as ' + opaProfile.username + ', signed in as ' : 'Signed in as ') + opaUser.email + '. Every round you finish is saved here.';
+  document.getElementById('acctDelBtn').hidden = !!opaUser.code;
+  document.getElementById('acctWho').textContent = opaUser.code ? 'Signed in with a student code. Every round you finish is saved here.' : (opaProfile ? 'Practicing as ' + opaProfile.username + ', signed in as ' : 'Signed in as ') + opaUser.email + '. Every round you finish is saved here.';
   document.getElementById('acctHello').textContent = opaProfile ? opaProfile.username + "'s practice" : 'Your practice';
   const list = document.getElementById('acctList');
   list.textContent = 'Loading your scores...';
-  opaClient().from('practice_results').select('section,level,score,out_of,created_at').eq('user_id', opaUser.id).eq(opaProfile ? 'profile_id' : 'user_id', opaProfile ? opaProfile.id : opaUser.id).order('created_at', { ascending: false }).limit(50).then(r => {
+  const uid = opaUser.id, sb = opaClient();
+  // signed in by email: this student's rounds from a QR code sign-in are listed too
+  const load = opaUser.code ? sb.rpc('opa_code_rounds', { p_session: opaCode.s }).then(r => r.error || !r.data || !r.data.ok ? { error: true } : { data: r.data.rows })
+    : Promise.all([sb.from('practice_results').select('section,level,score,out_of,created_at').eq('user_id', opaUser.id).eq(opaProfile ? 'profile_id' : 'user_id', opaProfile ? opaProfile.id : opaUser.id).order('created_at', { ascending: false }).limit(50),
+        opaProfile ? sb.from('opa_code_results').select('section,level,score,out_of,created_at').eq('profile_id', opaProfile.id).order('created_at', { ascending: false }).limit(50) : { data: [] }])
+      .then(([r, c]) => r.error ? r : { data: r.data.concat(c.data || []).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 50) });
+  load.then(r => {
+    if (!opaUser || opaUser.id !== uid) return;
     if (r.error) { list.textContent = 'Your scores could not be loaded just now.'; return; }
     if (!r.data.length) { list.textContent = 'No rounds saved yet. Finish a round in Note Reading, Rhythm or Ear Training and it shows up here.'; return; }
     list.innerHTML = r.data.map(x => {
       const d = new Date(x.created_at);
-      return '<div class="acct-row"><b>' + (OPA_SECTION[x.section] || x.section) + ', ' + x.level + '</b><span>' + x.score + (x.out_of ? ' of ' + x.out_of : '') + '</span><small>' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</small></div>';
+      return '<div class="acct-row"><b>' + opaEsc((OPA_SECTION[x.section] || x.section) + ', ' + x.level) + '</b><span>' + x.score + (x.out_of ? ' of ' + x.out_of : '') + '</span><small>' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</small></div>';
     }).join('');
   });
 }
-function opaMenuBadge(){ const a = document.getElementById('hmAcct'); if (a) a.textContent = opaUser ? 'My practice: ' + opaUser.email : 'Sign in to save your scores'; opaGate(); }
+function opaMenuBadge(){ const a = document.getElementById('hmAcct'); if (a) a.textContent = opaUser ? 'My practice: ' + (opaUser.code ? opaCode.u : opaUser.email) : 'Sign in to save your scores'; opaGate(); }
 // Bryant (Dec 15): you sign in before you get into the app. The sign-in screen covers every section until a member is
 // signed in, and comes back on sign-out. Membership is checked by the server when it sends the code.
 var opaChecked = false;
@@ -15316,7 +15534,7 @@ document.getElementById('acctVerify').addEventListener('click', async () => {
   if (r.error) { opaFeed('That code did not work. Check the newest email and try again.', 'no'); return; }
   opaFeed(''); document.getElementById('acctCode').value = ''; document.getElementById('acctCodeBox').hidden = true;
 });
-document.getElementById('acctOutBtn').addEventListener('click', () => { const sb = opaClient(); if (sb) sb.auth.signOut(); });
+document.getElementById('acctOutBtn').addEventListener('click', opaSignOut);
 // Delete my account: the delete-account function removes this email's sign-in, scores, usernames, visits and requests.
 function acctDelShow(on){
   const box = document.getElementById('acctDelBox'); box.hidden = !on;
@@ -15330,7 +15548,7 @@ document.getElementById('acctDelBtn').addEventListener('click', () => acctDelSho
 document.getElementById('acctDelNo').addEventListener('click', () => acctDelShow(false));
 document.getElementById('acctDelYes').addEventListener('click', async () => {
   const sb = opaClient(), yes = document.getElementById('acctDelYes'), feed = document.getElementById('acctDelFeed');
-  if (!sb || !opaUser) return;
+  if (!sb || !opaUser || opaUser.code) return;
   yes.disabled = true; feed.className = 'ng-feed'; feed.textContent = 'Deleting your account...';
   let r;
   try { r = await sb.functions.invoke('delete-account', { body: {} }); } catch (e) { r = { error: e }; }
