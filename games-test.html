@@ -1755,7 +1755,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .gm-tool.on{background:#f5f1ff;color:#1b1f4b}
 .gm-tool[data-gmtile]{touch-action:none;cursor:grab}
 .gm-cols{display:flex;gap:8px;align-items:center}
-.gm-cols button{width:36px;height:36px;padding:0;border-radius:50%;box-shadow:none;border:3px solid transparent;background-clip:padding-box;touch-action:manipulation}
+.gm-cols button{width:36px;height:36px;padding:0;border-radius:50%;box-shadow:none;border:3px solid rgba(255,255,255,.18);background-clip:padding-box;touch-action:manipulation}
 .gm-cols button.on{border-color:#fff}
 .gm-ghost.stamp{width:44px;height:44px;border-radius:50%;background:none;box-shadow:none}
 .gm-ghost.stamp svg{width:44px;height:44px}
@@ -1772,6 +1772,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
   .gm-stage.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
   .gm-hand svg{max-height:64vh}
 }
+@media (max-width:480px){.gm-acts{gap:8px}.gm-acts button{font-size:15px;padding:13px 14px}.gm-tools{gap:6px}.gm-tool{gap:5px;padding:8px 9px;font-size:14px}.gm-tool svg{width:20px;height:20px}}
 @media (max-width:360px){.gm-tile{width:52px;height:58px;font-size:24px}.gm-tray{gap:7px}.gm-lvs button{width:32px;height:32px}}
 @media (prefers-reduced-motion:reduce){.gm-ring,.gm-tile.hint,.gm-slot.ok,.gm-slot.no{animation:none}}
 .gm-bar.no{animation:gmShake .32s;box-shadow:0 0 0 3px #e05656}
@@ -2457,7 +2458,7 @@ if (location.hash === '#first') gmHome();
     }
     else if (g === 'ct') {
       if (r.mode === 'write') { const i = r.tune.indexOf(null); if (i >= 0) await drag(c($$('.gm-tray .gm-tile')[(n * 3) % r.L.set.length]), c(gmSlotEl(i))); else await tap($('[data-gmact=mine]')); }
-      else await tap(keyFor(r.tune[r.at]));
+      else if (r.at < 8) await tap(keyFor(r.tune[r.at])); else await wait(40);
     }
     else if (g === 'ls') {
       const sv = $('#gmStaff').getBoundingClientRect(), k = sv.width / r.W, at = p => [sv.left + (120 + p * (r.W - 160) / 8) * k, sv.top + gmLsY(p) * k];
