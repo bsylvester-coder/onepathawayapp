@@ -1530,9 +1530,11 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .lpp-row .group-title{margin:0 4px 0 0}
 .lpp-conn{padding:9px 14px;font-size:14px}
 .lpp-sub[hidden]{display:none}
-.lpp-sub{display:grid;grid-template-columns:1fr 1fr;gap:0;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.lpp-subwhat{margin:2px 2px 0;font-size:13px}
+.lpp-sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
 .lpp-sub button{display:grid;justify-items:center;gap:5px;border:0;padding:10px 8px;background:transparent;color:var(--muted);cursor:pointer;font:600 12px Montserrat,system-ui,sans-serif}
 .lpp-sub button b{font:800 16px Montserrat,system-ui,sans-serif}
+@media (max-width:400px){.lpp-sub button{padding:9px 4px}.lpp-sub button b{font-size:14px}}
 .lpp-sub button.on{background:#f6f3ff;color:#1b1f4b}
 .lpp-meter{width:70%;height:7px;border-radius:9px;background:rgba(127,127,140,.3);overflow:hidden}
 .lpp-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#62c27e,#f6c768);transition:width .4s}
@@ -1687,12 +1689,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .qb-on #rhCount,.qb-on #ctCount,.qb-on #abCount,.qb-on #tpCount,.qb-on #ngCount,.qb-on #nkCount{display:none}
 .qb-on #earCount{display:none}
 /* Bryant (Dec 21): in Note Reading, Next level and Connect keyboard sit up in this bar, beside the question number */
-.ng-pp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ng-pp button{display:grid;gap:2px;justify-items:center;padding:14px 10px;border-radius:20px;border:2px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;font:inherit;cursor:pointer}
-.ng-pp b{font-size:30px;font-weight:900;line-height:1.05;letter-spacing:-.01em}
-.ng-pp span{font-size:14px;font-weight:600;opacity:.75}
-.ng-pp button.on{border-color:#9d8cff;background:rgba(157,140,255,.24);box-shadow:0 0 22px -8px rgba(157,140,255,.8)}
-.ng-pp button[data-timed="1"].on{border-color:#e8a54a;background:rgba(232,165,74,.2);box-shadow:0 0 22px -8px rgba(232,165,74,.8)}
+.lv-here{flex:none;margin-top:5px;border-radius:999px;padding:2px 8px;background:#c9327f;color:#fff;font:800 10px Montserrat,system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 3px rgba(201,50,127,.25)}
 .qbar.qbar-x{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-height:0}
 .qbar-x .qbar-back{position:static;transform:none;white-space:nowrap}
 .qbar-x .qbar-n{text-align:center;white-space:nowrap;font-size:18px}
@@ -2121,7 +2118,9 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Note Reading</span><span></span></nav>
     <!-- Bryant (Dec 21): "under the note reading section, let's put like in really big bold letters at the top ... two options.
          It's gonna be either practice or play. So practice is without the timer, and then play is with the timer." -->
-    <div class="ng-pp" role="group" aria-label="Practice or play"><button type="button" class="on" data-timed="0"><b>Practice</b><span>No timer</span></button><button type="button" data-timed="1"><b>Play</b><span>Timed and scored</span></button></div>
+    <!-- Bryant (Dec 22): "the same setup for note reading": Learn shows the levels and their stars with Start here; Practice has
+         no timer and no metronome; Play is timed with the metronome. -->
+    <div class="lpp-bar ng-pp" role="tablist" aria-label="Learn, Practice, Play"><button type="button" class="lpp-tab" data-ngtab="learn" role="tab" aria-selected="true"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Learn</button><button type="button" class="lpp-tab" data-ngtab="practice" role="tab" aria-selected="false" title="No timer, no metronome"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg>Practice</button><button type="button" class="lpp-tab" data-ngtab="play" role="tab" aria-selected="false" title="Timed, with the metronome"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play</button></div>
     <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, name or play chords. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
     <div class="ng-bar"><button type="button" class="ng-gear" id="ngGear" aria-label="Settings" aria-expanded="false" aria-controls="ngPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button><span class="ng-summary" id="ngSummary"></span></div>
     <div class="ng-shade" id="ngShade" hidden></div>
@@ -2329,10 +2328,12 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
             </div>
           </div>
           <div id="lppLearn" hidden>
-            <div class="lpp-sub" role="tablist">
-              <button type="button" data-lppsub="chop" role="tab"><b>Small steps</b><span class="lpp-meter"><i id="lppChopBar"></i></span><small id="lppChopPct">0% complete</small></button>
-              <button type="button" data-lppsub="whole" role="tab"><b>Whole scale</b><span class="lpp-meter"><i id="lppWholeBar"></i></span><small id="lppWholePct">0% complete</small></button>
+            <div class="lpp-sub" role="tablist" aria-label="Pieces, Pairs, Performance">
+              <button type="button" data-lppsub="minced" role="tab"><b>Pieces</b><span class="lpp-meter"><i id="lppMincedBar"></i></span><small id="lppMincedPct">0% complete</small></button>
+              <button type="button" data-lppsub="chopped" role="tab"><b>Pairs</b><span class="lpp-meter"><i id="lppChoppedBar"></i></span><small id="lppChoppedPct">0% complete</small></button>
+              <button type="button" data-lppsub="whole" role="tab"><b>Performance</b><span class="lpp-meter"><i id="lppWholeBar"></i></span><small id="lppWholePct">0% complete</small></button>
             </div>
+            <p class="label lpp-subwhat" id="lppSubWhat"></p>
             <div class="lpp-grid" id="lppGrid"></div>
             <p class="label lpp-tip">This is your map. Tap a star, or Start here, to practice that step on the music with no clock: right notes, right fingers. Then tap Play at the top to play it in time with the click. Only Play earns stars: 80% or better earns one, Slow, then Medium, then Fast. Lit keys show where your hand goes, orange for the right hand and blue for the left.</p>
           </div>
@@ -8515,7 +8516,8 @@ function ngRender(){
   document.getElementById('ngClefRow').hidden = ngIsChord();
   document.getElementById('ngPatRow').hidden = ngIsChord() || ngIsInt();
   document.getElementById('ngTimeBox').style.visibility = NG.timed ? '' : 'hidden';
-  document.querySelectorAll('#libNotes [data-timed]').forEach(b => b.classList.toggle('on', (b.dataset.timed === '1') === NG.timed));
+  { const tab = document.getElementById('ngDrill').hidden ? 'learn' : NG.timed ? 'play' : 'practice';
+    document.querySelectorAll('#libNotes [data-ngtab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.ngtab === tab))); }
   document.getElementById('ngTargetFor').textContent = 'for a round of ' + ngRounds() + ', in play mode';
   document.querySelectorAll('#libNotes [data-rounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.rounds) === ngRounds()));
   document.getElementById('ngMidiStatus').hidden = false;
@@ -8563,7 +8565,7 @@ let ngClk = null;
 function ngClickStop(){ if (ngClk) { clearInterval(ngClk.timer); ngClk = null; } }
 function ngClickStart(){
   ngClickStop();
-  if (!ngClickOn()) return;
+  if (!NG.timed || !ngClickOn()) return; // Practice: no metronome (Bryant, Dec 22)
   const c = { next: audio().currentTime + 0.1, n: 0 };
   // the voice counts the first four clicks of a round (Bryant, Dec 17)
   { const q0 = 60 / ngClickBpm(); voiceCount(c.next + 4 * q0, q0, '', () => ngClk === c && NG.on && !NG.paused, 4); }
@@ -8975,8 +8977,12 @@ function ngHome(){
     lvCard('Chords', 'Name the chord, or play it in.', '#e0708f', chords) + '</div>' +
     '<section class="lv-card lv-one" style="--c:#e0708f"><div class="lv-head"><h3><i aria-hidden="true"></i>Your own chord mix</h3><p>Pick two or more chord types to practice together.</p></div><div class="lv-picks">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
+  // Bryant (Dec 22): "Start here" under the stars of the next level on each road; tapping a level opens it in Practice
+  home.querySelectorAll('.lv-node.lv-next .lv-stars').forEach(st => st.insertAdjacentHTML('afterend', '<span class="lv-here">Start here</span>'));
 }
+function ngSetTimed(on){ NG.timed = !!on; try { localStorage.setItem('ngTimed', NG.timed ? '1' : '0'); } catch (er) {} }
 function ngOpen(track, level, custom){
+  NG.lastGo = [track, level, custom || null];
   NG.pat = track === 'notes' ? NG.notePat : track; NG.level = level; NG.custom = custom || null;
   document.getElementById('ngHome').hidden = true;
   document.getElementById('ngDrill').hidden = false;
@@ -9000,7 +9006,18 @@ function ngPPPlace(inLevel){
   else { const nav = document.querySelector('#libNotes > .navbar'); if (nav && nav.nextElementSibling !== pp) nav.after(pp); }
 }
 document.getElementById('libNotes').addEventListener('click', e => {
-  const t = e.target.closest('[data-go]'); if (t) { ngOpen(t.dataset.go, Number(t.dataset.lv)); return; }
+  const t = e.target.closest('[data-go]'); if (t) { ngSetTimed(false); ngOpen(t.dataset.go, Number(t.dataset.lv)); return; }
+  const tb = e.target.closest('[data-ngtab]');
+  if (tb) {
+    const v = tb.dataset.ngtab;
+    if (v === 'learn') { ngShowHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    ngSetTimed(v === 'play');
+    if (!document.getElementById('ngDrill').hidden) { document.getElementById('ngEnd').hidden = true; ngStop(); ngRender(); ngStart(); return; }
+    // from the levels: the level you were on, or the Notes level marked Start here
+    if (NG.lastGo) { ngOpen(NG.lastGo[0], NG.lastGo[1], NG.lastGo[2]); return; }
+    const nx = document.querySelector('#ngHome .lv-node.lv-next[data-go]') || document.querySelector('#ngHome [data-go]');
+    ngOpen(nx ? nx.dataset.go : 'notes', nx ? Number(nx.dataset.lv) : 0); return;
+  }
   const pc = e.target.closest('[data-pickchord]');
   if (pc) { const k = pc.dataset.pickchord, set = new Set(NG.pick || []); set.has(k) ? set.delete(k) : set.add(k); NG.pick = Object.keys(NG_CHORDS).filter(x => set.has(x)); ngHome(); return; }
   if (e.target.closest('#ngPickGo')) { if ((NG.pick || []).length >= 2) ngOpen('chords', 0, NG.pick.slice()); return; }
@@ -10079,7 +10096,7 @@ try {
   if (['midi', 'mic', 'screen'].includes(g('lppIn'))) LPP.input = g('lppIn');
   else if (OPA_NO_KB) LPP.input = 'screen'; // no keyboard can connect here (iPhone/iPad Safari): don't wait for one
   if (['rh', 'lh'].includes(g('lppHand'))) LPP.hand = g('lppHand');
-  if (['chop', 'whole'].includes(g('lppSub'))) LPP.sub = g('lppSub');
+  if (['minced', 'chopped', 'whole'].includes(g('lppSub'))) LPP.sub = g('lppSub');
   if (LPP_TEMPOS.includes(Number(g('lppBpm')))) LPP.bpm = Number(g('lppBpm'));
 } catch (e) {}
 const lppEl = id => document.getElementById(id);
@@ -10099,7 +10116,17 @@ function lppSteps(hand){
     // the path's own steps: up to the middle, on to the top, coming down (the whole path is the last step)
     if (hand !== 'rh') return [];
     const out = lppChordItems(), n = Math.ceil(out.length / 2), half = Math.ceil(n / 2), sl = (a, b) => out.slice(a, b);
-    return [{ id: 'a', name: 'First ' + half + ' chords', notes: sl(0, half) }, { id: 'b', name: 'Up to the top', notes: sl(half - 1, n) }, { id: 'c', name: 'Coming down', notes: sl(n - 1, out.length) }];
+    return [{ id: 'a', name: 'First ' + half + ' chords', notes: sl(0, half) }, { id: 'b', name: 'Up to the top', notes: sl(half - 1, n) }, { id: 'c', name: 'Coming down', notes: sl(n - 1, out.length) },
+      // Chopped (Bryant, Dec 22): bigger pieces, the whole way up, then the whole way down
+      { id: 'u', name: 'All the way up', notes: sl(0, n) }, { id: 'd', name: 'All the way down', notes: sl(n - 1, out.length) }];
+  }
+  if (hand === 'both') {
+    // Chopped (Bryant, Dec 22): both hands together right away, in pieces: the first half up, the rest of the way up, then down
+    const b = lppBoth(); if (!b) return [];
+    const N = lppNotes('rh').length, up = b.notes.slice(0, N), h = Math.ceil((N - 1) / 2);
+    return [{ id: 'bA', hand: 'both', name: 'Both hands: first ' + (h + 1) + ' notes', notes: up.slice(0, h + 1) },
+      { id: 'bB', hand: 'both', name: 'Both hands: on to the top', notes: up.slice(h) },
+      { id: 'bC', hand: 'both', name: 'Both hands: coming down', notes: b.notes.slice(N - 1) }];
   }
   const out = lppNotes(hand), N = out.length, steps = [];
   const up = hand === 'rh' ? 'Going up' : 'Coming down from the top', down = hand === 'rh' ? 'Coming down' : 'Going back up';
@@ -10145,9 +10172,22 @@ function lppLearnRows(){
   if (LPP.cm) return lppSteps('rh').map(st => ['rh', st]).concat([['rh', lppWhole('rh')]]);
   const rows = [];
   ['rh', 'lh'].forEach(h => { lppSteps(h).forEach(st => rows.push([h, st])); rows.push([h, lppWhole(h)]); });
-  if (lppBoth()) rows.push(['both', lppBoth()]);
+  if (lppBoth()) { lppSteps('both').forEach(st => rows.push(['both', st])); rows.push(['both', lppBoth()]); }
   return rows;
 }
+// Learn's three cards (Bryant, Dec 22, named Pieces, Pairs, Performance; minced/chopped/whole inside): Pieces is small pieces, right hand then left hand; Pairs is bigger pieces with both
+// hands together from the start; Performance is the whole thing, both hands. The Paths play chords in the right hand, so there
+// Pieces is the small pieces, Pairs the whole way up and the whole way down, and Performance the whole path.
+function lppGroup(h, id){
+  if (LPP.cm) return id === 'u' || id === 'd' ? 'chopped' : id === 'whole' ? 'whole' : 'minced';
+  return h === 'both' ? (id === 'whole' ? 'whole' : 'chopped') : 'minced';
+}
+const LPP_GROUPS = ['minced', 'chopped', 'whole'];
+function lppGroupWhat(g){
+  if (LPP.cm) return { minced: 'Small pieces of the path, one at a time.', chopped: 'Bigger pieces: the whole way up, then the whole way down.', whole: 'The whole path, up and down.' }[g];
+  return { minced: 'Small pieces, one hand at a time: the right hand, then the left hand.', chopped: 'Bigger pieces, both hands together right from the start.', whole: 'The whole scale, both hands together.' }[g];
+}
+function lppNextGroup(){ const nx = lppNextStar(); if (!nx) return 'whole'; const [h, id] = nx.split('|'); return lppGroup(h, id); }
 function lppWhole(hand){
   if (LPP.cm) return { id: 'whole', name: 'The whole path, up and down', notes: lppChordItems() };
   if (hand === 'both') return lppBoth();
@@ -10169,10 +10209,10 @@ function lppSummary(d){ d.chop = { rh: lppChopDone(d, 'rh'), lh: lppChopDone(d, 
 // the stars on the key path: one for all the small steps (both hands), one for the whole scale, one for 90% in Play with both hands
 function lppKeyStars(pc){ const d = lppGet(pc); return (d.chop && d.chop.rh && (d.chop.lh || LPP.cm) ? 1 : 0) + (d.whole ? 1 : 0) + (d.master ? 1 : 0); }
 function lppPct(){
-  const d = lppGet(); let got = 0, all = 0, wg = 0, wa = 0;
-  ['rh', 'lh'].forEach(h => lppSteps(h).forEach(st => LPP_TEMPOS.forEach(t => { all++; if (lppGot(d, h, st.id, t)) got++; })));
-  lppHands().forEach(h => LPP_TEMPOS.forEach(t => { wa++; if (lppGot(d, h, 'whole', t)) wg++; }));
-  return { chop: Math.round(100 * got / all), whole: Math.round(100 * wg / wa), all: Math.round(100 * (got + wg) / (all + wa)) };
+  const d = lppGet(), g = { minced: [0, 0], chopped: [0, 0], whole: [0, 0] };
+  lppLearnRows().forEach(([h, st]) => LPP_TEMPOS.forEach(t => { const k = g[lppGroup(h, st.id)]; k[1]++; if (lppGot(d, h, st.id, t)) k[0]++; }));
+  const pc = k => k[1] ? Math.round(100 * k[0] / k[1]) : 0, sum = LPP_GROUPS.reduce((a, x) => [a[0] + g[x][0], a[1] + g[x][1]], [0, 0]);
+  return { minced: pc(g.minced), chopped: pc(g.chopped), whole: pc(g.whole), all: pc(sum) };
 }
 // ----- drawing -----
 const LPP_STAR = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2.5l6.4 13.6 14.9 1.8-11 10.2 2.9 14.7L24 35.5l-13.2 7.3 2.9-14.7-11-10.2 14.9-1.8z"/></svg>';
@@ -10267,7 +10307,7 @@ function lppRender(){
 function lppPath(d){
   const host = lppEl('lppPath'); if (!host) return;
   const learn = true; // Bryant (Dec 17): the same path of steps on Learn, Practice and Play
-  const pairs = learn ? lppLearnRows() : lppSteps(LPP.hand).map(st => [LPP.hand, st]).concat([[LPP.hand, lppWhole(LPP.hand)]], lppBoth() ? [['both', lppBoth()]] : []);
+  const pairs = learn ? lppLearnRows().filter(([h, st]) => LPP.tab !== 'learn' || !LPP_GROUPS.includes(LPP.sub) || lppGroup(h, st.id) === LPP.sub) : lppSteps(LPP.hand).map(st => [LPP.hand, st]).concat([[LPP.hand, lppWhole(LPP.hand)]], lppBoth() ? [['both', lppBoth()]] : []);
   const rows = pairs.map(([h, st]) => Object.assign({}, st, { hand: h })), gap = 94, w = 40 + (rows.length - 1) * gap + 40;
   const nodeId = st => learn ? st.hand + '|' + st.id : st.hand === 'both' ? 'both' : st.id;
   const y = i => Math.round(40 + 14 * Math.sin(i * 1.1));
@@ -10285,10 +10325,12 @@ function lppPath(d){
   requestAnimationFrame(() => { host.scrollLeft = Math.max(0, 40 + at * gap - host.clientWidth / 2); });
 }
 function lppRenderLearn(d, p){
-  const subBar = document.querySelector('#lppLearn .lpp-sub'); if (subBar) subBar.hidden = true;
-  lppEl('lppChopBar').style.width = p.chop + '%'; lppEl('lppChopPct').textContent = p.chop + '% complete';
-  lppEl('lppWholeBar').style.width = p.whole + '%'; lppEl('lppWholePct').textContent = p.whole + '% complete';
-  const rows = lppLearnRows(), secName = { rh: 'Right hand', lh: 'Left hand', both: 'Hands together' };
+  const subBar = document.querySelector('#lppLearn .lpp-sub'); if (subBar) subBar.hidden = false;
+  if (!LPP_GROUPS.includes(LPP.sub)) LPP.sub = lppNextGroup();
+  LPP_GROUPS.forEach(g => { const nm = g[0].toUpperCase() + g.slice(1); lppEl('lpp' + nm + 'Bar').style.width = p[g] + '%'; lppEl('lpp' + nm + 'Pct').textContent = p[g] + '% complete'; });
+  document.querySelectorAll('[data-lppsub]').forEach(b => { b.classList.toggle('on', b.dataset.lppsub === LPP.sub); b.setAttribute('aria-selected', String(b.dataset.lppsub === LPP.sub)); });
+  lppEl('lppSubWhat').textContent = lppGroupWhat(LPP.sub);
+  const rows = lppLearnRows().filter(([h, st]) => lppGroup(h, st.id) === LPP.sub), secName = { rh: LPP.cm ? 'The path' : 'Right hand', lh: 'Left hand', both: 'Hands together' };
   let here = false, sec = null, h = '<span></span>' + LPP_TEMPOS.map((t, i) => '<span class="lpp-h">' + LPP_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
   rows.forEach(([hand, st], r) => {
     if (hand !== sec) { sec = hand; h += '<div class="lpp-sec ' + hand + '">' + secName[hand] + '</div>'; }
@@ -10755,7 +10797,7 @@ function lppClick(e){
     if (LPP.tab === 'practice') { const st = lppFindStep(nh, sid); if (st) lppStart('wait', nh, st, 60); return; }
     if (LPP.tab === 'play') { lppSelect(nh, sid); lppRender(); return; }
     if (LPP.tab !== 'learn') { LPP.tab = 'learn'; }
-    LPP.sub = sid === 'whole' ? 'whole' : 'chop'; lppRender();
+    LPP.sub = lppGroup(nh, sid); lppRender();
     const row = document.querySelector('[data-lppstar="' + nh + '|' + sid + '|' + LPP_TEMPOS[0] + '"]'); if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
   }
@@ -10764,7 +10806,7 @@ function lppClick(e){
     // Bryant (Dec 21): only Learn opens a page (the stars and where you are). Practice and Play take you back to the
     // page's own sheet music, fingering and keys with the step you're on: Practice with no metronome, Play with it.
     if (v !== 'learn' && lppGoPage(v)) return;
-    LPP.tab = LPP.tab === v && !LPP.page ? null : v; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
+    LPP.tab = LPP.tab === v && !LPP.page ? null : v; if (LPP.tab === 'learn') LPP.sub = lppNextGroup(); LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
   const dob = q('[data-lppdo]');
   if (dob) {
     const [h, id] = dob.dataset.step.split('|'), st = lppFindStep(h, id); if (!st) return;
@@ -10773,8 +10815,8 @@ function lppClick(e){
     if (lppGoPage('play', h, id)) return;
     lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppEl('lppBody').scrollTo({ top: 0, behavior: 'smooth' }); return;
   }
-  if (q('[data-lppsteps]')) { if (LPP.run) lppStop(true); LPP.page = false; LPP.tab = 'learn'; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
-  const go = q('[data-lppgo]'); if (go) { lppStop(true); if (go.dataset.lppgo !== 'learn' && lppGoPage(go.dataset.lppgo)) return; LPP.page = false; LPP.tab = go.dataset.lppgo; LPP.sub = 'chop'; lppEl('lppRun').hidden = true; lppRender(); return; }
+  if (q('[data-lppsteps]')) { if (LPP.run) lppStop(true); LPP.page = false; LPP.tab = 'learn'; LPP.sub = lppNextGroup(); lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
+  const go = q('[data-lppgo]'); if (go) { lppStop(true); if (go.dataset.lppgo !== 'learn' && lppGoPage(go.dataset.lppgo)) return; LPP.page = false; LPP.tab = go.dataset.lppgo; LPP.sub = lppNextGroup(); lppEl('lppRun').hidden = true; lppRender(); return; }
   const inp = q('[data-lppin]'); if (inp) { lppStop(); LPP.input = inp.dataset.lppin; try { localStorage.setItem('lppIn', LPP.input); } catch (er) {} lppRender(); return; }
   const hd = q('[data-lpphand]'); if (hd) { lppStop(); LPP.hand = hd.dataset.lpphand; try { localStorage.setItem('lppHand', LPP.hand); } catch (er) {} lppRender(); return; }
   const sb = q('[data-lppsub]'); if (sb) { LPP.sub = sb.dataset.lppsub; try { localStorage.setItem('lppSub', LPP.sub); } catch (er) {} lppRender(); return; }
