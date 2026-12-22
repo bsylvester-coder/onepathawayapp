@@ -1715,6 +1715,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .nc-one.on{background:rgba(123,63,158,.14)}
 .nc-say{margin:0;padding:10px 14px 14px;min-height:44px;font:600 15px/1.35 var(--sys);color:#98989f}
 .nc-say b{color:#f2f2f7}
+#nkFeed:not(:empty){min-height:50px;display:flex;align-items:center;justify-content:center}
 .ng-feed .nc-feed{display:inline-block;width:46px;height:46px;vertical-align:middle;margin-right:8px;padding:2px;border-radius:12px;background:var(--opa-paper)}
 /* chord answers carry their chord type's colour, a thin bar under the name */
 .ng-letters.chords button[style]{box-shadow:inset 0 -4px 0 var(--cc1),inset 0 -6px 0 var(--cc2)}
@@ -8317,7 +8318,8 @@ const NG_CHORD_LEVELS = [['maj', 'min'], ['maj', 'aug'], ['min', 'dim'], ['maj',
   ['maj7', 'dom7'], ['maj7', 'm7', 'dom7'], ['m7b5', 'dim7'], ['m7b5', 'dim7', 'mM7'], ['maj7', 'm7', 'dom7', 'm7b5', 'dim7', 'mM7'], Object.keys(NG_CHORDS)];
 const NG_PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 // Two octaves of keys from C3, drawn in piano proportions, with an orange dot on each key to name
-function ngKeysSVG(keys, from, to, pre, noNames, keyName){
+// keyPic(m) gives a picture for a white key, or nothing; with one, the name and the dot move down to make room for it
+function ngKeysSVG(keys, from, to, pre, noNames, keyName, keyPic){
   const P = pre || 'ng';
   // Two octaves from C3 drawn like a real piano: a dark case with a red felt strip, white keys with a front lip,
   // black keys with a lit top and a dark front, a soft shadow under each black key, and C3, C4 marked on the keys
@@ -8343,8 +8345,10 @@ function ngKeysSVG(keys, from, to, pre, noNames, keyName){
     whites.push('<rect x="' + (x + 0.5).toFixed(2) + '" y="' + Y + '" width="' + (W - 1).toFixed(2) + '" height="' + H.toFixed(2) + '" rx="2.6" fill="url(#' + P + 'Wk)" stroke="#a9aabb" stroke-width=".5"/>' +
       '<rect x="' + (x + 0.5).toFixed(2) + '" y="' + (Y + H - 4).toFixed(2) + '" width="' + (W - 1).toFixed(2) + '" height="4" rx="2" fill="#d3d4de"/>');
     if (m % 12 === 0 && !noNames) whites.push('<text x="' + (x + W / 2).toFixed(2) + '" y="' + (Y + H - 7).toFixed(2) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="6.5" font-weight="700" fill="#8a8fa6">C' + (Math.floor(m / 12) - 1) + '</text>');
-    if (on.has(m)) whites.push('<circle cx="' + (x + W / 2).toFixed(2) + '" cy="' + (Y + H - W * 1.05).toFixed(2) + '" r="' + (W * 0.32).toFixed(2) + '" fill="url(#' + P + 'Dot)" stroke="#fff" stroke-width="1.2"/>');
-    if (keyName) whites.push('<text x="' + (x + W / 2).toFixed(2) + '" y="' + (Y + H - W * 1.05 - W * 0.55).toFixed(2) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="7" font-weight="800" fill="#1b1f4b">' + keyName(m) + '</text>');
+    const pic = keyPic && keyPic(m), dotY = Y + H - W * (pic ? 0.66 : 1.05);
+    if (pic) whites.push('<image class="nc-key" href="' + pic + '" x="' + (x + W * 0.05).toFixed(2) + '" y="' + (Y + BH + W * 0.05).toFixed(2) + '" width="' + (W * 0.9).toFixed(2) + '" height="' + (W * 0.9).toFixed(2) + '"/>');
+    if (on.has(m)) whites.push('<circle cx="' + (x + W / 2).toFixed(2) + '" cy="' + dotY.toFixed(2) + '" r="' + (W * (pic ? 0.29 : 0.32)).toFixed(2) + '" fill="url(#' + P + 'Dot)" stroke="#fff" stroke-width="1.2"/>');
+    if (keyName) whites.push('<text x="' + (x + W / 2).toFixed(2) + '" y="' + (dotY - W * (pic ? 0.4 : 0.55)).toFixed(2) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="7" font-weight="800" fill="#1b1f4b">' + keyName(m) + '</text>');
   }
   for (let m = lo; m < lo + span; m++) {
     if (!isBlack(m)) continue;
@@ -11666,8 +11670,10 @@ async function nkListen(){
 // Bryant (Dec 16): an Answer key switch writes every key's name on the keyboard, to turn on and off as needed.
 // A round where it was on at any point is a practice round: its score shows but earns no stars and isn't saved.
 // Black keys show the level's names; on the white-key levels they show both the sharp and the flat.
+// Bryant (Dec 22): the white keys show their note characters too, and a right answer brings up the key's character.
+// Black keys have no character. Characters On/Off in Note Reading's Settings covers this game as well.
 function nkLabel(m){ const L = NK_LEVELS[NK.run ? NK.run.lv : NK.lv]; return nkName(m % 12, L.names === 'white' ? 'both' : L.names); }
-function nkDrawKb(){ const r = NK.run; if (!r || r.m == null) return; nkEl('nkKb').innerHTML = ngKeysSVG([r.m], r.lo, r.hi, 'nk', true, NK.key ? nkLabel : null); }
+function nkDrawKb(){ const r = NK.run; if (!r || r.m == null) return; nkEl('nkKb').innerHTML = ngKeysSVG([r.m], r.lo, r.hi, 'nk', true, NK.key ? nkLabel : null, NK.key && ncOn() ? m => NC_WORD[m] && ncSrc(m) : null); }
 function nkPlayed(m){ const r = NK.run; if (!r || r.lock) return; nkPick(((m % 12) + 12) % 12, null, true); }
 const nkEl = id => document.getElementById(id);
 function nkKey(){ let p = 'me'; try { const pr = typeof opaCurProfile === 'function' ? opaCurProfile() : (typeof opaProfile !== 'undefined' && opaProfile); if (pr && pr.id) p = pr.id; } catch (e) {} return 'nk1:' + p; }
@@ -11691,6 +11697,7 @@ function nkStart(lv){
   ans.innerHTML = pcs.map(pc => '<button type="button" data-nkpc="' + pc + '">' + nkName(pc, L.names).replace('/', '<br>') + '</button>').join('');
   try { pianoLoad(); } catch (e) {}
   nkInShow();
+  ncLoad();
   qbStart('nk', NK_N);
   nkNext();
   nkListen();
@@ -11726,8 +11733,10 @@ function nkPick(pc, btn, played){
   // a tapped answer plays the key; a played one has already sounded (and the microphone must not hear an echo)
   if (!played) try { tone(r.m, audio().currentTime + 0.01, 0.6); if (LPP.mic) LPP.quietUntil = performance.now() + 900; } catch (e) {}
   nkEl('nkFeed').className = 'ng-feed ok'; nkEl('nkFeed').textContent = 'Yes, ' + nkName(want, L.names) + '!';
+  const pic = ncOn() && NC_WORD[r.m];
+  if (pic) { nkEl('nkFeed').textContent += ' ' + pic; nkEl('nkFeed').insertAdjacentHTML('afterbegin', '<img class="nc-feed" src="' + ncSrc(r.m) + '" alt="">'); }
   r.done++;
-  setTimeout(() => { if (NK.run !== r) return; if (r.done >= NK_N) nkFinish(); else nkNext(); }, 700);
+  setTimeout(() => { if (NK.run !== r) return; if (r.done >= NK_N) nkFinish(); else nkNext(); }, pic ? 1200 : 700);
 }
 function nkFinish(){
   const r = NK.run, L = NK_LEVELS[r.lv], score = Math.round(100 * r.right / NK_N), secs = (performance.now() - r.t0) / 1000;
