@@ -14770,13 +14770,13 @@ async function opaCodeStart(){
   opaScanDone();
   const msg = d.reason === 'wait' ? 'Too many codes were tried from here. Wait 15 minutes, then scan again.'
     : scan ? "This code doesn't work. It may have been replaced or turned off. Ask your teacher for a new one."
-    : 'Your student code was replaced or turned off, or it has been a while. Scan your code again.';
+    : "You're signed out. Scan your student code again. If it doesn't work, ask your teacher for a new one.";
   let other = !!(scan && kept);
   if (!other) try { const g = await opaSb.auth.getSession(); other = !!(g.data && g.data.session); } catch (e) {}
   if (other) { // someone is already signed in on this device: say what happened before going back to them
     gateFeed(msg, 'no'); const b = document.getElementById('gateRetry'); b.textContent = 'Go back to the app'; b.hidden = false; return;
   }
-  opaCodeBusy = false; opaUserNow(); gateFeed(msg + ' Or sign in with your email.', 'no');
+  opaCodeBusy = false; opaUserNow(); gateFeed(msg + ' You can also sign in with your email.', 'no');
 }
 function opaCodeForget(){ opaScanDone(); try { localStorage.removeItem('opaCode'); } catch (e) {} location.reload(); }
 function opaSignOut(){
