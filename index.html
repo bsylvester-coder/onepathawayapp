@@ -1477,6 +1477,8 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .tp-player{display:grid;gap:18px}
 .tp-player[hidden],#tpLand[hidden],#tpBar[hidden]{display:none}
 .tp-rhy{display:grid;gap:8px}
+#tpKb{width:100%;min-width:0}#tpKb svg{margin:0 auto;height:auto}
+#tpKb .tp-kbs{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:none}#tpKb .tp-kbs::-webkit-scrollbar{display:none}
 .tp-staff{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fbfaf6;border-radius:14px;padding:6px 4px}
 .tp-staff svg{display:block;height:auto}
 .tp-staff .tpc{cursor:pointer}
@@ -10302,7 +10304,7 @@ function lppPageLight(){
   if (LPP.cm) {
     const kb = document.getElementById('tpKb'); if (!kb) return;
     const r = LPP.page ? (LPP.run || LPP.shown) : null, tgt = r && r.notes ? (r.kind === 'wait' ? r.notes[r.at] : r.started ? r.notes[Math.max(0, Math.min(r.notes.length - 1, r.cur || 0))] : r.notes[0]) : null;
-    if (r) { kb.innerHTML = tpKeys(tgt ? tgt.st : null); kb.dataset.lpp = '1'; } else if (kb.dataset.lpp) { delete kb.dataset.lpp; tpShow(TPA.cur); tpStaffFocus(null); }
+    if (r) { kb.innerHTML = tpKeys(tgt ? tgt.st : null); kb.dataset.lpp = '1'; tpKbScroll(); } else if (kb.dataset.lpp) { delete kb.dataset.lpp; tpShow(TPA.cur); tpStaffFocus(null); }
     if (LPP.lit && (LPP.lit.cls === 'hit' || LPP.lit.cls === 'bad')) kb.querySelectorAll('rect[data-m="' + LPP.lit.m + '"]').forEach(k => k.setAttribute('fill', LPP.lit.cls === 'bad' ? '#e5484d' : '#62c27e'));
     tpStaffFocus(r, tgt);
     return;
@@ -10469,7 +10471,7 @@ function lppTick(r){
     const k = r.next, when = r.t0 + k * r.beat;
     if (r.drums) beatDrum(when, k + 4, r.beat, 0.8);
     if (!r.drums || k < 0) woodBlock(when, (k + 4) % 4 === 0, 0.9);
-    if (r.withPiano && k >= 0 && r.notes[k].ch) r.notes[k].ch.forEach(x => tone(x, when, r.beat * 0.9));
+    if (r.withPiano && k >= 0 && r.notes[k].ch) r.notes[k].ch.concat(r.notes[k].st && r.notes[k].st.lh != null ? [r.notes[k].st.lh] : []).forEach(x => tone(x, when, r.beat * 0.9));
     else if (r.withPiano && k >= 0) { tone(r.notes[k].m, when, r.beat * 0.9); if (r.notes[k].m2) tone(r.notes[k].m2, when, r.beat * 0.9); }
     r.next++;
   }
@@ -10515,6 +10517,8 @@ function lppChordIn(r, m, lat){
   const now = audio().currentTime - (lat || 0), i = r.kind === 'wait' ? r.at : r.t0 == null ? -1 : Math.round((now - r.t0) / r.beat), want = r.notes[i];
   if (!want || r.done) { lppLight(m, 'dn'); return; }
   const pc = ((m % 12) + 12) % 12;
+  // the left hand's note landing just after the right hand finished the chord before belongs to that chord
+  { const d = r.lastDone; if (d && now - d.t < 0.6 && m < d.low && lppPcEq(m, d.top)) { r.lastDone = null; lppLight(m, 'hit'); return; } }
   if (!want.ch.some(x => lppPcEq(x, m))) {
     lppLight(m, 'bad'); r.wrong++;
     if (r.kind === 'wait') { r.passWrong++; lppFeed(NAMES[pc] + ' isn\'t in ' + want.n + '. Play ' + want.ch.map(x => NAMES[((x % 12) + 12) % 12]).join(' ') + ' with fingers ' + want.f + '.', 'no'); }
@@ -10524,8 +10528,17 @@ function lppChordIn(r, m, lat){
   lppLight(m, 'hit');
   r.held = r.held || {}; const h = r.held[i] = r.held[i] || {}, win = r.kind === 'wait' ? 1.5 : r.beat * 0.6;
   h[pc] = now; Object.keys(h).forEach(k => { if (now - h[k] > win) delete h[k]; });
+  const hm = r.heldM = r.heldM || {}, hmi = hm[i] = hm[i] || {}; hmi[m] = now; Object.keys(hmi).forEach(x => { if (now - hmi[x] > win) delete hmi[x]; });
   try { lppPageLight(); } catch (e) {}
   if (!want.ch.every(x => (((x % 12) + 12) % 12) in h)) return;
+  // Bryant (Dec 21): the left hand walks the scale under the chords. Its note has the same letter as the chord's top note,
+  // so once a note below the chord has filled in that letter, the top note still has to come in the right hand (else the
+  // chord would count before the right hand finished, and its last note would land on the next chord as a wrong one).
+  // Playing the chord without the left hand counts as before.
+  { const low = Math.min(...want.ch), ms = Object.keys(hmi).map(Number);
+    if (want.st && want.st.lh != null && ms.some(x => x < low && lppPcEq(x, want.m)) && !ms.some(x => x >= low && lppPcEq(x, want.m))) return;
+    r.lastDone = want.st && want.st.lh != null && !ms.some(x => x < low && lppPcEq(x, want.m)) ? { t: now, low, top: want.m } : null;
+    hm[i] = {}; }
   r.held[i] = {};
   if (r.kind === 'wait') return lppWaitNote(r, m, true);
   const b = (now - r.t0) / r.beat, off = Math.abs(b - i) * r.beat, w = 0.18 * r.beat + 0.07 + (lat ? 0.05 : 0), prev = r.res[i];
@@ -13698,9 +13711,23 @@ function tpUp(k){
   return plan.map((id, d) => { const [r, iv, name, lab] = C[id]; return seqVoice({ root: (k + r) % 12, iv, name }, 60 + k + (d === 7 ? 12 : s[d]), id.replace(/[0-9maj]+$/, '') || 'I', lab); });
 }
 // Up the scale and back down, like the scales: the top chord once, down to the tonic
+// Bryant (Dec 21): "we also want to make sure the left hand is in there for the path of chords ... on the left hand we're
+// walking up the scale, in the left hand while we're playing the chords in the right." Each chord gets the scale note
+// under it in the left hand (the same letter as the chord's top note), from the scale page's own left-hand octave
+// (the tonic from C2 to B2), up the scale and back down, with the scale page's left-hand fingers.
 function tpSeq(k){
-  const up = tpUp(k == null ? TPA.key : k);
-  return up.concat(up.slice(0, -1).reverse()).map(st => Object.assign({}, st, { notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b) }));
+  const kk = k == null ? TPA.key : k, up = tpUp(kk), L = tpLH(kk), n = up.length;
+  return up.concat(up.slice(0, -1).reverse()).map((st, i) => { const j = i < n ? i : 2 * n - 2 - i, off = st.m - up[0].m;
+    return Object.assign({}, st, { notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b), lh: L.t + off, lhF: L.f[j] != null ? L.f[j] : null }); });
+}
+// the left hand's octave and fingers for this scale type and key, as on the scale page
+function tpLH(k){
+  const t = 36 + k, H = HOUSES[TPA.house];
+  let f = [];
+  const ss = scaleSel.value, ks = keySel.value;
+  try { scaleSel.value = String(TPA.house); keySel.value = String(k); const sc = current(); const one = scaleMidiOct(sc.r1, H.scale, 1).map(m => m - 24); f = scFingers(Object.assign({}, sc, { sc: one }), 'lh') || []; }
+  catch (e) { f = []; } finally { scaleSel.value = ss; keySel.value = ks; }
+  return { t, f };
 }
 function tpSym(st){
   const iv = new Set(st.notes.map(m => ((m - st.root) % 12 + 12) % 12)), nm = String(st.name).toLowerCase();
@@ -13719,6 +13746,9 @@ function tpPer(r){ return CHORD_PER_BEAT[r || TPA.rhythm] || 1; }
 // The chords written out as block chords in the rhythm picked: melody on top, one stem per chord, a beam for each beat
 function tpStaffSVG(seq, per){
   const sp = 10, ink = '#1b1f4b', w = 1.18 * sp, y0 = 130, base = 30, x0 = 62;
+  // the left hand (Bryant, Dec 21) on a bass staff under the chords: its bottom line is G2
+  const hasL = seq.some(st => st.lh != null), yB = y0 + 110, baseB = 18, H = hasL ? 296 : 206, yLab = hasL ? 286 : 198;
+  let heldB = {};
   const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', T = 'font-family="Montserrat,system-ui,sans-serif"';
   const ACC = { 1: ['\ue262', 12], '-1': ['\ue260', 11], 0: ['\ue261', 9], 2: ['\ue263', 12], '-2': ['\ue264', 18] };
   const dx = { 1: 40, 2: 32, 3: 30, 4: 28 }[per] || 32;
@@ -13727,7 +13757,7 @@ function tpStaffSVG(seq, per){
   // its name (and the Roman numeral under it) to clear the one before
   const nameW = (t, fs) => { try { const g = (tpStaffSVG.cv || (tpStaffSVG.cv = document.createElement('canvas'))).getContext('2d'); g.font = '800 ' + fs + 'px Montserrat,system-ui,sans-serif'; return g.measureText(t).width * 1.06; } catch (e) { return t.length * fs * 0.78; } };
   const cs = seq.map((st, ci) => {
-    if (ci && ci % (4 * per) === 0) { bars.push(x - 6); x += 10; held = {}; }
+    if (ci && ci % (4 * per) === 0) { bars.push(x - 6); x += 10; held = {}; heldB = {}; }
     const cn = chordToneNamer(st.root, st.name, st.notes);
     const parts = st.notes.map(m => {
       const nm = cn(m), L = LETTERS.indexOf(nm[0]), rest = nm.slice(1), acc = rest.split('#').length - 1 - (rest.split('b').length - 1);
@@ -13736,10 +13766,17 @@ function tpStaffSVG(seq, per){
     });
     let nAcc = 0;
     parts.forEach(p => { const k = p.step; p.showAcc = (held[k] || 0) !== p.acc; held[k] = p.acc; if (p.showAcc) nAcc++; });
-    x += nAcc ? (nAcc > 1 ? 22 : 12) : 0;
+    // the left hand's note, spelled like the chord's top note (the same letter)
+    let lp = null;
+    if (st.lh != null) {
+      const nm = cn(st.m), L = LETTERS.indexOf(nm[0]), rest = nm.slice(1), acc = rest.split('#').length - 1 - (rest.split('b').length - 1);
+      lp = { m: st.lh, acc, step: (Math.floor((st.lh - acc) / 12) - 1) * 7 + L - baseB };
+      lp.showAcc = (heldB[lp.step] || 0) !== acc; heldB[lp.step] = acc;
+    }
+    x += nAcc ? (nAcc > 1 ? 22 : 12) : lp && lp.showAcc ? 12 : 0;
     if (x < nameEnd + 10) x = nameEnd + 10;
     nameEnd = x + Math.max(nameW(tpSym(st), 12), nameW(String(st.label || st.role || ''), 11));
-    const c = { st, ci, x, parts };
+    const c = { st, ci, x, parts, lp };
     x += dx;
     return c;
   });
@@ -13747,7 +13784,12 @@ function tpStaffSVG(seq, per){
   let out = '';
   for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (y0 - i * sp) + '" y2="' + (y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
   out += '<text x="16" y="' + (y0 - sp) + '" ' + F + ' fill="' + ink + '">\ue050</text>';
-  bars.concat([W - 6]).forEach(bx => { out += '<line x1="' + bx + '" x2="' + bx + '" y1="' + (y0 - 4 * sp) + '" y2="' + y0 + '" stroke="' + ink + '" stroke-width="1.2"/>'; });
+  if (hasL) {
+    for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (yB - i * sp) + '" y2="' + (yB - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
+    out += '<text x="16" y="' + (yB - 3 * sp) + '" ' + F + ' fill="' + ink + '">\ue062</text>';
+    out += '<line x1="10" x2="10" y1="' + (y0 - 4 * sp) + '" y2="' + yB + '" stroke="' + ink + '" stroke-width="1.4"/>';
+  }
+  bars.concat([W - 6]).forEach(bx => { out += '<line x1="' + bx + '" x2="' + bx + '" y1="' + (y0 - 4 * sp) + '" y2="' + (hasL ? yB : y0) + '" stroke="' + ink + '" stroke-width="1.2"/>'; });
   // stems and beams: the chords of one beat share a beam; a chord alone in a fast rhythm gets a flag
   const groups = [];
   cs.forEach(c => { const b = Math.floor(c.ci / per), g = groups[groups.length - 1]; if (per > 1 && g && g.b === b) g.cs.push(c); else groups.push({ b, cs: [c] }); });
@@ -13767,6 +13809,19 @@ function tpStaffSVG(seq, per){
       beams += beam(0) + (per === 4 ? beam(8) : '');
       if (per === 3 && g.cs.length === 3) beams += '<text x="' + ((a.sx + b.sx) / 2) + '" y="' + (up ? e - 5 : e + 15) + '" text-anchor="middle" ' + T + ' font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">3</text>';
     } else if (per > 1) g.cs[0].flag = true;
+    // the left hand's stems and beams, the same beat groups
+    const ls = g.cs.filter(c => c.lp); if (!ls.length) return;
+    const lup = ls.reduce((a, c) => a + c.lp.step, 0) / ls.length < 4;
+    ls.forEach(c => { const y = yB - c.lp.step * sp / 2; c.lup = lup; c.lsx = lup ? c.x + w - 0.6 : c.x + 0.6; c.lfrom = lup ? y - 1.7 : y + 1.7; c.lend = lup ? y - 3.5 * sp : y + 3.5 * sp; });
+    if (ls.length > 1) {
+      const e = lup ? Math.min(...ls.map(c => c.lend)) : Math.max(...ls.map(c => c.lend));
+      ls.forEach(c => { c.lend = e; });
+      const a = ls[0], b = ls[ls.length - 1];
+      const beam = off => { const d = lup ? off : -off, t = lup ? 5 : -5;
+        return '<polygon points="' + a.lsx + ',' + (e + d) + ' ' + b.lsx + ',' + (e + d) + ' ' + b.lsx + ',' + (e + d + t) + ' ' + a.lsx + ',' + (e + d + t) + '" fill="' + ink + '"/>'; };
+      beams += beam(0) + (per === 4 ? beam(8) : '');
+      if (per === 3 && ls.length === 3) beams += '<text x="' + ((a.lsx + b.lsx) / 2) + '" y="' + (lup ? e - 5 : e + 15) + '" text-anchor="middle" ' + T + ' font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">3</text>';
+    } else if (per > 1) ls[0].lflag = true;
   });
   cs.forEach(c => {
     let s = '';
@@ -13792,12 +13847,21 @@ function tpStaffSVG(seq, per){
     });
     s += '<line x1="' + c.sx + '" x2="' + c.sx + '" y1="' + c.from + '" y2="' + c.end + '" stroke="' + ink + '" stroke-width="1.2"/>';
     if (c.flag) s += '<text x="' + (c.sx - 0.6) + '" y="' + c.end + '" ' + F + ' fill="' + ink + '">' + (per === 4 ? (c.up ? '\ue242' : '\ue243') : (c.up ? '\ue240' : '\ue241')) + '</text>';
+    if (c.lp) {
+      const p = c.lp, y = yB - p.step * sp / 2;
+      for (let k = -2; k >= p.step; k -= 2) s += '<line x1="' + (c.x - 3) + '" x2="' + (c.x + w + 3) + '" y1="' + (yB - k * sp / 2) + '" y2="' + (yB - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
+      for (let k = 10; k <= p.step; k += 2) s += '<line x1="' + (c.x - 3) + '" x2="' + (c.x + w + 3) + '" y1="' + (yB - k * sp / 2) + '" y2="' + (yB - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.4"/>';
+      if (p.showAcc) { const gl = ACC[p.acc] || ACC[0]; s += '<text x="' + (c.x - gl[1] - 1) + '" y="' + y + '" ' + F + ' fill="' + ink + '">' + gl[0] + '</text>'; }
+      s += '<text class="tpn tpl" data-m="' + p.m + '" x="' + c.x + '" y="' + y + '" ' + F + ' fill="' + ink + '">\ue0a4</text>';
+      if (c.lsx != null) s += '<line x1="' + c.lsx + '" x2="' + c.lsx + '" y1="' + c.lfrom + '" y2="' + c.lend + '" stroke="' + ink + '" stroke-width="1.2"/>';
+      if (c.lflag) s += '<text x="' + (c.lsx - 0.6) + '" y="' + c.lend + '" ' + F + ' fill="' + ink + '">' + (per === 4 ? (c.lup ? '\ue242' : '\ue243') : (c.lup ? '\ue240' : '\ue241')) + '</text>';
+    }
     s += '<text class="tp-sym" x="' + c.x + '" y="18" ' + T + ' font-size="12" font-weight="800" fill="' + ink + '">' + tpSym(c.st) + '</text>';
-    s += '<text x="' + c.x + '" y="198" ' + T + ' font-size="11" font-weight="700" fill="#6b7280">' + (c.st.label || c.st.role || '') + '</text>';
-    out += '<g class="tpc" data-i="' + c.ci + '" data-x="' + c.x + '"><rect x="' + (c.x - 8) + '" y="0" width="' + (dx - 2) + '" height="206" fill="transparent"/>' + s + '</g>';
+    s += '<text x="' + c.x + '" y="' + yLab + '" ' + T + ' font-size="11" font-weight="700" fill="#6b7280">' + (c.st.label || c.st.role || '') + '</text>';
+    out += '<g class="tpc" data-i="' + c.ci + '" data-x="' + c.x + '"><rect x="' + (c.x - 8) + '" y="0" width="' + (dx - 2) + '" height="' + H + '" fill="transparent"/>' + s + '</g>';
   });
   out += beams;
-  return '<svg viewBox="0 0 ' + W + ' 206" data-w="' + W + '" style="min-width:' + Math.round(Math.min(W, 1400) * 0.8) + 'px;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="The path written out as chords, with the chord names above">' + out + '</svg>';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" data-w="' + W + '" style="min-width:' + Math.round(Math.min(W, 1400) * 0.8) + 'px;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="The path written out as chords' + (hasL ? ', with the left hand walking the scale under them' : '') + ', and the chord names above">' + out + '</svg>';
 }
 function tpTitle(){ const H = HOUSES[TPA.house]; return tpKeyName(TPA.key) + ' ' + (tpIsMajor() ? 'Major' : H.name) + ': ' + (tpIsMajor() ? TP_PATHS[TPA.path] : 'Two chords'); }
 function tpaRender(){
@@ -13850,21 +13914,53 @@ function tpPal(){
 }
 function tpKeys(st, seq){
   seq = seq || tpSeq();
-  // Bryant (Dec 21): the keyboard was far too small. It now holds only the keys this path plays (lowest note to highest,
-  // out to a white key), so it fills the card with big keys, near the scale pages' size, and stays put chord to chord
+  // Bryant (Dec 21): the keyboard was far too small, then: "the path of chords size should be the same size that we have
+  // for the path of scales". It is drawn exactly as the scale page draws its keyboard: on a phone the right hand and the
+  // left hand as two keyboards one above the other, each filling the width; on a wider screen one keyboard for both
+  // hands at the scale page's key size. Each hand holds only the keys this path plays, so it stays put chord to chord.
   const lo0 = Math.min(...seq.map(x => Math.min(...x.notes))), hi0 = Math.max(...seq.map(x => Math.max(...x.notes)));
-  const o = Object.assign({}, BIG_KB, { span: [lo0, hi0] });
-  if (!st) return keyboardSVG([], -1, null, null, false, o);
-  const P = tpPal(), c = P[st.role === 'I' ? 0 : 1], f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh') || [], tags = {}, colors = {};
-  st.notes.forEach((m, i) => { tags[m] = [NAMES[m % 12], SOL[((m - TPA.key) % 12 + 12) % 12], String(f[i] != null ? f[i] : '-')]; colors[m] = c; });
-  return keyboardSVG(st.notes, -1, tags, colors, false, o);
+  const lhs = seq.map(x => x.lh).filter(x => x != null), llo = lhs.length ? Math.min(...lhs) : lo0, lhi = lhs.length ? Math.max(...lhs) : lo0;
+  const box = document.getElementById('tpKb'), narrow = ((box && box.clientWidth) || window.innerWidth) < BIG_KB_NARROW;
+  tpKeys.narrow = narrow;
+  const sized = (svg, px) => svg.replace('<svg viewBox="0 0 ', '<svg style="width:100%;max-width:VWpx" viewBox="0 0 ').replace(/max-width:VWpx" viewBox="0 0 ([\d.]+)/, (all, w) => 'max-width:' + Math.round(Number(w) * px) + 'px" viewBox="0 0 ' + w);
+  let rh = [], lh = [], tags = {}, colors = {};
+  if (st) {
+    const P = tpPal(), c = P[st.role === 'I' ? 0 : 1], f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh') || [];
+    rh = st.notes;
+    // each key spelled as the chord spells it on the staff (C sharp in A major, not D flat)
+    let cn = null; try { cn = chordToneNamer(st.root, st.name, st.notes); } catch (e) {}
+    const nm = m => { try { return cn ? cn(m) : NAMES[m % 12]; } catch (e) { return NAMES[m % 12]; } };
+    st.notes.forEach((m, i) => { tags[m] = [nm(m), SOL[((m - TPA.key) % 12 + 12) % 12], String(f[i] != null ? f[i] : '-')]; colors[m] = c; });
+    if (st.lh != null) { lh = [st.lh]; tags[st.lh] = [nm(st.m), SOL[((st.lh - TPA.key) % 12 + 12) % 12], String(st.lhF != null ? st.lhF : '-')]; colors[st.lh] = c; }
+  }
+  // on a phone each key is the scale page's size (an octave fills the width); the right hand's chords reach about two
+  // octaves, so its keyboard slides sideways to the chord being played (see tpKbScroll)
+  if (narrow) { const px = Math.min(2, ((box && box.clientWidth) || window.innerWidth) / (8 * BIG_KB_PHONE.W));
+    const fixed = svg => svg.replace(/^<svg viewBox="0 0 ([\d.]+)/, (all, w) => '<svg style="width:' + Math.round(Number(w) * px) + 'px;max-width:none" viewBox="0 0 ' + w);
+    return '<div class="kb-rh"><div class="kb-hand">Right hand</div><div class="tp-kbs">' + fixed(keyboardSVG(rh, -1, tags, colors, false, Object.assign({}, BIG_KB_PHONE, { span: [lo0, hi0] }))) + '</div></div>' +
+    (lhs.length ? '<div class="kb-lh"><div class="kb-hand">Left hand</div><div class="tp-kbs">' + fixed(keyboardSVG(lh, -1, tags, colors, false, Object.assign({}, BIG_KB_PHONE, { span: [llo, lhi] }))) + '</div></div>' : ''); }
+  return sized(keyboardSVG(rh.concat(lh), -1, tags, colors, false, Object.assign({}, BIG_KB, { span: [Math.min(llo, lo0), hi0] })), BIG_KB_PX);
 }
+// a phone's sliding keyboards: bring the keys being played into the middle
+function tpKbScroll(){
+  document.querySelectorAll('#tpKb .tp-kbs').forEach(sc => {
+    if (sc.scrollWidth <= sc.clientWidth + 2) return;
+    const svg = sc.querySelector('svg'); if (!svg) return;
+    const on = [...svg.querySelectorAll('rect[data-m]')].filter(r => r.getAttribute('fill') !== '#ffffff' && r.getAttribute('fill') !== '#2a2a2e');
+    if (!on.length) return;
+    const sb = sc.getBoundingClientRect(), xs = on.map(r => r.getBoundingClientRect()), mid = (Math.min(...xs.map(b => b.left)) + Math.max(...xs.map(b => b.right))) / 2 - sb.left + sc.scrollLeft;
+    sc.scrollLeft = Math.max(0, mid - sc.clientWidth / 2);
+  });
+}
+addEventListener('resize', () => { const kb = document.getElementById('tpKb'); if (!kb || !kb.clientWidth || tpKeys.narrow == null) return;
+  if ((kb.clientWidth < BIG_KB_NARROW) !== tpKeys.narrow) { try { if (kb.dataset.lpp) lppPageLight(); else tpShow(TPA.cur); } catch (e) {} } });
 function tpShow(i, seq){
   seq = seq || tpSeq();
   const st = seq[i];
   TPA.cur = st ? i : -1;
   document.querySelectorAll('#tpStaff .tpc').forEach(g => g.classList.toggle('on', Number(g.dataset.i) === TPA.cur));
   document.getElementById('tpKb').innerHTML = tpKeys(st, seq);
+  tpKbScroll();
   if (st) {
     const inv = INV_SHORT[st.inv] || '', f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh');
     document.getElementById('tpNow').textContent = tpSym(st) + (st.label ? ' (' + st.label + ')' : '') + (inv ? ', ' + inv : '') + ', ' + chordToneNamer(st.root, st.name, st.notes)(st.m) + ' on top' + (f ? '. Fingers ' + f.join(' ') : '');
@@ -13878,7 +13974,7 @@ function tpPass(at, key, rhythm){
   const seq = tpSeq(key), per = tpPer(rhythm), q = 60 / TPA.bpm, step = q / per, gen = TPA.gen, a = audio();
   const beats = Math.ceil(seq.length / per / 4 - 1e-9) * 4, end = at + beats * q;
   intoChordOut(() => {
-    seq.forEach((st, i) => { const t = at + i * step, len = i === seq.length - 1 ? end - t : step; st.notes.forEach(m => tone(m, t, Math.max(0.12, len - 0.04))); });
+    seq.forEach((st, i) => { const t = at + i * step, len = i === seq.length - 1 ? end - t : step; st.notes.forEach(m => tone(m, t, Math.max(0.12, len - 0.04))); if (st.lh != null) tone(st.lh, t, Math.max(0.12, len - 0.04)); });
     if (document.getElementById('tpDrums').checked) { const was = DRUM.on; DRUM.on = true; try { grooveSchedule(TPA.t0, at, end, q); } finally { DRUM.on = was; } }
   });
   seq.forEach((_, i) => TPA.ui.push(setTimeout(() => { if (TPA.gen === gen && chordNow === TPA) tpShow(i, seq); }, Math.max(0, (at + i * step - a.currentTime) * 1000))));
@@ -14102,7 +14198,7 @@ function tpMidiNote(m){
     else if (t.dataset.tpdo) { try { pianoLoad(); } catch (er) {} tpDo(t.dataset.tpdo); }
     else if (t.dataset.tpconnect) { if (window.connectKeyboard) window.connectKeyboard(); }
     else if (t.id === 'tpRunStop') tpRunStop();
-    else if (t.classList.contains('tpc') && chordNow !== TPA) { const i = Number(t.dataset.i), st = tpSeq()[i]; if (st) { try { pianoLoad(); } catch (er) {} const a = audio(); intoChordOut(() => st.notes.forEach(m => tone(m, a.currentTime + 0.02, 1.2))); tpShow(i); } }
+    else if (t.classList.contains('tpc') && chordNow !== TPA) { const i = Number(t.dataset.i), st = tpSeq()[i]; if (st) { try { pianoLoad(); } catch (er) {} const a = audio(); intoChordOut(() => st.notes.concat(st.lh != null ? [st.lh] : []).forEach(m => tone(m, a.currentTime + 0.02, 1.2))); tpShow(i); } }
   });
   addEventListener('hashchange', () => { if (location.hash !== '#pathplay') tpaStop(); });
   document.getElementById('tpLand').addEventListener('click', e => {
