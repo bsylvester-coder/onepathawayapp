@@ -1296,6 +1296,9 @@ html.no-score .opa-sc,html.no-score .ng-end>span,html.no-score .ng-end>b,html.no
 /* First Steps: the same three buttons at the top of the exercise, not docked at the bottom */
 .lpp-dock.lpp-dock-top{position:static;z-index:auto;max-width:none;margin:2px 0 4px;padding:0;background:none;box-shadow:none;border:0;border-radius:0}
 #fsBody.fs-pop{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
+/* Bryant (Dec 22): the Learn page has no Practice or Play buttons; the star is the way on, the X the way back */
+#lppBody .lpp-dock{display:none}
+#lppBody{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
 #practiceView .pbar .play-big,#libProg .pbar .play-big,#libTP .pbar .play-big{min-height:0;width:100%;margin:0;padding:11px 10px;font-size:17px;white-space:nowrap}
 .pbar-step{flex:none;display:flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.07)}
 .pbar-step button{border:0;padding:0;min-width:0;box-shadow:none;background:transparent;color:var(--fg);font:700 24px/1 Montserrat,system-ui,sans-serif;width:30px;height:42px;cursor:pointer;touch-action:manipulation}
@@ -1531,7 +1534,8 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .lpp-row .group-title{margin:0 4px 0 0}
 .lpp-conn{padding:9px 14px;font-size:14px}
 .lpp-sub[hidden]{display:none}
-.lpp-subwhat{margin:2px 2px 0;font-size:13px}
+.lpp-subwhat{display:none!important}
+#lppLearn .lpp-tip{display:none}
 .lpp-sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
 .lpp-sub button{display:grid;justify-items:center;gap:5px;border:0;padding:10px 8px;background:transparent;color:var(--muted);cursor:pointer;font:600 12px Montserrat,system-ui,sans-serif}
 .lpp-sub button b{font:800 16px Montserrat,system-ui,sans-serif}
@@ -1571,7 +1575,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .lpp-star.lock{opacity:.4}
 .lpp-star.pop{animation:lppPop .7s ease}
 @keyframes lppPop{0%{transform:scale(1)}35%{transform:scale(1.45) rotate(-8deg)}70%{transform:scale(.92)}100%{transform:scale(1)}}
-.lpp-here{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:999px;padding:2px 7px;background:#c9327f;color:#fff;font:800 10px Montserrat,system-ui,sans-serif;pointer-events:auto;cursor:pointer;box-shadow:0 0 0 3px rgba(201,50,127,.25)}
+.lpp-here{position:absolute;left:50%;top:calc(50% + 21px);transform:translateX(-50%);z-index:1;white-space:nowrap;border-radius:999px;padding:2px 7px;background:#c9327f;color:#fff;font:800 10px Montserrat,system-ui,sans-serif;pointer-events:auto;cursor:pointer;box-shadow:0 0 0 3px rgba(201,50,127,.25)}
 .lpp-tip{margin:0}
 .lpp-chips{display:flex;flex-wrap:wrap;gap:8px}
 .lpp-chips .ng-chip.done::after{content:" \2713";color:#62c27e}
@@ -8576,7 +8580,7 @@ function ngClickStart(){
     const now = audio().currentTime, q = 60 / ngClickBpm();
     if (NG.paused) { c.next = now + 0.1; return; }
     if (c.next < now - 0.1) c.next = now + 0.05;
-    while (c.next < now + 0.3) { beatDrum(c.next, c.n, q, 0.7); c.n++; c.next += q; }
+    while (c.next < now + 0.3) { beatDrum(c.next, c.n, q, 0.7); woodBlock(c.next, c.n % 4 === 0, 0.6); c.n++; c.next += q; }
   }, 50);
   ngClk = c;
 }
@@ -9466,7 +9470,7 @@ function earClickStart(t0){
   c.timer = setInterval(() => {
     if (!EAR.on || EAR.gen !== gen || EAR.mode !== 'play' || earClk !== c) { if (earClk === c) earClickStop(); else clearInterval(c.timer); return; }
     const now = audio().currentTime;
-    while (c.t0 + c.next * EAR_BEAT < now + 0.4) { const t = c.t0 + c.next * EAR_BEAT; if (t >= now - 0.05) beatDrum(t, c.next, EAR_BEAT, 0.8); c.next++; }
+    while (c.t0 + c.next * EAR_BEAT < now + 0.4) { const t = c.t0 + c.next * EAR_BEAT; if (t >= now - 0.05) { beatDrum(t, c.next, EAR_BEAT, 0.8); woodBlock(t, c.next % 4 === 0, 0.6); } c.next++; }
   }, 100);
   earClk = c;
 }
@@ -10519,7 +10523,7 @@ async function lppStart(kind, hand, step, bpm){
   const a = audio();
   r.t0 = a.currentTime + 0.3 + 4 * r.beat; r.next = -4;
   voiceCount(r.t0, r.beat, '', () => LPP.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
-  r.drums = lppEl('lppDrums').checked; r.withPiano = lppEl('lppWith').checked;
+  r.drums = true; r.withPiano = true; // Bryant (Dec 22): Play plays along by default: drums, piano and the metronome
   lppFeed('Four clicks, then play one ' + lppNoun(1) + ' on each click.' + (LPP.input === 'mic' && (r.drums || r.withPiano) ? ' Headphones help the microphone hear only your piano.' : ''));
   r.timer = setInterval(() => lppTick(r), 30);
 }
@@ -10530,7 +10534,7 @@ function lppTick(r){
   while (r.next < N && r.t0 + r.next * r.beat < now + 0.25) {
     const k = r.next, when = r.t0 + k * r.beat;
     if (r.drums) beatDrum(when, k + 4, r.beat, 0.8);
-    if (!r.drums || k < 0) woodBlock(when, (k + 4) % 4 === 0, 0.9);
+    woodBlock(when, (k + 4) % 4 === 0, r.drums && k >= 0 ? 0.6 : 0.9);
     if (r.withPiano && k >= 0 && r.notes[k].ch) r.notes[k].ch.concat(r.notes[k].st && r.notes[k].st.lh != null ? [r.notes[k].st.lh] : []).forEach(x => tone(x, when, r.beat * 0.9));
     else if (r.withPiano && k >= 0) { tone(r.notes[k].m, when, r.beat * 0.9); if (r.notes[k].m2) tone(r.notes[k].m2, when, r.beat * 0.9); }
     r.next++;
@@ -11180,7 +11184,7 @@ function fsPop(){
     g += '<div class="lpp-grid fs-grid"><span></span>' + FS_TEMPOS.map((t, i) => '<span class="lpp-h">' + FS_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
     rows.forEach((rw, r) => {
       const pa = ' data-fshand="' + rw.hand + '" data-fspart="' + (rw.part ? rw.part.join('-') : '') + '" data-fspid="' + rw.id + '"';
-      g += '<div class="lpp-step"><b>' + (r + 1) + '. ' + rw.name + '</b><span>' + sub(rw.hand) + '</span><div class="lpp-do"><button type="button" class="id-plain" data-fsdo="hear:' + rw.hand + '"' + pa + '>Hear it</button></div></div>';
+      g += '<div class="lpp-step"><b>' + (r + 1) + '. ' + rw.name + '</b><span>' + (FS.ex === 'one' && rw.part ? (() => { const sv = FS.part; FS.part = rw.part; const ev = fsEvNow(); FS.part = sv; const h0 = ev[0] && ev[0].hand; return fsName(FS.pc) + ' <em>' + ev.filter(e => e.hand === h0).map(e => e.f).join(' ') + '</em>'; })() : sub(rw.hand)) + '</span><div class="lpp-do"><button type="button" class="id-plain" data-fsdo="hear:' + rw.hand + '"' + pa + '>Hear it</button></div></div>';
       FS_TEMPOS.forEach((t, i) => {
         const best = d.s[fsKeyOf(FS.lv, FS.ex, rw.hand, rw.id) + ':' + t] || 0, got = best >= FS_PASS, mark = !got && !here; if (mark) here = true;
         g += '<div class="lpp-cell"><button type="button" class="lpp-star' + (got ? ' got' : '') + '" data-fsbpm="' + t + '"' + pa + ' aria-label="' + rw.name + ', ' + FS_SPEED[i] + ' ' + t + ' BPM' + (got ? ', star earned' : '') + ', best ' + best + '%">' + LPP_STAR + '<b>' + best + '</b></button>' + (mark ? '<span class="lpp-here" role="button" data-fsbpm="' + t + '"' + pa + '>Start here</span>' : '') + '</div>';
@@ -11362,10 +11366,11 @@ function fsTick(r){
   const a = audio(), now = a.currentTime, beats = r.ev.bars * 4;
   while (r.next < beats && r.t0 + r.next * r.beat < now + 0.3) {
     const k = r.next, when = r.t0 + k * r.beat;
-    if (FS.drums) beatDrum(when, k + 4, r.beat, 0.8); else woodBlock(when, (k + 4) % 4 === 0, 0.9);
+    if (FS.drums) beatDrum(when, k + 4, r.beat, 0.8);
+    if (!FS.drums || r.kind === 'play') woodBlock(when, (k + 4) % 4 === 0, FS.drums ? 0.6 : 0.9); // Play: the metronome with the drums (Bryant, Dec 22)
     r.next++;
   }
-  if (r.kind === 'learn') while (r.ni < r.ev.length && r.t0 + r.ev[r.ni].t * r.beat < now + 0.3) { const e = r.ev[r.ni]; tone(e.m, r.t0 + e.t * r.beat, Math.min(0.9, r.beat / e.sub * 0.9)); r.ni++; }
+  if (r.kind === 'learn' || r.kind === 'play') while (r.ni < r.ev.length && r.t0 + r.ev[r.ni].t * r.beat < now + 0.3) { const e = r.ev[r.ni]; tone(e.m, r.t0 + e.t * r.beat, Math.min(0.9, r.beat / e.sub * 0.9)); r.ni++; }
   const b = (now - r.t0) / r.beat, ci = fsEl('fsCount'); r.b = b;
   if (b < 0) { const c = b < -4 ? '' : String(Math.floor(b) + 5); if (ci.textContent !== c) ci.textContent = c; } else if (ci.textContent) ci.textContent = '';
   let changed = false;
