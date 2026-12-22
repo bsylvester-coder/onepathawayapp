@@ -1348,6 +1348,8 @@ html.no-score .opa-sc,html.no-score .ng-end>span,html.no-score .ng-end>b,html.no
 @media (max-width:360px){.pbar.pbar-lpp .pbar-step button{width:19px;font-size:20px}.pbar.pbar-lpp .pbar-step span{min-width:26px}.pbar.pbar-lpp .pbar-opt{padding:4px 2px}.pbar.pbar-lpp .play-big{font-size:14px!important;padding:11px 4px!important}.pbar #lppCard .lpp-tab{font-size:12.5px;gap:4px}.pbar #lppCard .lpp-ic{display:none}.pbar #lppCard .lpp-ring{width:20px;height:20px}}
 .pbar>#lppCard{grid-column:1/-1;gap:0}
 .pbar #lppCard .lpp-bar{padding:3px;background:rgba(255,255,255,.06)}
+/* Bryant (Dec 22): one Play, not two. The bar's Play button plays the whole thing through, so the Play tab goes */
+#lppCard .lpp-bar{grid-template-columns:repeat(2,minmax(0,1fr))}#lppCard .lpp-bar [data-lpptab="play"]{display:none}
 .pbar #lppCard .lpp-tab{padding:7px 4px;font-size:14px}
 .pbar #lppCard .lpp-tab[aria-selected="true"]{background:#f6f3ff;color:#1b1f4b}
 .pbar #lppCard .lpp-ring{width:24px;height:24px}
@@ -2598,7 +2600,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
             </div>
             <p class="label lpp-subwhat" id="lppSubWhat"></p>
             <div class="lpp-grid" id="lppGrid"></div>
-            <p class="label lpp-tip">This is your map. Tap a star, or Start here, to practice that step on the music with no clock: right notes, right fingers. Then tap Play at the top to play it in time with the click. Only Play earns stars: 80% or better earns one, Slow, then Medium, then Fast. Lit keys show where your hand goes, orange for the right hand and blue for the left.</p>
+            <p class="label lpp-tip">This is your map. Under Pieces and Pairs, tap a star, or Start here, to practice that step on the music with no clock: right notes, right fingers, then play it in time. Under Performance, a star plays the whole thing through in time with the music. Only playing in time earns stars: 80% or better earns one, Slow, then Medium, then Fast. Lit keys show where your hand goes, orange for the right hand and blue for the left.</p>
           </div>
           <div id="lppPractice" hidden>
             <p class="label lpp-tip">Tap a step on the path. No clock: the app waits for each right note, so take your time and use the right fingers. Practice never earns stars. When it feels easy, play it in time.</p>
@@ -10972,7 +10974,7 @@ function lppWaitNote(r, m, whole){
   const pBest = (d.pt[k] || {}).best || score;
   const tf = s => s < 60 ? s.toFixed(1) + ' seconds' : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s';
   // Bryant (Dec 17): practice isn't the final score, so no score here; the stars come from playing it in time
-  const playIt = '<button type="button" class="id-main lpp-next" data-lppstar="' + r.hand + '|' + r.step.id + '|' + lppOpenTempo(r.hand, r.step.id) + '">Play it in time</button>';
+  const playIt = '<button type="button" class="id-main lpp-next" data-lppplay="' + r.hand + '|' + r.step.id + '|' + lppOpenTempo(r.hand, r.step.id) + '">Play it in time</button>';
   const card = '<div class="lpp-psc"><span class="lpp-psc-n">' + (clean ? '&#10003;' : Math.min(total, LPP_CLEAN) + '/' + LPP_CLEAN) + '</span><div><b>' + (clean ? 'Clean, ' : '') + Math.min(total, LPP_CLEAN) + ' of ' + LPP_CLEAN + ' clean times' + (LPP.cm ? ' in a row' : '') + '</b><span>' + tf(secs) + ', ' + (r.passWrong ? r.passWrong + ' wrong ' + (r.passWrong === 1 ? 'note' : 'notes') : 'no wrong notes') + '.' +
     (LPP.cm ? ' Practice score: <b>' + score + '</b> (best ' + pBest + '). Your stars come from Play.' : ' Practice has no score.') + '</span></div></div>' + playIt;
   if (typeof opaRecord === 'function') opaRecord('scale-practice', lppTitle() + ', ' + lppHandName(r.hand) + ', ' + r.step.name + ', untimed', score, null, { seconds: Math.round(secs * 10) / 10, wrong: r.passWrong, input: LPP.input });
@@ -11171,12 +11173,16 @@ function lppClick(e){
   if (star) {
     const [h, id, tt] = star.dataset.lppstar.split('|'), t = Number(tt), i = LPP_TEMPOS.indexOf(t), st = lppFindStep(h, id);
     if (!st) return;
-    // Bryant (Dec 22): a star (and its "Start here") takes you to Practice on the music, no metronome. Play at the top
+    // Bryant (Dec 22): a Pieces or Pairs star (and its "Start here") takes you to Practice on the music, no metronome. "Play it in time"
     // then plays that step in time at this star's speed (or the first one still to earn, when this one is locked).
     const locked = i > 0 && !lppGot(lppGet(), h, id, LPP_TEMPOS[i - 1]);
+    // Bryant (Dec 22): under Performance, a star plays the whole thing through in time, with the music
+    if (lppGroup(h, id) === 'whole') { lppSelect(h, id); LPP.bpm = locked ? lppOpenTempo(h, id) : t; lppGoPage('play', h, id); return; }
     if (lppGoPage('practice', h, id)) { if (!locked) LPP.bpm = t; }
     return;
   }
+  const pp = q('[data-lppplay]');
+  if (pp) { const [h, id, tt] = pp.dataset.lppplay.split('|'); if (!lppFindStep(h, id)) return; lppSelect(h, id); LPP.bpm = Number(tt); lppGoPage('play', h, id); return; }
   const pr = q('[data-lppprac]'); if (pr) { const ph = pr.dataset.lppprac === 'both' ? 'both' : LPP.hand, st = ph === 'both' ? lppBoth() : lppFindStep(LPP.hand, pr.dataset.lppprac); if (st) { lppStart('wait', ph, st, 60).then(() => lppRenderPractice(lppGet())); } return; }
   if (q('#lppPlayGo')) { const [h, st] = lppSelRow(); lppStart('star', h, lppFindStep(h, st.id) || st, LPP.bpm); return; }
   if (q('[data-lppagain]')) { const r = LPP.shown; if (r && r.step) lppStart(r.kind, r.hand, lppFindStep(r.hand, r.step.id) || r.step, r.bpm); return; }
@@ -11809,6 +11815,7 @@ document.addEventListener('click', e => {
   // with no clock; Play goes straight to them with the beat, at the first speed whose star isn't earned yet.
   const sw = q('[data-fsswitch]') || q('[data-fsswitchgo]'); if (sw) { fsStop(true); FS.tab = sw.dataset.fsswitch || sw.dataset.fsswitchgo; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); FS.set = false; if (FS.tab === 'learn') FS.group = null; fsPop();
     if (FS.tab === 'practice') fsStart('wait', 60);
+    else if (FS.tab === 'play' && sw.dataset.fsswitch) { const w = fsGroupRows('performance')[0]; FS.hand = w.hand; FS.part = null; FS.partId = ''; FS.bpm = fsOpenBpm(); fsPop(); fsStart('play', FS.bpm); } // Bryant (Dec 22): Play plays the whole song
     else if (FS.tab === 'play') { FS.bpm = FS.pick === FS.lv + ':' + FS.ex + ':' + FS.hand + ':' + FS.partId + ':' + FS.bpm ? FS.bpm : fsOpenBpm(); fsPop(); fsStart('play', FS.bpm); }
     return; }
   const inp = q('[data-fsin]'); if (inp) { fsStop(true); LPP.input = inp.dataset.fsin; try { localStorage.setItem('lppIn', LPP.input); } catch (er) {} fsPop(); return; }
@@ -11829,7 +11836,7 @@ document.addEventListener('click', e => {
   if (q('#fsPFaster')) { FS.pbpm = Math.min(140, FS.pbpm + 5); try { localStorage.setItem('fsPBpm', String(FS.pbpm)); } catch (er) {} fsPop(); return; }
   // Bryant (Dec 22): a star (and its "Start here") takes you to Practice, no clock; Play then uses that star's speed
   const fg = q('[data-fsgroup]'); if (fg) { FS.group = fg.dataset.fsgroup; fsPop(); return; }
-  const bp = q('[data-fsbpm]'); if (bp) { fsStop(true); if (bp.dataset.fshand && FS.ex === 'song' && FS.hand !== bp.dataset.fshand) FS.hand = bp.dataset.fshand; fsSetPart(bp); FS.bpm = Number(bp.dataset.fsbpm); FS.pick = FS.lv + ':' + FS.ex + ':' + FS.hand + ':' + FS.partId + ':' + FS.bpm; FS.tab = 'practice'; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); fsStart('wait', 60); return; }
+  const bp = q('[data-fsbpm]'); if (bp) { fsStop(true); if (bp.dataset.fshand && FS.ex === 'song' && FS.hand !== bp.dataset.fshand) FS.hand = bp.dataset.fshand; fsSetPart(bp); FS.bpm = Number(bp.dataset.fsbpm); FS.pick = FS.lv + ':' + FS.ex + ':' + FS.hand + ':' + FS.partId + ':' + FS.bpm; const perf = FS.group === 'performance'; FS.tab = perf ? 'play' : 'practice'; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); if (perf) fsStart('play', FS.bpm); else fsStart('wait', 60); return; }
   if (q('[data-fsagain]')) { const r = FS.shown; fsStart(r ? r.kind : 'learn', r ? r.bpm : 60); return; }
   if (q('#fsStopBtn')) { fsStop(); return; }
 });
