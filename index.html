@@ -1060,6 +1060,15 @@ tr.on td{color:#f0b86a}
 .pgj-dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)}
 .pgj-dots i.on{background:#62c27e}
 .pg-now{margin:0;text-align:center;font:700 17px Montserrat,system-ui,sans-serif;color:var(--fg)}
+/* Root Progression (Bryant, Dec 22): the sheet music first, then the keyboard, then its options */
+.pg-staff .rp-hit{fill:transparent;cursor:pointer}
+.pg-staff .rp-hit.on{fill:rgba(63,138,94,.18);stroke:#3f8a5e;stroke-width:1.6}
+.pg-staff .rpn.on{fill:#1f5c3c;stroke:#1f5c3c}
+.pgj-board[hidden],#rpSecRow[hidden],#pgjSoundRow[hidden],.ng-chip[hidden]{display:none}
+.rp-road .kp-stop i{gap:0;color:#c7c7cf}
+.rp-road .kp-stop.on i{color:#fff}
+#pgCard.rp #pgJam{display:contents}
+#pgCard.rp #pgStaff{order:1}#pgCard.rp #pgNow{order:2;min-height:1.3em}#pgCard.rp .pgj-board{order:3}#pgCard.rp #pgKb{order:4}#pgCard.rp #pgJam .ng-row{order:5}
 .pg-kb svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto}
 #libArp .chord-tempo{display:none}
 .arp-now{margin:6px 0}
@@ -1935,7 +1944,8 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <p class="pg-roman" id="pgRoman"></p>
       <button class="play-big" id="pgPlay" type="button">&#9654; Play</button>
       <div class="pgj" id="pgJam" hidden>
-        <div class="ng-row pg-style" id="pgjBarsRow"><span class="field-label">Measures per chord</span><button type="button" class="ng-chip" data-jbars="1">1</button><button type="button" class="ng-chip" data-jbars="2">2</button><button type="button" class="ng-chip" data-jbars="3">3</button><button type="button" class="ng-chip" data-jbars="4">4</button></div>
+        <div class="ng-row pg-style" id="pgjBarsRow"><span class="field-label">Measures per chord</span><button type="button" class="ng-chip" data-jbars="0" hidden>As written</button><button type="button" class="ng-chip" data-jbars="1">1</button><button type="button" class="ng-chip" data-jbars="2">2</button><button type="button" class="ng-chip" data-jbars="3">3</button><button type="button" class="ng-chip" data-jbars="4">4</button></div>
+        <div class="ng-row pg-style" id="rpSecRow" hidden><span class="field-label">Sections</span><button type="button" class="ng-chip" data-rpall="0">This one</button><button type="button" class="ng-chip" data-rpall="1">All eight</button></div>
         <div class="ng-row pg-style" id="pgjKeysRow"><span class="field-label">Keys</span><button type="button" class="ng-chip" data-jall="1">All 12 keys</button><button type="button" class="ng-chip" data-jall="0">One key</button></div>
         <div class="ng-row pg-style" id="pgjSoundRow"><span class="field-label">Bass guitar</span><button type="button" class="ng-chip" data-jsound="finger">Finger</button><button type="button" class="ng-chip" data-jsound="pick">Pick</button></div>
         <div class="pgj-board"><b class="pgj-now" id="pgjNow"></b><span class="pgj-next" id="pgjNext"></span><span class="pgj-dots" id="pgjDots" aria-hidden="true"></span><div class="pgj-strip" id="pgjStrip" hidden></div></div>
@@ -7142,7 +7152,7 @@ function opaSectionLevels(view){
     if (view.id === 'libNotes' && window.ngReady) { ngPanel(false); if (!document.getElementById('ngDrill').hidden) ngShowHome(); }
     if (view.id === 'libRhythm' && window.rhReady) { ['rhDrill', 'ctDrill', 'tpDrill', 'abDrill'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; }); if (window.AB) window.AB.on = false; rhHome(); }
     if (view.id === 'libEar' && window.earReady && !document.getElementById('earDrill').hidden) earShowHome();
-    if (view.id === 'libProg' && window.pgReady) { PG.cur = -1; const n = document.getElementById('pgNow'); if (n) n.textContent = 'Tap a chord to hear it.'; }
+    if (view.id === 'libProg' && window.pgReady) { PG.cur = -1; const n = document.getElementById('pgNow'); if (n) n.textContent = pgTapHint(); }
   } catch (e) {}
 }
 function route(){
@@ -8883,8 +8893,8 @@ var KP_ORDER = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5], KP_FOURTHS = [0, 5, 10, 3
 function kpOrderFor(id){ return KP_FOURTHS; }
 var KP = {};
 function kpY(i){ return Math.round(52 + 18 * Math.sin(i * 0.95 - 0.6)); }
-function kpRoad(){
-  const P = KP_ORDER.map((_, i) => [46 + i * KP_GAP, kpY(i)]), n = P.length, w = 46 * 2 + (n - 1) * KP_GAP;
+function kpRoad(stops){
+  const P = Array.from({ length: stops || KP_ORDER.length }, (_, i) => [46 + i * KP_GAP, kpY(i)]), n = P.length, w = 46 * 2 + (n - 1) * KP_GAP;
   let d = 'M0 ' + (P[0][1] + 6) + ' L' + P[0].join(' ');
   for (let i = 0; i < n - 1; i++) {
     const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)];
@@ -12822,6 +12832,9 @@ const PG_LIST = [
   // pianist practices licks, melodies or chords over them (see the jam block below). It has no number, so the
   // progressions keep the numbers students already know.
   { name: 'Bass line and drums', note: 'Play your own licks and chords over it', jam: true, c: 'I' },
+  // Bryant (Dec 22): his "Root Progression" sheet, eight sections, each moving the root by its own interval (see RP_SHEET).
+  // No number either, so the progressions keep theirs.
+  { name: 'Root Progression', note: 'Eight ways the root can move', roots: true, c: 'I' },
   { name: 'One, four, five', note: 'The foundation', c: 'I IV V I' },
   { name: 'Pop', note: 'One, five, six, four', c: 'I V vi IV' },
   { name: '50s doo-wop', note: 'One, six, four, five', c: 'I vi IV V' },
@@ -12857,7 +12870,7 @@ const PG_LIST = [
   { name: 'Inversions of the V chord', note: 'Root position, 1st, 2nd, root an octave up', seq: 'inv-v' },
   { name: 'Inversions of the IV chord', note: 'Root position, 1st, 2nd, root an octave up', seq: 'inv-iv' }
 ];
-const PG_JAMS = PG_LIST.filter(P => P.jam).length, PG_PROGS = PG_LIST.filter(P => !P.seq && !P.oneRoot).length, PG_QUALS = PG_LIST.filter(P => P.oneRoot).length;
+const PG_JAMS = PG_LIST.filter(P => P.jam || P.roots).length, PG_PROGS = PG_LIST.filter(P => !P.seq && !P.oneRoot).length, PG_QUALS = PG_LIST.filter(P => P.oneRoot).length;
 const PG_PLAIN = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const PG_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], PG_MIN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], inv: 0, rhythm: (() => { try { const r = localStorage.getItem('pgRhythm'); return ['q', 'e', 't', 's'].includes(r) ? r : 'q' /* Bryant, Dec 15: no half notes here */; } catch (e) { return 'q'; } })(), style: (() => { try { const v = localStorage.getItem('pgStyle3'); return v === 'harm' || v === 'mel' ? v : 'bass'; } catch (e) { return 'bass'; } })() /* Bryant, Dec 21: "let's do it for all the progressions ... no chords, right? Just bass line and drums": every progression opens on that; Melodic and Harmonic are the other two choices */ };
@@ -13122,6 +13135,7 @@ function pgRender(){
   ['pgStaff', 'pgNow'].forEach(id => { document.getElementById(id).hidden = jam; });
   ['pgJam', 'pgBassRow', 'pgDroneRow', 'pgSayRow'].forEach(id => { document.getElementById(id).hidden = !jam; });
   document.getElementById('pgStyleRow').hidden = !!P.jam;
+  rpRows(!!P.roots);
   document.querySelectorAll('#pgStyleRow [data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === PG.style));
   document.querySelectorAll('#pgAllKeys, #pgSheet .ann-chk, #pgCard .ann-chk').forEach(c => { c.closest('label').style.display = jam ? 'none' : ''; });
   if (keyLbl) keyLbl.textContent = jam && jamAll() ? 'Start' : 'Key';
@@ -13173,6 +13187,7 @@ function pgPass(at, key){
 // ("Pop in D major. Eighth notes.") in a measure of its own, then counts "1, 2, ready, go", with the drums going on
 function pgAnnText(k){
   const P = PG_LIST[PG.prog]; if (!P) return '';
+  if (P.roots) return rpLabel();
   const key = P.oneRoot ? annKey(0, k) : pgKeyName(k, P.minor).replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
   return P.name + (P.oneRoot ? ' on ' : ' in ') + key + ' · ' + (PG.style === 'mel' ? ANN_RHY[PG.rhythm] || '' : 'One chord a measure');
 }
@@ -13257,9 +13272,9 @@ const JAM = {
 // the ability to play it through in all 12 keys." So any progression plays this way too (Play as: Bass line and drums): the
 // bass follows its chords in each key, nothing else sounds, and nothing is scored. jamAt(b) says what bar b holds: the key
 // it is in, the chord (c, the i-th of the progression) and which measure of that chord it is (m).
-const pgJamOn = () => !!PG_LIST[PG.prog].jam || PG.style === 'bass';
-const jamBars = () => PG_LIST[PG.prog].jam ? JAM.bars : JAM.pbars;
-const jamAll = () => !!PG_LIST[PG.prog].jam || JAM.all;
+const pgJamOn = () => !!PG_LIST[PG.prog].jam || rpOn() || PG.style === 'bass';
+const jamBars = () => rpOn() ? RP.bars || 1 : PG_LIST[PG.prog].jam ? JAM.bars : JAM.pbars;
+const jamAll = () => rpOn() ? RP.keys : !!PG_LIST[PG.prog].jam || JAM.all;
 let jamSet = { id: '' };
 function jamChords(k){
   const id = PG.prog + '|' + PG.inv; if (jamSet.id !== id) jamSet = { id };
@@ -13275,11 +13290,12 @@ function jamChords(k){
 }
 const jamLen = () => jamChords(PG.key).length * jamBars(); // measures in one key
 function jamAt(b){
+  if (rpOn()) { const C = rpCycle(); return C[b % C.length]; }
   const N = jamBars(), L = jamLen(), turn = Math.floor(b / L), k = jamAll() ? (PG.key + 5 * turn) % 12 : PG.key, i = Math.floor((b % L) / N);
   return { k, i, m: (b % L) % N, turn, c: jamChords(k)[i], lastOfKey: b % L === L - 1 };
 }
 // with Repeat off it ends after once around all 12 keys, or once through one key: bar b is then the last, long note at home
-const jamOnce = () => (jamAll() ? 12 : 1) * jamLen(), jamEnds = b => b > 0 && b % jamOnce() === 0 && !document.getElementById('pgRepeat').checked;
+const jamOnce = () => rpOn() ? rpCycle().length : (jamAll() ? 12 : 1) * jamLen(), jamEnds = b => b > 0 && b % jamOnce() === 0 && !document.getElementById('pgRepeat').checked;
 // the key as it is written: the progressions write some keys with a sharp (F♯, and C♯ and G♯ minor)
 const jamKeyName = k => { const P = PG_LIST[PG.prog]; return P.jam ? jamName(k) : (P.minor ? PG_MIN : PG_MAJ)[((k % 12) + 12) % 12].replace('b', '♭').replace('#', '♯'); };
 const jamName = k => PG_PLAIN[((k % 12) + 12) % 12].replace('b', '♭');
@@ -13323,7 +13339,7 @@ function jamGroove(t0, from, to, q){
 // Guitar"). Every note was played on the instrument; sources and licenses are in bass/README.txt. One file per bass holds
 // all its notes, a slot each: E1 up to F2 twice (so a repeated note isn't the same recording), then up to E flat 3 once.
 // A short tick at the start, never played, shows where the file begins on every phone, since MP3 decoders pad differently.
-const JAM_BASS = { first: 0.25, slot: 2.6, lead: 0.012, tick: 0.0505, low: 28, twiceTo: 41 };
+const JAM_BASS = { first: 0.25, slot: 2.6, lead: 0.012, tick: 0.0505, low: 28, twiceTo: 41, top: 51 };
 JAM.basses = ['finger', 'pick'].reduce((o, n) => (o[n] = { file: 'bass/bass-' + n + '.mp3', state: 0, raw: null, buf: null, t0: 0 }, o), {});
 JAM.sound = (() => { try { const v = localStorage.getItem('pgJamSound'); return Object.prototype.hasOwnProperty.call(JAM.basses, v) ? v : 'finger'; } catch (e) { return 'finger'; } })();
 function jamBassLoad(name){
@@ -13349,25 +13365,31 @@ function jamBassDecode(B, tick){
 // one note: its pluck lands on 'when', and it is damped at the end of its length, like a finger coming down on the string
 function jamBass(m, when, dur, vel, second){
   const B = JAM.basses[JAM.sound], a = audio(), src = a.createBufferSource(), g = a.createGain(), Z = JAM_BASS; if (!B.buf) return;
+  // the recordings stop at E flat 3; the three notes above it (Root Progression's circle of 4ths in a few keys) are that one, tuned up
+  const up = Math.max(0, m - Z.top), rate = Math.pow(2, up / 12); m -= up; if (up) src.playbackRate.value = rate;
   if (JAM.gateOn !== out) { JAM.gate = a.createGain(); JAM.gate.gain.value = JAM.bass ? 1 : 0; JAM.gate.connect(out); JAM.gateOn = out; }
   const slot = m <= Z.twiceTo ? (m - Z.low) * 2 + (second ? 1 : 0) : (Z.twiceTo - Z.low + 1) * 2 + m - Z.twiceTo - 1;
   const off = when + Math.min(dur, 2.3);
   const lv = JAM.bassLevel * vel;
-  src.buffer = B.buf; g.gain.setValueAtTime(lv, when - Z.lead); g.gain.setValueAtTime(lv, off); g.gain.linearRampToValueAtTime(0, off + 0.06);
-  src.connect(g).connect(JAM.gate); src.start(when - Z.lead, B.t0 + Z.first + slot * Z.slot); src.stop(off + 0.07);
+  src.buffer = B.buf; g.gain.setValueAtTime(lv, when - Z.lead / rate); g.gain.setValueAtTime(lv, off); g.gain.linearRampToValueAtTime(0, off + 0.06);
+  src.connect(g).connect(JAM.gate); src.start(when - Z.lead / rate, B.t0 + Z.first + slot * Z.slot); src.stop(off + 0.07);
 }
+// with Repeat off, the bar after the last one is one long note on the first key. Root Progression as written has no such
+// bar (J.cut): it ends where the sheet ends
+const jamHome = (J, b) => J.last && !J.cut && b === J.bar - 1;
 // the bass for the bars already set on the clock; while its recording is loading it waits, then comes in on the next note
 function pgJamBass(J){
-  const B = jamBassLoad(); if (!B.buf) return;
+  const piano = rpPiano(); if (!piano && !jamBassLoad().buf) return;
+  const play = piano ? tone : jamBass;
   const q = J.q, bar = 4 * q, soon = audio().currentTime + JAM_BASS.lead + 0.01;
   intoJamBus(() => {
     for (; J.bassBar < J.bar; J.bassBar++) {
       const b = J.bassBar, at = PG.t0 + b * bar;
-      if (J.last && b === J.bar - 1) { if (at > soon) jamBass(jamRoot(PG.key), at, 3.6 * q, 1, false); continue; }
+      if (jamHome(J, b)) { if (at > soon) play(piano ? rpHome(PG.key) : jamRoot(PG.key), at, 3.6 * q, 1, false); continue; }
       const ns = jamNotes(b);
       ns.forEach((n, i) => {
         const t = at + n.at * q / 4;
-        if (t > soon) jamBass(n.m, t, n.len * q / 4, i ? 0.85 : 1, i % 2 === 1);
+        if (t > soon) play(n.m, t, n.len * q / 4, i ? 0.85 : 1, i % 2 === 1);
       });
     }
   });
@@ -13376,8 +13398,8 @@ function pgJamBass(J){
 // it"). Her names are the ones she already says elsewhere in the app, cut tight and made equally loud in one small file: a
 // second for each key in the order of 'names', the letter's vowel 'beat' seconds into it, after the same start tick as
 // the bass files. She speaks on beat 3 of the last measure; above 100 BPM on beat 2, so there is still time to react.
-const JAM_SAY = { file: 'voice/imogen-next-key.mp3', first: 0.25, slot: 1, beat: 0.15, tick: 0.0505, level: 1.6, names: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B', 'C♯', 'F♯', 'G♯'],
-  len: [0.43, 0.51, 0.24, 0.59, 0.32, 0.41, 0.49, 0.38, 0.52, 0.36, 0.57, 0.32, 0.54, 0.58, 0.55], state: 0, raw: null, buf: null, t0: 0,
+const JAM_SAY = { file: 'voice/imogen-next-key.mp3', first: 0.25, slot: 1, beat: 0.15, tick: 0.0505, level: 1.6, names: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B', 'C♯', 'F♯', 'G♯', 'D♯', 'A♯'],
+  len: [0.43, 0.51, 0.24, 0.59, 0.32, 0.41, 0.49, 0.38, 0.52, 0.36, 0.57, 0.32, 0.54, 0.58, 0.55, 0.53, 0.57], state: 0, raw: null, buf: null, t0: 0,
   on: (() => { try { return localStorage.getItem('pgJamSay') !== '0'; } catch (e) { return true; } })(), gate: null, gateOn: null };
 function jamSayLoad(){
   const V = JAM_SAY;
@@ -13402,9 +13424,9 @@ function pgJamSay(J){
   intoChordOut(() => {
     if (V.gateOn !== out) { V.gate = a.createGain(); V.gate.gain.value = V.on ? 1 : 0; V.gate.connect(out); V.gateOn = out; }
     for (; J.sayBar < J.bar; J.sayBar++) {
-      const b = J.sayBar; if (!jamAll() || !jamAt(b).lastOfKey || (J.last && b === J.bar - 1)) continue;
-      const at = PG.t0 + (b + 1) * bar - jamSayBeats(q) * q - V.beat, k = V.names.indexOf(jamKeyName(jamAt(b + 1).k));
-      if (at < a.currentTime + 0.01) continue;
+      const b = J.sayBar, name = jamHome(J, b) ? '' : rpOn() ? rpSayAfter(b) : jamAll() && jamAt(b).lastOfKey ? jamKeyName(jamAt(b + 1).k) : ''; if (!name) continue;
+      const at = PG.t0 + (b + 1) * bar - jamSayBeats(q) * q - V.beat, k = V.names.indexOf(name);
+      if (k < 0 || at < a.currentTime + 0.01) continue;
       const src = a.createBufferSource(), g = a.createGain();
       src.buffer = V.buf; g.gain.value = V.level; src.connect(g).connect(V.gate);
       src.start(at, V.t0 + V.first + k * V.slot, V.slot - 0.01);
@@ -13440,7 +13462,7 @@ function pgJamDrone(J){
     // coming in late (the file was still loading, or the device was busy): straight to the bar that is playing
     J.droneBar = Math.max(J.droneBar, Math.min(J.bar - 1, Math.floor((now - PG.t0) / bar)));
     for (; J.droneBar < J.bar; J.droneBar++) {
-      const b = J.droneBar, end = J.last && b === J.bar - 1, k = end ? PG.key : jamAt(b).k, at = Math.max(PG.t0 + b * bar, now);
+      const b = J.droneBar, end = jamHome(J, b), k = end ? PG.key : rpOn() && !rpWritten() ? jamAt(b).c.pc : jamAt(b).k, at = Math.max(PG.t0 + b * bar, now);
       if (!J.drone || J.drone.k !== k) {
         const src = a.createBufferSource(), g = a.createGain(), rise = J.drone ? Math.min(0.3, bar / 5) : 0.6, x = D.t0 + D.first + k * D.slot + D.pre;
         src.buffer = D.buf; src.loop = true; src.loopStart = x; src.loopEnd = x + D.loop;
@@ -13451,6 +13473,7 @@ function pgJamDrone(J){
       }
       if (end) jamDroneEnd(J.drone, at + bar * 0.5, bar * 0.45);
     }
+    if (J.cut && J.drone && !J.droneOut) { J.droneOut = true; jamDroneEnd(J.drone, Math.max(now, PG.t0 + J.bar * bar - 0.1), 0.5); }
   });
 }
 // Stop: a loop would run on unheard
@@ -13466,6 +13489,173 @@ function pgJamSwap(){
   J.bassBar = Math.max(0, Math.floor((audio().currentTime - PG.t0) / (4 * J.q)));
   pgJamBass(J);
 }
+// ===== Root Progression (Bryant, Dec 22: "Add this exercise to the app under progressions"): his one-page sheet, in 4/4,
+// treble clef, quarter notes. Each section moves the root by one interval. The notes, names, octaves, order and rests are
+// the sheet's own (r4 a quarter rest, r2 a half rest, | a bar line). It plays on the bass line and drums engine above:
+// - As written: a note a beat, the drums under it, each note lit on the music and the keyboard. The drone holds the home note.
+// - 1 to 4 measures per root: the same roots in the same order, held, to play a chord or a lick on each one. The bass
+//   grooves on the root, the drone moves with it, and the voice says the next root, like the first exercise.
+// Play as: the recorded bass (as everywhere in Progressions) or the piano, which plays the notes where the sheet has them.
+const RP_SHEET = [
+  ['one', 'm2', 'Chromatic', 'C4 C#4 D4 D#4 | E4 F4 F#4 G4 | G#4 A4 A#4 B4'],
+  ['two', 'M2', 'Whole Tone', 'C5 Bb4 Ab4 Gb4 | E4 D4 C4 r4'],
+  ['three', '', 'Half-Whole', 'C4 C#4 D#4 E4 | F#4 G4 A4 Bb4 | C5 r4 r4 r4'],
+  ['four', '', 'Whole-Half', 'C5 B4 A4 Ab4 | Gb4 F4 Eb4 D4 | C4 r4 r2'],
+  ['five', 'm3', 'Diminished', 'C4 Eb4 Gb4 A4 | C5 r4 r2'],
+  ['six', 'M3', 'Augmented', 'C5 Ab4 E4 C4'],
+  ['seven', 'P4', 'Circle of 4ths', 'C4 F4 Bb4 Eb5 | Ab4 Db5 F#4 B4 | E4 A4 D4 G4 | C4 r4 r2'],
+  ['eight', 'A4', '(moving in m2)', 'C4 F#4 Db4 G4 | D4 Ab4 Eb4 A4 | E4 Bb4 F4 B4 | F#4 C5 r2']
+];
+const RP_SECS = RP_SHEET.map(([word, iv, name, bars]) => ({ word, iv, name, title: 'Section ' + word + ': ' + (iv ? iv + (name[0] === '(' ? ' ' : ': ') : '') + name,
+  bars: bars.split('|').map(b => { let beat = 0; return b.trim().split(' ').map(x => {
+    const at = beat, rest = x[0] === 'r' ? 4 / Number(x[1]) : 0; beat += rest || 1;
+    if (rest) return { beat: at, rest };
+    const step = LETTERS.indexOf(x[0]), acc = x[1] === '#' ? 1 : x[1] === 'b' ? -1 : 0, up = LETTER_PC[step] + acc + 12 * (Number(x.slice(-1)) - 4);
+    return { beat: at, step, up }; // up: semitones above the C the sheet starts from
+  }); }) }));
+const RP = (() => { const g = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, n = Number(g('pgRpBars', 0));
+  return { sec: 0, all: g('pgRpAll', '0') === '1', bars: n >= 0 && n <= 4 ? Math.round(n) : 0, keys: g('pgRpKeys', '0') === '1', staffAt: '', cyc: null, cycAt: '' }; })();
+const rpSave = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
+const rpOn = () => !!PG_LIST[PG.prog].roots, rpWritten = () => rpOn() && !RP.bars, rpPiano = () => rpOn() && PG.style !== 'bass';
+const rpLabel = () => 'Root Progression, ' + (RP.all ? 'all eight sections' : RP_SECS[RP.sec].title.replace('Section', 'section'));
+// the home note on the staff: C4 in C, as on the sheet; the other keys start between the G below it and the F sharp above
+const rpHome = k => 55 + ((k - 55) % 12 + 12) % 12;
+// A section in a key: in C exactly the sheet's spelling. Elsewhere the chromatic line keeps to sharps (flats in a flat key),
+// the circle of 4ths and the tritones keep the sheet's name for each note, and the rest move the same letters along, never
+// to E♯ or B♯ (a root is named as its key is).
+function rpBars(s, k){
+  let i = 0;
+  return RP_SECS[s].bars.map(b => b.map(e => {
+    if (e.rest) return e;
+    const t = pgSpell(PG_MAJ[k], e.step, e.up), nm = !s ? (PG_MAJ[k][1] === 'b' ? NAMES_FLAT : NAMES_SHARP)[t.pc] : s > 5 ? NAMES_C[t.pc] : /^[EB]#$/.test(t.name) ? PG_PLAIN[t.pc] : t.name;
+    return { beat: e.beat, i: i++, m: rpHome(k) + e.up, up: e.up, pc: t.pc, nm, sym: nm.replace('b', '♭').replace('#', '♯') };
+  }));
+}
+// Every bar played, in order, before it comes around again: the section picked, or all eight from there, in one key or
+// through all 12 in fourths. As written, a bar is a bar of the sheet; with measures per root, each root gets its own bars.
+function rpCycle(){
+  const at = [PG.key, RP.sec, RP.all, RP.bars, RP.keys].join('|'); if (RP.cycAt === at) return RP.cyc;
+  const out = [], root = n => ({ sym: n.sym, sub: '', bass: n.pc, pc: n.pc, fifth: 7, keys: [n.m] });
+  for (let t = 0; t < (RP.keys ? 12 : 1); t++) {
+    const k = (PG.key + 5 * t) % 12;
+    for (let j = 0; j < (RP.all ? 8 : 1); j++) {
+      const s = (RP.sec + j) % 8, bars = rpBars(s, k);
+      if (!RP.bars) bars.forEach(b => { const n = b.find(e => !e.rest); out.push({ k, s, i: n.i, m: 0, n, c: root(n), evs: b }); });
+      else bars.flat().filter(e => !e.rest).forEach(n => { for (let m = 0; m < RP.bars; m++) out.push({ k, s, i: n.i, m, n, c: root(n) }); });
+    }
+    out[out.length - 1].lastOfKey = true;
+  }
+  RP.cycAt = at; return RP.cyc = out;
+}
+// what sounds in bar b, in sixteenths: as written, each note on its beat; on the piano with measures per root, the root once a measure
+function rpBarNotes(b){
+  const A = jamAt(b), piano = rpPiano();
+  if (!RP.bars) return A.evs.filter(e => !e.rest).map(e => ({ at: e.beat * 4, len: 3.6, m: piano ? e.m : jamRoot(A.k) + e.up }));
+  return [{ at: 0, len: 15, m: A.n.m }];
+}
+// when the lights move in bar b: [beat, the note that lights, or null on a rest]
+function rpLights(b, home){
+  const A = jamAt(b); if (home) return [[0, rpBars(A.s, PG.key).flat().find(e => e.up === 0)]];
+  return RP.bars ? [[0, A.n]] : A.evs.map(e => [e.beat, e.rest ? null : e]);
+}
+// what the voice says before bar b + 1: the next root, or as written only the next key
+function rpSayAfter(b){
+  const A = jamAt(b), B = jamAt(b + 1);
+  if (RP.bars) return A.m === RP.bars - 1 ? B.c.sym : '';
+  return RP.keys && A.lastOfKey && !jamEnds(b + 1) ? jamKeyName(B.k) : '';
+}
+// the rows this exercise shares with the others, worded for it (or put back)
+function rpRows(on){
+  const $ = id => document.getElementById(id);
+  $('pgCard').classList.toggle('rp', on);
+  $('pgKeyPath').classList.toggle('rp-road', on);
+  $('rpSecRow').hidden = !on; $('pgjSoundRow').hidden = on && rpPiano(); $('pgjBarsRow').querySelector('[data-jbars="0"]').hidden = !on;
+  if (!on) document.querySelector('#pgJam .pgj-board').hidden = false;
+  else { $('pgStaff').hidden = false; $('pgNow').hidden = !!RP.bars; if (rpPiano()) $('pgBassRow').hidden = true; }
+  $('pgjBarsRow').querySelector('.field-label').textContent = on ? 'Measures per root' : 'Measures per chord';
+  $('pgSayRow').querySelector('.field-label').textContent = on && RP.bars ? 'Say the next root' : 'Say the next key';
+  const st = $('pgStyleRow'), mel = st.querySelector('[data-style="mel"]'), harm = st.querySelector('[data-style="harm"]');
+  mel.textContent = on ? 'Piano and drums' : 'Melodic (arpeggio)'; harm.hidden = on;
+  if (on) mel.classList.toggle('on', rpPiano());
+}
+// the eight sections as stops on a road, in the sheet's order
+function rpPath(cur){
+  const host = document.getElementById('pgKeyPath'), R = kpRoad(8); delete KP.pgKeyPath; host.style.removeProperty('--kc');
+  host.innerHTML = '<div class="kp-in" style="width:' + R.w + 'px">' + R.svg + RP_SECS.map((S, i) => '<button type="button" class="kp-stop' + (i === cur ? ' on' : '') + '" style="left:' + R.P[i][0] + 'px;top:' + R.P[i][1] + 'px" data-rp="' + i + '" aria-pressed="' + (i === cur) + '" aria-label="' + S.title + '">' + (i + 1) + '<i>' + (S.iv ? '<b>' + S.iv + '</b>' : '') + '<span>' + S.name + '</span></i></button>').join('') + '</div>';
+  if (host.clientWidth) host.scrollLeft = Math.max(0, R.P[cur][0] - host.clientWidth / 2);
+}
+// A section as sheet music: the treble staff, two bars to a line on a phone and one line where there's room
+function rpStaffSVG(s, k, per){
+  const bars = rpBars(s, k), sp = 9, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.18 * sp, X0 = 70, cols = Math.min(per, bars.length), W = X0 + 8 + Math.max(2, cols) * 171, bw = (W - 8 - X0) / cols, gap = (bw - 20) / 4;
+  const accOf = n => n.nm[1] === '#' ? 1 : n.nm[1] === 'b' ? -1 : 0, stepOf = n => (Math.floor((n.m - accOf(n)) / 12) - 1) * 7 + LETTERS.indexOf(n.nm[0]) - 30;
+  const steps = bars.flat().filter(e => !e.rest).map(stepOf), hi = Math.max(11, ...steps.map(x => x < 4 ? x + 7 : x + 1)) + 1, lo = Math.min(-4, ...steps.map(x => x < 4 ? x - 1 : x - 7)) - 1, RH = (hi - lo) * sp / 2;
+  const ACC = { 1: ['\ue262', 11], '-1': ['\ue260', 10], 0: ['\ue261', 8] }, rows = Math.ceil(bars.length / cols);
+  const line = (x1, y1, x2, y2, w, cls) => '<line' + (cls || '') + ' x1="' + x1 + '" x2="' + x2 + '" y1="' + y1 + '" y2="' + y2 + '" stroke="' + ink + '" stroke-width="' + w + '" pointer-events="none"/>';
+  let out = '';
+  for (let r = 0; r < rows; r++) {
+    const y0 = r * RH + hi * sp / 2, row = bars.slice(r * cols, (r + 1) * cols), right = X0 + row.length * bw;
+    for (let i = 0; i < 5; i++) out += line(8, y0 - i * sp, right, y0 - i * sp, 1);
+    out += '<text x="14" y="' + (y0 - sp) + '" ' + F + ' fill="' + ink + '" pointer-events="none">\ue050</text>';
+    if (!r) [0, 2].forEach(u => { out += '<text x="52" y="' + (y0 - u * sp - 0.4) + '" text-anchor="middle" font-family="\'Times New Roman\',Times,serif" font-weight="700" font-size="' + 2.9 * sp + '" fill="' + ink + '" pointer-events="none">4</text>'; });
+    row.forEach((bar, b) => {
+      const x0 = X0 + b * bw, x1 = x0 + bw, held = {}, end = s === 7 && r === rows - 1 && b === row.length - 1;
+      if (end) out += line(x1 - 6, y0, x1 - 6, y0 - 4 * sp, 1.2) + line(x1 - 1.5, y0, x1 - 1.5, y0 - 4 * sp, 3.6);
+      else out += line(x1, y0, x1, y0 - 4 * sp, 1.2);
+      bar.forEach(e => {
+        const x = x0 + 16 + e.beat * gap;
+        if (e.rest === 1) { const ry = y0 - 2 * sp; out += '<path d="M' + (x + 2) + ' ' + (ry - 13.5) + 'l5.4 6.3-3.6 5.4 4.5 6.3c-3.6-1.8-7.2 0-4.5 5.4-5.4-3.6-3.6-9 .9-8.1l-4.5-6.3 3.6-5.4z" fill="' + ink + '" pointer-events="none"/>'; return; }
+        if (e.rest) { out += '<rect x="' + x + '" y="' + (y0 - 2.55 * sp) + '" width="' + 1.35 * sp + '" height="' + 0.55 * sp + '" fill="' + ink + '" pointer-events="none"/>'; return; }
+        const st = stepOf(e), acc = accOf(e), y = y0 - st * sp / 2, up = st < 4, cls = ' class="rpn" data-n="' + e.i + '"', sx = up ? x + hw - 0.6 : x + 0.6;
+        out += '<rect class="rp-hit" data-n="' + e.i + '" x="' + (x - 15) + '" y="' + (r * RH + 2) + '" width="' + Math.min(gap - 2, 38) + '" height="' + (RH - 4) + '" rx="7"/>';
+        for (let l = -2; l >= st; l -= 2) out += line(x - 3, y0 - l * sp / 2, x + hw + 3, y0 - l * sp / 2, 1.3);
+        for (let l = 10; l <= st; l += 2) out += line(x - 3, y0 - l * sp / 2, x + hw + 3, y0 - l * sp / 2, 1.3);
+        if ((held[st] || 0) !== acc) out += '<text' + cls + ' x="' + (x - ACC[acc][1] - 1) + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">' + ACC[acc][0] + '</text>';
+        held[st] = acc;
+        out += '<text' + cls + ' x="' + x + '" y="' + y + '" ' + F + ' fill="' + ink + '" pointer-events="none">\ue0a4</text>' + line(sx, up ? y - 1.7 : y + 1.7, sx, up ? y - 3.5 * sp : y + 3.5 * sp, 1.2, cls);
+      });
+    });
+  }
+  return '<svg viewBox="0 0 ' + W + ' ' + rows * RH + '" role="img" aria-label="' + RP_SECS[s].title + '. ' + bars.flat().filter(e => !e.rest).map(e => e.sym).join(', ') + '">' + out + '</svg>';
+}
+// what the line under the music says while nothing plays
+function pgTapHint(){ return rpOn() ? 'Tap a note to hear it.' : 'Tap a chord to hear it.'; }
+function rpLit(n){
+  document.querySelectorAll('#pgStaff .rpn, #pgStaff .rp-hit').forEach(x => x.classList.toggle('on', !!n && Number(x.dataset.n) === n.i));
+  document.getElementById('pgKb').innerHTML = ngKeysSVG(n ? [n.m] : null, 48, 84, 'pg');
+}
+function rpRender(){
+  const J = PG.jam, on = !!J && chordNow === PG && J.shown >= 0, b = on ? J.shown : 0, end = on && jamHome(J, b), A = end ? Object.assign({}, jamAt(b), { k: PG.key }) : jamAt(b), N = jamBars(), $ = id => document.getElementById(id);
+  $('pgTitle').textContent = 'Root Progression' + (A.k ? ' from ' + jamKeyName(A.k) : '');
+  $('pgRoman').hidden = false; $('pgRoman').textContent = RP_SECS[A.s].title; $('pgRoman').title = '';
+  $('pgRhyRow').hidden = true;
+  $('pgKey').textContent = jamKeyName(PG.key); $('pgBpm').textContent = JAM.bpm;
+  if (JAM.pathAt !== 'rp' + A.s || !document.querySelector('#pgKeyPath [data-rp]')) { JAM.pathAt = 'rp' + A.s; rpPath(A.s); }
+  const w = $('pgStaff').clientWidth, per = w > 620 ? 4 : 2, id = [A.s, A.k, per].join('|');
+  if (RP.staffAt !== id || !document.querySelector('#pgStaff .rpn')) { RP.staffAt = id; $('pgStaff').innerHTML = rpStaffSVG(A.s, A.k, per); }
+  const lit = on ? J.lit : null; rpLit(lit || (RP.bars && !on ? A.n : null));
+  // as written, the note's name under the music; with measures per root, the big root and the one coming next
+  const board = document.querySelector('#pgJam .pgj-board'); board.hidden = !RP.bars; $('pgjStrip').hidden = true;
+  $('pgNow').textContent = on ? (lit ? lit.sym : '\u00a0') : pgTapHint();
+  if (RP.bars) {
+    const m = on ? A.m : -1, to = b + N - A.m, B = jamAt(to), nx = $('pgjNext'), home = jamKeyName(PG.key), last = on && jamEnds(to); // to: the bar where the next root comes in
+    $('pgjNow').textContent = end ? home : A.c.sym; $('pgjNow').classList.remove('long');
+    nx.textContent = end ? 'The end' : last ? 'Last: ' + home : 'Next: ' + B.c.sym + (on && B.s !== A.s ? ', section ' + RP_SECS[B.s].word : '');
+    nx.classList.toggle('soon', on && !end && N > 1 && m === N - 1);
+    $('pgjDots').hidden = N === 1; $('pgjDots').innerHTML = Array.from({ length: N }, (_, i) => '<i' + (end || i <= m ? ' class="on"' : '') + '></i>').join('');
+  }
+  const pick = (row, attr, val) => document.querySelectorAll('#' + row + ' [data-' + attr + ']').forEach(x => { const y = x.dataset[attr] === val; x.classList.toggle('on', y); x.setAttribute('aria-pressed', String(y)); });
+  pick('pgjBarsRow', 'jbars', String(RP.bars)); pick('rpSecRow', 'rpall', RP.all ? '1' : '0'); $('pgjKeysRow').hidden = false; pick('pgjKeysRow', 'jall', RP.keys ? '1' : '0');
+  pick('pgjSoundRow', 'jsound', JAM.sound); pick('pgBassRow', 'jbass', JAM.bass ? '1' : '0'); pick('pgSayRow', 'jsay', JAM_SAY.on ? '1' : '0'); pick('pgDroneRow', 'jdrone', JAM_DRONE.on ? '1' : '0');
+  if (!on) { jamLoad(); jamBassLoad(); jamSayLoad(); if (JAM_DRONE.on) jamDroneLoad(); }
+}
+// a tap on a note plays it on the piano (and stops the exercise if it was playing)
+function rpTap(i){
+  if (chordNow === PG) { pgStop(); pgRender(); }
+  const n = rpBars(RP.sec, PG.key).flat().find(e => e.i === i); if (!n) return;
+  rpLit(n); document.getElementById('pgNow').textContent = n.sym;
+  if (RP.bars) document.getElementById('pgjNow').textContent = n.sym;
+  try { tone(n.m, audio().currentTime + 0.02, 1.2); } catch (e) {}
+}
 // The bass line, in sixteenths of a bar, on the accents of the drum loop (1, the "and" of 2, the "and" of 3, and 4).
 // r the root, o its octave, w the note a whole step above the next root, which is this chord's fifth: it leads into the change.
 const JAM_LINE = [
@@ -13477,6 +13667,7 @@ const JAM_TURN = [[0, 'r', 5], [6, 'r', 3], [10, 'r', 1.5], [12, 'w', 3.5]];
 const jamRoot = k => 28 + ((k % 12) + 12 - 4) % 12; // the bass guitar's lowest octave, E to E flat
 // The line for bar b: the last measure on a chord leads into the next one; a chord that stays, or comes again, keeps the groove.
 function jamNotes(b){
+  if (rpWritten() || rpPiano()) return rpBarNotes(b);
   const A = jamAt(b), B = jamAt(b + 1), r = jamRoot(A.c.bass), next = jamRoot(jamEnds(b + 1) ? PG.key : B.c.bass), P = PG_LIST[PG.prog];
   const stay = P.jam ? A.m < jamBars() - 1 : r === next;
   // how long this bass note has been going, so repeated chords move through the three groove bars
@@ -13493,6 +13684,7 @@ function jamLead(c, r, next){
 }
 // What the screen shows: the chord now, the measures gone by on it, and the next chord, which lights up for its last measure
 function pgJamRender(){
+  if (rpOn()) { rpRender(); return; }
   const J = PG.jam, on = !!J && chordNow === PG && J.shown >= 0, b = on ? J.shown : 0, end = on && J.last, P = PG_LIST[PG.prog], N = jamBars(), $ = id => document.getElementById(id);
   const A = jamAt(end ? 0 : b), B = jamAt(b + 1), k = A.k, m = on ? A.m : -1, newKey = !P.jam && jamAll() && A.lastOfKey;
   $('pgTitle').textContent = P.name + (P.jam ? '' : (P.oneRoot ? ' on ' : ' in ') + jamKeyName(k) + (P.oneRoot ? '' : P.minor ? ' minor' : ' major'));
@@ -13529,7 +13721,7 @@ function pgJamStart(){
   const a = audio(), q = 60 / JAM.bpm, gen = PG.gen, c0 = a.currentTime + 0.15, alive = () => chordNow === PG && PG.gen === gen;
   jamLoad(); jamBassLoad(); jamSayLoad(); if (JAM_DRONE.on) jamDroneLoad();
   PG.ui.push(setTimeout(() => Object.keys(JAM.basses).forEach(jamBassLoad), 4000)); // the other bass, ready for a quick switch
-  if (typeof musicIntoView === 'function') musicIntoView(document.querySelector('#pgJam .pgj-board'), document.getElementById('pgKb'), document.getElementById('pgBar') || PG.btn);
+  if (typeof musicIntoView === 'function') musicIntoView(rpOn() ? document.getElementById('pgStaff') : document.querySelector('#pgJam .pgj-board'), document.getElementById('pgKb'), document.getElementById('pgBar') || PG.btn);
   // four clicks with "1, 2, ready, go", then bar 1. After that nothing interrupts the groove: the next chord is on screen
   intoChordOut(() => { for (let i = 0; i < 4; i++) woodBlock(c0 + i * q, i === 0); });
   PG.t0 = c0 + 4 * q; PG.passEnd = PG.t0;
@@ -13546,14 +13738,23 @@ function pgJamTick(gen){
   while (!J.last && PG.t0 + J.bar * bar < a.currentTime - 0.02) J.bar++;
   while (!J.last && PG.t0 + J.bar * bar < a.currentTime + 2) {
     const b = J.bar++, at = PG.t0 + b * bar, over = jamEnds(b);
+    if (rpOn()) {
+      if (over && rpWritten()) { // the sheet's last bar has played: the drums stop there and the last note rings
+        J.bar--; J.last = J.cut = true; PG.passEnd = at;
+        onAudioTime(at, () => { if (alive()) { J.lit = null; pgJamRender(); } });
+        onAudioTime(at + 0.7, () => { if (alive()) { pgStop(); pgRender(); } });
+        break;
+      }
+      rpLights(b, over).forEach(([beat, n]) => onAudioTime(at + beat * q, () => { if (alive()) { J.shown = b; J.lit = n; pgJamRender(); } }));
+    }
     if (over) {
       // once around (or once through one key) with Repeat off: home to the first key, one long note on beat 1, and done
       J.last = true; PG.passEnd = at + 0.7 * q;
-      onAudioTime(at, () => { if (alive()) { J.shown = b; pgJamRender(); } });
+      if (!rpOn()) onAudioTime(at, () => { if (alive()) { J.shown = b; pgJamRender(); } });
       onAudioTime(at + bar, () => { if (alive()) { pgStop(); pgRender(); } });
     } else {
       PG.passEnd = at + bar;
-      onAudioTime(at, () => { if (alive()) { J.shown = b; pgJamRender(); } });
+      if (!rpOn()) onAudioTime(at, () => { if (alive()) { J.shown = b; pgJamRender(); } });
     }
   }
   pgJamBass(J);
@@ -13571,18 +13772,20 @@ function pgJamDrums(J){
 function pgJamDrumsBack(){ PG.jam.drumsAt = Math.max(PG.t0, audio().currentTime + 0.05); pgJamDrums(PG.jam); }
 (function(){
   const sel = document.getElementById('pgPick');
-  const opt = (P, i) => '<option value="' + i + '">' + (P.jam ? '' : (i + 1 - PG_JAMS) + '. ') + P.name + '</option>';
+  const opt = (P, i) => '<option value="' + i + '">' + (P.jam || P.roots ? '' : (i + 1 - PG_JAMS) + '. ') + P.name + '</option>';
   const grp = (label, a, b) => '<optgroup label="' + label + '">' + PG_LIST.slice(a, b).map((P, i) => opt(P, i + a)).join('') + '</optgroup>';
-  sel.innerHTML = grp('Play your own', 0, PG_JAMS) + grp('Progressions', PG_JAMS, PG_PROGS) + grp('Chord qualities on one root', PG_PROGS, PG_PROGS + PG_QUALS) + grp('Chord sequences', PG_PROGS + PG_QUALS, PG_LIST.length);
+  sel.innerHTML = grp('Play your own', 0, 1) + grp('Root movement', 1, PG_JAMS) + grp('Progressions', PG_JAMS, PG_PROGS) + grp('Chord qualities on one root', PG_PROGS, PG_PROGS + PG_QUALS) + grp('Chord sequences', PG_PROGS + PG_QUALS, PG_LIST.length);
   PG.bpm = pgBpmSaved();
   document.getElementById('pgjBarsRow').addEventListener('click', e => {
     const b = e.target.closest('[data-jbars]'); if (!b) return;
+    if (rpOn()) { RP.bars = Number(b.dataset.jbars); rpSave('pgRpBars', RP.bars); restart(); return; }
     if (PG_LIST[PG.prog].jam) JAM.bars = Number(b.dataset.jbars); else JAM.pbars = Number(b.dataset.jbars);
     try { localStorage.setItem(PG_LIST[PG.prog].jam ? 'pgJamBars' : 'pgJamPBars', b.dataset.jbars); } catch (er) {}
     restart();
   });
   document.getElementById('pgjKeysRow').addEventListener('click', e => {
     const b = e.target.closest('[data-jall]'); if (!b) return;
+    if (rpOn()) { RP.keys = b.dataset.jall === '1'; rpSave('pgRpKeys', b.dataset.jall); restart(); return; }
     JAM.all = b.dataset.jall === '1'; try { localStorage.setItem('pgJamAll', b.dataset.jall); } catch (er) {}
     restart();
   });
@@ -13611,7 +13814,14 @@ function pgJamDrumsBack(){ PG.jam.drumsAt = Math.max(PG.t0, audio().currentTime 
     if (!JAM_SAY.on && JAM.bus) { const d = JAM.bus.gain, t = audio().currentTime; d.cancelScheduledValues(t); d.setTargetAtTime(1, t, 0.02); }
     pgJamRender();
   });
-  const restart = () => { const was = chordNow === PG; pgStop(); PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = 'Tap a chord to hear it.'; if (was) pgStart(); };
+  const restart = () => { const was = chordNow === PG; pgStop(); PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = pgTapHint(); if (was) pgStart(); };
+  document.getElementById('rpSecRow').addEventListener('click', e => {
+    const b = e.target.closest('[data-rpall]'); if (!b) return;
+    RP.all = b.dataset.rpall === '1'; rpSave('pgRpAll', b.dataset.rpall); restart();
+  });
+  // a stop on the sections road picks that section (and plays on from it if it was playing)
+  document.getElementById('pgKeyPath').addEventListener('click', e => { const b = e.target.closest('[data-rp]'); if (b) { RP.sec = Number(b.dataset.rp); restart(); } });
+  addEventListener('resize', () => { if (rpOn() && !document.getElementById('libProg').hidden) rpRender(); });
   sel.addEventListener('change', () => { PG.prog = Number(sel.value); restart(); });
   document.getElementById('pgKeyDown').addEventListener('click', () => { PG.key = (PG.key + 11) % 12; restart(); });
   document.getElementById('pgKeyUp').addEventListener('click', () => { PG.key = (PG.key + 1) % 12; restart(); });
@@ -13636,6 +13846,7 @@ function pgJamDrumsBack(){ PG.jam.drumsAt = Math.max(PG.t0, audio().currentTime 
   document.getElementById('pgPlay').addEventListener('click', () => { if (chordNow === PG) { pgStop(); document.getElementById('pgPlay').innerHTML = '&#9654; Play'; if (pgJamOn()) pgRender(); } else pgStart(); });
   // tapping a bar plays that chord on its own (and stops the progression if it was playing)
   document.getElementById('pgStaff').addEventListener('click', e => {
+    const h = e.target.closest('.rp-hit'); if (h) { rpTap(Number(h.dataset.n)); return; }
     const r = e.target.closest('.pg-bar'); if (!r) return;
     if (chordNow === PG) pgStop();
     const i = Number(r.dataset.i), c = pgChords(PG.prog, PG.key)[i]; if (!c) return;
@@ -14308,7 +14519,7 @@ function opaToOverview(){
       rhHome();
     }
     if (h === 'ear' && window.earReady && !document.getElementById('earDrill').hidden) earShowHome();
-    if (h === 'progressions' && window.pgReady) { PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = 'Tap a chord to hear it.'; }
+    if (h === 'progressions' && window.pgReady) { PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = pgTapHint(); }
   } catch (e) {}
   window.scrollTo(0, 0);
 }
