@@ -1305,6 +1305,21 @@ html.no-score .opa-sc,html.no-score .ng-end>span,html.no-score .ng-end>b,html.no
 /* the pinned Play bar and the Options sheet on scale and arpeggio pages (Dec 16) */
 .pbar{position:sticky;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);z-index:16;display:flex;align-items:center;gap:6px;margin:-4px -4px 10px;padding:6px;border-radius:999px;background:rgba(24,26,38,.86);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 12px 26px -14px rgba(0,0,0,.8)}
 .pbar-play{flex:1 1 0;min-width:84px}
+/* Bryant (Dec 21): Learn, Practice, Play sit in the same pinned bar as Play, Key and Tempo, on the row above them */
+.pbar.pbar-lpp{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;row-gap:6px;border-radius:26px}
+.pbar.pbar-lpp>.pbar-play{min-width:0}
+@media (max-width:360px){.pbar.pbar-lpp .pbar-step button{width:19px;font-size:20px}.pbar.pbar-lpp .pbar-step span{min-width:26px}.pbar.pbar-lpp .pbar-opt{padding:4px 2px}.pbar.pbar-lpp .play-big{font-size:14px!important;padding:11px 4px!important}.pbar #lppCard .lpp-tab{font-size:12.5px;gap:4px}.pbar #lppCard .lpp-ic{display:none}.pbar #lppCard .lpp-ring{width:20px;height:20px}}
+.pbar>#lppCard{grid-column:1/-1;gap:0}
+.pbar #lppCard .lpp-bar{padding:3px;background:rgba(255,255,255,.06)}
+.pbar #lppCard .lpp-tab{padding:7px 4px;font-size:14px}
+.pbar #lppCard .lpp-tab[aria-selected="true"]{background:#f6f3ff;color:#1b1f4b}
+.pbar #lppCard .lpp-ring{width:24px;height:24px}
+/* First Steps: the same three buttons at the top of the exercise, not docked at the bottom */
+.lpp-dock.lpp-dock-top{position:static;z-index:auto;max-width:none;margin:2px 0 4px;padding:0;background:none;box-shadow:none;border:0;border-radius:0}
+#fsBody.fs-pop{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
+/* Bryant (Dec 22): the Learn page has no Practice or Play buttons; the star is the way on, the X the way back */
+#lppBody .lpp-dock{display:none}
+#lppBody{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
 #practiceView .pbar .play-big,#libProg .pbar .play-big,#libTP .pbar .play-big{min-height:0;width:100%;margin:0;padding:11px 10px;font-size:17px;white-space:nowrap}
 .pbar-step{flex:none;display:flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.07)}
 .pbar-step button{border:0;padding:0;min-width:0;box-shadow:none;background:transparent;color:var(--fg);font:700 24px/1 Montserrat,system-ui,sans-serif;width:30px;height:42px;cursor:pointer;touch-action:manipulation}
@@ -1450,6 +1465,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .fs-pstep i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;background:rgba(255,255,255,.16);font-size:11px}
 .fs-pstep.done i{background:#34c759;color:#fff}
 .fs-pstep.on{background:#f6f3ff;color:#1b1f4b;box-shadow:0 0 0 2.5px #f59e0b}.fs-pstep.on i{background:#f59e0b;color:#fff}.fs-pstep.on.done i{background:#34c759}
+.fs-what[hidden],.fs-path[hidden]{display:none!important}
 .fs-what{margin:0;display:grid;gap:3px;padding:10px 12px;border-radius:14px;background:rgba(245,158,11,.12)}.fs-what b{font:800 16px Montserrat,system-ui,sans-serif}.fs-what span{color:var(--muted);font-size:14px;line-height:1.35}
 @media (max-width:420px){.fs-prow{grid-template-columns:62px repeat(3,minmax(0,1fr))}.fs-pstep{font-size:12px;gap:3px;padding:8px 2px}.fs-pstep i{width:17px;height:17px;font-size:10px}}
 .fs-st{display:grid;justify-items:center;gap:4px}.fs-st small{font:700 12px Montserrat,system-ui,sans-serif;color:var(--muted)}.fs-st .lpp-star{width:58px;height:56px}
@@ -1539,9 +1555,12 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .lpp-row .group-title{margin:0 4px 0 0}
 .lpp-conn{padding:9px 14px;font-size:14px}
 .lpp-sub[hidden]{display:none}
-.lpp-sub{display:grid;grid-template-columns:1fr 1fr;gap:0;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.lpp-subwhat{display:none!important}
+#lppLearn .lpp-tip{display:none}
+.lpp-sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
 .lpp-sub button{display:grid;justify-items:center;gap:5px;border:0;padding:10px 8px;background:transparent;color:var(--muted);cursor:pointer;font:600 12px Montserrat,system-ui,sans-serif}
 .lpp-sub button b{font:800 16px Montserrat,system-ui,sans-serif}
+@media (max-width:400px){.lpp-sub button{padding:9px 4px}.lpp-sub button b{font-size:14px}}
 .lpp-sub button.on{background:#f6f3ff;color:#1b1f4b}
 .lpp-meter{width:70%;height:7px;border-radius:9px;background:rgba(127,127,140,.3);overflow:hidden}
 .lpp-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#62c27e,#f6c768);transition:width .4s}
@@ -1577,7 +1596,7 @@ button.id-main.lpp-feed-conn{margin-left:8px;vertical-align:middle}
 .lpp-star.lock{opacity:.4}
 .lpp-star.pop{animation:lppPop .7s ease}
 @keyframes lppPop{0%{transform:scale(1)}35%{transform:scale(1.45) rotate(-8deg)}70%{transform:scale(.92)}100%{transform:scale(1)}}
-.lpp-here{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:999px;padding:2px 7px;background:#c9327f;color:#fff;font:800 10px Montserrat,system-ui,sans-serif;pointer-events:none;box-shadow:0 0 0 3px rgba(201,50,127,.25)}
+.lpp-here{position:absolute;left:50%;top:calc(50% + 21px);transform:translateX(-50%);z-index:1;white-space:nowrap;border-radius:999px;padding:2px 7px;background:#c9327f;color:#fff;font:800 10px Montserrat,system-ui,sans-serif;pointer-events:auto;cursor:pointer;box-shadow:0 0 0 3px rgba(201,50,127,.25)}
 .lpp-tip{margin:0}
 .lpp-chips{display:flex;flex-wrap:wrap;gap:8px}
 .lpp-chips .ng-chip.done::after{content:" \2713";color:#62c27e}
@@ -1696,12 +1715,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .qb-on #rhCount,.qb-on #ctCount,.qb-on #abCount,.qb-on #tpCount,.qb-on #ngCount,.qb-on #nkCount{display:none}
 .qb-on #earCount{display:none}
 /* Bryant (Dec 21): in Note Reading, Next level and Connect keyboard sit up in this bar, beside the question number */
-.ng-pp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ng-pp button{display:grid;gap:2px;justify-items:center;padding:14px 10px;border-radius:20px;border:2px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;font:inherit;cursor:pointer}
-.ng-pp b{font-size:30px;font-weight:900;line-height:1.05;letter-spacing:-.01em}
-.ng-pp span{font-size:14px;font-weight:600;opacity:.75}
-.ng-pp button.on{border-color:#9d8cff;background:rgba(157,140,255,.24);box-shadow:0 0 22px -8px rgba(157,140,255,.8)}
-.ng-pp button[data-timed="1"].on{border-color:#e8a54a;background:rgba(232,165,74,.2);box-shadow:0 0 22px -8px rgba(232,165,74,.8)}
+.lv-here{flex:none;margin-top:5px;border-radius:999px;padding:2px 8px;background:#c9327f;color:#fff;font:800 10px Montserrat,system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 3px rgba(201,50,127,.25)}
 .qbar.qbar-x{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-height:0}
 .qbar-x .qbar-back{position:static;transform:none;white-space:nowrap}
 .qbar-x .qbar-n{text-align:center;white-space:nowrap;font-size:18px}
@@ -2056,9 +2070,10 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
         <div class="lpp-row"><span class="group-title">Beat</span><button type="button" class="ng-chip" data-fsdrums="1">Drums</button><button type="button" class="ng-chip" data-fsdrums="0">Click</button></div>
       </div>
       <div class="lpp-head"><div class="lpp-name"><b id="fsName">Level 1</b><button type="button" class="lpp-mode" id="fsMode"></button></div></div>
+      <div class="lpp-dock lpp-dock-top"><div class="lpp-pop-tabs" role="tablist" aria-label="Learn, Practice, Play"><button type="button" data-fsswitch="learn"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Learn</button><button type="button" data-fsswitch="practice"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Practice</button><button type="button" data-fsswitch="play"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Play</button></div></div>
       <div class="fs-path" id="fsPath"></div>
       <p class="fs-what" id="fsWhat"></p>
-      <div id="fsLearn" hidden><div class="lpp-grid" id="fsStars"></div></div>
+      <div id="fsLearn" hidden><div id="fsStars"></div></div>
       <div id="fsPractice" hidden>
         <button type="button" class="play-big lpp-go" id="fsPracGo">&#9654; Practice it, no clock</button>
       </div>
@@ -2071,7 +2086,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
         <div class="lpp-actions" id="fsActions"></div>
       </div>
       <div class="lpp-kb" id="fsKb"></div>
-      <div class="lpp-dock"><div class="lpp-pop-tabs" role="tablist" aria-label="Learn, Practice, Play"><button type="button" data-fsswitch="learn"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Learn</button><button type="button" data-fsswitch="practice"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Practice</button><button type="button" data-fsswitch="play"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Play</button></div></div>
+      
     </div>
   </div>
   <div id="libArp" style="display:grid;gap:18px" hidden>
@@ -2130,8 +2145,9 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Note Reading</span><span></span></nav>
     <!-- Bryant (Dec 21): "under the note reading section, let's put like in really big bold letters at the top ... two options.
          It's gonna be either practice or play. So practice is without the timer, and then play is with the timer." -->
-    <div class="ng-pp" role="group" aria-label="Practice or play"><button type="button" class="on" data-timed="0"><b>Practice</b><span>No timer</span></button><button type="button" data-timed="1"><b>Play</b><span>Timed and scored</span></button></div>
-    <p class="lib-count">Pick a level. Name notes on the staff, name or play intervals, name or play chords. Each round is 10 questions, or 20 or 30 if you pick them, scored out of 100 on your time and your red notes. The gear opens the settings.</p>
+    <!-- Bryant (Dec 22): "the same setup for note reading": Learn shows the levels and their stars with Start here; Practice has
+         no timer and no metronome; Play is timed with the metronome. -->
+    <div class="lpp-bar ng-pp" role="tablist" aria-label="Learn, Practice, Play"><button type="button" class="lpp-tab" data-ngtab="learn" role="tab" aria-selected="true"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Learn</button><button type="button" class="lpp-tab" data-ngtab="practice" role="tab" aria-selected="false" title="No timer, no metronome"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg>Practice</button><button type="button" class="lpp-tab" data-ngtab="play" role="tab" aria-selected="false" title="Timed, with the metronome"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play</button></div>
     <div class="ng-bar"><button type="button" class="ng-gear" id="ngGear" aria-label="Settings" aria-expanded="false" aria-controls="ngPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button><span class="ng-summary" id="ngSummary"></span></div>
     <div class="ng-shade" id="ngShade" hidden></div>
     <div class="ng-opts ng-panel" id="ngPanel" role="dialog" aria-label="Note Reading settings" aria-hidden="true">
@@ -2318,8 +2334,8 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <div class="lpp" id="lppCard">
         <div class="lpp-bar" role="tablist" aria-label="Learn, Practice, Play">
           <button type="button" class="lpp-tab" data-lpptab="learn" role="tab" aria-selected="false"><span class="lpp-ring" id="lppRing" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="lpp-ring-on" cx="18" cy="18" r="15" stroke-dasharray="0 100"/></svg><b id="lppPct">0</b></span>Learn</button>
-          <button type="button" class="lpp-tab" data-lpptab="practice" role="tab" aria-selected="false"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg>Practice</button>
-          <button type="button" class="lpp-tab" data-lpptab="play" role="tab" aria-selected="false"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play</button>
+          <button type="button" class="lpp-tab" data-lpptab="practice" role="tab" aria-selected="false" title="Practice your step with no metronome"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg>Practice</button>
+          <button type="button" class="lpp-tab" data-lpptab="play" role="tab" aria-selected="false" title="Play your step in time with the click"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play</button>
         </div>
         <div class="lpp-body" id="lppBody" hidden role="dialog" aria-modal="true" aria-labelledby="lppName">
           <div class="lpp-pop-top"><span class="lpp-pop-sp"></span><button type="button" class="lpp-gear" id="lppSetBtn" aria-label="Settings" aria-expanded="false" aria-controls="lppSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><button type="button" class="lpp-x" id="lppClose" aria-label="Close">&times;</button></div>
@@ -2338,12 +2354,14 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
             </div>
           </div>
           <div id="lppLearn" hidden>
-            <div class="lpp-sub" role="tablist">
-              <button type="button" data-lppsub="chop" role="tab"><b>Small steps</b><span class="lpp-meter"><i id="lppChopBar"></i></span><small id="lppChopPct">0% complete</small></button>
-              <button type="button" data-lppsub="whole" role="tab"><b>Whole scale</b><span class="lpp-meter"><i id="lppWholeBar"></i></span><small id="lppWholePct">0% complete</small></button>
+            <div class="lpp-sub" role="tablist" aria-label="Pieces, Pairs, Performance">
+              <button type="button" data-lppsub="minced" role="tab"><b>Pieces</b><span class="lpp-meter"><i id="lppMincedBar"></i></span><small id="lppMincedPct">0% complete</small></button>
+              <button type="button" data-lppsub="chopped" role="tab"><b>Pairs</b><span class="lpp-meter"><i id="lppChoppedBar"></i></span><small id="lppChoppedPct">0% complete</small></button>
+              <button type="button" data-lppsub="whole" role="tab"><b>Performance</b><span class="lpp-meter"><i id="lppWholeBar"></i></span><small id="lppWholePct">0% complete</small></button>
             </div>
+            <p class="label lpp-subwhat" id="lppSubWhat"></p>
             <div class="lpp-grid" id="lppGrid"></div>
-            <p class="label lpp-tip">This is your map. Practice a step first with no clock: right notes, right fingers. Then Play it in time with the click. Only Play earns stars: 80% or better earns one, Slow, then Medium, then Fast. Lit keys show where your hand goes, orange for the right hand and blue for the left.</p>
+            <p class="label lpp-tip">This is your map. Tap a star, or Start here, to practice that step on the music with no clock: right notes, right fingers. Then tap Play at the top to play it in time with the click. Only Play earns stars: 80% or better earns one, Slow, then Medium, then Fast. Lit keys show where your hand goes, orange for the right hand and blue for the left.</p>
           </div>
           <div id="lppPractice" hidden>
             <p class="label lpp-tip">Tap a step on the path. No clock: the app waits for each right note, so take your time and use the right fingers. Practice never earns stars. When it feels easy, play it in time.</p>
@@ -8524,7 +8542,8 @@ function ngRender(){
   document.getElementById('ngClefRow').hidden = ngIsChord();
   document.getElementById('ngPatRow').hidden = ngIsChord() || ngIsInt();
   document.getElementById('ngTimeBox').style.visibility = NG.timed ? '' : 'hidden';
-  document.querySelectorAll('#libNotes [data-timed]').forEach(b => b.classList.toggle('on', (b.dataset.timed === '1') === NG.timed));
+  { const tab = document.getElementById('ngDrill').hidden ? 'learn' : NG.timed ? 'play' : 'practice';
+    document.querySelectorAll('#libNotes [data-ngtab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.ngtab === tab))); }
   document.getElementById('ngTargetFor').textContent = 'for a round of ' + ngRounds() + ', in play mode';
   document.querySelectorAll('#libNotes [data-rounds]').forEach(b => b.classList.toggle('on', Number(b.dataset.rounds) === ngRounds()));
   document.getElementById('ngMidiStatus').hidden = false;
@@ -8572,7 +8591,7 @@ let ngClk = null;
 function ngClickStop(){ if (ngClk) { clearInterval(ngClk.timer); ngClk = null; } }
 function ngClickStart(){
   ngClickStop();
-  if (!ngClickOn()) return;
+  if (!NG.timed || !ngClickOn()) return; // Practice: no metronome (Bryant, Dec 22)
   const c = { next: audio().currentTime + 0.1, n: 0 };
   // the voice counts the first four clicks of a round (Bryant, Dec 17)
   { const q0 = 60 / ngClickBpm(); voiceCount(c.next + 4 * q0, q0, '', () => ngClk === c && NG.on && !NG.paused, 4); }
@@ -8582,7 +8601,7 @@ function ngClickStart(){
     const now = audio().currentTime, q = 60 / ngClickBpm();
     if (NG.paused) { c.next = now + 0.1; return; }
     if (c.next < now - 0.1) c.next = now + 0.05;
-    while (c.next < now + 0.3) { beatDrum(c.next, c.n, q, 0.7); c.n++; c.next += q; }
+    while (c.next < now + 0.3) { beatDrum(c.next, c.n, q, 0.7); woodBlock(c.next, c.n % 4 === 0, 0.6); c.n++; c.next += q; }
   }, 50);
   ngClk = c;
 }
@@ -8978,14 +8997,22 @@ function ngHome(){
   const pick = Object.keys(NG_CHORDS).map(k => '<button type="button" class="ng-chip' + (picked.has(k) ? ' on' : '') + '" data-pickchord="' + k + '" aria-pressed="' + picked.has(k) + '">' + NG_CHORDS[k].name + '</button>').join('');
   const clefName = { treble: 'treble staff (C4 to C6)', bass: 'bass staff (C2 to C4)', grand: 'grand staff (C2 to C6)' }[NG.clef];
   // three cards side by side, Notes, Intervals and Chords, each with its levels going down (Rhythm has its own page)
-  home.innerHTML = lvViewRow() + '<div class="lv-grid">' +
+  // Learn's three cards (Bryant, Dec 22: Pieces, Pairs, Performance, as on the scales). Note Reading has no hands or
+  // bars to split, so the cards set how long a round is: 10 questions, 20, or all 30.
+  const NG_GROUPS = [['pieces', 10, 'Short rounds of 10 questions.'], ['pairs', 20, 'Longer rounds of 20 questions.'], ['performance', 30, 'The full round: 30 questions.']], rn = ngRounds();
+  const cards = '<div class="lpp-sub ng-sub" role="tablist" aria-label="Pieces, Pairs, Performance">' + NG_GROUPS.map(([k, n]) => '<button type="button" role="tab" data-rounds="' + n + '" class="' + (n === rn ? 'on' : '') + '" aria-selected="' + (n === rn) + '"><b>' + k[0].toUpperCase() + k.slice(1) + '</b><small>' + n + ' questions</small></button>').join('') + '</div><p class="label lpp-subwhat">' + ((NG_GROUPS.find(x => x[1] === rn) || NG_GROUPS[0])[2]) + '</p>';
+  home.innerHTML = cards + lvViewRow() + '<div class="lv-grid">' +
     lvCard('Notes', 'One note at a time on the ' + clefName + '.', '#7b3f9e', notes) +
     lvCard('Intervals', 'Name the distance between two notes, or play them in.', '#2f6fd6', ints) +
     lvCard('Chords', 'Name the chord, or play it in.', '#e0708f', chords) + '</div>' +
     '<section class="lv-card lv-one" style="--c:#e0708f"><div class="lv-head"><h3><i aria-hidden="true"></i>Your own chord mix</h3><p>Pick two or more chord types to practice together.</p></div><div class="lv-picks">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
+  // Bryant (Dec 22): "Start here" under the stars of the next level on each road; tapping a level opens it in Practice
+  home.querySelectorAll('.lv-node.lv-next .lv-stars').forEach(st => st.insertAdjacentHTML('afterend', '<span class="lv-here">Start here</span>'));
 }
+function ngSetTimed(on){ NG.timed = !!on; try { localStorage.setItem('ngTimed', NG.timed ? '1' : '0'); } catch (er) {} }
 function ngOpen(track, level, custom){
+  NG.lastGo = [track, level, custom || null];
   NG.pat = track === 'notes' ? NG.notePat : track; NG.level = level; NG.custom = custom || null;
   document.getElementById('ngHome').hidden = true;
   document.getElementById('ngDrill').hidden = false;
@@ -9009,12 +9036,23 @@ function ngPPPlace(inLevel){
   else { const nav = document.querySelector('#libNotes > .navbar'); if (nav && nav.nextElementSibling !== pp) nav.after(pp); }
 }
 document.getElementById('libNotes').addEventListener('click', e => {
-  const t = e.target.closest('[data-go]'); if (t) { ngOpen(t.dataset.go, Number(t.dataset.lv)); return; }
+  const t = e.target.closest('[data-go]'); if (t) { ngSetTimed(false); ngOpen(t.dataset.go, Number(t.dataset.lv)); return; }
+  const tb = e.target.closest('[data-ngtab]');
+  if (tb) {
+    const v = tb.dataset.ngtab;
+    if (v === 'learn') { ngShowHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    ngSetTimed(v === 'play');
+    if (!document.getElementById('ngDrill').hidden) { document.getElementById('ngEnd').hidden = true; ngStop(); ngRender(); ngStart(); return; }
+    // from the levels: the level you were on, or the Notes level marked Start here
+    if (NG.lastGo) { ngOpen(NG.lastGo[0], NG.lastGo[1], NG.lastGo[2]); return; }
+    const nx = document.querySelector('#ngHome .lv-node.lv-next[data-go]') || document.querySelector('#ngHome [data-go]');
+    ngOpen(nx ? nx.dataset.go : 'notes', nx ? Number(nx.dataset.lv) : 0); return;
+  }
   const pc = e.target.closest('[data-pickchord]');
   if (pc) { const k = pc.dataset.pickchord, set = new Set(NG.pick || []); set.has(k) ? set.delete(k) : set.add(k); NG.pick = Object.keys(NG_CHORDS).filter(x => set.has(x)); ngHome(); return; }
   if (e.target.closest('#ngPickGo')) { if ((NG.pick || []).length >= 2) ngOpen('chords', 0, NG.pick.slice()); return; }
   if (e.target.closest('#ngBack')) { ngShowHome(); return; }
-  const rd = e.target.closest('[data-rounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.rounds); } catch (er) {} document.getElementById('ngEnd').hidden = true; ngStart(); return; }
+  const rd = e.target.closest('[data-rounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.rounds); } catch (er) {} if (document.getElementById('ngDrill').hidden) { ngRender(); ngHome(); return; } document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   const vw = e.target.closest('[data-view]'); if (vw) { try { localStorage.setItem('ngView', vw.dataset.view); } catch (er) {} document.querySelectorAll('#libNotes [data-view]').forEach(b => b.classList.toggle('on', b === vw)); document.getElementById('ngStaff').innerHTML = ngShowSVG(NG.on ? NG.notes : null); return; }
   const tm = e.target.closest('[data-timed]');
   if (tm) {
@@ -9453,7 +9491,7 @@ function earClickStart(t0){
   c.timer = setInterval(() => {
     if (!EAR.on || EAR.gen !== gen || EAR.mode !== 'play' || earClk !== c) { if (earClk === c) earClickStop(); else clearInterval(c.timer); return; }
     const now = audio().currentTime;
-    while (c.t0 + c.next * EAR_BEAT < now + 0.4) { const t = c.t0 + c.next * EAR_BEAT; if (t >= now - 0.05) beatDrum(t, c.next, EAR_BEAT, 0.8); c.next++; }
+    while (c.t0 + c.next * EAR_BEAT < now + 0.4) { const t = c.t0 + c.next * EAR_BEAT; if (t >= now - 0.05) { beatDrum(t, c.next, EAR_BEAT, 0.8); woodBlock(t, c.next % 4 === 0, 0.6); } c.next++; }
   }, 100);
   earClk = c;
 }
@@ -10088,7 +10126,7 @@ try {
   if (['midi', 'mic', 'screen'].includes(g('lppIn'))) LPP.input = g('lppIn');
   else if (OPA_NO_KB) LPP.input = 'screen'; // no keyboard can connect here (iPhone/iPad Safari): don't wait for one
   if (['rh', 'lh'].includes(g('lppHand'))) LPP.hand = g('lppHand');
-  if (['chop', 'whole'].includes(g('lppSub'))) LPP.sub = g('lppSub');
+  if (['minced', 'chopped', 'whole'].includes(g('lppSub'))) LPP.sub = g('lppSub');
   if (LPP_TEMPOS.includes(Number(g('lppBpm')))) LPP.bpm = Number(g('lppBpm'));
 } catch (e) {}
 const lppEl = id => document.getElementById(id);
@@ -10108,7 +10146,17 @@ function lppSteps(hand){
     // the path's own steps: up to the middle, on to the top, coming down (the whole path is the last step)
     if (hand !== 'rh') return [];
     const out = lppChordItems(), n = Math.ceil(out.length / 2), half = Math.ceil(n / 2), sl = (a, b) => out.slice(a, b);
-    return [{ id: 'a', name: 'First ' + half + ' chords', notes: sl(0, half) }, { id: 'b', name: 'Up to the top', notes: sl(half - 1, n) }, { id: 'c', name: 'Coming down', notes: sl(n - 1, out.length) }];
+    return [{ id: 'a', name: 'First ' + half + ' chords', notes: sl(0, half) }, { id: 'b', name: 'Up to the top', notes: sl(half - 1, n) }, { id: 'c', name: 'Coming down', notes: sl(n - 1, out.length) },
+      // Chopped (Bryant, Dec 22): bigger pieces, the whole way up, then the whole way down
+      { id: 'u', name: 'All the way up', notes: sl(0, n) }, { id: 'd', name: 'All the way down', notes: sl(n - 1, out.length) }];
+  }
+  if (hand === 'both') {
+    // Chopped (Bryant, Dec 22): both hands together right away, in pieces: the first half up, the rest of the way up, then down
+    const b = lppBoth(); if (!b) return [];
+    const N = lppNotes('rh').length, up = b.notes.slice(0, N), h = Math.ceil((N - 1) / 2);
+    return [{ id: 'bA', hand: 'both', name: 'Both hands: first ' + (h + 1) + ' notes', notes: up.slice(0, h + 1) },
+      { id: 'bB', hand: 'both', name: 'Both hands: on to the top', notes: up.slice(h) },
+      { id: 'bC', hand: 'both', name: 'Both hands: coming down', notes: b.notes.slice(N - 1) }];
   }
   const out = lppNotes(hand), N = out.length, steps = [];
   const up = hand === 'rh' ? 'Going up' : 'Coming down from the top', down = hand === 'rh' ? 'Coming down' : 'Going back up';
@@ -10154,9 +10202,22 @@ function lppLearnRows(){
   if (LPP.cm) return lppSteps('rh').map(st => ['rh', st]).concat([['rh', lppWhole('rh')]]);
   const rows = [];
   ['rh', 'lh'].forEach(h => { lppSteps(h).forEach(st => rows.push([h, st])); rows.push([h, lppWhole(h)]); });
-  if (lppBoth()) rows.push(['both', lppBoth()]);
+  if (lppBoth()) { lppSteps('both').forEach(st => rows.push(['both', st])); rows.push(['both', lppBoth()]); }
   return rows;
 }
+// Learn's three cards (Bryant, Dec 22, named Pieces, Pairs, Performance; minced/chopped/whole inside): Pieces is small pieces, right hand then left hand; Pairs is bigger pieces with both
+// hands together from the start; Performance is the whole thing, both hands. The Paths play chords in the right hand, so there
+// Pieces is the small pieces, Pairs the whole way up and the whole way down, and Performance the whole path.
+function lppGroup(h, id){
+  if (LPP.cm) return id === 'u' || id === 'd' ? 'chopped' : id === 'whole' ? 'whole' : 'minced';
+  return h === 'both' ? (id === 'whole' ? 'whole' : 'chopped') : 'minced';
+}
+const LPP_GROUPS = ['minced', 'chopped', 'whole'];
+function lppGroupWhat(g){
+  if (LPP.cm) return { minced: 'Small pieces of the path, one at a time.', chopped: 'Bigger pieces: the whole way up, then the whole way down.', whole: 'The whole path, up and down.' }[g];
+  return { minced: 'Small pieces, one hand at a time: the right hand, then the left hand.', chopped: 'Bigger pieces, both hands together right from the start.', whole: 'The whole scale, both hands together.' }[g];
+}
+function lppNextGroup(){ const nx = lppNextStar(); if (!nx) return 'whole'; const [h, id] = nx.split('|'); return lppGroup(h, id); }
 function lppWhole(hand){
   if (LPP.cm) return { id: 'whole', name: 'The whole path, up and down', notes: lppChordItems() };
   if (hand === 'both') return lppBoth();
@@ -10178,10 +10239,10 @@ function lppSummary(d){ d.chop = { rh: lppChopDone(d, 'rh'), lh: lppChopDone(d, 
 // the stars on the key path: one for all the small steps (both hands), one for the whole scale, one for 90% in Play with both hands
 function lppKeyStars(pc){ const d = lppGet(pc); return (d.chop && d.chop.rh && (d.chop.lh || LPP.cm) ? 1 : 0) + (d.whole ? 1 : 0) + (d.master ? 1 : 0); }
 function lppPct(){
-  const d = lppGet(); let got = 0, all = 0, wg = 0, wa = 0;
-  ['rh', 'lh'].forEach(h => lppSteps(h).forEach(st => LPP_TEMPOS.forEach(t => { all++; if (lppGot(d, h, st.id, t)) got++; })));
-  lppHands().forEach(h => LPP_TEMPOS.forEach(t => { wa++; if (lppGot(d, h, 'whole', t)) wg++; }));
-  return { chop: Math.round(100 * got / all), whole: Math.round(100 * wg / wa), all: Math.round(100 * (got + wg) / (all + wa)) };
+  const d = lppGet(), g = { minced: [0, 0], chopped: [0, 0], whole: [0, 0] };
+  lppLearnRows().forEach(([h, st]) => LPP_TEMPOS.forEach(t => { const k = g[lppGroup(h, st.id)]; k[1]++; if (lppGot(d, h, st.id, t)) k[0]++; }));
+  const pc = k => k[1] ? Math.round(100 * k[0] / k[1]) : 0, sum = LPP_GROUPS.reduce((a, x) => [a[0] + g[x][0], a[1] + g[x][1]], [0, 0]);
+  return { minced: pc(g.minced), chopped: pc(g.chopped), whole: pc(g.whole), all: pc(sum) };
 }
 // ----- drawing -----
 const LPP_STAR = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2.5l6.4 13.6 14.9 1.8-11 10.2 2.9 14.7L24 35.5l-13.2 7.3 2.9-14.7-11-10.2 14.9-1.8z"/></svg>';
@@ -10276,7 +10337,7 @@ function lppRender(){
 function lppPath(d){
   const host = lppEl('lppPath'); if (!host) return;
   const learn = true; // Bryant (Dec 17): the same path of steps on Learn, Practice and Play
-  const pairs = learn ? lppLearnRows() : lppSteps(LPP.hand).map(st => [LPP.hand, st]).concat([[LPP.hand, lppWhole(LPP.hand)]], lppBoth() ? [['both', lppBoth()]] : []);
+  const pairs = learn ? lppLearnRows().filter(([h, st]) => LPP.tab !== 'learn' || !LPP_GROUPS.includes(LPP.sub) || lppGroup(h, st.id) === LPP.sub) : lppSteps(LPP.hand).map(st => [LPP.hand, st]).concat([[LPP.hand, lppWhole(LPP.hand)]], lppBoth() ? [['both', lppBoth()]] : []);
   const rows = pairs.map(([h, st]) => Object.assign({}, st, { hand: h })), gap = 94, w = 40 + (rows.length - 1) * gap + 40;
   const nodeId = st => learn ? st.hand + '|' + st.id : st.hand === 'both' ? 'both' : st.id;
   const y = i => Math.round(40 + 14 * Math.sin(i * 1.1));
@@ -10294,18 +10355,20 @@ function lppPath(d){
   requestAnimationFrame(() => { host.scrollLeft = Math.max(0, 40 + at * gap - host.clientWidth / 2); });
 }
 function lppRenderLearn(d, p){
-  const subBar = document.querySelector('#lppLearn .lpp-sub'); if (subBar) subBar.hidden = true;
-  lppEl('lppChopBar').style.width = p.chop + '%'; lppEl('lppChopPct').textContent = p.chop + '% complete';
-  lppEl('lppWholeBar').style.width = p.whole + '%'; lppEl('lppWholePct').textContent = p.whole + '% complete';
-  const rows = lppLearnRows(), secName = { rh: 'Right hand', lh: 'Left hand', both: 'Hands together' };
+  const subBar = document.querySelector('#lppLearn .lpp-sub'); if (subBar) subBar.hidden = false;
+  if (!LPP_GROUPS.includes(LPP.sub)) LPP.sub = lppNextGroup();
+  LPP_GROUPS.forEach(g => { const nm = g[0].toUpperCase() + g.slice(1); lppEl('lpp' + nm + 'Bar').style.width = p[g] + '%'; lppEl('lpp' + nm + 'Pct').textContent = p[g] + '% complete'; });
+  document.querySelectorAll('[data-lppsub]').forEach(b => { b.classList.toggle('on', b.dataset.lppsub === LPP.sub); b.setAttribute('aria-selected', String(b.dataset.lppsub === LPP.sub)); });
+  lppEl('lppSubWhat').textContent = lppGroupWhat(LPP.sub);
+  const rows = lppLearnRows().filter(([h, st]) => lppGroup(h, st.id) === LPP.sub), secName = { rh: LPP.cm ? 'The path' : 'Right hand', lh: 'Left hand', both: 'Hands together' };
   let here = false, sec = null, h = '<span></span>' + LPP_TEMPOS.map((t, i) => '<span class="lpp-h">' + LPP_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
   rows.forEach(([hand, st], r) => {
     if (hand !== sec) { sec = hand; h += '<div class="lpp-sec ' + hand + '">' + secName[hand] + '</div>'; }
-    h += '<div class="lpp-step"><b>' + (r + 1) + '. ' + st.name + '</b>' + lppMiniFor(hand, st) + lppNoteLine(st, hand) + '<div class="lpp-do"><button type="button" class="id-plain" data-lppdo="practice" data-step="' + hand + '|' + st.id + '">Practice</button><button type="button" class="id-main" data-lppdo="play" data-step="' + hand + '|' + st.id + '">Play in time</button></div></div>';
+    h += '<div class="lpp-step"><b>' + (r + 1) + '. ' + st.name + '</b>' + lppMiniFor(hand, st) + lppNoteLine(st, hand) + '</div>'; // Bryant (Dec 22): no Practice / Play buttons here, the star is the way in
     LPP_TEMPOS.forEach((t, i) => {
       const best = lppBest(d, hand, st.id, t), got = best >= LPP_PASS, lock = i > 0 && !lppGot(d, hand, st.id, LPP_TEMPOS[i - 1]);
       const mark = !got && !lock && !here; if (mark) here = true;
-      h += '<div class="lpp-cell"><button type="button" class="lpp-star' + (got ? ' got' : '') + (lock ? ' lock' : '') + '" data-lppstar="' + hand + '|' + st.id + '|' + t + '" aria-label="' + st.name + ', ' + LPP_SPEED[i] + ' ' + t + ' BPM' + (got ? ', star earned' : lock ? ', locked' : '') + ', best ' + best + '%">' + LPP_STAR + '<b>' + best + '</b></button>' + (mark ? '<span class="lpp-here">Start here</span>' : '') + '</div>';
+      h += '<div class="lpp-cell"><button type="button" class="lpp-star' + (got ? ' got' : '') + (lock ? ' lock' : '') + '" data-lppstar="' + hand + '|' + st.id + '|' + t + '" aria-label="' + st.name + ', ' + LPP_SPEED[i] + ' ' + t + ' BPM' + (got ? ', star earned' : lock ? ', locked' : '') + ', best ' + best + '%">' + LPP_STAR + '<b>' + best + '</b></button>' + (mark ? '<span class="lpp-here" role="button" data-lppstar="' + hand + '|' + st.id + '|' + t + '">Start here</span>' : '') + '</div>';
     });
   });
   lppEl('lppGrid').innerHTML = h;
@@ -10465,7 +10528,7 @@ async function lppStart(kind, hand, step, bpm){
   lppRender();
   if (!LPP.cm) try { renderRhythmKb(); } catch (e) {}
   // straight to the step box, the music and the keys, lined up under the bar at the top (Bryant, Dec 20)
-  try { lppPageLight(); requestAnimationFrame(() => musicIntoView(lppEl('lppRun'), document.getElementById('bothKb'), document.getElementById('playBar'))); } catch (e) {}
+  try { lppPageLight(); const mv = () => musicIntoView(lppEl('lppRun'), document.getElementById(LPP.cm ? 'tpStaff' : 'bothKb'), document.getElementById(LPP.cm ? 'tpBar' : 'playBar')); requestAnimationFrame(mv); setTimeout(() => { if (LPP.page) mv(); }, 450); } catch (e) {}
   lppEl('lppRunName').textContent = (kind === 'wait' ? 'Practice: ' : 'Play in time: ') + (hand === 'both' ? '' : lppHandName(hand) + ', ') + step.name + (kind === 'wait' ? '' : ', ' + LPP_SPEED[Math.max(0, LPP_TEMPOS.indexOf(r.bpm))] + ' ' + r.bpm);
   if (kind !== 'play') lppSelect(hand, step.id), LPP.bpm = kind === 'wait' ? LPP.bpm : r.bpm;
   lppEl('lppCountIn').textContent = '';
@@ -10481,7 +10544,7 @@ async function lppStart(kind, hand, step, bpm){
   const a = audio();
   r.t0 = a.currentTime + 0.3 + 4 * r.beat; r.next = -4;
   voiceCount(r.t0, r.beat, '', () => LPP.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
-  r.drums = lppEl('lppDrums').checked; r.withPiano = lppEl('lppWith').checked;
+  r.drums = true; r.withPiano = true; // Bryant (Dec 22): Play plays along by default: drums, piano and the metronome
   lppFeed('Four clicks, then play one ' + lppNoun(1) + ' on each click.' + (LPP.input === 'mic' && (r.drums || r.withPiano) ? ' Headphones help the microphone hear only your piano.' : ''));
   r.timer = setInterval(() => lppTick(r), 30);
 }
@@ -10492,7 +10555,7 @@ function lppTick(r){
   while (r.next < N && r.t0 + r.next * r.beat < now + 0.25) {
     const k = r.next, when = r.t0 + k * r.beat;
     if (r.drums) beatDrum(when, k + 4, r.beat, 0.8);
-    if (!r.drums || k < 0) woodBlock(when, (k + 4) % 4 === 0, 0.9);
+    woodBlock(when, (k + 4) % 4 === 0, r.drums && k >= 0 ? 0.6 : 0.9);
     if (r.withPiano && k >= 0 && r.notes[k].ch) r.notes[k].ch.concat(r.notes[k].st && r.notes[k].st.lh != null ? [r.notes[k].st.lh] : []).forEach(x => tone(x, when, r.beat * 0.9));
     else if (r.withPiano && k >= 0) { tone(r.notes[k].m, when, r.beat * 0.9); if (r.notes[k].m2) tone(r.notes[k].m2, when, r.beat * 0.9); }
     r.next++;
@@ -10734,6 +10797,21 @@ function lppMidiNote(m){
   if (LPP.input !== 'midi') { if (LPP.input === 'mic') lppMicOff(); LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} lppRender(); }
   lppInput(m, 0);
 }
+// Practice or Play on the page itself (Bryant, Dec 21): the step you're on (or the one named), Practice untimed and
+// Play in time with the click at the first speed whose star isn't earned yet
+function lppGoPage(v, h0, id0){
+  try {
+    let h, st;
+    if (h0) { h = h0; st = lppFindStep(h0, id0); }
+    else { const s = lppSelRow(); if (!s) return false; h = s[0]; st = lppFindStep(h, s[1].id) || s[1]; }
+    if (!st) return false;
+    LPP.tab = v === 'play' ? 'play' : 'practice'; LPP.set = false;
+    const same = LPP.sel === h + '|' + st.id, keep = LPP.bpm; // a star picked in Learn keeps its speed for Play
+    lppSelect(h, st.id); if (same && v === 'play' && LPP_TEMPOS.includes(keep)) LPP.bpm = keep;
+    lppStart(v === 'play' ? 'star' : 'wait', h, st, v === 'play' ? LPP.bpm : 60);
+    return true;
+  } catch (er) { return false; }
+}
 // ----- taps -----
 function lppClick(e){
   const t = e.target, q = s => t.closest(s);
@@ -10741,7 +10819,7 @@ function lppClick(e){
   if (q('#lppSetDone')) { LPP.set = false; lppRender(); return; }
   if (q('[data-lppconnect]')) { if (window.connectKeyboard) window.connectKeyboard(); return; }
   if (q('#lppClose')) { LPP.set = false; lppStop(true); LPP.tab = null; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); return; }
-  const sw = q('[data-lppswitch]'); if (sw) { if (LPP.tab !== sw.dataset.lppswitch) { if (LPP.run) lppStop(); LPP.tab = sw.dataset.lppswitch; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); } return; }
+  const sw = q('[data-lppswitch]'); if (sw) { if (sw.dataset.lppswitch !== 'learn') { if (LPP.run) lppStop(true); lppGoPage(sw.dataset.lppswitch); return; } if (LPP.tab !== sw.dataset.lppswitch) { if (LPP.run) lppStop(); LPP.tab = sw.dataset.lppswitch; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); } return; }
   const nd = q('[data-lppnode]');
   if (nd) {
     const raw = nd.dataset.lppnode, two = raw.includes('|'), id = two ? raw.split('|')[1] : raw;
@@ -10749,24 +10827,26 @@ function lppClick(e){
     if (LPP.tab === 'practice') { const st = lppFindStep(nh, sid); if (st) lppStart('wait', nh, st, 60); return; }
     if (LPP.tab === 'play') { lppSelect(nh, sid); lppRender(); return; }
     if (LPP.tab !== 'learn') { LPP.tab = 'learn'; }
-    LPP.sub = sid === 'whole' ? 'whole' : 'chop'; lppRender();
+    LPP.sub = lppGroup(nh, sid); lppRender();
     const row = document.querySelector('[data-lppstar="' + nh + '|' + sid + '|' + LPP_TEMPOS[0] + '"]'); if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
   }
   const tab = q('[data-lpptab]');
   if (tab) { const v = tab.dataset.lpptab; if (LPP.run) lppStop(true);
-    // Bryant (Dec 20): on the Paths, Practice goes straight to the page's music and keys with the step you're on
-    if (LPP.cm && v === 'practice') { try { const [h, st] = lppSelRow(); if (st) { LPP.tab = 'practice'; lppSelect(h, st.id); lppStart('wait', h, st, 60); return; } } catch (er) {} }
-    LPP.tab = LPP.tab === v && !LPP.page ? null : v; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
+    // Bryant (Dec 21): only Learn opens a page (the stars and where you are). Practice and Play take you back to the
+    // page's own sheet music, fingering and keys with the step you're on: Practice with no metronome, Play with it.
+    if (v !== 'learn' && lppGoPage(v)) return;
+    LPP.tab = LPP.tab === v && !LPP.page ? null : v; if (LPP.tab === 'learn') LPP.sub = lppNextGroup(); LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
   const dob = q('[data-lppdo]');
   if (dob) {
     const [h, id] = dob.dataset.step.split('|'), st = lppFindStep(h, id); if (!st) return;
     lppSelect(h, id); LPP.tab = dob.dataset.lppdo;
     if (LPP.tab === 'practice') { lppStart('wait', h, st, 60); return; }
+    if (lppGoPage('play', h, id)) return;
     lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppEl('lppBody').scrollTo({ top: 0, behavior: 'smooth' }); return;
   }
-  if (q('[data-lppsteps]')) { if (LPP.run) lppStop(true); LPP.page = false; LPP.tab = 'learn'; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
-  const go = q('[data-lppgo]'); if (go) { lppStop(true); LPP.page = false; LPP.tab = go.dataset.lppgo; LPP.sub = 'chop'; lppEl('lppRun').hidden = true; lppRender(); return; }
+  if (q('[data-lppsteps]')) { if (LPP.run) lppStop(true); LPP.page = false; LPP.tab = 'learn'; LPP.sub = lppNextGroup(); lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
+  const go = q('[data-lppgo]'); if (go) { lppStop(true); if (go.dataset.lppgo !== 'learn' && lppGoPage(go.dataset.lppgo)) return; LPP.page = false; LPP.tab = go.dataset.lppgo; LPP.sub = lppNextGroup(); lppEl('lppRun').hidden = true; lppRender(); return; }
   const inp = q('[data-lppin]'); if (inp) { lppStop(); LPP.input = inp.dataset.lppin; try { localStorage.setItem('lppIn', LPP.input); } catch (er) {} lppRender(); return; }
   const hd = q('[data-lpphand]'); if (hd) { lppStop(); LPP.hand = hd.dataset.lpphand; try { localStorage.setItem('lppHand', LPP.hand); } catch (er) {} lppRender(); return; }
   const sb = q('[data-lppsub]'); if (sb) { LPP.sub = sb.dataset.lppsub; try { localStorage.setItem('lppSub', LPP.sub); } catch (er) {} lppRender(); return; }
@@ -10777,9 +10857,11 @@ function lppClick(e){
   if (star) {
     const [h, id, tt] = star.dataset.lppstar.split('|'), t = Number(tt), i = LPP_TEMPOS.indexOf(t), st = lppFindStep(h, id);
     if (!st) return;
-    if (i > 0 && !lppGot(lppGet(), h, id, LPP_TEMPOS[i - 1])) { lppEl('lppSub').textContent = st.name + ': earn the ' + LPP_SPEED[i - 1] + ' star first (' + LPP_TEMPOS[i - 1] + ' BPM).'; return; }
-    LPP.tab = 'play'; lppSelect(h, id); LPP.bpm = t;
-    lppStart('star', h, st, t); return;
+    // Bryant (Dec 22): a star (and its "Start here") takes you to Practice on the music, no metronome. Play at the top
+    // then plays that step in time at this star's speed (or the first one still to earn, when this one is locked).
+    const locked = i > 0 && !lppGot(lppGet(), h, id, LPP_TEMPOS[i - 1]);
+    if (lppGoPage('practice', h, id)) { if (!locked) LPP.bpm = t; }
+    return;
   }
   const pr = q('[data-lppprac]'); if (pr) { const ph = pr.dataset.lppprac === 'both' ? 'both' : LPP.hand, st = ph === 'both' ? lppBoth() : lppFindStep(LPP.hand, pr.dataset.lppprac); if (st) { lppStart('wait', ph, st, 60).then(() => lppRenderPractice(lppGet())); } return; }
   if (q('#lppPlayGo')) { const [h, st] = lppSelRow(); lppStart('star', h, lppFindStep(h, st.id) || st, LPP.bpm); return; }
@@ -10790,6 +10872,7 @@ lppEl('lppCard').addEventListener('click', lppClick);
 // the pop-up lives at the page level so it can cover the whole screen; its taps go to the same handler
 (function(){
   const body = lppEl('lppBody'), view = document.getElementById('practiceView');
+  const pb = document.getElementById('playBar'); if (pb) { pb.insertBefore(lppEl('lppCard'), pb.firstChild); pb.classList.add('pbar-lpp'); }
   const shade = document.createElement('div'); shade.className = 'lpp-shade'; shade.id = 'lppShade'; shade.hidden = true;
   view.appendChild(shade); view.appendChild(body);
   body.addEventListener('click', lppClick);
@@ -10835,7 +10918,8 @@ function lppMount(cm){
   if (cm) { LPP.bpm = LPP_TEMPOS[0]; if (LPP.input === 'mic') LPP.input = OPA_NO_KB ? 'screen' : 'midi'; } else if (LPP.keep) { LPP.hand = LPP.keep.hand; LPP.bpm = LPP.keep.bpm; }
   document.querySelectorAll('#lppPlay [data-lppbpm]').forEach((b, i) => { b.dataset.lppbpm = String(LPP_TEMPOS[i]); b.textContent = LPP_SPEED[i] + ' ' + LPP_TEMPOS[i]; });
   document.querySelectorAll('[data-lppin="mic"]').forEach(b => { b.hidden = cm; });
-  if (cm) { slot.appendChild(card); const st = document.getElementById('tpStaff'); st.parentNode.insertBefore(run, st); }
+  const tb = document.getElementById('tpBar'); if (tb) tb.classList.toggle('pbar-lpp', cm);
+  if (cm) { if (tb) tb.insertBefore(card, tb.firstChild); else slot.appendChild(card); const st = document.getElementById('tpStaff'); st.parentNode.insertBefore(run, st); }
   else { LPP_HOME.card[0].insertBefore(card, LPP_HOME.card[1]); LPP_HOME.run[0].insertBefore(run, LPP_HOME.run[1]); }
   view.appendChild(shade); view.appendChild(body);
   run.hidden = true;
@@ -10879,7 +10963,7 @@ function fsTitle(L){
 }
 function fsShort(L){ return L.rh && L.lh ? (L.rh === L.lh ? 'Both, ' + FS_RN[L.rh].toLowerCase() : 'RH ' + FS_RN[L.rh].toLowerCase() + ' / LH ' + FS_RN[L.lh].toLowerCase()) : (L.rh ? 'RH ' : 'LH ') + FS_RN[L.rh || L.lh].toLowerCase(); }
 const FS_TEMPOS = [60, 80, 100], FS_SPEED = ['Slow', 'Medium', 'Fast'], FS_PASS = 80, FS_FINGERS = [1, 2, 3, 4, 5];
-const FS = { hand: 'rh', open: false, ex: 'one', pair: 0, lv: 0, pc: 0, tab: 'learn', bpm: 60, pbpm: 60, run: null, shown: null, set: false, lit: [], drums: true };
+const FS = { hand: 'rh', open: false, ex: 'one', pair: 0, lv: 0, pc: 0, tab: 'learn', bpm: 60, pbpm: 60, run: null, shown: null, set: false, lit: [], drums: true, part: null, partId: '', group: null };
 window.FS = FS;
 try { const p = Number(localStorage.getItem('fsNote')); if (p >= 0 && p < 12) FS.pc = p; const pr = Number(localStorage.getItem('fsPair')); if (pr >= 0 && pr < 4) FS.pair = pr; FS.pbpm = Number(localStorage.getItem('fsPBpm')) || 60; FS.drums = localStorage.getItem('fsDrums') !== '0'; } catch (e) {}
 const fsEl = id => document.getElementById(id);
@@ -11013,14 +11097,45 @@ function fsEvents(lv, ex){
   ev.bars = bars;
   return ev;
 }
-const fsKeyOf = (lv, ex, hand) => (ex || FS.ex) === 'song' ? 'song:' + lv + ':' + (hand || FS.hand) : (ex || FS.ex) === 'int' ? 'int:' + FS.pair + ':' + lv : 'one:' + lv;
+const fsKeyOf = (lv, ex, hand, part) => ((ex || FS.ex) === 'song' ? 'song:' + lv + ':' + (hand || FS.hand) : (ex || FS.ex) === 'int' ? 'int:' + FS.pair + ':' + lv : 'one:' + lv) + ((part === undefined ? FS.partId : part) ? '@' + (part === undefined ? FS.partId : part) : '');
+// Learn's three cards in First Steps (Bryant, Dec 22: Pieces, Pairs, Performance, as on the scales). A part is a run of bars:
+// Pieces are small pieces (each hand on its own for a song), Pairs are halves (both hands for a song), Performance is all of it.
+function fsParts(lv, ex, hand){
+  const saveP = FS.part, saveH = FS.hand; FS.part = null; FS.hand = hand; const B = fsEvents(lv, ex).bars; FS.part = saveP; FS.hand = saveH;
+  const chunks = []; for (let b = 0; b < B; b += 2) chunks.push([b, Math.min(B - 1, b + 1)]);
+  if (chunks.length > 1 && chunks[chunks.length - 1][0] === chunks[chunks.length - 1][1]) { const last = chunks.pop(); chunks[chunks.length - 1][1] = last[1]; }
+  const h = Math.ceil(B / 2);
+  return { B, chunks, halves: B > 1 ? [[0, h - 1], [h, B - 1]] : [[0, 0]] };
+}
+function fsGroupRows(g){
+  const song = FS.ex === 'song', hands = song ? fsHands(FS.lv) : [FS.hand], both = song && hands.includes('both') ? 'both' : hands[hands.length - 1];
+  const bars = ([a, b]) => a === b ? 'Bar ' + (a + 1) : 'Bars ' + (a + 1) + ' to ' + (b + 1), P = fsParts(FS.lv, FS.ex, both);
+  if (g === 'pieces') {
+    if (song && hands.includes('rh') && hands.includes('lh')) return [{ hand: 'rh', id: '', name: fsHandNm(FS.lv, 'rh') }, { hand: 'lh', id: '', name: fsHandNm(FS.lv, 'lh') }];
+    return P.chunks.map(c => ({ hand: both, id: 'c' + c[0], part: c, name: bars(c) }));
+  }
+  if (g === 'pairs') return P.halves.map((c, k) => ({ hand: both, id: 'h' + k, part: c, name: (song && both === 'both' ? 'Both hands, ' + (k ? 'second half' : 'first half') : (k ? 'Second half' : 'First half')) + ' (' + bars(c).toLowerCase() + ')' }));
+  return [{ hand: both, id: '', name: song ? fsHandNm(FS.lv, both) + ', the whole song' : 'The whole exercise' }];
+}
+const FS_GROUPS = ['pieces', 'pairs', 'performance'];
+function fsGroupWhat(g){
+  const song = FS.ex === 'song', two = song && fsHands(FS.lv).includes('lh');
+  return { pieces: two ? 'One hand at a time: the right hand, then the left hand.' : 'Small pieces, a bar or two at a time.', pairs: two ? 'Both hands together right away, half the song at a time.' : 'Bigger pieces: the first half, then the second half.', performance: two ? 'The whole song, both hands together.' : 'The whole exercise, start to finish.' }[g];
+}
+function fsNextGroup(d){ for (const g of FS_GROUPS) for (const r of fsGroupRows(g)) for (const t of FS_TEMPOS) if ((d.s[fsKeyOf(FS.lv, FS.ex, r.hand, r.id) + ':' + t] || 0) < FS_PASS) return g; return 'performance'; }
+// the notes of the part being played: its bars only, starting at beat 0
+function fsEvNow(){
+  const ev = fsEvents(FS.lv); if (!FS.part) return ev;
+  const [a, b] = FS.part, out = ev.filter(e => e.bar >= a && e.bar <= b).map(e => Object.assign({}, e, { t: e.t - a * 4, bar: e.bar - a }));
+  out.bars = b - a + 1; return out;
+}
 function fsKey(){ let p = 'me'; try { const pr = typeof opaCurProfile === 'function' ? opaCurProfile() : null; if (pr && pr.id) p = pr.id; } catch (e) {} return 'fs1:' + p; }
 function fsGet(){ let d = null; try { d = JSON.parse(localStorage.getItem(fsKey())); } catch (e) {} d = d && typeof d === 'object' ? d : {}; d.s = d.s || {}; d.p = d.p || {}; d.l = d.l || {}; return d; }
 function fsPut(d){ try { localStorage.setItem(fsKey(), JSON.stringify(d)); } catch (e) {} }
-const fsStars = (d, lv, ex, hand) => FS_TEMPOS.filter(t => (d.s[fsKeyOf(lv, ex, hand) + ':' + t] || 0) >= FS_PASS).length;
+const fsStars = (d, lv, ex, hand) => FS_TEMPOS.filter(t => (d.s[fsKeyOf(lv, ex, hand, '') + ':' + t] || 0) >= FS_PASS).length;
 // a step is done when: Learn was watched (or anything after it is done), Practice reached 80%, Play earned a star
 function fsDone(d, lv, ex, hand, step){
-  const k = fsKeyOf(lv, ex, hand), play = fsStars(d, lv, ex, hand) > 0, prac = (d.p[k] || 0) >= FS_PASS;
+  const k = fsKeyOf(lv, ex, hand, ''), play = fsStars(d, lv, ex, hand) > 0, prac = (d.p[k] || 0) >= FS_PASS;
   return step === 'play' ? play : step === 'practice' ? prac || play : !!(d.l && d.l[k]) || prac || play;
 }
 function fsFirstStep(d, lv, h){ for (const st of FS_STEPS) if (!fsDone(d, lv, 'song', h, st)) return st; return 'play'; }
@@ -11045,7 +11160,8 @@ function fsRender(){
   fsEl('fsLevels2').innerHTML = card('int', 'The Interval Exercise: fingers ' + a + ' and ' + b, 'Every interval up from ' + fsName(FS.pc) + (FS.pair === 0 ? ' to the octave' : ' to a perfect fifth') + '. Say the solfege and the finger numbers as you play.', '#2f6fd6');
 }
 // ----- the pop-up for one level -----
-function fsOpen(ex, lv){ fsStop(true); FS.ex = ex; FS.lv = lv; FS.open = true; FS.shown = null; if (ex !== 'song') FS.hand = 'rh'; const fo = fsFirstOpen(fsGet(), lv, ex); FS.hand = fo[0]; FS.tab = fo[1]; fsEl('fsActions').innerHTML = ''; fsFeed(''); try { pianoLoad(); } catch (e) {} if (FS.drums) try { drumLoad(); } catch (e) {} fsPop(); }
+function fsSetPart(el){ const pr = el.dataset.fspart; FS.part = pr ? pr.split('-').map(Number) : null; FS.partId = el.dataset.fspid || ''; }
+function fsOpen(ex, lv){ fsStop(true); FS.part = null; FS.partId = ''; FS.group = null; FS.ex = ex; FS.lv = lv; FS.open = true; FS.shown = null; if (ex !== 'song') FS.hand = 'rh'; const fo = fsFirstOpen(fsGet(), lv, ex); FS.hand = fo[0]; FS.tab = fo[1]; fsEl('fsActions').innerHTML = ''; fsFeed(''); try { pianoLoad(); } catch (e) {} if (FS.drums) try { drumLoad(); } catch (e) {} fsPop(); }
 function fsClose(){ fsStop(true); FS.open = false; FS.set = false; FS.shown = null; fsPop(); fsRender(); }
 function fsPop(){
   const body = fsEl('fsBody'), shade = fsEl('fsShade'); if (!body) return;
@@ -11059,8 +11175,10 @@ function fsPop(){
   fsEl('fsPath').innerHTML = song ? '<div class="fs-prow solo">' + fsHands(FS.lv).map((h, i) => { const n = FS_STEPS.filter(st => fsDone(d, FS.lv, 'song', h, st)).length, on = h === FS.hand;
     return '<button type="button" class="fs-pstep' + (n === 3 ? ' done' : '') + (on ? ' on' : '') + '" data-fsgo="' + h + ':' + fsFirstStep(d, FS.lv, h) + '" aria-label="' + fsHandNm(FS.lv, h) + ', ' + n + ' of 3 steps done"><i>' + (n === 3 ? '✓' : i + 1) + '</i>' + fsHandNm(FS.lv, h) + '</button>'; }).join('') + '</div>' : '';
   document.querySelectorAll('[data-fsswitch]').forEach(b => b.classList.toggle('done', fsDone(d, FS.lv, FS.ex, FS.hand, b.dataset.fsswitch)));
-  const what = { learn: 'Your stars. Practice it first, then play it in time to earn each star.', practice: 'No clock. The app waits for each right note. Use the finger shown on the key.', play: 'Play with the beat. 80% earns the star for that speed.' }[FS.tab];
+  const what = { learn: 'Your stars. Tap Start here to practice it with no clock, then tap Play to play it in time and earn the star.', practice: 'No clock. The app waits for each right note. Use the finger shown on the key.', play: 'Play with the beat. 80% earns the star for that speed.' }[FS.tab];
   fsEl('fsWhat').innerHTML = '<b>' + (song ? fsHandNm(FS.lv, FS.hand) + ' · ' : '') + 'Step ' + (FS_STEPS.indexOf(FS.tab) + 1) + ' of 3: ' + FS_STEP_NM[FS.tab] + '</b><span>' + what + (song ? ' Fingers ' + (FS.hand === 'both' ? fsSong(FS.lv).fr.join(' ') + ' in the right hand, ' + fsSong(FS.lv).fl.join(' ') + ' in the left' : fsSongFing(FS.lv, FS.hand)) + ' on ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' Play all three keys together on every word. The hands take turns: left hand, right hand, back and forth.' : '') : '') + (song && FS_SONGS[FS.lv].vid ? ' <button type="button" class="ng-chip fs-watch" data-fsvid="' + FS_SONGS[FS.lv].vid + '">Watch the video</button>' : '') + '</span>';
+  // on Learn the three cards say what to do; the hand steps and the step line come back on Practice and Play
+  fsEl('fsPath').hidden = FS.tab === 'learn'; fsEl('fsWhat').hidden = FS.tab === 'learn';
   fsEl('fsSetNoteRow').hidden = song;
   const inName = { midi: 'Keyboard (MIDI)', mic: 'Piano (microphone)', screen: 'On-screen keys' }[LPP.input] || 'On-screen keys', noKb = LPP.input === 'midi' && !window.kbConnected;
   fsEl('fsMode').textContent = (song ? 'Black keys ' + fsSongKeys(FS.lv) : 'Note ' + fsName(FS.pc)) + ' · ' + inName + (noKb ? ' · not connected' : '');
@@ -11078,18 +11196,22 @@ function fsPop(){
   // Bryant (Dec 17): the stars look the same as on the scale pages: Slow, Medium and Fast columns with their BPM,
   // one row per hand (songs have right, left and both), the notes and fingers under each name, "Start here" on the next star
   {
-    const song = FS.ex === 'song', hands = song ? fsHands(FS.lv) : [FS.hand], L = FS_LEVELS[FS.lv] || {};
+    if (!FS_GROUPS.includes(FS.group)) FS.group = fsNextGroup(d);
+    const song = FS.ex === 'song', rows = fsGroupRows(FS.group);
     const sub = hd => song ? fsSongKeys(FS.lv) + ' <em>' + fsSongFing(FS.lv, hd) + '</em>'
       : FS.ex === 'int' ? fsName(FS.pc) + ' <em>fingers ' + FS_PAIRS[FS.pair].join(' and ') + '</em>' : fsName(FS.pc) + ' <em>' + FS_ONE_SEQ.join(' ') + ' 1</em>';
-    let here = false, g = '<span></span>' + FS_TEMPOS.map((t, i) => '<span class="lpp-h">' + FS_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
-    hands.forEach((hd, r) => {
-      g += '<div class="lpp-step"><b>' + (r + 1) + '. ' + (song ? fsHandNm(FS.lv, hd) : fsTitle(L)) + '</b><span>' + sub(hd) + '</span><div class="lpp-do"><button type="button" class="id-plain" data-fsdo="practice:' + hd + '">Practice</button><button type="button" class="id-main" data-fsdo="play:' + hd + '">Play in time</button><button type="button" class="id-plain" data-fsdo="hear:' + hd + '">Hear it</button></div></div>';
+    const pct = g => { let n = 0, a = 0; fsGroupRows(g).forEach(r => FS_TEMPOS.forEach(t => { a++; if ((d.s[fsKeyOf(FS.lv, FS.ex, r.hand, r.id) + ':' + t] || 0) >= FS_PASS) n++; })); return a ? Math.round(100 * n / a) : 0; };
+    let here = false, g = '<div class="lpp-sub fs-sub" role="tablist" aria-label="Pieces, Pairs, Performance">' + FS_GROUPS.map(k => '<button type="button" role="tab" data-fsgroup="' + k + '" class="' + (k === FS.group ? 'on' : '') + '" aria-selected="' + (k === FS.group) + '"><b>' + k[0].toUpperCase() + k.slice(1) + '</b><span class="lpp-meter"><i style="width:' + pct(k) + '%"></i></span><small>' + pct(k) + '% complete</small></button>').join('') + '</div><p class="label lpp-subwhat">' + fsGroupWhat(FS.group) + '</p>';
+    g += '<div class="lpp-grid fs-grid"><span></span>' + FS_TEMPOS.map((t, i) => '<span class="lpp-h">' + FS_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
+    rows.forEach((rw, r) => {
+      const pa = ' data-fshand="' + rw.hand + '" data-fspart="' + (rw.part ? rw.part.join('-') : '') + '" data-fspid="' + rw.id + '"';
+      g += '<div class="lpp-step"><b>' + (r + 1) + '. ' + rw.name + '</b><span>' + (FS.ex === 'one' && rw.part ? (() => { const sv = FS.part; FS.part = rw.part; const ev = fsEvNow(); FS.part = sv; const h0 = ev[0] && ev[0].hand; return fsName(FS.pc) + ' <em>' + ev.filter(e => e.hand === h0).map(e => e.f).join(' ') + '</em>'; })() : sub(rw.hand)) + '</span><div class="lpp-do"><button type="button" class="id-plain" data-fsdo="hear:' + rw.hand + '"' + pa + '>Hear it</button></div></div>';
       FS_TEMPOS.forEach((t, i) => {
-        const best = d.s[fsKeyOf(FS.lv, FS.ex, hd) + ':' + t] || 0, got = best >= FS_PASS, mark = !got && !here; if (mark) here = true;
-        g += '<div class="lpp-cell"><button type="button" class="lpp-star' + (got ? ' got' : '') + '" data-fsbpm="' + t + '" data-fshand="' + hd + '" aria-label="' + (song ? fsHandNm(FS.lv, hd) + ', ' : '') + FS_SPEED[i] + ' ' + t + ' BPM' + (got ? ', star earned' : '') + ', best ' + best + '%">' + LPP_STAR + '<b>' + best + '</b></button>' + (mark ? '<span class="lpp-here">Start here</span>' : '') + '</div>';
+        const best = d.s[fsKeyOf(FS.lv, FS.ex, rw.hand, rw.id) + ':' + t] || 0, got = best >= FS_PASS, mark = !got && !here; if (mark) here = true;
+        g += '<div class="lpp-cell"><button type="button" class="lpp-star' + (got ? ' got' : '') + '" data-fsbpm="' + t + '"' + pa + ' aria-label="' + rw.name + ', ' + FS_SPEED[i] + ' ' + t + ' BPM' + (got ? ', star earned' : '') + ', best ' + best + '%">' + LPP_STAR + '<b>' + best + '</b></button>' + (mark ? '<span class="lpp-here" role="button" data-fsbpm="' + t + '"' + pa + '>Start here</span>' : '') + '</div>';
       });
     });
-    fsEl('fsStars').innerHTML = g;
+    fsEl('fsStars').innerHTML = g + '</div>';
   }
   // Learn is just the list of stars; the music and keys come back while "Hear it" plays
   const showRun = FS.tab !== 'learn' || !!FS.run || !!(FS.shown && FS.shown.kind === 'learn');
@@ -11102,7 +11224,7 @@ function fsPop(){
 // for the left (both when the hands play together), notes spaced by time so the two hands line up.
 function fsMusic(){
   const host = fsEl('fsStaff'); if (!host) return;
-  const L = fsL(FS.lv), ev = fsEvents(FS.lv), bars = ev.bars, r = FS.run || FS.shown, res = r ? r.res : [];
+  const L = fsL(FS.lv), ev = fsEvNow(), bars = ev.bars, r = FS.run || FS.shown, res = r ? r.res : [];
   const sp = 10, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"';
   const chordN = Math.max(1, ...ev.map(e => ev.filter(x => x.hand === e.hand && Math.abs(x.t - e.t) < 1e-6).length));
   const staves = [L.rh ? 'rh' : null, L.lh ? 'lh' : null].filter(Boolean), gap = chordN > 1 ? 150 : 100, top0 = ev.some(e => e.lbl) ? 66 : 50;
@@ -11208,7 +11330,7 @@ function fsMusic(){
 // the keys: the range the hands play in, the bar's notes outlined with their fingers, the note due now marked
 function fsKb(){
   const host = fsEl('fsKb'); if (!host || !FS.open) return;
-  const r = FS.run || FS.shown, isB = m => BLACK_PCS.includes(m % 12), ev = fsEvents(FS.lv);
+  const r = FS.run || FS.shown, isB = m => BLACK_PCS.includes(m % 12), ev = fsEvNow();
   // Bryant (Dec 17): the keys looked off. Now the keyboard always runs from a C to a C (an octave or more), so the
   // student sees where the notes sit among the groups of two and three black keys
   const ms = ev.map(e => e.m), top = Math.max(...ms); let lo = Math.min(...ms); lo -= lo % 12;
@@ -11232,11 +11354,12 @@ function fsKb(){
 function fsLight(m, cls){ FS.lit = (FS.lit || []).filter(x => x.m !== m).concat([{ m, cls }]); fsKb(); setTimeout(() => { FS.lit = FS.lit.filter(x => !(x.m === m && x.cls === cls)); fsKb(); }, 320); }
 const fsFeed = (t, cls) => { const f = fsEl('fsFeed'); if (!f) return; f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.innerHTML = t; };
 // ----- a round: Learn plays it for you, Practice and Play listen to you -----
+function fsOpenBpm(){ const dd = fsGet(); return FS_TEMPOS.find(t => (dd.s[fsKeyOf(FS.lv, FS.ex, FS.hand) + ':' + t] || 0) < FS_PASS) || FS.bpm; }
 async function fsStart(kind, bpm){
   fsStop(true);
   try { if (typeof playing !== 'undefined' && playing) stopPlayback(); } catch (e) {}
-  const ev = fsEvents(FS.lv);
-  const r = { kind, ex: FS.ex, lv: FS.lv, hand: FS.hand, bpm, beat: 60 / bpm, ev, res: [], wrong: 0, cur: -1, started: false, b: -4 };
+  const ev = fsEvNow();
+  const r = { kind, ex: FS.ex, lv: FS.lv, hand: FS.hand, part: FS.partId || '', bpm, beat: 60 / bpm, ev, res: [], wrong: 0, cur: -1, started: false, b: -4 };
   FS.run = r; FS.shown = r; FS.scrolledBar = -1; fsEl('fsActions').innerHTML = ''; fsEl('fsCount').textContent = ''; fsEl('fsRun').hidden = false; fsEl('fsKb').hidden = false;
   fsMusic(); fsKb();
   if (kind !== 'learn') {
@@ -11264,10 +11387,11 @@ function fsTick(r){
   const a = audio(), now = a.currentTime, beats = r.ev.bars * 4;
   while (r.next < beats && r.t0 + r.next * r.beat < now + 0.3) {
     const k = r.next, when = r.t0 + k * r.beat;
-    if (FS.drums) beatDrum(when, k + 4, r.beat, 0.8); else woodBlock(when, (k + 4) % 4 === 0, 0.9);
+    if (FS.drums) beatDrum(when, k + 4, r.beat, 0.8);
+    if (!FS.drums || r.kind === 'play') woodBlock(when, (k + 4) % 4 === 0, FS.drums ? 0.6 : 0.9); // Play: the metronome with the drums (Bryant, Dec 22)
     r.next++;
   }
-  if (r.kind === 'learn') while (r.ni < r.ev.length && r.t0 + r.ev[r.ni].t * r.beat < now + 0.3) { const e = r.ev[r.ni]; tone(e.m, r.t0 + e.t * r.beat, Math.min(0.9, r.beat / e.sub * 0.9)); r.ni++; }
+  if (r.kind === 'learn' || r.kind === 'play') while (r.ni < r.ev.length && r.t0 + r.ev[r.ni].t * r.beat < now + 0.3) { const e = r.ev[r.ni]; tone(e.m, r.t0 + e.t * r.beat, Math.min(0.9, r.beat / e.sub * 0.9)); r.ni++; }
   const b = (now - r.t0) / r.beat, ci = fsEl('fsCount'); r.b = b;
   if (b < 0) { const c = b < -4 ? '' : String(Math.floor(b) + 5); if (ci.textContent !== c) ci.textContent = c; } else if (ci.textContent) ci.textContent = '';
   let changed = false;
@@ -11300,14 +11424,14 @@ function fsInput(m, lat){
 }
 function fsFinish(r){
   clearInterval(r.timer); FS.run = null; lppMicOff(); fsEl('fsCount').textContent = '';
-  if (r.kind === 'learn') { const dl = fsGet(); dl.l[fsKeyOf(r.lv, r.ex, r.hand)] = 1; fsPut(dl); fsFeed('Learn is done. Now try it in Practice.', 'ok'); fsEl('fsActions').innerHTML = '<button type="button" class="id-main" data-fsswitchgo="practice">Next: Practice</button><button type="button" class="id-plain" data-fsagain="1">Hear it again</button>'; fsPop(); return; }
+  if (r.kind === 'learn') { const dl = fsGet(); dl.l[fsKeyOf(r.lv, r.ex, r.hand, r.part)] = 1; fsPut(dl); fsFeed('Learn is done. Now try it in Practice.', 'ok'); fsEl('fsActions').innerHTML = '<button type="button" class="id-main" data-fsswitchgo="practice">Next: Practice</button><button type="button" class="id-plain" data-fsagain="1">Hear it again</button>'; fsPop(); return; }
   const N = r.ev.length, on = r.res.filter(x => x === 'ok').length, near = r.res.filter(x => x === 'near').length;
   const score = Math.round(100 * (on + near * 0.5) / N * (N / (N + r.wrong)));
   if (score >= 100) opaCelebrate(); // Bryant (Dec 20): the 100% confetti only for a real 100, not an 81 with late notes
   const d = fsGet(), L = fsL(r.lv, r.ex);
   let head = score + '%';
-  if (r.kind === 'play') { const k = fsKeyOf(r.lv, r.ex, r.hand) + ':' + r.bpm, prev = d.s[k] || 0; d.s[k] = Math.max(prev, score); if (score >= FS_PASS && prev < FS_PASS) head = 'Star earned! ' + head; }
-  else { const pk = fsKeyOf(r.lv, r.ex, r.hand), prev = d.p[pk] || 0; if (score > prev) { d.p[pk] = score; if (prev) head = 'New best! ' + head; } }
+  if (r.kind === 'play') { const k = fsKeyOf(r.lv, r.ex, r.hand, r.part) + ':' + r.bpm, prev = d.s[k] || 0; d.s[k] = Math.max(prev, score); if (score >= FS_PASS && prev < FS_PASS) head = 'Star earned! ' + head; }
+  else { const pk = fsKeyOf(r.lv, r.ex, r.hand, r.part), prev = d.p[pk] || 0; if (score > prev) { d.p[pk] = score; if (prev) head = 'New best! ' + head; } }
   fsPut(d);
   if (typeof opaRecord === 'function') opaRecord('first-steps', r.ex === 'song' ? (FS_SONGS[r.lv].vid ? 'Song: ' : 'Black key song: ') + FS_SONGS[r.lv].t + ', ' + fsHandNm(r.lv, r.hand).toLowerCase() + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM') : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L) + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input });
   fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + head + '</b><span>' + on + ' of ' + N + ' notes right on time' + (near ? ', ' + near + ' a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong or extra' : '') + '.' + (r.kind === 'play' ? ' ' + FS_PASS + '% earns the star.' : ' ' + FS_PASS + '% finishes this step.') + '</span></div></div>' + fsNextBtn(r, score) + '<button type="button" class="' + (score >= FS_PASS ? 'id-plain' : 'id-main') + '" data-fsagain="1">Try again</button>';
@@ -11333,7 +11457,7 @@ function fsWaitNote(r, m){
 // through it once with no clock: not a score (the stars come from Play), just done or not, and how many wrong notes
 function fsWaitDone(r){
   FS.run = null; try { lppMicOff(); } catch (e) {}
-  const d = fsGet(), k = fsKeyOf(r.lv, r.ex, r.hand); d.p[k] = Math.max(d.p[k] || 0, FS_PASS); fsPut(d);
+  const d = fsGet(), k = fsKeyOf(r.lv, r.ex, r.hand, r.part); d.p[k] = Math.max(d.p[k] || 0, FS_PASS); fsPut(d);
   const L = fsL(r.lv, r.ex);
   if (typeof opaRecord === 'function') opaRecord('first-steps', (r.ex === 'song' ? 'Song: ' + FS_SONGS[r.lv].t + ', ' + fsHandNm(r.lv, r.hand).toLowerCase() : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L)) + ', practice, no clock', r.wrong, null, { wrong: r.wrong, input: LPP.input });
   fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">&#10003;</span><div><b>' + (r.wrong ? 'Through it, ' + r.wrong + ' wrong ' + (r.wrong === 1 ? 'note' : 'notes') : 'Clean, no wrong notes') + '</b><span>Practice has no score. Now play it in time.</span></div></div>' +
@@ -11367,24 +11491,31 @@ document.addEventListener('click', e => {
   if (q('#fsClose') || q('#fsShade')) { fsClose(); return; }
   if (q('#fsSetBtn') || q('#fsMode')) { FS.set = !FS.set; fsPop(); if (FS.set) fsEl('fsBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (q('#fsSetDone')) { FS.set = false; fsPop(); return; }
-  const sw = q('[data-fsswitch]') || q('[data-fsswitchgo]'); if (sw) { fsStop(true); FS.tab = sw.dataset.fsswitch || sw.dataset.fsswitchgo; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); return; }
+  // Bryant (Dec 21): the same as the scale pages. Learn shows the stars; Practice goes straight to the music and keys
+  // with no clock; Play goes straight to them with the beat, at the first speed whose star isn't earned yet.
+  const sw = q('[data-fsswitch]') || q('[data-fsswitchgo]'); if (sw) { fsStop(true); FS.tab = sw.dataset.fsswitch || sw.dataset.fsswitchgo; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); FS.set = false; if (FS.tab === 'learn') FS.group = null; fsPop();
+    if (FS.tab === 'practice') fsStart('wait', 60);
+    else if (FS.tab === 'play') { FS.bpm = FS.pick === FS.lv + ':' + FS.ex + ':' + FS.hand + ':' + FS.partId + ':' + FS.bpm ? FS.bpm : fsOpenBpm(); fsPop(); fsStart('play', FS.bpm); }
+    return; }
   const inp = q('[data-fsin]'); if (inp) { fsStop(true); LPP.input = inp.dataset.fsin; try { localStorage.setItem('lppIn', LPP.input); } catch (er) {} fsPop(); return; }
   const dr = q('[data-fsdrums]'); if (dr) { FS.drums = dr.dataset.fsdrums === '1'; try { localStorage.setItem('fsDrums', FS.drums ? '1' : '0'); } catch (er) {} if (FS.drums) try { drumLoad(); } catch (er) {} fsPop(); return; }
   if (q('#fsMidi')) { if (window.connectKeyboard) window.connectKeyboard(); setTimeout(fsPop, 800); return; }
   const fdo = q('[data-fsdo]');
   if (fdo) {
-    const [what, hd] = fdo.dataset.fsdo.split(':'); fsStop(true); if (hd) FS.hand = hd; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed('');
+    const [what, hd] = fdo.dataset.fsdo.split(':'); fsStop(true); if (hd) FS.hand = hd; if (fdo.hasAttribute('data-fspid')) fsSetPart(fdo); FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed('');
     if (what === 'hear') { FS.tab = 'learn'; fsPop(); fsStart('learn', 60); return; }
     FS.tab = what;
     if (what === 'practice') { fsPop(); fsStart('wait', 60); return; }
-    const dd = fsGet(); FS.bpm = FS_TEMPOS.find(t => (dd.s[fsKeyOf(FS.lv, FS.ex, FS.hand) + ':' + t] || 0) < FS_PASS) || FS.bpm; fsPop(); fsEl('fsBody').scrollTo({ top: 0, behavior: 'smooth' }); return;
+    FS.bpm = fsOpenBpm(); fsPop(); fsStart('play', FS.bpm); return;
   }
   const ptp = q('[data-fsptempo]'); if (ptp) { fsStop(true); FS.bpm = Number(ptp.dataset.fsptempo); FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); return; }
   if (q('#fsPlayGo')) { fsStart('play', FS.bpm); return; }
   if (q('#fsPracGo')) { fsStart('wait', 60); return; }
   if (q('#fsPSlower')) { FS.pbpm = Math.max(40, FS.pbpm - 5); try { localStorage.setItem('fsPBpm', String(FS.pbpm)); } catch (er) {} fsPop(); return; }
   if (q('#fsPFaster')) { FS.pbpm = Math.min(140, FS.pbpm + 5); try { localStorage.setItem('fsPBpm', String(FS.pbpm)); } catch (er) {} fsPop(); return; }
-  const bp = q('[data-fsbpm]'); if (bp) { if (bp.dataset.fshand && FS.ex === 'song' && FS.hand !== bp.dataset.fshand) { FS.hand = bp.dataset.fshand; FS.shown = null; fsPop(); } FS.bpm = Number(bp.dataset.fsbpm); FS.tab = 'play'; FS.shown = null; fsPop(); fsStart('play', FS.bpm); return; }
+  // Bryant (Dec 22): a star (and its "Start here") takes you to Practice, no clock; Play then uses that star's speed
+  const fg = q('[data-fsgroup]'); if (fg) { FS.group = fg.dataset.fsgroup; fsPop(); return; }
+  const bp = q('[data-fsbpm]'); if (bp) { fsStop(true); if (bp.dataset.fshand && FS.ex === 'song' && FS.hand !== bp.dataset.fshand) FS.hand = bp.dataset.fshand; fsSetPart(bp); FS.bpm = Number(bp.dataset.fsbpm); FS.pick = FS.lv + ':' + FS.ex + ':' + FS.hand + ':' + FS.partId + ':' + FS.bpm; FS.tab = 'practice'; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); fsStart('wait', 60); return; }
   if (q('[data-fsagain]')) { const r = FS.shown; fsStart(r ? r.kind : 'learn', r ? r.bpm : 60); return; }
   if (q('#fsStopBtn')) { fsStop(); return; }
 });
