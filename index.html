@@ -1858,12 +1858,18 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .gm-done .gm-star{font-size:30px;line-height:1;color:#f6c768;letter-spacing:3px}
 .gm-done p{margin:0;color:var(--muted);font-size:16px}
 .gm-kbl{justify-self:center}
-/* a phone on its side: the picture and the tiles sit side by side */
-@media (max-height:520px) and (min-width:640px){
-  .gm-stage.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
-  .gm-hand svg{max-height:64vh}
+/* a phone on its side: the picture and the tiles sit side by side, and the page opens at the game */
+@media (max-height:520px) and (min-width:560px){
+  #libFirst.gm-on .navbar{position:relative;top:0}
+  #gmGame{scroll-margin-top:4px}
+  .gm-stage:has(>.gm-hands:first-child){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center}
+  .gm-hand svg{max-height:52vh}
+  .gm-bars{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+  .gm-ls{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-content:center}
+  .gm-ls .gm-paper{grid-row:1/span 4;align-self:center}
+  .gm-tool{padding:8px 10px}
+  .gm-kb{height:104px}
 }
-@media (max-width:480px){.gm-acts{gap:8px}.gm-acts button{font-size:15px;padding:13px 14px}.gm-tools{gap:6px}.gm-tool{gap:5px;padding:8px 9px;font-size:14px}.gm-tool svg{width:20px;height:20px}}
 @media (max-width:430px){#gmGame .qbar-n{padding-left:70px}}
 @media (max-width:360px){.gm-tile{width:46px;height:54px;font-size:23px}.gm-tray{gap:6px}#gmGame .qbar-n{font-size:17px}.gm-lvs button{width:32px;height:32px}}
 @media (prefers-reduced-motion:reduce){.gm-ring,.gm-tile.hint,.gm-slot.ok,.gm-slot.no{animation:none}}
@@ -12249,7 +12255,7 @@ function gmOpen(id, lv){
   gmEl('gmMidi').hidden = !G.midi; try { qbKb(); } catch (e) {}
   gmFeed('');
   if (G.free || L.free) { qbOff('gm'); G.start(r); } else { qbStart('gm', r.n); gmNext(); }
-  window.scrollTo(0, 0);
+  if (window.innerHeight <= 520 && window.innerWidth >= 560 && box.scrollIntoView) box.scrollIntoView(); else window.scrollTo(0, 0);
 }
 function gmLvs(){ const r = GM.run, b = gmGet()[r.G.id] || {}; gmEl('gmLvs').innerHTML = r.G.levels.map((L, i) => '<button type="button" data-gmlv="' + i + '" class="' + (i === r.lv ? 'on' : '') + (b[i] ? " got" : "") + '" aria-label="Level ' + (i + 1) + ', ' + L.t + (b[i] ? ', best ' + b[i] + ' percent' : '') + '"' + (i === r.lv ? ' aria-current="true"' : '') + '>' + (L.board ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block;margin:auto"><path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>' : i + 1) + '</button>').join(''); }
 function gmNext(){
