@@ -1,0 +1,89 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><style>:root{--bg:#f3f3f3;--fg:#111}body{margin:0;background:#f3f3f3}[hidden]{display:none!important}.tch-list{display:grid;gap:10px}.tch-st{border-radius:14px;background:rgba(127,127,127,.08);overflow:hidden}
+.tch-st>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:12px 14px;cursor:pointer}
+.tch-st>button b{font-size:16px}.tch-st>button small{grid-column:1/-1;opacity:.72;font-size:13px}.tch-st>button span{font-weight:700;white-space:nowrap}
+.tch-body{padding:0 14px 14px;display:grid;gap:10px}.tch-act{border-top:1px solid rgba(127,127,127,.2);padding-top:10px;display:grid;gap:4px}
+.tch-act h4{margin:0;font-size:15px}.tch-act p{margin:0;font-size:13px;opacity:.8}.tch-tries{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tch-ask{border-radius:14px;background:rgba(0,113,227,.08);padding:12px 14px;display:grid;gap:8px}.tch-ask b{font-size:16px}.tch-ask small{opacity:.72;font-size:13px}
+.tch-ask-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tch-ask-row input{flex:1 1 140px;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);font:inherit;background:transparent;color:inherit}
+.tch-ask-row button{border:0;border-radius:10px;padding:9px 14px;font:600 15px system-ui,sans-serif;cursor:pointer}.tch-ask-row .ok{background:#0071e3;color:#fff}.tch-ask-row .no{background:rgba(127,127,127,.18);color:inherit}
+.tch-tries span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(127,127,127,.14)}
+.tch-code{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#e3f4e8;color:#17663a;font-size:12px;font-weight:700;vertical-align:1px}
+.opa-scan-box{position:relative;width:100%;aspect-ratio:1;border-radius:20px;overflow:hidden;background:#1d1d1f}.opa-scan-box video{width:100%;height:100%;object-fit:cover;display:block}
+.opa-scan-box::after{content:"";position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:18px;pointer-events:none}
+.qrs{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;overflow:auto;background:rgba(17,20,45,.55);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
+.qrs-card{box-sizing:border-box;width:100%;max-width:400px;display:grid;gap:14px;padding:22px 20px;border-radius:22px;background:#fff;color:#1d1d1f;text-align:center;font:15px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.qrs-card h3{margin:0;font:700 24px/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}.qrs-card p{margin:0;color:#55555b}.qrs-card p.no{color:#d70015}
+.qrs-pic{width:min(240px,70vw);margin:0 auto;border:1px solid #e3e3e8;border-radius:14px;overflow:hidden;background:#fff}.qrs-pic svg{display:block;width:100%;height:auto}
+.qrs-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qrs-card button{all:unset;box-sizing:border-box;cursor:pointer;min-height:46px;padding:10px 12px;border-radius:12px;background:#f0f1f5;color:#1f2a5a;font-weight:700;text-align:center}
+.qrs-card button.main{background:#1f2a5a;color:#fff}.qrs-card button.red{color:#c0101c}.qrs-card button:disabled{opacity:.5}.qrs-card button:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
+.qrs-card button.on{background:#dfe5f7;box-shadow:inset 0 0 0 2px #1f2a5a}
+#opaPrint{display:none}
+@media all{html.opa-printing body>*:not(#opaPrint){display:none!important}html.opa-printing #opaPrint{display:block;color:#000;background:#fff;text-align:center;font-family:Georgia,"Times New Roman",serif;padding-top:20mm}html.opa-printing #opaPrint svg{width:55mm;height:55mm}html.opa-printing #opaPrint h1{font:600 26pt Georgia,serif;margin:0 0 6mm}html.opa-printing #opaPrint p{font-size:13pt;margin:4mm 0 0}}
+#opaViewBar{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#c2410c;color:#fff;font:15px/1.3 system-ui,-apple-system,sans-serif}
+#opaViewBar button{all:unset;cursor:pointer;font-weight:700;padding:8px 18px;border-radius:999px;background:#fff;color:#c2410c}
+html.opa-viewing body{padding-bottom:64px}
+.tch-vas{all:unset;box-sizing:border-box;justify-self:start;cursor:pointer;font-weight:700;font-size:15px;padding:9px 16px;border-radius:999px;background:#1f2a5a;color:#fff}
+.vas-wrap{position:fixed;inset:0;z-index:2000;background:var(--bg);color:var(--fg);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.vas-in{max-width:760px;margin:0 auto;display:grid;gap:16px}
+.vas-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#1f2a5a;color:#fff}
+.vas-top b{flex:1;font-size:16px;line-height:1.3}.vas-top small{display:block;font-weight:500;opacity:.8;font-size:12px}
+.vas-top button{all:unset;cursor:pointer;font-weight:700;font-size:14px;padding:7px 14px;border-radius:999px;background:#fff;color:#1f2a5a}
+.vas-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.vas-sum div{border-radius:14px;background:rgba(127,127,127,.08);padding:12px 14px;display:grid}.vas-sum b{font-size:26px;line-height:1.1}.vas-sum span{font-size:13px;opacity:.75}
+.vas-sec h3{margin:6px 0 8px}.vas-card{border-radius:14px;background:rgba(127,127,127,.08);padding:12px 14px;display:grid;gap:8px;margin-bottom:10px}
+.vas-card h4{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:10px}.vas-card h4 span{font-size:13px;font-weight:600;opacity:.75;white-space:nowrap}
+.vas-grid{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,54px);gap:4px 6px;align-items:center;font-size:13px}
+.vas-grid .h{font-size:11px;font-weight:700;opacity:.65;text-align:center}.vas-grid .n{overflow:hidden;text-overflow:ellipsis}
+.vas-s{text-align:center;font-size:12px;line-height:1.15}.vas-s i{display:block;font-style:normal;font-size:20px;color:rgba(127,127,127,.35)}.vas-s.got i{color:#f5b301}.vas-s small{opacity:.7}
+.vas-play{display:flex;flex-wrap:wrap;gap:6px}.vas-play span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.14)}.vas-play span em{font-style:normal;color:#f5b301}
+</style><div class="tch-list" style="padding:16px" id="tchList"></div><script src="vendor/qrcode-2.0.4.js"></script><script>var OPA_LIVE="https://dmaonepathaway.netlify.app/",OPA_T=[{key:"k",name:"samplestudent",pids:["p"],code:{profile_id:"p",active:true,last_used:"2026-12-22T14:00:00Z",devices:2}}];function opaEsc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function opaWhen(t){ const d = new Date(t); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+function opaTeacherTag(){}function opaClient(){return {rpc:async f=>({data:{ok:true,code:"SAMPLEsampleSAMPLE1234"}})}}function opaQrSave(){}
+function opaQrSvg(url){ const q = window.qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 8, margin: 32, scalable: true }); }
+async function opaQrSheet(key){
+  const s = OPA_T && OPA_T.find(x => x.key === key), sb = opaClient(); if (!s || !sb || !s.pids.length) return;
+  const pid = s.code ? s.code.profile_id : s.pids[0], live = location.origin + '/' === OPA_LIVE, w = document.createElement('div');
+  let code = null, note = '', bad = false, here = false, busy = true, info = s.code;
+  w.className = 'qrs'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'QR sign-in code for ' + s.name);
+  const url = test => (test ? location.origin + location.pathname : OPA_LIVE) + '#s=' + code;
+  const draw = () => {
+    const nm = opaEsc(s.name), off = busy ? ' disabled' : '';
+    w.innerHTML = '<div class="qrs-card"><h3>' + nm + '</h3>' + (code
+      ? '<div class="qrs-pic">' + opaQrSvg(url(here)) + '</div>' +
+        (live ? '' : '<div class="qrs-row"><button type="button" data-q="print-addr"' + (here ? '' : ' class="on"') + '>For printing</button><button type="button" data-q="here"' + (here ? ' class="on"' : '') + '>Try it on this preview</button></div>') +
+        '<p>' + (here ? 'This one opens the preview, for testing only. Print and Save picture use the one for the live app.' : 'Scan it with a phone or tablet camera. It opens One Path Away signed in as ' + nm + '.') + '</p>' +
+        '<p>' + (info && info.last_used ? 'Last used ' + opaWhen(info.last_used) + '. Signed in on ' + info.devices + (info.devices === 1 ? ' device.' : ' devices.') : 'Not used yet.') + '</p>' +
+        '<div class="qrs-row"><button type="button" class="main" data-q="print"' + off + '>Print</button><button type="button" class="main" data-q="save"' + off + '>Save picture</button><button type="button" data-q="new"' + off + '>Replace code</button><button type="button" class="red" data-q="off"' + off + '>Turn off</button></div>' +
+        '<p style="font-size:13px">Anyone holding this code can practice as ' + nm + ' and see ' + nm + "'s scores, and nothing else. If it's lost, tap Replace code.</p>"
+      : busy ? '<p>One moment...</p>' : '<p>' + (info && !info.active ? 'The code is turned off.' : 'No code yet.') + '</p><button type="button" class="main" data-q="make">Make a new code</button>') +
+      (note ? '<p' + (bad ? ' class="no"' : '') + ' role="status">' + opaEsc(note) + '</p>' : '') + '<button type="button" data-q="close">Close</button></div>';
+  };
+  const call = async (fn, done) => {
+    busy = true; note = ''; draw(); let r; try { r = await sb.rpc(fn, { p_profile: pid }); } catch (e) { r = { error: e }; }
+    busy = false; bad = !!(r.error || !r.data); if (bad) note = "That didn't go through. Check your connection and try again."; else done(r.data); draw();
+  };
+  const made = d => { code = d.code; here = false; info = { profile_id: pid, active: true, last_used: null, devices: 0 }; s.code = info; opaTeacherTag(s); };
+  document.body.appendChild(w); draw();
+  w.addEventListener('click', e => {
+    if (e.target === w) { w.remove(); return; }
+    const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; const q = b.dataset.q;
+    if (q === 'close') w.remove();
+    else if (q === 'here' || q === 'print-addr') { here = q === 'here'; draw(); }
+    else if (q === 'make') call('opa_code_make', made);
+    else if (q === 'new') { if (confirm('Replace the code for ' + s.name + '? The printed one stops working, and every device it signed in is signed out.')) call('opa_code_make', d => { made(d); note = 'New code made. The old one no longer works.'; }); }
+    else if (q === 'off') { if (confirm('Turn off the code for ' + s.name + '? It stops working, and every device it signed in is signed out.')) call('opa_code_off', () => { code = null; info = { profile_id: pid, active: false }; s.code = info; opaTeacherTag(s); }); }
+    else if (q === 'print') opaQrPrint(s.name, opaQrSvg(url(false)));
+    else if (q === 'save') opaQrSave(s.name, url(false));
+  });
+  try { if (!window.qrcode) await opaLib('vendor/qrcode-2.0.4.js'); } catch (e) { busy = false; bad = true; note = "The code couldn't be drawn. Check your connection, then close this and try again."; draw(); return; }
+  if (info && info.active) call('opa_code_show', d => { code = d.ok ? d.code : null; if (!d.ok) info = null; }); else { busy = false; draw(); }
+}
+function opaQrPrint(name, svg){
+  let p = document.getElementById('opaPrint'); if (!p) { p = document.createElement('div'); p.id = 'opaPrint'; document.body.appendChild(p); }
+  p.innerHTML = '<h1>' + opaEsc(name) + '</h1>' + svg + '<p>Scan to open One Path Away</p><p>Durham Music Academy</p>';
+  document.documentElement.classList.add('opa-printing');
+  addEventListener('afterprint', () => { document.documentElement.classList.remove('opa-printing'); }, { once: true });
+  
+}
+
+if(location.hash==="#print"){opaQrPrint("samplestudent",(opaQrSvg(OPA_LIVE+"#s=SAMPLEsampleSAMPLE1234")))}else opaQrSheet("k");</script>
