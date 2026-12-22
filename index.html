@@ -1798,6 +1798,11 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .gm-wellg.ok .gm-well{fill:#62c27e;stroke:#62c27e;stroke-dasharray:none}.gm-wellg.no .gm-well{fill:rgba(224,86,86,.6);stroke:#e05656}
 .gm-wellg text{font:800 26px Montserrat,system-ui,sans-serif;fill:#0e2417;text-anchor:middle}
 /* the keys */
+/* the hand position picker in Finger Numbers */
+.gm-pos{display:flex;align-items:center;justify-content:center;gap:8px}
+.gm-pos span{font:700 14px/1 Montserrat,system-ui,sans-serif;color:var(--muted);margin-right:2px}
+.gm-pos button{min-width:46px;height:40px;padding:0 10px;border-radius:12px;box-shadow:none;transition:none;background:rgba(255,255,255,.1);color:var(--fg);font:800 16px/1 Montserrat,system-ui,sans-serif;touch-action:manipulation}
+.gm-pos button.on{background:var(--c);color:#14151d}
 .gm-kb{position:relative;display:flex;width:100%;max-width:600px;height:128px;padding:6px;border-radius:14px;background:#0b0c12}
 .gm-kb button{transition:none;padding:0 0 8px;border:0;box-shadow:none;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font:800 15px/1 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .gm-kb .w{position:relative;flex:1 1 0;min-width:0;margin:0 1px;border-radius:0 0 9px 9px;background:linear-gradient(180deg,#e9e6df,#fffdf8 12%,#f7f3ea 88%,#d9d2c2);color:#1b1f4b}
@@ -11868,14 +11873,14 @@ function gmHand(hand, o){
   o = o || {}; const flip = hand === 'l', X = x => flip ? 220 - x : x, id = 'gmg' + hand + (o.id || '');
   const palm = 'M64 152 C62 128 84 122 112 124 C144 122 172 134 180 158 C186 196 178 226 168 256 L84 256 C78 236 56 218 52 196 C50 178 60 172 64 152 Z';
   const line = (f, w, st, c) => { const [a, b] = GM_HAND[f]; return '<path d="M' + a.join(' ') + ' L' + b.join(' ') + '" stroke-width="' + w + '" stroke="' + st + '" stroke-linecap="round" fill="none"' + (c || '') + '/>'; };
-  let s = '<svg viewBox="0 -52 220 332" role="img" aria-label="' + (flip ? 'Left' : 'Right') + ' hand"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1" ><stop offset="0" stop-color="#f3e3c3"/><stop offset="1" stop-color="#d9bd8d"/></linearGradient></defs><g' + (flip ? ' transform="translate(220 0) scale(-1 1)"' : '') + '>';
-  s += [1, 2, 3, 4, 5].map(f => line(f, GM_HAND[f][2] + 7, '#8d6f43')).join('') + '<path d="' + palm + '" fill="#8d6f43" stroke="#8d6f43" stroke-width="7" stroke-linejoin="round"/>';
+  let s = '<svg viewBox="0 -52 220 332" role="img" aria-label="' + (flip ? 'Left' : 'Right') + ' hand"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1" ><stop offset="0" stop-color="#cd986b"/><stop offset="1" stop-color="#b67f52"/></linearGradient></defs><g' + (flip ? ' transform="translate(220 0) scale(-1 1)"' : '') + '>';
+  s += [1, 2, 3, 4, 5].map(f => line(f, GM_HAND[f][2] + 7, '#5c3820')).join('') + '<path d="' + palm + '" fill="#5c3820" stroke="#5c3820" stroke-width="7" stroke-linejoin="round"/>';
   s += '<rect x="76" y="250" width="100" height="30" rx="9" fill="#4b3f8f"/><rect x="76" y="250" width="100" height="8" rx="4" fill="#7b6fe0"/>';
-  s += '<path d="' + palm + '" fill="#e6cfa4"/>';
+  s += '<path d="' + palm + '" fill="#c28b5e"/>';
   s += [1, 2, 3, 4, 5].map(f => { const [a, b, w] = GM_HAND[f], dx = b[0] - a[0], dy = b[1] - a[1], ln = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI + 90, nx = b[0] - dx / ln * 1, ny = b[1] - dy / ln * 1;
-    return '<g class="gm-f" data-gmf="' + f + '" data-gmh="' + hand + '"' + (o.tap ? ' tabindex="0" role="button" aria-label="Finger ' + (o.tap === 'quiet' ? 'on the ' + (flip ? 'left' : 'right') + ' hand' : f) + '"' : '') + '>' + line(f, w, '#e6cfa4', ' class="gm-sk"') +
-      '<rect x="' + (nx - w * 0.27) + '" y="' + (ny - w * 0.3) + '" width="' + w * 0.54 + '" height="' + w * 0.62 + '" rx="' + w * 0.25 + '" fill="#fff6e4" opacity=".85" transform="rotate(' + ang.toFixed(1) + ' ' + nx + ' ' + ny + ')"/>' + line(f, w + 12, 'transparent') + '</g>'; }).join('');
-  s += '<path d="M88 176 C100 168 112 168 120 174 M128 172 C138 168 148 172 154 180" stroke="#c7a873" stroke-width="3" stroke-linecap="round" fill="none"/></g>';
+    return '<g class="gm-f" data-gmf="' + f + '" data-gmh="' + hand + '"' + (o.tap ? ' tabindex="0" role="button" aria-label="Finger ' + (o.tap === 'quiet' ? 'on the ' + (flip ? 'left' : 'right') + ' hand' : f) + '"' : '') + '>' + line(f, w, '#c28b5e', ' class="gm-sk"') +
+      '<rect x="' + (nx - w * 0.27) + '" y="' + (ny - w * 0.3) + '" width="' + w * 0.54 + '" height="' + w * 0.62 + '" rx="' + w * 0.25 + '" fill="#f0cdae" opacity=".85" transform="rotate(' + ang.toFixed(1) + ' ' + nx + ' ' + ny + ')"/>' + line(f, w + 12, 'transparent') + '</g>'; }).join('');
+  s += '<path d="M88 176 C100 168 112 168 120 174 M128 172 C138 168 148 172 154 180" stroke="#935f3b" stroke-width="3" stroke-linecap="round" fill="none"/></g>';
   const tip = f => { const [, b] = GM_HAND[f]; return [X(b[0]), b[1]]; }, over = f => { const [x, y] = tip(f); return f === 1 ? [x + (flip ? 4 : -4), y - 46] : f === 5 ? [x + (flip ? -4 : 4), y - 46] : [x, y - 48]; };
   if (o.ring) { const [x, y] = tip(o.ring); s += '<circle class="gm-ring" cx="' + x + '" cy="' + y + '" r="27"/>'; }
   if (o.well) { const [x, y] = over(o.well); s += '<g class="gm-wellg" data-gmslot="0"><circle class="gm-well" cx="' + x + '" cy="' + y + '" r="24"/><text x="' + x + '" y="' + (y + 9) + '"></text></g>'; }
@@ -11888,8 +11893,8 @@ function gmLightFinger(f, h, cls, ms){ document.querySelectorAll('#gmStage .gm-f
 function gmKeys(lo, hi, top, name, cls){
   const ws = []; for (let m = lo; m <= hi; m++) if (!BLACK_PCS.includes(m % 12)) ws.push(m);
   const pc = 100 / ws.length; let h = '';
-  ws.forEach(m => { const t = top && top(m), n = name ? name(m) : ''; h += '<button type="button" class="w" data-gmk="' + m + '" aria-label="' + gmLetter(m) + '">' + (t ? '<em>' + t + '</em>' : '') + (n || '') + '</button>'; });
-  ws.forEach((m, i) => { if (i < ws.length - 1 && ws[i + 1] - m === 2) { const k = m + 1, t = top && top(k), n = name ? name(k) : ''; h += '<button type="button" class="b" data-gmk="' + k + '" aria-label="' + gmLetter(k) + '" style="left:calc(6px + (100% - 12px) * ' + ((i + 1) * pc - pc * 0.3).toFixed(3) / 100 + ');width:calc((100% - 12px) * ' + (pc * 0.6 / 100).toFixed(4) + ')">' + (t ? '<em>' + t + '</em>' : '') + (n || '') + '</button>'; } });
+  ws.forEach(m => { const t = top && top(m), n = name ? name(m) : ''; h += '<button type="button" class="w" data-gmk="' + m + '" aria-label="' + (n || gmLetter(m)) + '">' + (t ? '<em>' + t + '</em>' : '') + (n || '') + '</button>'; });
+  ws.forEach((m, i) => { if (i < ws.length - 1 && ws[i + 1] - m === 2) { const k = m + 1, t = top && top(k), n = name ? name(k) : ''; h += '<button type="button" class="b" data-gmk="' + k + '" aria-label="' + (n || gmLetter(k)) + '" style="left:calc(6px + (100% - 12px) * ' + ((i + 1) * pc - pc * 0.3).toFixed(3) / 100 + ');width:calc((100% - 12px) * ' + (pc * 0.6 / 100).toFixed(4) + ')">' + (t ? '<em>' + t + '</em>' : '') + (n || '') + '</button>'; } });
   return '<div class="gm-kb' + (cls ? ' ' + cls : '') + '" id="gmKb">' + h + '</div>';
 }
 const gmLetter = m => NK_SHARP[((m % 12) + 12) % 12];
@@ -11926,6 +11931,13 @@ function gmQDone(r, wait){ r.lock = true; r.done++; gmLater(() => { if (r.done >
 // ===== the games =====
 const GM_FN_KEY = { r: [0, 60, 62, 64, 65, 67], l: [0, 55, 53, 52, 50, 48] }; // the key under each finger, C to G
 const GM_FN_PC = { r: { 0: 1, 2: 2, 4: 3, 5: 4, 7: 5 }, l: { 0: 5, 2: 4, 4: 3, 5: 2, 7: 1 } };
+// Bryant (Dec 22): "let's do a couple of different positions instead of just C position". Lowest note of each hand, and the names of its five keys.
+const GM_POS = { C: { r: 60, l: 48, n: ['C', 'D', 'E', 'F', 'G'] }, G: { r: 67, l: 43, n: ['G', 'A', 'B', 'C', 'D'] }, F: { r: 65, l: 53, n: ['F', 'G', 'A', 'B♭', 'C'] }, D: { r: 62, l: 50, n: ['D', 'E', 'F♯', 'G', 'A'] } };
+let gmPosNow = 'C';
+const gmPosKeys = h => { const P = GM_POS[gmPosNow], k = [0, 2, 4, 5, 7].map(x => P[h] + x); return [0].concat(h === 'l' ? k.reverse() : k); }; // the key under each finger
+const gmPosFinger = (h, m) => { const i = gmPosKeys(h).findIndex((k, f) => f && (k - m) % 12 === 0); return i > 0 ? i : 0; };
+const gmPosName = m => { const i = [0, 2, 4, 5, 7].indexOf((((m - GM_POS[gmPosNow].r) % 12) + 12) % 12); return i < 0 ? '' : GM_POS[gmPosNow].n[i]; };
+function gmSetPos(p){ const r = GM.run; if (!r || r.over || !r.G.pos || !GM_POS[p] || p === gmPosNow) return; gmPosNow = p; gmDragEnd(true); if (!r.lock) gmFeed(''); if (r.phase === 'play') { r.pm = 0; gmAsk(r.G.playAsk()); } r.G.paint(r); }
 const gmBlanks = (n, k, keepFirst) => gmMix(Array.from({ length: n }, (_, i) => i).filter(i => !keepFirst || i)).slice(0, k);
 const gmThree = () => gmMix([1, 2, 3, 4, 5]).slice(0, 3);
 const GM_FN_PAT = {
@@ -11936,30 +11948,31 @@ const GM_FN_PAT = {
   twice: () => { const [a, b] = gmThree(); return { seq: gmPickOne([[a, a, b, a, a, b], [a, b, b, a, b, b]]), blank: [3, 4, 5] }; }
 };
 const GM_FNGAME = {
-  id: 'fn', t: 'Finger Numbers', c: '#f0a860', midi: true, voice: 'num',
+  id: 'fn', t: 'Finger Numbers', c: '#f0a860', midi: true, pos: true, voice: 'num',
   ic: '<rect x="3" y="14" width="17" height="24" rx="5" fill="currentColor"/><rect x="23.5" y="14" width="17" height="24" rx="5" fill="currentColor" opacity=".6"/><rect x="44" y="14" width="17" height="24" rx="5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3"/><text x="11.5" y="32" text-anchor="middle" font-size="16" font-weight="800" fill="#1b1f2b">1</text><text x="32" y="32" text-anchor="middle" font-size="16" font-weight="800" fill="#1b1f2b">2</text>',
   levels: [{ t: 'Counting up', p: ['up'], h: 'r' }, { t: 'Up and down', p: ['up', 'down'], h: 'r' }, { t: 'Two fingers', p: ['two'], h: 'r' }, { t: 'Three fingers', p: ['three'], h: 'r' }, { t: 'Left hand', p: ['up', 'down', 'two', 'three'], h: 'l' }, { t: 'Mix it up', p: ['two', 'three', 'twice'], h: 'rl' }],
   n: 5,
   make(L){ const p = GM_FN_PAT[gmPickOne(L.p)](); p.h = gmPickOne(L.h.split('')); return p; },
   start(r){ r.s = r.q.seq.map((w, i) => r.q.blank.includes(i) ? { want: w, val: null } : { want: w, val: w }); r.now = gmNextEmpty(r, 0); r.pi = 0; gmAsk('Finish the pattern.'); this.paint(r); },
   paint(r){
-    const play = r.phase === 'play', K = GM_FN_KEY[r.q.h];
-    gmEl('gmStage').innerHTML = '<div class="gm-slots">' + r.s.map((s, i) => '<button type="button" class="gm-slot' + (s.val != null ? ' full' : '') + (play ? (i < r.pi ? ' ok' : i === r.pi ? ' now' : '') : i === r.now && !r.lock ? ' now' : '') + '" data-gmslot="' + i + '" aria-label="' + (s.val || 'Empty') + '">' + (s.val || '') + '</button>').join('') + '</div>' +
-      (play ? gmKeys(Math.min(...K.slice(1)), Math.max(...K.slice(1)), m => K.indexOf(m) > 0 ? K.indexOf(m) : '', m => BLACK_PCS.includes(m % 12) ? '' : gmLetter(m), 'short')
+    const play = r.phase === 'play', K = gmPosKeys(r.q.h);
+    gmEl('gmStage').innerHTML = '<div class="gm-pos" role="group" aria-label="Hand position"><span>Position</span>' + Object.keys(GM_POS).map(p => '<button type="button" data-gmpos="' + p + '" class="' + (p === gmPosNow ? 'on' : '') + '" aria-label="' + p + ' position" aria-pressed="' + (p === gmPosNow) + '">' + p + '</button>').join('') + '</div><div class="gm-slots">' + r.s.map((s, i) => '<button type="button" class="gm-slot' + (s.val != null ? ' full' : '') + (play ? (i < r.pi ? ' ok' : i === r.pi ? ' now' : '') : i === r.now && !r.lock ? ' now' : '') + '" data-gmslot="' + i + '" aria-label="' + (s.val || 'Empty') + '">' + (s.val || '') + '</button>').join('') + '</div>' +
+      (play ? gmKeys(Math.min(...K.slice(1)), Math.max(...K.slice(1)), m => K.indexOf(m) > 0 ? K.indexOf(m) : '', gmPosName, 'short')
         : '<div class="gm-tray">' + [1, 2, 3, 4, 5].map(n => gmTile(n, n, r.hint && r.s[r.now] && r.s[r.now].want === n ? 'hint' : '', ' aria-label="Finger ' + n + '"')).join('') + '</div>') +
       '<div class="gm-hands small">' + gmHand(r.q.h) + '</div>';
     if (play && r.s[r.pi]) gmLightFinger(r.s[r.pi].want, null, 'lit');
   },
   fits: (v, s) => Number(v) === s.want,
   no: (v, s, i, r) => 'Not ' + v + '. Look at the pattern again.',
-  sound(v, i, r){ gmTone(GM_FN_KEY[r.q.h][v]); gmSayNum(Number(v)); gmLater(() => gmLightFinger(v, null, 'ok', 500), 0); },
-  filled(r){ gmFeed('Watch the fingers.', 'ok'); const K = GM_FN_KEY[r.q.h];
-    gmWalk(r.s.length, 480, i => { gmTone(K[r.s[i].want], 0.4); gmLightFinger(r.s[i].want, null, 'lit', 400); }, () => { r.phase = 'play'; r.pi = 0; r.pm = 0; r.lock = false; gmAsk('Now you play it.'); gmFeed(''); this.paint(r); }); },
+  sound(v, i, r){ gmTone(gmPosKeys(r.q.h)[v]); gmSayNum(Number(v)); gmLater(() => gmLightFinger(v, null, 'ok', 500), 0); },
+  filled(r){ gmFeed('Watch the fingers.', 'ok');
+    gmWalk(r.s.length, 480, i => { gmTone(gmPosKeys(r.q.h)[r.s[i].want], 0.4); gmLightFinger(r.s[i].want, null, 'lit', 400); }, () => { r.phase = 'play'; r.pi = 0; r.pm = 0; r.lock = false; gmAsk(this.playAsk()); gmFeed(''); this.paint(r); }); },
+  playAsk: () => 'Now play it in ' + gmPosNow + ' position.',
   key(m, r){
-    const pc = ((m % 12) + 12) % 12, f = GM_FN_PC[r.q.h][pc];
+    const f = gmPosFinger(r.q.h, m);
     if (r.phase !== 'play') { if (f) { gmFill(f, null); } return; }
     const want = r.s[r.pi].want;
-    if (f !== want) { r.pm++; gmLightKey(m, 'bad'); gmWrong(r, f ? 'That was finger ' + f + '. Play finger ' + want + '.' : 'Stay on the white keys. Play finger ' + want + '.'); return; }
+    if (f !== want) { r.pm++; gmLightKey(m, 'bad'); gmWrong(r, f ? 'That was finger ' + f + '. Play finger ' + want + '.' : 'Stay in ' + gmPosNow + ' position. Play finger ' + want + '.'); return; }
     gmHit(r, r.pm); r.pm = 0; r.pi++; gmFeed(''); 
     if (r.pi >= r.s.length) { r.lock = true; this.paint(r); gmLightKey(m, 'hit'); gmFeed('You played it!', 'ok'); gmQDone(r, 1000); return; }
     this.paint(r); gmLightKey(m, 'hit');
@@ -12358,6 +12371,7 @@ document.addEventListener('click', e => {
   const lv = q('[data-gmlv]'); if (lv) { gmOpen(GM.run.G.id, Number(lv.dataset.gmlv)); return; }
   if (q('#gmMidi')) { if (!window.kbConnected && window.connectKeyboard) window.connectKeyboard(); return; }
   const r = GM.run; if (!r || r.over) return;
+  const po = q('[data-gmpos]'); if (po) { gmSetPos(po.dataset.gmpos); return; }
   const co = q('[data-gmcolor]'); if (co) { GM.color = co.dataset.gmcolor; document.querySelectorAll('[data-gmcolor]').forEach(b => b.classList.toggle('on', b === co)); document.querySelectorAll('.gm-tool[data-gmtile]').forEach(b => { b.querySelector('svg').outerHTML = gmStampIcon(b.dataset.gmtile, GM.color); }); return; }
   const ac = q('[data-gmact]'); if (ac && r.G.act) { r.G.act(ac.dataset.gmact, r); return; }
   if (performance.now() < GM.noTap) return; // the end of a drag, not a tap
