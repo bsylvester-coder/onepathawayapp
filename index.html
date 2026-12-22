@@ -1284,6 +1284,18 @@ html.no-score .opa-sc,html.no-score .ng-end>span,html.no-score .ng-end>b,html.no
 /* the pinned Play bar and the Options sheet on scale and arpeggio pages (Dec 16) */
 .pbar{position:sticky;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);z-index:16;display:flex;align-items:center;gap:6px;margin:-4px -4px 10px;padding:6px;border-radius:999px;background:rgba(24,26,38,.86);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 12px 26px -14px rgba(0,0,0,.8)}
 .pbar-play{flex:1 1 0;min-width:84px}
+/* Bryant (Dec 21): Learn, Practice, Play sit in the same pinned bar as Play, Key and Tempo, on the row above them */
+.pbar.pbar-lpp{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;row-gap:6px;border-radius:26px}
+.pbar.pbar-lpp>.pbar-play{min-width:0}
+@media (max-width:360px){.pbar.pbar-lpp .pbar-step button{width:19px;font-size:20px}.pbar.pbar-lpp .pbar-step span{min-width:26px}.pbar.pbar-lpp .pbar-opt{padding:4px 2px}.pbar.pbar-lpp .play-big{font-size:14px!important;padding:11px 4px!important}.pbar #lppCard .lpp-tab{font-size:12.5px;gap:4px}.pbar #lppCard .lpp-ic{display:none}.pbar #lppCard .lpp-ring{width:20px;height:20px}}
+.pbar>#lppCard{grid-column:1/-1;gap:0}
+.pbar #lppCard .lpp-bar{padding:3px;background:rgba(255,255,255,.06)}
+.pbar #lppCard .lpp-tab{padding:7px 4px;font-size:14px}
+.pbar #lppCard .lpp-tab[aria-selected="true"]{background:#f6f3ff;color:#1b1f4b}
+.pbar #lppCard .lpp-ring{width:24px;height:24px}
+/* First Steps: the same three buttons at the top of the exercise, not docked at the bottom */
+.lpp-dock.lpp-dock-top{position:static;z-index:auto;max-width:none;margin:2px 0 4px;padding:0;background:none;box-shadow:none;border:0;border-radius:0}
+#fsBody.fs-pop{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
 #practiceView .pbar .play-big,#libProg .pbar .play-big,#libTP .pbar .play-big{min-height:0;width:100%;margin:0;padding:11px 10px;font-size:17px;white-space:nowrap}
 .pbar-step{flex:none;display:flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.07)}
 .pbar-step button{border:0;padding:0;min-width:0;box-shadow:none;background:transparent;color:var(--fg);font:700 24px/1 Montserrat,system-ui,sans-serif;width:30px;height:42px;cursor:pointer;touch-action:manipulation}
@@ -2034,6 +2046,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
         <div class="lpp-row"><span class="group-title">Beat</span><button type="button" class="ng-chip" data-fsdrums="1">Drums</button><button type="button" class="ng-chip" data-fsdrums="0">Click</button></div>
       </div>
       <div class="lpp-head"><div class="lpp-name"><b id="fsName">Level 1</b><button type="button" class="lpp-mode" id="fsMode"></button></div></div>
+      <div class="lpp-dock lpp-dock-top"><div class="lpp-pop-tabs" role="tablist" aria-label="Learn, Practice, Play"><button type="button" data-fsswitch="learn"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Learn</button><button type="button" data-fsswitch="practice"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Practice</button><button type="button" data-fsswitch="play"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Play</button></div></div>
       <div class="fs-path" id="fsPath"></div>
       <p class="fs-what" id="fsWhat"></p>
       <div id="fsLearn" hidden><div class="lpp-grid" id="fsStars"></div></div>
@@ -2049,7 +2062,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
         <div class="lpp-actions" id="fsActions"></div>
       </div>
       <div class="lpp-kb" id="fsKb"></div>
-      <div class="lpp-dock"><div class="lpp-pop-tabs" role="tablist" aria-label="Learn, Practice, Play"><button type="button" data-fsswitch="learn"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Learn</button><button type="button" data-fsswitch="practice"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Practice</button><button type="button" data-fsswitch="play"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Play</button></div></div>
+      
     </div>
   </div>
   <div id="libArp" style="display:grid;gap:18px" hidden>
@@ -10443,7 +10456,7 @@ async function lppStart(kind, hand, step, bpm){
   lppRender();
   if (!LPP.cm) try { renderRhythmKb(); } catch (e) {}
   // straight to the step box, the music and the keys, lined up under the bar at the top (Bryant, Dec 20)
-  try { lppPageLight(); requestAnimationFrame(() => musicIntoView(lppEl('lppRun'), document.getElementById('bothKb'), document.getElementById('playBar'))); } catch (e) {}
+  try { lppPageLight(); const mv = () => musicIntoView(lppEl('lppRun'), document.getElementById(LPP.cm ? 'tpStaff' : 'bothKb'), document.getElementById(LPP.cm ? 'tpBar' : 'playBar')); requestAnimationFrame(mv); setTimeout(() => { if (LPP.page) mv(); }, 450); } catch (e) {}
   lppEl('lppRunName').textContent = (kind === 'wait' ? 'Practice: ' : 'Play in time: ') + (hand === 'both' ? '' : lppHandName(hand) + ', ') + step.name + (kind === 'wait' ? '' : ', ' + LPP_SPEED[Math.max(0, LPP_TEMPOS.indexOf(r.bpm))] + ' ' + r.bpm);
   if (kind !== 'play') lppSelect(hand, step.id), LPP.bpm = kind === 'wait' ? LPP.bpm : r.bpm;
   lppEl('lppCountIn').textContent = '';
@@ -10712,6 +10725,20 @@ function lppMidiNote(m){
   if (LPP.input !== 'midi') { if (LPP.input === 'mic') lppMicOff(); LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} lppRender(); }
   lppInput(m, 0);
 }
+// Practice or Play on the page itself (Bryant, Dec 21): the step you're on (or the one named), Practice untimed and
+// Play in time with the click at the first speed whose star isn't earned yet
+function lppGoPage(v, h0, id0){
+  try {
+    let h, st;
+    if (h0) { h = h0; st = lppFindStep(h0, id0); }
+    else { const s = lppSelRow(); if (!s) return false; h = s[0]; st = lppFindStep(h, s[1].id) || s[1]; }
+    if (!st) return false;
+    LPP.tab = v === 'play' ? 'play' : 'practice'; LPP.set = false;
+    lppSelect(h, st.id);
+    lppStart(v === 'play' ? 'star' : 'wait', h, st, v === 'play' ? LPP.bpm : 60);
+    return true;
+  } catch (er) { return false; }
+}
 // ----- taps -----
 function lppClick(e){
   const t = e.target, q = s => t.closest(s);
@@ -10719,7 +10746,7 @@ function lppClick(e){
   if (q('#lppSetDone')) { LPP.set = false; lppRender(); return; }
   if (q('[data-lppconnect]')) { if (window.connectKeyboard) window.connectKeyboard(); return; }
   if (q('#lppClose')) { LPP.set = false; lppStop(true); LPP.tab = null; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); return; }
-  const sw = q('[data-lppswitch]'); if (sw) { if (LPP.tab !== sw.dataset.lppswitch) { if (LPP.run) lppStop(); LPP.tab = sw.dataset.lppswitch; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); } return; }
+  const sw = q('[data-lppswitch]'); if (sw) { if (sw.dataset.lppswitch !== 'learn') { if (LPP.run) lppStop(true); lppGoPage(sw.dataset.lppswitch); return; } if (LPP.tab !== sw.dataset.lppswitch) { if (LPP.run) lppStop(); LPP.tab = sw.dataset.lppswitch; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); } return; }
   const nd = q('[data-lppnode]');
   if (nd) {
     const raw = nd.dataset.lppnode, two = raw.includes('|'), id = two ? raw.split('|')[1] : raw;
@@ -10733,18 +10760,20 @@ function lppClick(e){
   }
   const tab = q('[data-lpptab]');
   if (tab) { const v = tab.dataset.lpptab; if (LPP.run) lppStop(true);
-    // Bryant (Dec 20): on the Paths, Practice goes straight to the page's music and keys with the step you're on
-    if (LPP.cm && v === 'practice') { try { const [h, st] = lppSelRow(); if (st) { LPP.tab = 'practice'; lppSelect(h, st.id); lppStart('wait', h, st, 60); return; } } catch (er) {} }
+    // Bryant (Dec 21): only Learn opens a page (the stars and where you are). Practice and Play take you back to the
+    // page's own sheet music, fingering and keys with the step you're on: Practice with no metronome, Play with it.
+    if (v !== 'learn' && lppGoPage(v)) return;
     LPP.tab = LPP.tab === v && !LPP.page ? null : v; LPP.page = false; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
   const dob = q('[data-lppdo]');
   if (dob) {
     const [h, id] = dob.dataset.step.split('|'), st = lppFindStep(h, id); if (!st) return;
     lppSelect(h, id); LPP.tab = dob.dataset.lppdo;
     if (LPP.tab === 'practice') { lppStart('wait', h, st, 60); return; }
+    if (lppGoPage('play', h, id)) return;
     lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppEl('lppBody').scrollTo({ top: 0, behavior: 'smooth' }); return;
   }
   if (q('[data-lppsteps]')) { if (LPP.run) lppStop(true); LPP.page = false; LPP.tab = 'learn'; lppEl('lppRun').hidden = true; LPP.shown = null; lppRender(); lppPageLight(); return; }
-  const go = q('[data-lppgo]'); if (go) { lppStop(true); LPP.page = false; LPP.tab = go.dataset.lppgo; LPP.sub = 'chop'; lppEl('lppRun').hidden = true; lppRender(); return; }
+  const go = q('[data-lppgo]'); if (go) { lppStop(true); if (go.dataset.lppgo !== 'learn' && lppGoPage(go.dataset.lppgo)) return; LPP.page = false; LPP.tab = go.dataset.lppgo; LPP.sub = 'chop'; lppEl('lppRun').hidden = true; lppRender(); return; }
   const inp = q('[data-lppin]'); if (inp) { lppStop(); LPP.input = inp.dataset.lppin; try { localStorage.setItem('lppIn', LPP.input); } catch (er) {} lppRender(); return; }
   const hd = q('[data-lpphand]'); if (hd) { lppStop(); LPP.hand = hd.dataset.lpphand; try { localStorage.setItem('lppHand', LPP.hand); } catch (er) {} lppRender(); return; }
   const sb = q('[data-lppsub]'); if (sb) { LPP.sub = sb.dataset.lppsub; try { localStorage.setItem('lppSub', LPP.sub); } catch (er) {} lppRender(); return; }
@@ -10768,6 +10797,7 @@ lppEl('lppCard').addEventListener('click', lppClick);
 // the pop-up lives at the page level so it can cover the whole screen; its taps go to the same handler
 (function(){
   const body = lppEl('lppBody'), view = document.getElementById('practiceView');
+  const pb = document.getElementById('playBar'); if (pb) { pb.insertBefore(lppEl('lppCard'), pb.firstChild); pb.classList.add('pbar-lpp'); }
   const shade = document.createElement('div'); shade.className = 'lpp-shade'; shade.id = 'lppShade'; shade.hidden = true;
   view.appendChild(shade); view.appendChild(body);
   body.addEventListener('click', lppClick);
@@ -10813,7 +10843,8 @@ function lppMount(cm){
   if (cm) { LPP.bpm = LPP_TEMPOS[0]; if (LPP.input === 'mic') LPP.input = OPA_NO_KB ? 'screen' : 'midi'; } else if (LPP.keep) { LPP.hand = LPP.keep.hand; LPP.bpm = LPP.keep.bpm; }
   document.querySelectorAll('#lppPlay [data-lppbpm]').forEach((b, i) => { b.dataset.lppbpm = String(LPP_TEMPOS[i]); b.textContent = LPP_SPEED[i] + ' ' + LPP_TEMPOS[i]; });
   document.querySelectorAll('[data-lppin="mic"]').forEach(b => { b.hidden = cm; });
-  if (cm) { slot.appendChild(card); const st = document.getElementById('tpStaff'); st.parentNode.insertBefore(run, st); }
+  const tb = document.getElementById('tpBar'); if (tb) tb.classList.toggle('pbar-lpp', cm);
+  if (cm) { if (tb) tb.insertBefore(card, tb.firstChild); else slot.appendChild(card); const st = document.getElementById('tpStaff'); st.parentNode.insertBefore(run, st); }
   else { LPP_HOME.card[0].insertBefore(card, LPP_HOME.card[1]); LPP_HOME.run[0].insertBefore(run, LPP_HOME.run[1]); }
   view.appendChild(shade); view.appendChild(body);
   run.hidden = true;
@@ -11210,6 +11241,7 @@ function fsKb(){
 function fsLight(m, cls){ FS.lit = (FS.lit || []).filter(x => x.m !== m).concat([{ m, cls }]); fsKb(); setTimeout(() => { FS.lit = FS.lit.filter(x => !(x.m === m && x.cls === cls)); fsKb(); }, 320); }
 const fsFeed = (t, cls) => { const f = fsEl('fsFeed'); if (!f) return; f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.innerHTML = t; };
 // ----- a round: Learn plays it for you, Practice and Play listen to you -----
+function fsOpenBpm(){ const dd = fsGet(); return FS_TEMPOS.find(t => (dd.s[fsKeyOf(FS.lv, FS.ex, FS.hand) + ':' + t] || 0) < FS_PASS) || FS.bpm; }
 async function fsStart(kind, bpm){
   fsStop(true);
   try { if (typeof playing !== 'undefined' && playing) stopPlayback(); } catch (e) {}
@@ -11345,7 +11377,12 @@ document.addEventListener('click', e => {
   if (q('#fsClose') || q('#fsShade')) { fsClose(); return; }
   if (q('#fsSetBtn') || q('#fsMode')) { FS.set = !FS.set; fsPop(); if (FS.set) fsEl('fsBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (q('#fsSetDone')) { FS.set = false; fsPop(); return; }
-  const sw = q('[data-fsswitch]') || q('[data-fsswitchgo]'); if (sw) { fsStop(true); FS.tab = sw.dataset.fsswitch || sw.dataset.fsswitchgo; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); return; }
+  // Bryant (Dec 21): the same as the scale pages. Learn shows the stars; Practice goes straight to the music and keys
+  // with no clock; Play goes straight to them with the beat, at the first speed whose star isn't earned yet.
+  const sw = q('[data-fsswitch]') || q('[data-fsswitchgo]'); if (sw) { fsStop(true); FS.tab = sw.dataset.fsswitch || sw.dataset.fsswitchgo; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); FS.set = false; fsPop();
+    if (FS.tab === 'practice') fsStart('wait', 60);
+    else if (FS.tab === 'play') { FS.bpm = fsOpenBpm(); fsPop(); fsStart('play', FS.bpm); }
+    return; }
   const inp = q('[data-fsin]'); if (inp) { fsStop(true); LPP.input = inp.dataset.fsin; try { localStorage.setItem('lppIn', LPP.input); } catch (er) {} fsPop(); return; }
   const dr = q('[data-fsdrums]'); if (dr) { FS.drums = dr.dataset.fsdrums === '1'; try { localStorage.setItem('fsDrums', FS.drums ? '1' : '0'); } catch (er) {} if (FS.drums) try { drumLoad(); } catch (er) {} fsPop(); return; }
   if (q('#fsMidi')) { if (window.connectKeyboard) window.connectKeyboard(); setTimeout(fsPop, 800); return; }
@@ -11355,7 +11392,7 @@ document.addEventListener('click', e => {
     if (what === 'hear') { FS.tab = 'learn'; fsPop(); fsStart('learn', 60); return; }
     FS.tab = what;
     if (what === 'practice') { fsPop(); fsStart('wait', 60); return; }
-    const dd = fsGet(); FS.bpm = FS_TEMPOS.find(t => (dd.s[fsKeyOf(FS.lv, FS.ex, FS.hand) + ':' + t] || 0) < FS_PASS) || FS.bpm; fsPop(); fsEl('fsBody').scrollTo({ top: 0, behavior: 'smooth' }); return;
+    FS.bpm = fsOpenBpm(); fsPop(); fsStart('play', FS.bpm); return;
   }
   const ptp = q('[data-fsptempo]'); if (ptp) { fsStop(true); FS.bpm = Number(ptp.dataset.fsptempo); FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); return; }
   if (q('#fsPlayGo')) { fsStart('play', FS.bpm); return; }
