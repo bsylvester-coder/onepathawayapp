@@ -1699,6 +1699,23 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .ng-staff svg{width:100%;max-width:440px;max-height:min(40vh,340px);margin:0 auto}
 .ng-staff svg+svg{max-height:min(22vh,180px)}
 .dc-staff svg,.ear-staff svg{max-height:min(34vh,300px)}
+/* Note characters (Bryant, Dec 22): a picture for every note, drawn for this app. In Learn, both staffs with each note's
+   character under it; in a round, the character comes up beside its note. */
+.nc-card .lv-head{padding-bottom:8px}
+.nc-clef{margin:0;padding:4px 14px 7px;font:700 15px/1.3 var(--sys);color:#f2f2f7}
+.nc-roll+.nc-clef{padding-top:14px}
+.nc-roll{margin:0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:16px;background:var(--opa-paper);box-shadow:inset 0 0 0 1px rgba(27,31,75,.06);color-scheme:light}
+.nc-in{position:relative;width:986px;margin:0 auto}
+.nc-in>svg{display:block;width:986px;height:122px}
+.nc-row{display:grid;grid-template-columns:repeat(15,62px);padding:0 0 10px 52px}
+.nc-one{display:grid;justify-items:center;gap:2px;min-width:0;padding:4px 0 6px;border:0;border-radius:12px;background:none;box-shadow:none;color:var(--opa-ink);font:800 19px/1.1 Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.nc-one img{width:54px;height:54px;display:block}
+.nc-one:active{transform:scale(.95)}
+.nc-one:focus-visible{outline:3px solid #7b3f9e;outline-offset:-3px}
+.nc-one.on{background:rgba(123,63,158,.14)}
+.nc-say{margin:0;padding:10px 14px 14px;min-height:44px;font:600 15px/1.35 var(--sys);color:#98989f}
+.nc-say b{color:#f2f2f7}
+.ng-feed .nc-feed{display:inline-block;width:46px;height:46px;vertical-align:middle;margin-right:8px;padding:2px;border-radius:12px;background:var(--opa-paper)}
 /* chord answers carry their chord type's colour, a thin bar under the name */
 .ng-letters.chords button[style]{box-shadow:inset 0 -4px 0 var(--cc1),inset 0 -6px 0 var(--cc2)}
 .ng-letters.chords button[style].ok,.ng-letters.chords button[style].no{box-shadow:none}
@@ -2157,6 +2174,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <div class="ng-row" id="ngModeRow" hidden><span class="field-label">Answer</span><button type="button" class="ng-chip on" data-mode="name">Name it</button><button type="button" class="ng-chip" data-mode="play">Play it</button></div>
       <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="both">Distance and quality</button></div>
       <div class="ng-row"><span class="field-label">Target</span><div class="ng-level"><button type="button" id="ngTgDown" aria-label="Less time">&minus;</button><span id="ngTarget">40 s</span><button type="button" id="ngTgUp" aria-label="More time">+</button></div><span class="ng-notes" id="ngTargetFor">for a round of 10</span></div>
+      <div class="ng-row" id="ngCharRow"><span class="field-label">Characters</span><button type="button" class="ng-chip" data-ngchars="1">On</button><button type="button" class="ng-chip" data-ngchars="0">Off</button></div>
     </div>
     <div class="ng-home" id="ngHome"></div>
     <div class="ng-drill" id="ngDrill" hidden>
@@ -8486,6 +8504,74 @@ function ngStaffSVG(clef, notes, value){
   // of the range, with their ledger lines and stems, fit inside with the same room on both sides
   return '<svg viewBox="' + (grand ? '0 38 240 194' : '0 78 240 104') + '" role="img" aria-label="' + label + '">' + out + '</svg>';
 }
+// ===== Note characters (Bryant, Dec 22): the names his students learn the notes by, one for every natural from C2 to C6.
+// The pictures in characters/ were drawn from scratch for this app. In Learn, the Note characters card shows each one under
+// its note; in a Notes round, a right answer brings the character up beside the note, and a miss brings it up as a hint.
+const NC_WORD = { 36: 'Cobra', 38: 'Dog', 40: 'Eagle', 41: 'Flute', 43: 'Ground', 45: 'Anchor', 47: 'Baby', 48: 'Crab', 50: 'Daughter', 52: 'Eel', 53: 'Father', 55: 'Goldfish', 57: 'Alligator', 59: 'Bee', 60: 'Camel',
+  62: 'Dolphin', 64: 'Edge', 65: 'Feather', 67: 'Goat', 69: 'Axe', 71: 'Bear', 72: 'Candle', 74: 'Dragon', 76: 'Elf', 77: 'Fire', 79: 'Girl', 81: 'Ape', 83: 'Bird', 84: 'Camel Queen' };
+const ncSrc = m => 'characters/' + (ngName(m) + '-' + NC_WORD[m]).toLowerCase().replace(/ /g, '-') + '.svg';
+function ncOn(){ try { return localStorage.getItem('ngChars') !== '0'; } catch (e) { return true; } }
+// where a note sits on its staff, in words; middle C can be asked for on either staff
+function ncWhere(m, clef){
+  const step = ngDia(m) - ngDia(clef === 'treble' ? 64 : 43), nth = ['bottom', 'second', 'middle', 'fourth', 'top'], sp = ['bottom', 'second', 'third', 'top'];
+  const t = step >= 0 && step <= 8 ? (step % 2 ? 'in the ' + sp[(step - 1) / 2] + ' space' : 'on the ' + nth[step / 2] + ' line')
+    : step === -1 ? 'just below the staff' : step === 9 ? 'just above the staff'
+    : step === -2 ? 'on the first ledger line below' : step === 10 ? 'on the first ledger line above'
+    : step === -3 ? 'under the first ledger line below' : step === 11 ? 'over the first ledger line above'
+    : step === -4 ? 'on the second ledger line below' : 'on the second ledger line above';
+  return (m === 60 ? 'Middle C, ' : '') + t;
+}
+const NC = { clef: 'treble', sel: null };
+function ncStaff(c){
+  const s = 9, y0 = c === 'treble' ? 88 : 72, base = ngDia(c === 'treble' ? 64 : 43), F = 'font-family="OPA Music" font-size="' + 4 * s + '"', w = 1.18 * s;
+  let g = '';
+  for (let i = 0; i < 5; i++) g += '<line x1="6" x2="980" y1="' + (y0 - i * s) + '" y2="' + (y0 - i * s) + '" stroke="#1b1f4b" stroke-width="1.1"/>';
+  g += '<text x="12" y="' + (c === 'treble' ? y0 - s : y0 - 3 * s) + '" ' + F + ' fill="#1b1f4b">' + (c === 'treble' ? '\ue050' : '\ue062') + '</text>';
+  const row = ngNaturals(c).map((m, i) => {
+    const x = 52 + i * 62 + 31, step = ngDia(m) - base, y = y0 - step * s / 2, on = NC.sel === m && NC.clef === c;
+    const led = k => { g += '<line x1="' + (x - w / 2 - 4) + '" x2="' + (x + w / 2 + 4) + '" y1="' + (y0 - k * s / 2) + '" y2="' + (y0 - k * s / 2) + '" stroke="#1b1f4b" stroke-width="1.3"/>'; };
+    for (let k = -2; k >= step; k -= 2) led(k);
+    for (let k = 10; k <= step; k += 2) led(k);
+    g += '<text data-ncn="' + c + m + '" x="' + (x - w / 2) + '" y="' + y + '" ' + F + ' fill="' + (on ? '#b04fd0' : '#1b1f4b') + '">\ue0a4</text>';
+    return '<button type="button" class="nc-one' + (on ? ' on' : '') + '" data-nc="' + m + '" data-ncs="' + c + '" aria-label="' + ngName(m) + ', ' + NC_WORD[m] + '"><img src="' + ncSrc(m) + '" alt="" width="54" height="54" draggable="false">' + ngName(m)[0] + '</button>';
+  }).join('');
+  return '<h4 class="nc-clef">' + (c === 'treble' ? 'Treble clef' : 'Bass clef') + '</h4><div class="nc-roll"><div class="nc-in"><svg viewBox="0 0 986 122" aria-hidden="true">' + g + '</svg><div class="nc-row">' + row + '</div></div></div>';
+}
+function ncCard(){
+  return '<section class="lv-card nc-card" id="ncCard" style="--c:#7b3f9e"><div class="lv-head"><h3><i aria-hidden="true"></i>Note characters</h3><p>Every note has a character whose name starts with its letter. Tap one to hear its note.</p></div>' +
+    ncStaff('treble') + ncStaff('bass') + '<p class="nc-say" id="ncSay" aria-live="polite">' + ncSay() + '</p></section>';
+}
+function ncSay(){ return NC.sel == null ? 'Slide each staff sideways to see them all.' : '<b>' + NC_WORD[NC.sel] + ' is ' + ngName(NC.sel)[0] + '.</b> ' + ncWhere(NC.sel, NC.clef).replace(/^./, x => x.toUpperCase()) + '.'; }
+// Beside the note on the staff (or by the answer when only the piano shows). A second call for the same note changes nothing.
+function ncShow(m){
+  if (!ncOn() || !NC_WORD[m]) return;
+  const svg = ngView() !== 'piano' && document.querySelector('#ngStaff svg');
+  if (!svg) { document.getElementById('ngFeed').insertAdjacentHTML('afterbegin', '<img class="nc-feed" src="' + ncSrc(m) + '" alt="">'); return; }
+  if (svg.querySelector('.nc-pic')) return;
+  const [, vy, , vh] = svg.getAttribute('viewBox').split(' ').map(Number), tre = NG.clef === 'treble' || (NG.clef === 'grand' && m >= 60);
+  const y = (NG.clef === 'grand' ? (tre ? 110 : 200) : 150) - (ngDia(m) - ngDia(tre ? 64 : 43)) * 5, S = 50, top = Math.max(vy + 2, Math.min(vy + vh - S - 2, y - S / 2));
+  svg.insertAdjacentHTML('beforeend', '<g class="nc-pic"><rect x="173" y="' + (top - 1) + '" width="' + (S + 4) + '" height="' + (S + 2) + '" rx="10" style="fill:var(--opa-paper)"/><image href="' + ncSrc(m) + '" x="175" y="' + top + '" width="' + S + '" height="' + S + '"/></g>');
+}
+document.getElementById('libNotes').addEventListener('click', e => {
+  const b = e.target.closest('[data-nc]');
+  if (b) {
+    NC.sel = Number(b.dataset.nc); NC.clef = b.dataset.ncs;
+    document.querySelectorAll('#ncCard [data-nc]').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('#ncCard [data-ncn]').forEach(x => x.setAttribute('fill', x.dataset.ncn === NC.clef + NC.sel ? '#b04fd0' : '#1b1f4b'));
+    document.getElementById('ncSay').innerHTML = ncSay();
+    try { tone(NC.sel, audio().currentTime + 0.02, 1); } catch (er) {}
+    return;
+  }
+  const t = e.target.closest('[data-ngchars]');
+  if (t) { try { localStorage.setItem('ngChars', t.dataset.ngchars); } catch (er) {} ncRow(); if (!ncOn()) document.querySelectorAll('#ngStaff .nc-pic, #ngFeed .nc-feed').forEach(x => x.remove()); }
+});
+function ncRow(){
+  document.getElementById('ngCharRow').hidden = ngIsInt() || ngIsChord();
+  document.querySelectorAll('#libNotes [data-ngchars]').forEach(b => { const on = (b.dataset.ngchars === '1') === ncOn(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+}
+// fetched once when a Notes round opens, so the first answer's picture is ready
+let ncGot = false;
+function ncLoad(){ if (ncGot || !ncOn()) return; ncGot = true; Object.keys(NC_WORD).forEach(m => { new Image().src = ncSrc(Number(m)); }); }
 // Notes and Intervals can show the question on the staff, on a piano keyboard, or both.
 // The keyboard covers the clef's whole range (C4 to C6 treble, C2 to C4 bass, C2 to C6 grand staff) with C marked on each octave.
 function ngView(){ try { const v = localStorage.getItem('ngView'); return ['staff', 'piano', 'both'].includes(v) ? v : 'staff'; } catch (e) { return 'staff'; } }
@@ -8532,7 +8618,7 @@ function ngButtons(){
   return L;
 }
 function ngRender(){
-  ngClickShow();
+  ngClickShow(); ncRow();
   const pool = ngPool();
   document.querySelectorAll('#libNotes [data-clef]').forEach(b => b.classList.toggle('on', b.dataset.clef === NG.clef));
   document.querySelectorAll('#libNotes [data-pat]').forEach(b => b.classList.toggle('on', b.dataset.pat === NG.notePat));
@@ -8617,6 +8703,7 @@ function ngStop(){
 }
 function ngStart(){
   NG.on = true; NG.done = 0; NG.red = 0; NG.time = 0; NG.prev = null; NG.clean = 0; NG.paused = false;
+  if (!ngIsInt() && !ngIsChord()) ncLoad();
   qbStart('ng', ngRounds());
   document.getElementById('ngBoardWrap').classList.remove('paused');
   ngRoundButtons();
@@ -8706,7 +8793,8 @@ function ngRight(msg, sound){
   ngTick();
   const f = document.getElementById('ngFeed'); f.className = 'ng-feed ok'; f.textContent = msg;
   if (sound) { try { const a = audio(), gap = ngIsChord() || (ngIsInt() && NG.target && NG.target.harm) ? 0 : 0.35; sound.forEach((m, i) => tone(m, a.currentTime + 0.02 + i * gap, ngIsChord() ? 1.1 : 0.6)); } catch (e) {} }
-  setTimeout(() => { if (!NG.on) return; if (NG.done >= ngRounds()) ngFinish(); else ngNext(); }, 700);
+  // a Notes answer in Practice stays up a little longer, so the character can be seen; Play keeps its quick pace
+  setTimeout(() => { if (!NG.on) return; if (NG.done >= ngRounds()) ngFinish(); else ngNext(); }, !NG.timed && !ngIsInt() && !ngIsChord() && ncOn() ? 1200 : 700);
 }
 // An answer: a letter (tapped or typed), an interval number (tapped) or a key played (midi, with its letter)
 function ngAnswer(a){
@@ -8722,8 +8810,9 @@ function ngAnswer(a){
   if (!ngIsInt()) {
     const want = NG_LETTERS[NG_LETTER[NG.target % 12]], btn = a.letter && L.querySelector('[data-letter="' + a.letter + '"]');
     const ok = a.midi != null ? a.midi === NG.target : a.letter === want;
-    if (ok) { if (btn) btn.classList.add('ok'); ngRight(ngName(NG.target), a.midi == null ? [NG.target] : null); }
+    if (ok) { if (btn) btn.classList.add('ok'); ngRight(ngName(NG.target) + (ncOn() && NC_WORD[NG.target] ? ', ' + NC_WORD[NG.target] : ''), a.midi == null ? [NG.target] : null); }
     else ngWrong(btn, a.midi != null && a.letter === want ? 'Right letter, wrong octave. Play the ' + want + ' shown.' : 'Not ' + a.letter + '. Try again.');
+    ncShow(NG.target); // the note's character: with the name when right, as a hint after a miss
     return;
   }
   const t = NG.target, hiName = NG_LETTERS[(t.hiDia % 7 + 7) % 7] + (t.acc > 0 ? '#' : t.acc < 0 ? 'b' : '') + Math.floor(t.hiDia / 7);
@@ -8832,7 +8921,7 @@ function ngMidiNote(m){
   if (ngIsChord()) { NG_HELD.add(m); ngChordPlayed(); return; }
   // in Intervals a keyboard always answers by playing the two notes (in either order, or together), whatever the answer setting
   if (ngIsInt()) { ngIntPlayed(m); return; }
-  if (NG_LETTER[m % 12] == null) { if (!NG.lock) ngWrong(null, 'Not that one. Try again.'); return; }
+  if (NG_LETTER[m % 12] == null) { if (!NG.lock) { ngWrong(null, 'Not that one. Try again.'); ncShow(NG.target); } return; }
   ngAnswer({ letter: NG_LETTERS[NG_LETTER[m % 12]], midi: m });
 }
 document.getElementById('libNotes').addEventListener('click', e => {
@@ -9001,12 +9090,14 @@ function ngHome(){
   // bars to split, so the cards set how long a round is: 10 questions, 20, or all 30.
   const NG_GROUPS = [['pieces', 10, 'Short rounds of 10 questions.'], ['pairs', 20, 'Longer rounds of 20 questions.'], ['performance', 30, 'The full round: 30 questions.']], rn = ngRounds();
   const cards = '<div class="lpp-sub ng-sub" role="tablist" aria-label="Pieces, Pairs, Performance">' + NG_GROUPS.map(([k, n]) => '<button type="button" role="tab" data-rounds="' + n + '" class="' + (n === rn ? 'on' : '') + '" aria-selected="' + (n === rn) + '"><b>' + k[0].toUpperCase() + k.slice(1) + '</b><small>' + n + ' questions</small></button>').join('') + '</div><p class="label lpp-subwhat">' + ((NG_GROUPS.find(x => x[1] === rn) || NG_GROUPS[0])[2]) + '</p>';
-  home.innerHTML = cards + lvViewRow() + '<div class="lv-grid">' +
+  const ncX = [...document.querySelectorAll('#ncCard .nc-roll')].map(r => r.scrollLeft); // keep the characters where they were
+  home.innerHTML = cards + lvViewRow() + ncCard() + '<div class="lv-grid">' +
     lvCard('Notes', 'One note at a time on the ' + clefName + '.', '#7b3f9e', notes) +
     lvCard('Intervals', 'Name the distance between two notes, or play them in.', '#2f6fd6', ints) +
     lvCard('Chords', 'Name the chord, or play it in.', '#e0708f', chords) + '</div>' +
     '<section class="lv-card lv-one" style="--c:#e0708f"><div class="lv-head"><h3><i aria-hidden="true"></i>Your own chord mix</h3><p>Pick two or more chord types to practice together.</p></div><div class="lv-picks">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
+  home.querySelectorAll('#ncCard .nc-roll').forEach((r, i) => { if (ncX[i]) r.scrollLeft = ncX[i]; });
   // Bryant (Dec 22): "Start here" under the stars of the next level on each road; tapping a level opens it in Practice
   home.querySelectorAll('.lv-node.lv-next .lv-stars').forEach(st => st.insertAdjacentHTML('afterend', '<span class="lv-here">Start here</span>'));
 }
