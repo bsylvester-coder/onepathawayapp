@@ -7561,7 +7561,7 @@ function renderMenu(){
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i), lv = k.split(':').pop();
       if (!/^\d+$/.test(lv) || !(Number(localStorage.getItem(k)) > 0)) continue;
-      if (k.startsWith('ngBest:')) notes.add((k.startsWith('ngBest:chords:') ? 'c' : k.includes(':intervals:') ? 'i' : 'n') + lv);
+      if (k.startsWith('ngBest:')) { if (k !== 'ngBest:chords:8') notes.add((k.startsWith('ngBest:chords:') ? 'c' : k.includes(':intervals:') ? 'i' : 'n') + lv); }
       else if (k.startsWith('rhBest:')) rhythm.add(lv);
       else if (k.startsWith('ctBest:')) rhythm.add('c' + lv);
       else if (k.startsWith('tpBest:')) rhythm.add('t' + lv);
@@ -8592,15 +8592,28 @@ const NG_CHORDS = {
   maj: { s: [0, 4, 7], name: 'Major', ab: 'Maj' }, min: { s: [0, 3, 7], name: 'Minor', ab: 'min' },
   aug: { s: [0, 4, 8], name: 'Augmented', ab: 'aug' }, dim: { s: [0, 3, 6], name: 'Diminished', ab: 'dim' },
   sus2: { s: [0, 2, 7], name: 'Sus2', ab: 'sus2' }, sus4: { s: [0, 5, 7], name: 'Sus4', ab: 'sus4' },
+  // Bryant (Dec 22): "I have both C major six and C minor six, those are really important"
+  maj6: { s: [0, 4, 7, 9], name: 'Major 6', ab: 'Maj6' }, m6: { s: [0, 3, 7, 9], name: 'Minor 6', ab: 'm6' },
   maj7: { s: [0, 4, 7, 11], name: 'Major 7', ab: 'Maj7' }, m7: { s: [0, 3, 7, 10], name: 'Minor 7', ab: 'm7' }, dom7: { s: [0, 4, 7, 10], name: 'Dominant 7', ab: '7' },
-  m7b5: { s: [0, 3, 6, 10], name: 'Minor 7 flat 5', ab: 'm7♭5', alt: 'minor 6' }, dim7: { s: [0, 3, 6, 9], name: 'Fully diminished 7', ab: 'dim7' },
+  m7b5: { s: [0, 3, 6, 10], name: 'Minor 7 flat 5', ab: 'm7♭5', alt: 'same notes as a minor 6' }, dim7: { s: [0, 3, 6, 9], name: 'Fully diminished 7', ab: 'dim7' },
   mM7: { s: [0, 3, 7, 11], name: 'Minor major 7', ab: 'mMaj7' }
 };
-// the Arpeggios card each chord type matches (sus chords and minor major 7 have no card)
-const NG_CHORD_CARD = { maj: 'Major triad', min: 'Minor triad', aug: 'Augmented triad', dim: 'Diminished triad', maj7: 'Major 7', dom7: 'Dominant 7', m7: 'Minor 7', m7b5: 'Half-diminished 7', dim7: 'Diminished 7' };
+// A sixth chord has the same notes as a seventh chord on another root (C6 = Am7, Cm6 = Aø7). Every chord here is in root
+// position, so the lowest note says which one it is: [the chord with the same notes, half steps up to its root]
+const NG_TWIN = { maj6: ['m7', 9], m7: ['maj6', 3], m6: ['m7b5', 9], m7b5: ['m6', 3] };
+const ngTwins = pool => pool.some(k => NG_TWIN[k] && pool.includes(NG_TWIN[k][0]));
+// the Arpeggios card each chord type matches (sus chords and minor major 7 have no card; the sixths share theirs:
+// "Major 6 / Minor 7" and "Minor 6 / Half-diminished 7")
+const NG_CHORD_CARD = { maj: 'Major triad', min: 'Minor triad', aug: 'Augmented triad', dim: 'Diminished triad', maj6: 'Minor 7', m6: 'Half-diminished 7', maj7: 'Major 7', dom7: 'Dominant 7', m7: 'Minor 7', m7b5: 'Half-diminished 7', dim7: 'Diminished 7' };
+// that card's colours. (The Library's own typeGrad can't be reached from here: calling it stopped every chord level but
+// the two sus chords from opening, Dec 20 to 22.)
+function ngChordGrad(k){ const i = HOUSES.findIndex(h => h.name === NG_CHORD_CARD[k]); return i < 0 || !window.tpLib ? null : window.tpLib.libGrad(i); }
 // Twelve chord levels (Bryant, Dec 16: "same thing with chords. Let's break it down into 12")
+// Dec 22: the sixths come in at level 7, after the sus chords; the two half-diminished and diminished levels became one (10)
 const NG_CHORD_LEVELS = [['maj', 'min'], ['maj', 'aug'], ['min', 'dim'], ['maj', 'min', 'aug', 'dim'], ['sus2', 'sus4'], ['sus2', 'sus4', 'maj', 'min'],
-  ['maj7', 'dom7'], ['maj7', 'm7', 'dom7'], ['m7b5', 'dim7'], ['m7b5', 'dim7', 'mM7'], ['maj7', 'm7', 'dom7', 'm7b5', 'dim7', 'mM7'], Object.keys(NG_CHORDS)];
+  ['maj6', 'm6'], ['maj7', 'dom7'], ['maj7', 'm7', 'dom7'], ['m7b5', 'dim7', 'mM7'], ['maj6', 'm6', 'maj7', 'm7', 'dom7', 'm7b5', 'dim7', 'mM7'], Object.keys(NG_CHORDS)];
+// where each level's best score is kept, so a level that moved keeps its own stars (8 was the level that went into 10)
+const NG_CHORD_IDS = [0, 1, 2, 3, 4, 5, 12, 6, 7, 9, 10, 11];
 const NG_PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 // Two octaves of keys from C3, drawn in piano proportions, with an orange dot on each key to name
 // keyPic(m) gives a picture for a white key, or nothing; with one, the name and the dot move down to make room for it
@@ -8652,6 +8665,7 @@ function ngKeysSVG(keys, from, to, pre, noNames, keyName, keyPic){
 // The chord in the chords game as sheet music: a grand staff with the chord written as whole notes,
 // notes below middle C on the bass staff and the rest on the treble staff, each spelled from the chord's root
 const NG_SPELL_NAME = { dim7: 'diminished 7', aug: 'augmented', m7b5: 'half-diminished 7' };
+function ngChordSpell(t){ const r = t.root % 12; return spellChordTones(NG_PC[r], r, NG_CHORDS[t.type].s, NG_SPELL_NAME[t.type] || NG_CHORDS[t.type].name.toLowerCase()) || {}; }
 function ngChordStaffSVG(t){
   const sp = 9, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.69 * sp, W = 246;
   const ST = [{ y0: 66, base: 30, clef: '', clefY: 66 - sp }, { y0: 134, base: 18, clef: '', clefY: 134 - 3 * sp }];
@@ -8663,8 +8677,7 @@ function ngChordStaffSVG(t){
   out += '<line x1="8" x2="8" y1="' + (ST[0].y0 - 4 * sp) + '" y2="' + ST[1].y0 + '" stroke="' + ink + '" stroke-width="1.4"/>';
   out += '<line x1="' + (W - 8) + '" x2="' + (W - 8) + '" y1="' + (ST[0].y0 - 4 * sp) + '" y2="' + ST[1].y0 + '" stroke="' + ink + '" stroke-width="1.4"/>';
   if (t) {
-    const r = t.root % 12, ivs = NG_CHORDS[t.type].s;
-    const map = spellChordTones(NG_PC[r], r, ivs, NG_SPELL_NAME[t.type] || NG_CHORDS[t.type].name.toLowerCase()) || {};
+    const map = ngChordSpell(t);
     const ACC = { 1: ['', 11], '-1': ['', 10], 0: ['', 8], 2: ['', 11], '-2': ['', 16] };
     const x = 140;
     [0, 1].forEach(si => {
@@ -8871,7 +8884,7 @@ function ngShowSVG(notes){
   const keys = v !== 'staff' ? ngKeysSVG((notes || []).map(n => n.m), lo, hi) : '';
   return staff + keys;
 }
-function ngKey(kind, level){ const lv = level == null ? (NG.custom ? 'mine' : NG.level) : level;
+function ngKey(kind, level){ const n = level == null ? (NG.custom ? 'mine' : NG.level) : level, lv = ngIsChord() && n !== 'mine' ? NG_CHORD_IDS[n] : n;
   return 'ng' + kind + ':' + (ngIsChord() ? '' : NG.clef + ':') + NG.pat + (ngIsInt() ? ':' + NG.mode + ':' + NG.ask : '') + (kind === 'Best' ? ':' + lv : ''); }
 function ngGet(kind, dflt, level){ try { const v = Number(localStorage.getItem(ngKey(kind, level))); return v || dflt; } catch (e) { return dflt; } }
 function ngSet(kind, v){ try { localStorage.setItem(ngKey(kind), String(v)); } catch (e) {} }
@@ -8889,7 +8902,7 @@ function ngButtons(){
     L.dataset.kind = want;
     L.classList.remove('ints', 'quals'); L.classList.add('chords');
     // each chord type wears its Arpeggios card colour, so a chord looks the same here as in Arpeggios and Understanding the Path
-    L.innerHTML = ngPool().chords.map(k => { const g = NG_CHORD_CARD[k] && typeGrad(NG_CHORD_CARD[k]);
+    L.innerHTML = ngPool().chords.map(k => { const g = ngChordGrad(k);
       return '<button type="button" data-chord="' + k + '" aria-label="' + NG_CHORDS[k].name + '"' + (g ? ' style="--cc1:' + g[0] + ';--cc2:' + g[1] + '"' : '') + '>' + NG_CHORDS[k].ab + '</button>'; }).join('');
   }
   if (L.dataset.kind !== want) {
@@ -8941,7 +8954,7 @@ function ngRender(){
     ? clefName + ' for notes and intervals, notes in ' + patName
     : (ngIsChord() ? '' : clefName + ', ') + (NG.timed ? 'play mode, target ' + ngTarget() + ' s for ' + ngRounds() : 'practice mode, no timer');
   document.getElementById('ngNotes').textContent = ngIsChord()
-    ? 'Chords in play: ' + pool.chords.map(k => NG_CHORDS[k].name + (NG_CHORDS[k].alt ? ' (' + NG_CHORDS[k].alt + ')' : '')).join(', ') + '. Root position, any key. Best score: ' + ngGet('Best', 0) + '.'
+    ? 'Chords in play: ' + pool.chords.map(k => NG_CHORDS[k].name + (NG_CHORDS[k].alt && !ngTwins(pool.chords) ? ' (' + NG_CHORDS[k].alt + ')' : '')).join(', ') + '. Root position, any key. Best score: ' + ngGet('Best', 0) + '.'
     : ngIsInt()
     ? 'Intervals in play: ' + pool.ints.map(i => NG_INT_NAMES[i]).join(', ') + '. Best score: ' + ngGet('Best', 0) + '.'
     : (NG.level === pool.lv.length - 1 ? 'Every note from ' + ngName(pool.notes[0]) + ' to ' + ngName(pool.notes[pool.notes.length - 1]) + '. ' : 'New in this level: ' + pool.lv[NG.level].map(ngName).join(', ') + '. Notes in play: ' + pool.notes.length + '. ') + 'Best score: ' + ngGet('Best', 0) + '.';
@@ -9064,7 +9077,7 @@ function ngNext(){
   document.getElementById('ngCount').textContent = (ngIsChord() ? 'Chord ' : ngIsInt() ? 'Interval ' : 'Note ') + (NG.done + 1) + ' of ' + ngRounds();
   const f = document.getElementById('ngFeed'); f.className = 'ng-feed';
   const playHow = ngIsInt() && NG.target.harm ? 'play both notes together' : 'play the low note, then the high note';
-  f.textContent = ngIsInt() && NG.mode === 'play' ? playHow.charAt(0).toUpperCase() + playHow.slice(1) + '.' : ngIsInt() && /^Disconnect/.test(document.getElementById('ngMidi').textContent) ? 'Name it, or ' + playHow + '.' : '';
+  f.textContent = ngIsInt() && NG.mode === 'play' ? playHow.charAt(0).toUpperCase() + playHow.slice(1) + '.' : ngIsInt() && /^Disconnect/.test(document.getElementById('ngMidi').textContent) ? 'Name it, or ' + playHow + '.' : ngIsChord() && ngTwins(pool.chords) ? 'The lowest note names the chord.' : '';
   ngButtons().querySelectorAll('button').forEach(b => { b.disabled = false; b.className = ''; });
   NG.t0 = performance.now();
 }
@@ -9093,7 +9106,12 @@ function ngAnswer(a){
     if (a.chord == null) return;
     const t = NG.target, btn = L.querySelector('[data-chord="' + a.chord + '"]');
     if (a.chord === t.type) { if (btn) btn.classList.add('ok'); ngRight(NG_PC[t.root % 12] + ' ' + NG_CHORDS[t.type].name.toLowerCase(), t.keys); }
-    else ngWrong(btn, 'Not ' + NG_CHORDS[a.chord].name.toLowerCase() + '. Try again.');
+    else {
+      const tw = NG_TWIN[t.type], r = t.root % 12;
+      // C6 and Am7 are the same four notes: say so, and point to the lowest one
+      if (tw && tw[0] === a.chord) { const map = ngChordSpell(t); ngWrong(btn, 'Same notes as ' + map[(r + tw[1]) % 12] + ' ' + NG_CHORDS[a.chord].name.toLowerCase() + ', but the lowest note here is ' + map[r] + '. Try again.'); }
+      else ngWrong(btn, 'Not ' + NG_CHORDS[a.chord].name.toLowerCase() + '. Try again.');
+    }
     return;
   }
   if (!ngIsInt()) {
@@ -9164,7 +9182,7 @@ function ngFinish(){
   const target = ngTarget(), secs = NG.time, score = ngPracticeScore(secs, NG.red, target);
   const best = ngGet('Best', 0), isBest = score > best;
   if (isBest) ngSet('Best', score);
-  if (typeof opaRecord === 'function') opaRecord('notes', (NG.custom ? 'custom' : NG.pat) + ' level ' + (NG.level + 1), score, 100, { red: NG.red, secs: +secs.toFixed(1) });
+  if (typeof opaRecord === 'function') opaRecord('notes', ngIsChord() ? (NG.custom ? 'my chords (' + NG.custom.map(k => NG_CHORDS[k].name).join(', ') + ')' : 'chords level ' + (NG.level + 1) + ' (' + ngChordCap(NG.level) + ')') : NG.pat + ' level ' + (NG.level + 1), score, 100, { red: NG.red, secs: +secs.toFixed(1) });
   if (score >= 100) opaCelebrate(); // only a real 100 (Bryant, Dec 20: no 100% banner on a lower score)
   const e = document.getElementById('ngEnd');
   e.innerHTML = '<span>' + (isBest ? 'New best score' : 'Score') + '</span><b>' + score + ' / 100</b>' +
@@ -9356,6 +9374,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-kp]'); if (!b) return;
   const host = b.closest('.kp'), k = host && KP[host.id]; if (k) k.pick(Number(b.dataset.kp));
 });
+// a chord level in a few words, on the road and in the saved rounds the teacher sees
+function ngChordCap(i){ return i === NG_CHORD_LEVELS.length - 1 ? 'Every chord type' : i === NG_CHORD_LEVELS.length - 2 ? 'Every sixth and seventh' : NG_CHORD_LEVELS[i].map(k => NG_CHORDS[k].name).join(', '); }
 // The opening page: six levels each of notes, intervals and chords, and a pick of chord types
 function ngHome(){
   const home = document.getElementById('ngHome');
@@ -9369,7 +9389,7 @@ function ngHome(){
   const lv = ngLevels(NG.clef, NG.notePat);
   const notes = lv.map((g, i) => tile('notes', i, 'Notes', i === lv.length - 1 ? 'Every note' : g.map(ngName).join(' '))).join('');
   const ints = NG_INT_LEVELS.map((g, i) => tile('intervals', i, 'Intervals', i === NG_INT_LEVELS.length - 1 ? 'Every interval' : g.map(n => NG_INT_NAMES[n]).join(', '))).join('');
-  const chords = NG_CHORD_LEVELS.map((g, i) => tile('chords', i, 'Chords', i === NG_CHORD_LEVELS.length - 1 ? 'Every chord type' : g.map(k => NG_CHORDS[k].name).join(', '))).join('');
+  const chords = NG_CHORD_LEVELS.map((g, i) => tile('chords', i, 'Chords', ngChordCap(i))).join('');
   NG.pat = save.pat; NG.level = save.level; NG.custom = save.custom;
   const picked = new Set(NG.pick || []);
   const pick = Object.keys(NG_CHORDS).map(k => '<button type="button" class="ng-chip' + (picked.has(k) ? ' on' : '') + '" data-pickchord="' + k + '" aria-pressed="' + picked.has(k) + '">' + NG_CHORDS[k].name + '</button>').join('');
