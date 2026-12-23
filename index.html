@@ -103,6 +103,15 @@ addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload();
   </div>
 </div>
 <button type="button" class="opa-who-badge" id="opaWhoBadge" hidden aria-label="Change profile"><span class="opa-who-dot" id="whoBadgeDot"></span><b id="whoBadgeName"></b><svg class="opa-who-chev" width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div id="opaIntro" class="opa-intro" role="dialog" aria-modal="true" aria-label="Intro" hidden>
+  <video id="introVid" playsinline preload="none" disablepictureinpicture></video>
+  <div class="intro-start" id="introStart">
+    <h2>One Path Away</h2>
+    <button type="button" id="introGo" aria-label="Play the intro, with sound"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 6.5v15l12-7.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+    <p>Hear the path, then see it</p>
+  </div>
+  <button type="button" class="intro-skip" id="introSkip">Skip</button>
+</div>
 <script>/* the sign-in screen covers the app from the first moment, before anything else draws */document.documentElement.classList.add('gated');</script>
 <script>/* Bryant (Dec 20): if the teacher closed the app while looking at it as a student, put his own stars back first */
 var OPA_PROG_RE = /^(lpp|lppc|tp|fs1|nk1|ab1|gm1|pg1):|^(ngBest|earBest|rhBest|ctBest|tpBest):/;
@@ -944,17 +953,34 @@ body.home-dark::before{content:"";position:fixed;inset:0;z-index:-1;pointer-even
 .hm-path.unfold .hm-end:not(.on){opacity:0;transform:scale(.8)}
 .he-name{margin:0;height:27px;display:grid;place-items:center;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap;color:#e5c88a}
 .he-keys{flex:1;display:flex;gap:2px;min-height:0;border-top:2px solid #8c2f3c;border-radius:0 0 8px 8px}
-.he-k{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:0 0 11px;border-radius:0 0 8px 8px;text-decoration:none;color:#33293f;background:linear-gradient(#f3e8d2,#fffaf0 45%,#fffdf8);box-shadow:inset 0 -5px 0 #e2d2b2;transition:transform .12s,background .12s,box-shadow .12s;-webkit-tap-highlight-color:transparent}
+.he-k{position:relative;top:0;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:0 0 11px;border-radius:0 0 8px 8px;text-decoration:none;color:#33293f;background:linear-gradient(#f3e8d2,#fffaf0 45%,#fffdf8);box-shadow:inset 0 -5px 0 #e2d2b2;transition:top .12s,background .12s,box-shadow .12s;-webkit-tap-highlight-color:transparent}
 .he-k[hidden]{display:none}
 .he-k svg{width:25px;height:25px;color:#9a6a1c}
 .he-k span{font:700 11.5px/1 Montserrat,system-ui,sans-serif}
 .he-k.bk::after{content:"";position:absolute;z-index:1;right:-14px;top:0;width:26px;height:43px;border-radius:0 0 5px 5px;pointer-events:none;background:linear-gradient(#3b3347,#17131f 80%);box-shadow:inset 0 -4px 0 #4b4259,0 3px 5px rgba(0,0,0,.4)}
-.he-k:active,.he-k.hit{transform:translateY(3px);background:linear-gradient(#ffe9b0,#fff3cf);box-shadow:inset 0 -2px 0 #e0bd72,0 0 26px 4px rgba(255,214,130,.65)}
+.he-k:active,.he-k.hit{top:3px;background:linear-gradient(#ffe9b0,#fff3cf);box-shadow:inset 0 -2px 0 #e0bd72,0 0 26px 4px rgba(255,214,130,.65)}
 .he-k:focus-visible{outline:3px solid #7c8cff;outline-offset:-3px}
 @media (prefers-reduced-motion:reduce){.hm-end,.he-k{transition:none}}
-.hm-introb{background:none;border:0;cursor:pointer}
+.ab-intro{justify-self:start;min-height:44px;padding:0 20px;border:0;border-radius:22px;cursor:pointer;font:700 15px Montserrat,system-ui,sans-serif;color:#33293f;background:#f5c542}
 @media (max-width:350px){.hm-stop .hm-lab{font-size:15px}.hm-why{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.hm-stop.here .hm-ic::after{animation:none;opacity:1}.hm-stop .hm-ic{transition:none}}
+/* The intro video in front of the path (Bryant, Dec 23): each section's sound, then its icon lights up, then the path unrolls */
+.opa-intro{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;background:#0f1020;color:#fff;transition:opacity .6s}
+.opa-intro[hidden]{display:none}
+.opa-intro.out{opacity:0;pointer-events:none}
+.opa-intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s}
+.opa-intro.playing video{opacity:1}
+.intro-start{position:relative;display:grid;justify-items:center;gap:30px;padding:24px;text-align:center;transition:opacity .25s}
+.opa-intro.playing .intro-start{opacity:0;pointer-events:none}
+.intro-start h2{font:600 40px/1.05 "Cormorant Garamond",Georgia,serif;color:#fff}
+.intro-start p{margin:0;font:500 16px/1.4 Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.82)}
+#introGo{display:grid;place-items:center;width:104px;height:104px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#ffe39a;background:radial-gradient(circle at 34% 26%,#4a4468,#15162a 72%);box-shadow:0 0 0 3px #d9b46a,0 0 44px 8px rgba(217,180,106,.35);animation:introBreath 2.6s ease-in-out infinite}
+#introGo svg{width:48px;height:48px}
+#introGo:active{transform:scale(.94)}
+@keyframes introBreath{50%{box-shadow:0 0 0 3px #ffe39a,0 0 70px 18px rgba(217,180,106,.5)}}
+.intro-skip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));min-height:44px;padding:0 20px;border:0;border-radius:22px;background:rgba(255,255,255,.13);color:#fff;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer}
+html.intro-on{overflow:hidden}
+@media (prefers-reduced-motion:reduce){#introGo{animation:none}}
 .hm-about{justify-self:center;margin-top:10px;padding:10px 16px;font:600 14px Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.6);text-decoration:none}
 .about{max-width:640px;width:100%;box-sizing:border-box;margin:0 auto}
 .about h2,.about h3{margin:0;color:#fff}
@@ -2138,6 +2164,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <section class="card about">
       <h2>One Path Away</h2>
       <p>Scales, chords, note reading and ear training from Durham Music Academy.</p>
+      <p><button type="button" class="ab-intro" id="hmIntro">Watch the intro</button></p>
       <p><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
       <h3>Credits</h3>
       <p><b>Piano sound:</b> Salamander Grand Piano by Alexander Holm, used under the Creative Commons Attribution 3.0 license.</p>
@@ -7588,7 +7615,7 @@ function route(){
   const libTeacher = document.getElementById('libTeacher'), teacher = h === 'teacher';
   libTeacher.hidden = !teacher;
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home); document.documentElement.classList.toggle('home-still', home);
-  if (home) { hrLayout(); requestAnimationFrame(homeFit); }
+  if (home) { hrLayout(); requestAnimationFrame(homeFit); setTimeout(introMaybe); }
   document.querySelectorAll('#libView .lib-head').forEach(h => { h.hidden = !home; });
   libIdent.hidden = !ident; libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libRhythm.hidden = !rhythm; libEar.hidden = !ear; libProg.hidden = !prog;
   if (!ear && window.earReady) earLeave();
@@ -7730,6 +7757,7 @@ function hrUnfold(){
   const box = document.getElementById('hmPath');
   const run = now => {
     HR.raf = 0;
+    if (html.classList.contains('intro-on')) return; // it starts again when the intro closes
     if (document.getElementById('libMenu').hidden) { hrShowAll(); return; }
     const seen = innerHeight - box.getBoundingClientRect().top - 40, K = HR.data.keys, was = Math.floor(HR.shown);
     let to = K.length; if (!HR.data.L.wide) { to = 0; while (to < K.length && K[to].y < seen) to++; }
@@ -7766,6 +7794,45 @@ document.getElementById('hmPath').addEventListener('click', e => {
   a.classList.add('hit'); hrVisit(to);
   setTimeout(() => { a.classList.remove('hit'); go(to); }, 260);
 });
+// The intro video. It comes up by itself once on each device, the first time Home opens after signing in, and any time from
+// "Watch the intro" on the About page. A tap starts it, because browsers don't let a video play sound without one.
+const INTRO = { on: false, t: null };
+function introSeen(){ try { return localStorage.getItem('opaIntro:v1') === '1'; } catch (e) { return true; } }
+function introOpen(){
+  const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'); if (INTRO.on) return;
+  INTRO.on = true; clearTimeout(INTRO.t);
+  try { stopAllSound(); } catch (e) {}
+  v.src = innerHeight > innerWidth ? 'intro/intro-phone.mp4' : 'intro/intro-wide.mp4'; v.preload = 'auto'; v.load();
+  box.classList.remove('out', 'playing'); box.hidden = false; document.documentElement.classList.add('intro-on');
+  document.getElementById('introGo').focus({ preventScroll: true });
+}
+function introClose(){
+  const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'); if (!INTRO.on) return;
+  INTRO.on = false; try { localStorage.setItem('opaIntro:v1', '1'); } catch (e) {}
+  if (v.ended) hrShowAll(); // it already showed the road unrolling
+  v.pause(); window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
+  INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out', 'playing'); v.removeAttribute('src'); v.load(); }, 650);
+}
+function introMaybe(){
+  if (INTRO.on || introSeen()) return;
+  const html = document.documentElement;
+  if (html.classList.contains('gated') || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) || document.getElementById('libMenu').hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  introOpen();
+}
+document.getElementById('introGo').addEventListener('click', () => {
+  const v = document.getElementById('introVid'), box = document.getElementById('opaIntro');
+  v.muted = false; box.classList.add('playing'); const p = v.play(); if (p && p.catch) p.catch(() => { if (INTRO.on) introClose(); });
+});
+document.getElementById('introSkip').addEventListener('click', introClose);
+document.getElementById('introVid').addEventListener('ended', () => { introClose(); go('home'); });
+document.getElementById('introVid').addEventListener('error', () => { if (INTRO.on && document.getElementById('introVid').getAttribute('src')) introClose(); });
+document.addEventListener('keydown', e => {
+  if (!INTRO.on) return;
+  if (e.key === 'Escape') introClose();
+  if (e.key === 'Tab') { e.preventDefault(); const go = document.getElementById('introGo'), skip = document.getElementById('introSkip'); (document.activeElement === skip && !document.getElementById('opaIntro').classList.contains('playing') ? go : skip).focus(); }
+});
+document.getElementById('hmIntro').addEventListener('click', introOpen);
+new MutationObserver(introMaybe).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 // On a phone Discovery Mode's keyboard scrolls sideways: start it with middle C in the middle.
 // Home: three stars on a section show how much of it has been earned: none lit before any, one once a level is done,
 // two at half of them, three when every one is. Note Reading, Ear Training and Rhythm count levels with a best score.
