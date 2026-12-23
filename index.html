@@ -868,6 +868,21 @@ body.home-dark .credit{color:rgba(236,236,241,.7)}
 html.opa-app .pl-buy,html.opa-app .pl-how,html.opa-app #gateBuy,html.opa-app #hmPlans,html.opa-app #libPlans{display:none!important}
 @media (max-width:420px){.pl-card{padding:18px 16px}.pl-name{font-size:20px}.pl-price{font-size:32px}.pl-badge{font-size:12.5px}.pl-sub{font-size:14px}}
 .hm-row:active{background:rgba(255,255,255,.12)}
+.hm-row[hidden]{display:none}
+/* Join live session (Bryant, Dec 23): the way from here into the lesson room */
+.rm-card{display:grid;gap:16px;max-width:640px;width:100%;box-sizing:border-box;margin:0 auto}
+.rm-card[hidden],.rm-card [hidden]{display:none}
+.rm-card p,.rm-card h2,.rm-card h3{margin:0}
+.rm-go{display:block;text-align:center;text-decoration:none;padding:16px 24px;border-radius:999px;font:700 18px Montserrat,system-ui,sans-serif;background:linear-gradient(120deg,#4a55a8,#6a5dd0);color:#fff}
+.rm-go:not([href]){opacity:.5}
+.rm-h{font:700 13px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rm-list{display:grid}
+.rm-list button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:6px 2px;border:0;border-radius:0;background:none;box-shadow:inset 0 1px 0 var(--line);color:var(--fg);font:600 16px Montserrat,system-ui,sans-serif;text-align:left;cursor:pointer}
+.rm-list i{flex:none;position:relative;width:52px;height:30px;border-radius:999px;background:rgba(255,255,255,.18);transition:background .15s}
+.rm-list i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.rm-list [aria-checked="true"] i{background:#3f9a5c}.rm-list [aria-checked="true"] i::after{transform:translateX(22px)}
+.rm-list button:disabled{opacity:.5}
+.rm-all{display:flex;flex-wrap:wrap;gap:10px}.rm-all button{background:var(--glass2);color:var(--fg);font:700 14px Montserrat,system-ui,sans-serif;padding:11px 18px;border-radius:999px;border:0;box-shadow:none;cursor:pointer}
  /* Home holds still: it fits one screen, so it never scrolls or bounces */
 html.home-still,html.home-still body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.home-still body{min-height:0;box-sizing:border-box;position:fixed;inset:0;padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
@@ -902,6 +917,21 @@ html.home-still #libView{gap:14px}
 .lpp-run-btns{display:flex;align-items:center;gap:8px;flex:none}
 .lpp-pi{width:34px;height:34px;flex:none}
 .hm-conn .kb-pill{display:none}
+/* Join live session (Bryant, Dec 23): in Home's top corner, right next to the piano badge, clear of the profile badge */
+.hm-live{display:flex;align-items:center;gap:7px;box-sizing:border-box;min-height:36px;margin-left:12px;padding:4px 13px 4px 11px;max-width:calc(66vw - 80px);border-radius:999px;background:#1d1c33;box-shadow:inset 0 0 0 1.5px #d9b46a,0 4px 12px -4px rgba(0,0,0,.6);color:#fff;font:700 13px/1.1 Montserrat,system-ui,sans-serif;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.hm-live[hidden]{display:none}
+.hm-live svg{flex:none;width:18px;height:18px;color:#d9b46a}
+.hm-live:active{transform:scale(.96)}
+.hm-live:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:380px){.hm-live{gap:6px;padding:4px 10px 4px 9px;font-size:12px}}
+/* while class is on: a red dot and LIVE beside it (Bryant, Dec 23) */
+.on-air{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 7px;border-radius:999px;background:#fff;color:#a8142b;font:800 11px/1 Montserrat,system-ui,sans-serif;letter-spacing:.06em}
+.on-air[hidden]{display:none}
+.on-air i{width:8px;height:8px;border-radius:50%;background:#e3132f;animation:onAir 1.6s ease-in-out infinite}
+@keyframes onAir{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.on-air i{animation:none}}
+.hm-live.on{box-shadow:inset 0 0 0 1.5px #e3132f,0 4px 12px -4px rgba(0,0,0,.6);padding-left:6px}.hm-live.on svg{display:none}
+.rm-on{display:flex;align-items:center;gap:9px;margin:0;font-weight:700}.rm-on[hidden]{display:none}
 /* Bryant (Dec 23): Home as a winding path of piano keys. Each section is a stop on the road, in its own colour. */
 body.home-dark{background:#0f1020}
 body.home-dark::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
@@ -2103,8 +2133,29 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
         </div>
       </div>
     </div>
-    <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button></div>
+    <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><a class="hm-live" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a></div>
   </nav>
+  <div id="libLesson" style="display:grid;gap:18px" hidden>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Live session</span><span></span></nav>
+    <section class="card path-sec rm-card" id="rmStudent" hidden>
+      <p class="rm-on" hidden><span class="on-air"><i></i>LIVE</span>Class is on now</p>
+      <h2>Ready to play?</h2>
+      <p>Get your piano ready, and headphones if you have them. Your teacher sees your name and lets you in.</p>
+      <a class="id-main rm-go" id="rmGo" target="_blank" rel="noopener">Join live session</a>
+      <p class="label" id="rmWhere" hidden></p>
+      <p class="label" id="rmFeed" role="status" hidden></p>
+    </section>
+    <section class="card path-sec rm-card" id="rmTeacher" hidden>
+      <p class="rm-on" hidden><span class="on-air"><i></i>LIVE</span>It's class time</p>
+      <h2>Your lesson room</h2>
+      <a class="id-main rm-go" id="rmOpen" target="_blank" rel="noopener">Open my lesson room</a>
+      <h3 class="rm-h">Who can come in</h3>
+      <p class="label">A student you turn on sees Join live session at the top of their Home page. You still let each one in yourself. For a child under 13, get a parent's yes first.</p>
+      <div class="rm-list" id="rmList"></div>
+      <div class="rm-all"><button type="button" data-rmall="1">Turn on everyone</button><button type="button" data-rmall="0">Turn off everyone</button></div>
+      <p class="label" id="rmTeachFeed" role="status" hidden></p>
+    </section>
+  </div>
   <div id="libTeacher" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Students' practice</span><span></span></nav>
     <section class="card path-sec acct-card">
@@ -7613,6 +7664,8 @@ function route(){
   libPlans.hidden = !plans;
   const libAccount = document.getElementById('libAccount'), account = h === 'account';
   libAccount.hidden = !account;
+  const libLesson = document.getElementById('libLesson'), lesson = h === 'lesson';
+  libLesson.hidden = !lesson;
   const libTeacher = document.getElementById('libTeacher'), teacher = h === 'teacher';
   libTeacher.hidden = !teacher;
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home); document.documentElement.classList.toggle('home-still', home);
@@ -7630,6 +7683,7 @@ function route(){
   else if (home) { libHome.hidden = true; libType.hidden = true; renderMenu(); }
   else if (about || plans) { libHome.hidden = true; libType.hidden = true; }
   else if (account) { libHome.hidden = true; libType.hidden = true; if (typeof opaAcctRender === 'function') { opaClient(); opaAcctRender(); } }
+  else if (lesson) { libHome.hidden = true; libType.hidden = true; if (typeof opaRoomPage === 'function') opaRoomPage(); }
   else if (teacher) { libHome.hidden = true; libType.hidden = true; if (typeof opaTeacherRender === 'function') opaTeacherRender(); }
   else if (ident) { libHome.hidden = true; libType.hidden = true; }
   else if (path) { libHome.hidden = true; libType.hidden = true; renderPath(); }
@@ -7642,7 +7696,7 @@ function route(){
   else if (first) { libHome.hidden = true; libType.hidden = true; if (window.fsReady) fsRender(); if (window.nkReady) nkRender(); if (window.gmReady) gmHome(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { const was = libArps; libArps = h === 'arps'; if (was !== libArps) libSearch.value = ''; libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : home ? libMenu : about ? libAbout : plans ? libPlans : account ? libAccount : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : tpaths ? libTP : first ? libFirst : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : home ? libMenu : about ? libAbout : plans ? libPlans : account ? libAccount : lesson ? libLesson : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : tpaths ? libTP : first ? libFirst : (libType.hidden ? libHome : libType);
   // Leaving a section stops every sound in it: the scale player, chord players, drums, metronome, drones and the microphone
   if (window.lastShown && window.lastShown !== shown) { stopAllSound(); if (ear && window.earReady) earEnter(); if (rhythm && window.rhReady) rhEnter(); }
   window.lastShown = shown;
@@ -16360,7 +16414,7 @@ function opaSignedIn(){
   if (opaTeachChecked === opaUser.id) return;
   opaTeachChecked = opaUser.id;
   // the server decides who is the teacher; the page only shows the link
-  opaSb.rpc('opa_is_teacher').then(r => { opaTeacher = !r.error && r.data === true; if (tl) tl.hidden = !opaTeacher; });
+  opaSb.rpc('opa_is_teacher').then(r => { opaTeacher = !r.error && r.data === true; if (tl) tl.hidden = !opaTeacher; opaRoomCheck(); });
 }
 // Bryant (Dec 15): families share one sign-in, and each student has their own profile (a username, no password).
 // After sign-in the student picks their profile; it shows at the bottom right on every page, and a tap changes it.
@@ -16387,7 +16441,7 @@ function opaProfShow(pick){
   who.hidden = !show;
   badge.hidden = !(opaUser && opaProfile && !show);
   if (opaProfile) { document.getElementById('whoBadgeName').textContent = opaProfile.username; document.getElementById('whoBadgeDot').textContent = opaProfile.username.trim().charAt(0); const own = !!(opaUser && opaUser.code); badge.setAttribute('aria-label', 'Practicing as ' + opaProfile.username + (own ? '. My practice' : '. Change profile')); badge.title = 'Practicing as ' + opaProfile.username + (own ? '' : ' · tap to change'); }
-  opaWhoPlace();
+  opaWhoPlace(); opaRoomCheck();
   document.documentElement.classList.toggle('gated', !opaUser || show);
   if (!show) return;
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
@@ -16398,6 +16452,93 @@ function opaProfShow(pick){
   const f = document.getElementById('whoFeed'); f.className = 'ng-feed'; f.textContent = '';
   setTimeout(() => { try { document.getElementById('whoName').focus(); } catch (e) {} }, 50);
 }
+// ===== Join live session (Bryant, Dec 23): "establish a link so they can access the room" =====
+// The students Bryant turns on see Join live session at the top of Home. Their button carries a ticket the server makes for
+// that one student: it works once and runs out in 10 minutes, so there's no private link to send, keep or pass around.
+// It only opens the waiting room; Bryant lets each one in. The server decides every part of this (opa_room_*).
+// The link opens the phone's browser, since the iPhone app itself has no camera.
+var OPA_ROOM = /^deploy-preview-\d+--dmaonepathaway\.netlify\.app$/.test(location.hostname) ? 'https://deploy-preview-2--dma-lesson-room.netlify.app/' : 'https://dma-lesson-room.netlify.app/';
+// Group class: Mondays and Wednesdays, 7 to 7:45 PM in North Carolina, wherever the student is. off: weeks without class,
+// first and last day. The lesson room keeps the same times in js/classes.js: change both.
+var OPA_CLASS = { days: [1, 3], from: 19 * 60, to: 19 * 60 + 45, off: [['2026-12-23', '2027-01-03']] };
+function opaClassOn(now){
+  const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).forEach(x => { p[x.type] = x.value; });
+  const day = p.year + '-' + p.month + '-' + p.day, at = +p.hour * 60 + +p.minute;
+  return OPA_CLASS.days.includes(new Date(day + 'T12:00:00Z').getUTCDay()) && at >= OPA_CLASS.from && at < OPA_CLASS.to && !OPA_CLASS.off.some(o => day >= o[0] && day <= o[1]);
+}
+// On a preview, ?live in the address shows it as if class were on.
+function opaRoomLive(){
+  const on = opaClassOn(new Date()) || (/^deploy-preview-/.test(location.hostname) && /[?&]live\b/.test(location.search)), a = document.getElementById('hmRoom');
+  a.classList.toggle('on', on); a.querySelector('.on-air').hidden = !on; document.querySelectorAll('.rm-on').forEach(x => { x.hidden = !on; });
+}
+setInterval(opaRoomLive, 15000); document.addEventListener('visibilitychange', opaRoomLive);
+var opaRoomFor = null, opaRoomAt = 0, opaRoomBusy = false;
+function opaRoomWho(){ return !opaUser || !opaProfile ? null : opaUser.code ? { p_session: opaCode.s } : { p_profile: opaProfile.id }; }
+function opaRoomShow(on){ const a = document.getElementById('hmRoom'); if (a.hidden !== !on) a.hidden = !on; }
+function opaRoomCheck(){
+  opaRoomLive();
+  const w = opaRoomWho(), pid = opaProfile && opaProfile.id;
+  if (opaUser && opaTeacher) opaRoomShow(true);
+  else if (!w) { opaRoomFor = null; opaRoomShow(false); }
+  else {
+    // the last answer is kept on the device, so the link is there from the start
+    let was = null; try { was = localStorage.getItem('opaRoom:' + pid); } catch (e) {}
+    opaRoomShow(was === '1');
+    if (opaRoomFor !== pid) {
+      opaRoomFor = pid; opaRoomAt = 0;
+      opaSb.rpc('opa_room_on', w).then(r => {
+        if (!opaProfile || opaProfile.id !== pid) return;
+        if (r.error) { opaRoomFor = null; return; }
+        try { if (r.data === true) localStorage.setItem('opaRoom:' + pid, '1'); else localStorage.removeItem('opaRoom:' + pid); } catch (e) {}
+        if (!opaTeacher) opaRoomShow(r.data === true);
+      }, () => { opaRoomFor = null; });
+    }
+  }
+  if (location.hash === '#lesson') opaRoomPage();
+}
+function opaRoomSay(id, t){ const f = document.getElementById(id); f.textContent = t; f.hidden = !t; }
+function opaRoomPage(){
+  const st = document.getElementById('rmStudent'), te = document.getElementById('rmTeacher'), was = !te.hidden;
+  te.hidden = !(opaUser && opaTeacher); st.hidden = !opaUser || opaTeacher;
+  if (!te.hidden) { document.getElementById('rmOpen').href = OPA_ROOM + 'teacher.html'; if (!was || !opaRoomKids.length) opaRoomList(); return; }
+  if (st.hidden) return;
+  const wh = document.getElementById('rmWhere'); wh.hidden = !OPA_IN_APP; wh.textContent = OPA_IOS ? 'It opens in Safari, where your camera works.' : 'It opens in your browser, where your camera works.';
+  opaRoomTicket();
+}
+async function opaRoomTicket(fresh){
+  const go = document.getElementById('rmGo'), w = opaRoomWho(), pid = opaProfile && opaProfile.id;
+  if (!w) { go.removeAttribute('href'); opaRoomSay('rmFeed', opaProfiles && !opaProfiles.length ? 'Ask your teacher for a username first.' : ''); return; }
+  if (opaRoomBusy || (!fresh && go.href && Date.now() - opaRoomAt < 480000)) return;
+  opaRoomBusy = true; go.removeAttribute('href'); let r; try { r = await opaSb.rpc('opa_room_ticket', w); } catch (e) { r = { error: e }; }
+  opaRoomBusy = false;
+  if (!opaProfile || opaProfile.id !== pid) { opaRoomTicket(true); return; }
+  if (r.error || !r.data) { opaRoomSay('rmFeed', "The lesson room couldn't be reached. Check your internet connection, then go Home and tap Join live session again."); return; }
+  if (!r.data.ok) { opaRoomSay('rmFeed', r.data.reason === 'wait' ? 'That was a lot of tries. Wait 10 minutes, then try again.' : "Live sessions aren't turned on for " + opaProfile.username + ' yet. Ask your teacher.'); return; }
+  opaRoomSay('rmFeed', ''); opaRoomAt = Date.now(); go.href = OPA_ROOM + '#t=' + r.data.ticket;
+}
+document.getElementById('rmGo').addEventListener('click', e => { if (!e.currentTarget.href) { e.preventDefault(); return; } setTimeout(() => opaRoomTicket(true), 1500); }); // each ticket works once
+function opaRoomAgain(){ if (document.visibilityState !== 'visible' || !opaUser) return; opaRoomFor = null; opaRoomCheck(); }
+document.addEventListener('visibilitychange', opaRoomAgain);
+setInterval(() => { if (location.hash === '#lesson' && document.visibilityState === 'visible' && opaUser && !opaTeacher) opaRoomTicket(); }, 60000);
+// Bryant's side: a switch for each student. A username that signs in from two family emails is one student here.
+var opaRoomKids = [];
+async function opaRoomList(){
+  const box = document.getElementById('rmList'); if (!opaRoomKids.length) box.textContent = 'Loading your students...';
+  let r; try { r = await opaSb.rpc('opa_room_list'); } catch (e) { r = { error: e }; }
+  if (r.error || !Array.isArray(r.data)) { box.textContent = "The student list couldn't be loaded just now."; return; }
+  const by = {}; r.data.forEach(p => { const k = p.username.trim().toLowerCase(), x = by[k] || (by[k] = { name: p.username.trim(), ids: [], on: true }); x.ids.push(p.id); x.on = x.on && p.is_on; });
+  opaRoomKids = Object.values(by);
+  box.innerHTML = opaRoomKids.map((k, i) => '<button type="button" role="switch" aria-checked="' + k.on + '" data-rm="' + i + '">' + opaEsc(k.name) + '<i aria-hidden="true"></i></button>').join('');
+}
+document.getElementById('rmTeacher').addEventListener('click', async e => {
+  const b = e.target.closest('[data-rm],[data-rmall]'); if (!b || b.disabled) return;
+  const k = b.dataset.rm !== undefined ? opaRoomKids[Number(b.dataset.rm)] : null, on = k ? !k.on : b.dataset.rmall === '1';
+  if (!k && !confirm(on ? 'Turn on live sessions for every student? Each one will see Join live session on their Home page.' : 'Turn off live sessions for every student?')) return;
+  b.disabled = true; let bad = false;
+  for (const id of k ? k.ids : [null]) { try { const r = await opaSb.rpc('opa_room_set', id ? { p_on: on, p_profile: id } : { p_on: on }); bad = bad || !!r.error; } catch (x) { bad = true; } }
+  b.disabled = false; opaRoomSay('rmTeachFeed', bad ? "That didn't go through. Check your connection and try again." : '');
+  await opaRoomList(); if (k) { const n = document.querySelector('[data-rm="' + b.dataset.rm + '"]'); if (n) n.focus(); }
+});
 function opaProfPick(p){
   opaProfile = p; try { localStorage.setItem(opaProfKey(), p.id); } catch (e) {}
   opaProfShow(false); if (typeof opaAcctRender === 'function') opaAcctRender();
