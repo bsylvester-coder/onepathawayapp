@@ -15022,7 +15022,9 @@ function tpSym(st){
   else if (nm === 'minor' && iv.has(10)) q = 'm7';
   const cn = chordToneNamer(st.root, st.name, st.notes);
   // the bottom note names the chord as a slash chord when it isn't the root (Bryant, Dec 19): C6 with E at the bottom is C6/E
-  const fl = x => x.replace('b', '♭').replace('#', '♯'), lo = Math.min(...st.notes);
+  // Bryant (Dec 22): "whatever note is the lowest, that is what's going to be on the other half of the slash": the left
+  // hand's note counts too, so C over a C is C and D minor over an F is Dm/F
+  const fl = x => x.replace('b', '♭').replace('#', '♯'), lo = Math.min(...st.notes, ...(st.lh != null ? [st.lh] : []));
   return fl(cn(60 + st.root)) + q + (((lo - st.root) % 12 + 12) % 12 ? '/' + fl(cn(lo)) : '');
 }
 function tpKeyName(k){ return (typeof PG_MAJ !== 'undefined' ? PG_MAJ : NAMES)[k].replace('b', '♭').replace('#', '♯'); }
@@ -15247,7 +15249,7 @@ function tpShow(i, seq){
   tpKbScroll();
   if (st) {
     const inv = INV_SHORT[st.inv] || '', f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh');
-    document.getElementById('tpNow').textContent = tpSym(st) + (st.label ? ' (' + st.label + ')' : '') + (inv ? ', ' + inv : '') + ', ' + chordToneNamer(st.root, st.name, st.notes)(st.m) + ' on top' + (f ? '. Fingers ' + f.join(' ') : '');
+    document.getElementById('tpNow').textContent = tpSym(st) + (st.label ? ' (' + st.label + ')' : '') + (inv ? ', right hand ' + inv : '') + ', ' + chordToneNamer(st.root, st.name, st.notes)(st.m) + ' on top' + (f ? '. Fingers ' + f.join(' ') : '');
     const box = document.getElementById('tpStaff'), g = box.querySelector('.tpc[data-i="' + i + '"]'), svg = box.querySelector('svg');
     if (g && svg && box.scrollWidth > box.clientWidth + 4) { const sc = svg.getBoundingClientRect().width / Number(svg.dataset.w || 1); box.scrollLeft = Math.max(0, Number(g.dataset.x) * sc - box.clientWidth / 3); }
   }
