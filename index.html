@@ -1374,6 +1374,10 @@ html.no-score .opa-sc,html.no-score .ng-end>span,html.no-score .ng-end>b,html.no
 .psheet-head .id-main{padding:8px 18px}
 .psheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;gap:10px;padding:4px 16px calc(18px + env(safe-area-inset-bottom,0px))}
 .psheet-body .tiles-params{margin:0}
+/* one hand only (Bryant, Dec 22): a small RH or LH on the Options button, so nobody wonders where the other hand went */
+.pbar-opt{position:relative}
+.hand-tag{position:absolute;top:0;left:1px;padding:1px 5px;border-radius:999px;background:#f6c768;color:#1b1f4b;font:800 9.5px/1.4 Montserrat,system-ui,sans-serif}
+.hand-tag[hidden]{display:none}
 /* Progressions gets the scale page's layout (Bryant, Dec 16): Play, Key and Tempo pinned, the rest under Options */
 #libProg>.pbar{margin:0}
 /* less on screen at once (Bryant, Dec 16: "anybody can pick this up"): no Path/List row here, just the key road */
@@ -2186,6 +2190,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     </div>
     <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="pgKeyPath"></div></div>
     <div class="ng-row pg-style" id="pgStyleRow"><span class="field-label">Play as</span><button type="button" class="ng-chip on" data-style="bass">Bass line and drums</button><button type="button" class="ng-chip" data-style="mel">Melodic (arpeggio)</button><button type="button" class="ng-chip" data-style="harm">Harmonic (chords)</button></div>
+    <div class="ng-row pg-style hand-row" id="pgHandRow" hidden><span class="field-label">Hands</span><button type="button" class="ng-chip on" data-hands="both" aria-pressed="true">Both hands</button><button type="button" class="ng-chip" data-hands="rh" aria-pressed="false">Right hand only</button><button type="button" class="ng-chip" data-hands="lh" aria-pressed="false">Left hand only</button></div>
     <div class="ng-row pg-style" id="pgRhyRow" hidden><span class="field-label">Rhythm</span><button type="button" class="ng-chip on" data-rhy="q">Quarter notes</button><button type="button" class="ng-chip" data-rhy="e">Eighth notes</button><button type="button" class="ng-chip" data-rhy="t">Eighth note triplets</button><button type="button" class="ng-chip" data-rhy="s">Sixteenth notes</button></div>
     <div class="ng-row pg-style" id="pgDrumRow"><span class="field-label">Drum loop</span><button type="button" class="ng-chip on" data-drums="1">On</button><button type="button" class="ng-chip" data-drums="0">Off</button></div>
     <div class="ng-row pg-style" id="pgBassRow" hidden><span class="field-label">Bass line</span><button type="button" class="ng-chip on" data-jbass="1">On</button><button type="button" class="ng-chip" data-jbass="0">Off</button></div>
@@ -2250,6 +2255,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <select id="tpScale" aria-label="Scale" hidden></select>
       <div class="play-panel" id="tpPanel">
         <button class="play-big" id="tpPlay" type="button">&#9654; Play</button>
+        <div class="ng-row pg-style hand-row" id="tpHandRow"><span class="field-label">Hands</span><button type="button" class="ng-chip on" data-hands="both" aria-pressed="true">Both hands</button><button type="button" class="ng-chip" data-hands="rh" aria-pressed="false">Right hand only</button><button type="button" class="ng-chip" data-hands="lh" aria-pressed="false">Left hand only</button></div>
         <div class="ng-row pg-style" id="tpPathRow"></div>
         <div class="group-title">Select rhythm</div>
         <div class="tiles" id="tpTiles"></div>
@@ -2630,6 +2636,8 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <div class="play-panel">
       <button class="play-big" id="playBtn" type="button">&#9654; Play</button>
       <span class="label" id="playStatus"></span>
+      <!-- Bryant (Dec 22): right hand only or left hand only, "under options ... under all the sections" -->
+      <div class="ng-row pg-style hand-row" id="scHandRow"><span class="field-label">Hands</span><button type="button" class="ng-chip on" data-hands="both" aria-pressed="true">Both hands</button><button type="button" class="ng-chip" data-hands="rh" aria-pressed="false">Right hand only</button><button type="button" class="ng-chip" data-hands="lh" aria-pressed="false">Left hand only</button></div>
       <div class="group-title">Select rhythm</div>
       <div class="tiles">
         <button class="tile on" id="patQuarter" data-what="pat-quarter" type="button">Quarter notes<small>(1 octave)</small></button>
@@ -2810,6 +2818,13 @@ const addSix = document.getElementById('addSix');
 const addSeven = document.getElementById('addSeven');
 const addFlat7 = document.getElementById('addFlat7');
 const handSel = document.getElementById('hand');
+// Bryant (Dec 22): "add an option to just play right hand only ... and then also the ability just to play left hand only",
+// under Options in every section where both hands play: the scales and arpeggios, the Path of Chords and the
+// progressions. One choice for all of them, kept until it is changed. The other hand isn't played, shown on the music or
+// the keys, or expected when the student plays along.
+const HANDS = { v: (() => { try { const v = localStorage.getItem('opaHands'); return v === 'rh' || v === 'lh' ? v : 'both'; } catch (e) { return 'both'; } })() };
+const handOn = h => HANDS.v === 'both' || HANDS.v === h;
+let handDrawn = null; // the hand the scale page is drawn for now
 // Starting fingering for one octave, ascending. Each list gives one finger per scale note.
 // Diatonic houses use the C major pattern. Whole tone and whole-half diminished are starting patterns to review.
 const DIAT = { rh:[1,2,3,1,2,3,4,1], lh:[5,4,3,2,1,3,2,1] };
@@ -3970,7 +3985,13 @@ function handMap(s, n){
     tags[m] = lines;
     colors[m] = midis.rh.indexOf(m) >= 0 ? col['rh' + m] : col['lh' + m];
   });
-  return { midis, fing, all, tags, colors, similar };
+  return { midis, fing, all, tags, colors, similar, col };
+}
+// the same map with one hand only: its keys, its own fingers and its own colors
+function handMapOne(s, m, h){
+  const tags = {}, colors = {};
+  m.midis[h].forEach((x, i) => { tags[x] = m.tags[x].slice(0, 2).concat([String(m.fing[h][i])]); colors[x] = m.col[h + x]; });
+  return Object.assign({}, m, { all: m.midis[h], tags, colors });
 }
 function renderHands(s){ renderRhythmKb(); }
 function render(){
@@ -5143,13 +5164,15 @@ function scaleSpelling(s, notes){
     return { m, dia: (Math.floor((m - d) / 12) - 1) * 7 + L, acc: d };
   });
 }
-function scaleStaffSVG(s, hm){
+function scaleStaffSVG(s, hm, only){
   const sp = 10, F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', ink = '#1b1f4b';
   const n = Math.max(hm.midis.rh.length, hm.midis.lh.length), x0 = 70, dx = 36, W = x0 + n * dx + 6;
   const staves = [{ hand: 'rh', y0: 100, base: 30, clef: '', clefY: 90 }, { hand: 'lh', y0: 180, base: 18, clef: '', clefY: 150 }];
-  let out = '<line x1="10" x2="10" y1="60" y2="180" stroke="' + ink + '" stroke-width="1.4"/>';
+  let out = only ? '' : '<line x1="10" x2="10" y1="60" y2="180" stroke="' + ink + '" stroke-width="1.4"/>';
   let top = 0, bottom = 238;
-  staves.forEach(st => {
+  // one hand only: just that hand's staff, with room for its clef
+  if (only) { top = only === 'rh' ? 40 : 128; bottom = only === 'rh' ? 128 : 190; }
+  staves.filter(st => !only || st.hand === only).forEach(st => {
     for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (st.y0 - i * sp) + '" y2="' + (st.y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
     out += '<line x1="' + (W - 6) + '" x2="' + (W - 6) + '" y1="' + (st.y0 - 4 * sp) + '" y2="' + st.y0 + '" stroke="' + ink + '" stroke-width="1.4"/>';
     out += '<text x="16" y="' + st.clefY + '" ' + F + ' fill="' + ink + '">' + st.clef + '</text>';
@@ -5186,21 +5209,28 @@ function scaleStaffSVG(s, hm){
     // right hand above the treble staff, left hand below the bass staff
     const fy = st.hand === 'rh' ? hi - 9 : lo + 9 + 12;
     if (st.hand === 'rh') top = Math.min(top, fy - 16); else bottom = Math.max(bottom, fy + 6);
+    if (only) { top = Math.min(top, hi - 8); bottom = Math.max(bottom, lo + 8); }
     xs.forEach((fx, i) => {
       out += '<text class="fg" data-gm="' + notes[i].m + '" x="' + fx + '" y="' + fy + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="#c2410c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + fing[i] + '</text>';
     });
   });
   const H = bottom - top;
-  return '<svg viewBox="0 ' + top + ' ' + W + ' ' + H + '" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="The scale on a grand staff in contrary motion: right hand going up on the treble staff with fingers above it, left hand coming down on the bass staff with fingers below it">' + out + '</svg>';
+  return '<svg viewBox="0 ' + top + ' ' + W + ' ' + H + '" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="' + (only === 'rh' ? 'The scale for the right hand, going up on the treble staff with fingers above it' : only === 'lh' ? 'The scale for the left hand, coming down on the bass staff with fingers below it' : 'The scale on a grand staff in contrary motion: right hand going up on the treble staff with fingers above it, left hand coming down on the bass staff with fingers below it') + '">' + out + '</svg>';
 }
+// the one hand to draw on the scale page, or null for both. A Learn, Practice or Play step has hands of its own, so while
+// one is on the page both are drawn and the step shows the hand it needs.
+function handShown(){ return HANDS.v === 'both' || (window.lppReady && !LPP.cm && LPP.page && (LPP.run || LPP.shown)) ? null : HANDS.v; }
 function renderRhythmKb(){
   const s = current();
   const pattern = whatSel.value.startsWith('pat-') ? whatSel.value : null;
   // every rhythm uses one octave per hand: right hand from C4, left hand from C2 (an arpeggio can take more octaves)
-  const m = handMap(s, playOct(s));
+  const only = handShown(), m0 = handMap(s, playOct(s)), m = only ? handMapOne(s, m0, only) : m0;
+  handDrawn = only;
   bigWasNarrow = bigKbNarrow();
-  document.getElementById('bothStaff').innerHTML = scaleStaffSVG(s, m);
-  document.getElementById('bothKb').innerHTML = bigWasNarrow
+  document.getElementById('bothStaff').innerHTML = scaleStaffSVG(s, m, only);
+  document.getElementById('bothKb').innerHTML = only
+    ? '<div class="kb-' + only + '"><div class="kb-hand">' + (only === 'rh' ? 'Right' : 'Left') + ' hand only</div>' + keyboardSVG(m.all, -1, m.tags, m.colors, false, bigWasNarrow ? BIG_KB_PHONE : BIG_KB) + '</div>'
+    : bigWasNarrow
     ? '<div class="kb-rh"><div class="kb-hand">Right hand</div>' + keyboardSVG(m.midis.rh, -1, m.tags, m.colors, false, BIG_KB_PHONE) + '</div>' +
       '<div class="kb-lh"><div class="kb-hand">Left hand</div>' + keyboardSVG(m.midis.lh, -1, m.tags, m.colors, false, BIG_KB_PHONE) + '</div>'
     : keyboardSVG(m.all, -1, m.tags, m.colors, false, BIG_KB);
@@ -5336,7 +5366,7 @@ function playPattern(kind, at){
   if (fill < 1e-6) fill = 0;
   if (changing || repRest) regroove = true;
   if (repRest) { const lg = litGen; voiceCountRepeat(t + sec + fill, q, () => playing && litGen === lg); }
-  rh.forEach((_, i) => hitBoth([rh[i], lh[i]], when(i), i === rh.length - 1 && fill > 0 ? t + sec + fill - when(i) - 0.05 : dur));
+  rh.forEach((_, i) => hitBoth([rh[i], lh[i]].filter((_, h) => handOn(h ? 'lh' : 'rh')), when(i), i === rh.length - 1 && fill > 0 ? t + sec + fill - when(i) - 0.05 : dur));
   sec += fill;
   if (changing) {
     // what comes next, shown under the count
@@ -7271,6 +7301,12 @@ function paSrc(){
   if (chordNow) return (typeof TPA !== 'undefined' && TPA.run && chordNow === TPA.run) ? 'tprun' : 'chord';
   return '';
 }
+// one hand only: the score says which hand it was
+function paHand(){ return HANDS.v !== 'both' && (playing || (typeof TPA !== 'undefined' && chordNow === TPA) || (typeof PG !== 'undefined' && chordNow === PG && !PG.jam)) ? (HANDS.v === 'rh' ? ', right hand only' : ', left hand only') : ''; }
+function paHandSwap(){ // the hand changed while the scale plays: notes still to come from the old choice aren't waited for
+  if (!PA.on) return;
+  const now = audio().currentTime; PA.exp = PA.exp.filter(e => e.t <= now); PA.label = paLabel('scale') + paHand();
+}
 const paNm = m => NAMES[((m % 12) + 12) % 12].replace('b', '♭').replace('#', '♯');
 function paLabel(src){
   try {
@@ -7287,7 +7323,7 @@ tone = function(m, when, dur){
   try {
     const src = paSource();
     if (src) {
-      if (!PA.on) { PA.on = true; PA.src = src; PA.label = paLabel(src); PA.exp = []; PA.played = []; }
+      if (!PA.on) { PA.on = true; PA.src = src; PA.label = paLabel(src) + paHand(); PA.exp = []; PA.played = []; }
       if (!PA.exp.some(e => e.m === m && Math.abs(e.t - when) < 0.01)) PA.exp.push({ m, pc: ((m % 12) + 12) % 12, t: when, d: dur || 0.3, hit: false });
       if (PA.exp.length > 6000) PA.exp.splice(0, 1000);
     }
@@ -10430,9 +10466,11 @@ let LPP_TEMPOS = [60, 80, 100]; const LPP_SPEED = ['Slow', 'Medium', 'Fast'], LP
 // the steps are the path's chords (right hand), a chord counts once all its notes are down, and the stars are at 50, 70, 90.
 const LPP_TEMPOS_SCALE = [60, 80, 100], LPP_TEMPOS_PATH = [50, 70, 90];
 const lppViewHidden = () => LPP.cm ? (document.getElementById('libTP').hidden || location.hash !== '#pathplay') : lppEl('practiceView').hidden;
-const lppNoun = (n) => (LPP.cm ? 'chord' : 'note') + (n === 1 ? '' : 's');
+const lppNoun = (n) => (LPP.cm && HANDS.v !== 'lh' ? 'chord' : 'note') + (n === 1 ? '' : 's');
 // one chord of the path as a Learn step item: m is its melody note, ch all its notes, f its fingers (lowest note first)
-function lppChordItems(){
+// (left hand only: the scale note the left hand plays under each chord, one note at a time)
+function lppChordItems(hand){
+  if (hand === 'lh') return tpSeq().map((st, i) => ({ m: st.lh, f: st.lhF, n: tpLhName(st), st, i }));
   return tpSeq().map((st, i) => { const fs = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh') || [];
     return { m: st.m, ch: st.notes.slice(), fs, f: fs.join(' '), n: tpSym(st), st, i }; });
 }
@@ -10451,7 +10489,7 @@ function lppScaleShort(){ try { return earScaleName(Number(scaleSel.value)) || H
 function lppTitle(){ return LPP.cm ? tpTitle() : NAMES[Number(keySel.value)] + ' ' + lppScaleShort(); }
 // One octave in the order the hand plays it: the right hand from the bottom up, the left hand from its top down
 function lppNotes(hand){
-  if (LPP.cm) return lppChordItems();
+  if (LPP.cm) return lppChordItems(hand);
   const s = current(), m = handMap(s, 1), ms = m.midis[hand], fs = m.fing[hand];
   const out = ms.map((x, k) => ({ m: x, f: fs[k], n: (m.tags[x] || [NAMES[((x % 12) + 12) % 12]])[0] }));
   return hand === 'lh' && !m.similar ? out.reverse() : out;
@@ -10459,9 +10497,9 @@ function lppNotes(hand){
 function lppSteps(hand){
   if (LPP.cm) {
     // the path's own steps: up to the middle, on to the top, coming down (the whole path is the last step)
-    if (hand !== 'rh') return [];
-    const out = lppChordItems(), n = Math.ceil(out.length / 2), half = Math.ceil(n / 2), sl = (a, b) => out.slice(a, b);
-    return [{ id: 'a', name: 'First ' + half + ' chords', notes: sl(0, half) }, { id: 'b', name: 'Up to the top', notes: sl(half - 1, n) }, { id: 'c', name: 'Coming down', notes: sl(n - 1, out.length) },
+    if (hand !== 'rh' && HANDS.v !== 'lh') return [];
+    const out = lppChordItems(hand), n = Math.ceil(out.length / 2), half = Math.ceil(n / 2), sl = (a, b) => out.slice(a, b);
+    return [{ id: 'a', name: 'First ' + half + (hand === 'lh' ? ' notes' : ' chords'), notes: sl(0, half) }, { id: 'b', name: 'Up to the top', notes: sl(half - 1, n) }, { id: 'c', name: 'Coming down', notes: sl(n - 1, out.length) },
       // Chopped (Bryant, Dec 22): bigger pieces, the whole way up, then the whole way down
       { id: 'u', name: 'All the way up', notes: sl(0, n) }, { id: 'd', name: 'All the way down', notes: sl(n - 1, out.length) }];
   }
@@ -10510,11 +10548,12 @@ function lppBoth(){
   const up = rh.map((x, k) => ({ m: x.m, m2: lm[k], f: x.f, f2: lf[k], n: x.n }));
   return { id: 'whole', hand: 'both', name: 'Both hands together, up and down', notes: up.concat(up.slice(0, -1).reverse()) };
 }
-const lppHands = () => lppBoth() ? ['rh', 'lh', 'both'] : ['rh', 'lh'];
+const lppPathHand = () => HANDS.v === 'lh' ? 'lh' : 'rh'; // the Path of Chords' steps: the chords, or with left hand only its scale notes
+const lppHands = () => LPP.cm ? ['rh'] : lppBoth() ? ['rh', 'lh', 'both'] : ['rh', 'lh'];
 // Bryant (Dec 17): Learn is one list, no hand switch: every right-hand step and the right hand's whole scale, then the
 // same for the left hand, then both hands together
 function lppLearnRows(){
-  if (LPP.cm) return lppSteps('rh').map(st => ['rh', st]).concat([['rh', lppWhole('rh')]]);
+  if (LPP.cm) { const h = lppPathHand(); return lppSteps(h).map(st => [h, st]).concat([[h, lppWhole(h)]]); }
   const rows = [];
   ['rh', 'lh'].forEach(h => { lppSteps(h).forEach(st => rows.push([h, st])); rows.push([h, lppWhole(h)]); });
   if (lppBoth()) { lppSteps('both').forEach(st => rows.push(['both', st])); rows.push(['both', lppBoth()]); }
@@ -10534,7 +10573,7 @@ function lppGroupWhat(g){
 }
 function lppNextGroup(){ const nx = lppNextStar(); if (!nx) return 'whole'; const [h, id] = nx.split('|'); return lppGroup(h, id); }
 function lppWhole(hand){
-  if (LPP.cm) return { id: 'whole', name: 'The whole path, up and down', notes: lppChordItems() };
+  if (LPP.cm) return { id: 'whole', name: 'The whole path, up and down', notes: lppChordItems(hand) };
   if (hand === 'both') return lppBoth();
   const out = lppNotes(hand);
   return { id: 'whole', name: lppHandName(hand) + (hand === 'rh' ? ', up and down' : ', down and back up'), notes: out.concat(out.slice(0, -1).reverse()) };
@@ -10577,7 +10616,7 @@ function lppMiniKb(notes, key, fkey, col){
   return '<svg class="lpp-mini" viewBox="-1 -1 ' + (wi * W + 2) + ' ' + (H + 2) + '" width="' + (wi * W + 2) + '" height="' + (H + 2) + '" aria-hidden="true" font-family="Montserrat,system-ui,sans-serif">' + whites + blacks + '</svg>';
 }
 function lppMiniFor(hand, st){
-  if (LPP.cm) { let P = null; try { P = tpPal(); } catch (e) {} // Bryant (Dec 20): in the colours of the scale being practiced
+  if (LPP.cm && hand !== 'lh') { let P = null; try { P = tpPal(); } catch (e) {} // Bryant (Dec 20): in the colours of the scale being practiced
     return '<span class="lpp-minis">' + st.notes.map(x => lppMiniKb(x.ch.map((m, k) => ({ m, f: x.fs[k] })), 'm', 'f', P ? P[x.st && x.st.role === 'I' ? 0 : 1] : '#f0a860')).join('') + '</span>'; }
   if (hand === 'both') return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', '#f0a860') + lppMiniKb(st.notes, 'm2', 'f2', '#7fb3ff') + '</span>';
   return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', hand === 'lh' ? '#7fb3ff' : '#f0a860') + '</span>';
@@ -10590,9 +10629,11 @@ function lppNoteLine(st, hand){
 function lppSelRow(){
   const rows = lppLearnRows(), id = ([h, st]) => h + '|' + st.id;
   let s = LPP.sel && rows.find(r => id(r) === LPP.sel);
-  if (!s) { const nx = lppNextStar(); s = (nx && rows.find(r => id(r) === nx.split('|').slice(0, 2).join('|'))) || rows[0]; }
+  if (!s) { const nx = lppNextStar(), my = lppMyRows(rows); s = (nx && rows.find(r => id(r) === nx.split('|').slice(0, 2).join('|'))) || (my.length < rows.length ? my[my.length - 1] : rows[0]); }
   return s;
 }
+// with one hand picked under Options, the next step is one of that hand's (the other steps are all still in Learn)
+function lppMyRows(rows){ const my = rows.filter(([h]) => h === HANDS.v); return my.length ? my : rows; }
 function lppOpenTempo(h, id){ const d = lppGet(); return LPP_TEMPOS.find(t => !lppGot(d, h, id, t)) || LPP_TEMPOS[LPP_TEMPOS.length - 1]; }
 function lppSelect(h, id){ LPP.sel = h + '|' + id; if (h !== 'both') LPP.hand = h; LPP.bpm = lppOpenTempo(h, id); }
 function lppRenderPlay(d){
@@ -10675,7 +10716,7 @@ function lppRenderLearn(d, p){
   LPP_GROUPS.forEach(g => { const nm = g[0].toUpperCase() + g.slice(1); lppEl('lpp' + nm + 'Bar').style.width = p[g] + '%'; lppEl('lpp' + nm + 'Pct').textContent = p[g] + '% complete'; });
   document.querySelectorAll('[data-lppsub]').forEach(b => { b.classList.toggle('on', b.dataset.lppsub === LPP.sub); b.setAttribute('aria-selected', String(b.dataset.lppsub === LPP.sub)); });
   lppEl('lppSubWhat').textContent = lppGroupWhat(LPP.sub);
-  const rows = lppLearnRows().filter(([h, st]) => lppGroup(h, st.id) === LPP.sub), secName = { rh: LPP.cm ? 'The path' : 'Right hand', lh: 'Left hand', both: 'Hands together' };
+  const rows = lppLearnRows().filter(([h, st]) => lppGroup(h, st.id) === LPP.sub), secName = { rh: LPP.cm ? 'The path' : 'Right hand', lh: LPP.cm ? 'The path, left hand' : 'Left hand', both: 'Hands together' };
   let here = false, sec = null, h = '<span></span>' + LPP_TEMPOS.map((t, i) => '<span class="lpp-h">' + LPP_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('');
   rows.forEach(([hand, st], r) => {
     if (hand !== sec) { sec = hand; h += '<div class="lpp-sec ' + hand + '">' + secName[hand] + '</div>'; }
@@ -10709,6 +10750,7 @@ function lppPageLight(){
     tpStaffFocus(r, tgt);
     return;
   }
+  if (handDrawn !== handShown()) renderRhythmKb(); // a step came or went: both hands' music and keys, or the one picked
   document.querySelectorAll('#bothKb rect[data-lppon]').forEach(r => { r.removeAttribute('data-lppon'); r.setAttribute('fill', r.dataset.base); });
   document.querySelectorAll('#bothStaff text.lpp-now').forEach(t => t.classList.remove('lpp-now', 'lit'));
   const staffEl = document.getElementById('bothStaff');
@@ -10764,7 +10806,7 @@ function lppKb(){
   try { lppPageLight(); } catch (e) {}
   const host = lppEl('lppKb'), show = !!LPP.tab && (LPP.input === 'screen' || !!(LPP.run || LPP.shown) || LPP.tab === 'practice');
   host.hidden = !show; if (!show) return;
-  const rr = LPP.run || LPP.shown, notes = lppNotes(rr && rr.hand === 'both' ? 'rh' : LPP.hand), ms = LPP.cm ? [].concat(...notes.map(x => x.ch)) : notes.map(x => x.m), isB = m => BLACK_PCS.includes(((m % 12) + 12) % 12);
+  const rr = LPP.run || LPP.shown, notes = lppNotes(rr && rr.hand === 'both' ? 'rh' : LPP.hand), ms = LPP.cm && notes[0].ch ? [].concat(...notes.map(x => x.ch)) : notes.map(x => x.m), isB = m => BLACK_PCS.includes(((m % 12) + 12) % 12);
   let lo = Math.min(...ms), hi = Math.max(...ms); if (isB(lo)) lo--; if (isB(hi)) hi++;
   const r = LPP.run, tgt = r && r.notes ? (r.kind === 'wait' ? r.notes[r.at] : r.notes[Math.max(0, Math.min(r.notes.length - 1, r.cur || 0))]) : null;
   const inSet = new Set(ms.map(m => ((m % 12) + 12) % 12));
@@ -11044,7 +11086,7 @@ function lppFindStep(hand, id){ return id === 'whole' ? lppWhole(hand) : lppStep
 function lppStarName(code){ const [h, id, t] = code.split('|'), st = lppFindStep(h, id); return (st ? st.name : '') + ', ' + LPP_SPEED[LPP_TEMPOS.indexOf(Number(t))]; }
 // the next star to earn, in order: each step Slow, Medium, Fast, then the next step; small steps before the whole scale
 function lppNextStar(){
-  const d = lppGet(), rows = lppLearnRows();
+  const d = lppGet(), rows = lppMyRows(lppLearnRows());
   for (const [h, st] of rows) for (const t of LPP_TEMPOS) if (!lppGot(d, h, st.id, t)) return h + '|' + st.id + '|' + t;
   return null;
 }
@@ -11232,7 +11274,7 @@ function lppMount(cm){
   if (LPP.run) lppStop(true);
   LPP.tab = null; LPP.shown = null; LPP.page = false; LPP.sel = null;
   const card = lppEl('lppCard'), body = lppEl('lppBody'), shade = lppEl('lppShade'), run = lppEl('lppRun'), slot = document.getElementById('tpLppSlot'), view = cm ? document.getElementById('libTP') : document.getElementById('practiceView');
-  if (cm) { LPP.keep = { hand: LPP.hand, bpm: LPP.bpm }; LPP.hand = 'rh'; }
+  if (cm) { LPP.keep = { hand: LPP.hand, bpm: LPP.bpm }; LPP.hand = lppPathHand(); }
   LPP.cm = cm;
   LPP_TEMPOS = cm ? LPP_TEMPOS_PATH : LPP_TEMPOS_SCALE;
   if (cm) { LPP.bpm = LPP_TEMPOS[0]; if (LPP.input === 'mic') LPP.input = OPA_NO_KB ? 'screen' : 'midi'; } else if (LPP.keep) { LPP.hand = LPP.keep.hand; LPP.bpm = LPP.keep.bpm; }
@@ -11256,6 +11298,34 @@ document.getElementById('tpKb').addEventListener('pointerdown', e => {
 addEventListener('hashchange', () => lppMount(location.hash === '#pathplay'));
 window.lppReady = true;
 lppRender();
+// ----- both hands, right hand only or left hand only (Bryant, Dec 22) -----
+function handsTag(){
+  [['pbOpt', false], ['tpOpt', false], ['pgOpt', typeof PG !== 'undefined' && pgJamOn()]].forEach(([id, off]) => {
+    const b = document.getElementById(id); if (!b) return;
+    let t = b.querySelector('.hand-tag'); if (!t) { t = document.createElement('span'); t.className = 'hand-tag'; b.appendChild(t); }
+    t.hidden = off || HANDS.v === 'both'; t.textContent = HANDS.v === 'lh' ? 'LH' : 'RH';
+    if (t.hidden) b.removeAttribute('aria-label'); else b.setAttribute('aria-label', 'Options, ' + (HANDS.v === 'rh' ? 'right' : 'left') + ' hand only');
+  });
+  document.querySelectorAll('[data-hands]').forEach(b => { const on = b.dataset.hands === HANDS.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+}
+function setHands(v){
+  if (v === HANDS.v || !['both', 'rh', 'lh'].includes(v)) return;
+  const tpWas = chordNow === TPA, pgWas = chordNow === PG && !PG.jam;
+  if (tpWas) tpaStop(); if (pgWas) pgStop();
+  HANDS.v = v; try { localStorage.setItem('opaHands', v); } catch (e) {}
+  handsTag();
+  // a Learn, Practice or Play step on the page closes: the next one starts with the hand just picked
+  if (LPP.run || LPP.shown) { lppStop(true); LPP.tab = null; LPP.page = false; LPP.shown = null; lppEl('lppRun').hidden = true; }
+  LPP.sel = null; if (LPP.cm) LPP.hand = lppPathHand(); else if (v !== 'both') LPP.hand = v;
+  // Check my playing listens for the same hand
+  if (v !== 'both' && SK.hand !== v) { if (SK.on) skStop(); SK.hand = v; skDraw(); }
+  // the scale carries on at once with the hand picked, like picking a new rhythm; what the other hand still had to play is no longer waited for
+  if (playing) { paHandSwap(); switchTo(whatSel.value); }
+  renderRhythmKb(); lppRender();
+  if (!document.getElementById('libTP').hidden) { tpaRender(); if (tpWas) tpStart(); }
+  if (!document.getElementById('libProg').hidden) { PG.cur = -1; pgRender(); if (!pgJamOn()) document.getElementById('pgNow').textContent = pgTapHint(); if (pgWas) pgStart(); }
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-hands]'); if (b) setHands(b.dataset.hands); });
 
 if (!document.getElementById('libEar').hidden) earEnter();
 // ===== First Steps: the One Note Exercise (Bryant, Dec 16) =====
@@ -14075,19 +14145,24 @@ function pgStaffSVG(ch, cur, mel){
   // how far above the treble staff's bottom line each note's ink reaches: the note, its stem and beam (and a triplet's 3)
   // when the stem goes up, and the finger number over it
   const trip = mel && PG.rhythm === 't', reach = st => st * sp / 2 + (mel ? (st < 8 ? 3.5 * sp + (trip ? 14 : 0) : 0) + 8 + 13 : 8);
-  const need = Math.max(...ch.map(c => Math.max(...c.rh.map(m => reach(stepOf(c, m))))));
-  const T = Math.max(0, Math.ceil(42 + need - 96)), lhRoom = ch.some(c => c.lhFing != null) ? 26 : 0, RH = 200 + T + lhRoom;
+  // one hand only (Bryant, Dec 22): just that hand's staff, with the same room over it for the chord names
+  const RO = !handOn('lh'), LO = !handOn('rh'), reachL = (c, m) => (stepOf(c, m) + 12) * sp / 2 + 8;
+  const need = Math.max(...ch.map(c => LO ? reachL(c, c.bass) : Math.max(...c.rh.map(m => reach(stepOf(c, m))))));
+  const lowR = RO ? Math.max(0, ...ch.map(c => Math.max(...c.rh.map(m => -stepOf(c, m) * sp / 2)))) : 0;
+  const T = Math.max(0, Math.ceil(42 + need - 96)), lhRoom = !RO && ch.some(c => c.lhFing != null) ? 26 : 0, RH = (RO ? 124 + Math.ceil(lowR) : LO ? 130 : 200) + T + lhRoom;
   const ACC = { 1: ['', 11], '-1': ['', 10], 0: ['', 8], 2: ['', 11], '-2': ['', 16] };
   let out = '';
   for (let r = 0; r < rows; r++) {
     const oy = r * RH, ST = [{ y0: oy + 96 + T, base: 30, clef: '', clefY: oy + 96 + T - sp }, { y0: oy + 166 + T, base: 18, clef: '', clefY: oy + 166 + T - 3 * sp }];
+    if (LO) { ST[1].y0 -= 70; ST[1].clefY -= 70; }
+    const shown = ST.filter((_, si) => si ? !RO : !LO);
     const n = Math.min(per, ch.length - r * per), right = X0 + n * bw;
     for (let b = 0; b < n; b++) { const i = r * per + b; out += '<rect class="pg-bar' + (i === cur ? ' on' : '') + '" data-i="' + i + '" data-r="' + r + '" x="' + (X0 + b * bw) + '" y="' + (oy + 4) + '" width="' + bw + '" height="' + (RH - 8) + '" rx="8"/>'; }
-    ST.forEach(st => {
+    shown.forEach(st => {
       for (let i = 0; i < 5; i++) out += '<line x1="8" x2="' + right + '" y1="' + (st.y0 - i * sp) + '" y2="' + (st.y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1" pointer-events="none"/>';
       out += '<text x="14" y="' + st.clefY + '" ' + F + ' fill="' + ink + '" pointer-events="none">' + st.clef + '</text>';
     });
-    const top = ST[0].y0 - 4 * sp, bot = ST[1].y0;
+    const top = shown[0].y0 - 4 * sp, bot = shown[shown.length - 1].y0;
     out += '<line x1="8" x2="8" y1="' + top + '" y2="' + bot + '" stroke="' + ink + '" stroke-width="1.4"/>';
     for (let b = 1; b <= n; b++) { const x = X0 + b * bw, last = r === rows - 1 && b === n; out += '<line x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + bot + '" stroke="' + ink + '" stroke-width="' + (last ? 3 : 1.2) + '" pointer-events="none"/>'; }
     for (let b = 0; b < n; b++) {
@@ -14097,6 +14172,7 @@ function pgStaffSVG(ch, cur, mel){
       const inv = pgInvLabel(c), nameW = [...c.sym].length * 13, invW = inv.length * 6.6, side = 8 + nameW + 6 + invW <= bw - 4;
       if (inv) out += '<text class="pg-inv" x="' + (X0 + b * bw + (side ? 8 + nameW + 6 : 8)) + '" y="' + (oy + (side ? 22 : 38)) + '" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="12" fill="#6a2d7c" pointer-events="none">' + inv + '</text>';
       [0, 1].forEach(si => {
+        if (si ? RO : LO) return;
         const st = ST[si], cols = [];
         if (mel && si === 0) {
           // the right hand written out as it plays, in the rhythm picked: half notes with open heads, quarters with their own
@@ -14173,7 +14249,7 @@ function pgShow(i){
   document.querySelectorAll('#pgStaff .pg-bar, #pgStaff .pg-sym').forEach(r => r.classList.toggle('on', Number(r.dataset.i) === PG.cur));
   document.querySelectorAll('#pgStaff .pgc').forEach(r => r.classList.toggle('on', Number(r.dataset.c) === PG.cur));
   if (c && chordNow === PG) pgFollow(i);
-  document.getElementById('pgKb').innerHTML = ngKeysSVG(c ? c.keys : null, 36, pgKbTop(ch), 'pg');
+  document.getElementById('pgKb').innerHTML = ngKeysSVG(c ? pgKeys(c) : null, 36, pgKbTop(ch), 'pg');
   if (c) document.getElementById('pgNow').textContent = c.qual ? c.sym + ', ' + c.root.replace('b', '♭').replace('#', '♯') + ' ' + c.qual + ', ' + c.inv : c.sym + ', the ' + c.rn + ' chord' + (c.inv ? ', ' + c.inv : '');
 }
 // While the progression plays, the music scrolls by itself (Bryant, Dec 15): when a bar starts a new line, or the bar
@@ -14199,6 +14275,7 @@ function pgRender(){
   ['pgStaff', 'pgNow'].forEach(id => { document.getElementById(id).hidden = jam; });
   ['pgJam', 'pgBassRow', 'pgDroneRow', 'pgSayRow'].forEach(id => { document.getElementById(id).hidden = !jam; });
   document.getElementById('pgStyleRow').hidden = !!P.jam;
+  document.getElementById('pgHandRow').hidden = jam; handsTag(); // no hands play in the bass line and drums, or in Root Progression's single line
   rpRows(!!P.roots);
   document.querySelectorAll('#pgStyleRow [data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === PG.style));
   document.querySelectorAll('#pgAllKeys, #pgSheet .ann-chk, #pgCard .ann-chk').forEach(c => { c.closest('label').style.display = jam ? 'none' : ''; });
@@ -14220,12 +14297,15 @@ function pgRender(){
   // the rhythm row shows when the progression plays as an arpeggio
   const rhy = document.getElementById('pgRhyRow'); rhy.hidden = PG.style !== 'mel';
   rhy.querySelectorAll('[data-rhy]').forEach(b => b.classList.toggle('on', b.dataset.rhy === PG.rhythm));
-  document.getElementById('pgKb').innerHTML = ngKeysSVG(PG.cur >= 0 && ch[PG.cur] ? ch[PG.cur].keys : null, 36, pgKbTop(ch), 'pg');
+  document.getElementById('pgKb').innerHTML = ngKeysSVG(PG.cur >= 0 && ch[PG.cur] ? pgKeys(ch[PG.cur]) : null, 36, pgKbTop(ch), 'pg');
 }
 // Harmonic: the whole chord together for its bar. Melodic: the root held in the left hand, the right hand broken up a note a beat
+// One hand only (Bryant, Dec 22): the left hand's root, or the right hand's chord or arpeggio, on its own
+const pgKeys = c => HANDS.v === 'rh' ? c.rh : HANDS.v === 'lh' ? [c.bass] : c.keys;
 function pgSound(c, t, len, q){
-  if (PG.style !== 'mel') { c.keys.forEach(m => tone(m, t, len)); return; }
-  tone(c.bass, t, len);
+  if (PG.style !== 'mel') { pgKeys(c).forEach(m => tone(m, t, len)); return; }
+  if (handOn('lh')) tone(c.bass, t, len);
+  if (!handOn('rh')) return;
   const fast = PG.rhythm === 'e' || PG.rhythm === 't' || PG.rhythm === 's';
   pgRun(c).forEach(x => tone(x.m, t + x.beat * q, Math.max(0.2, fast ? Math.min(len - x.beat * q, x.len * q * 2) : len - x.beat * q)));
 }
@@ -14939,7 +15019,7 @@ function pgJamDrumsBack(){ PG.jam.drumsAt = Math.max(PG.t0, audio().currentTime 
     sheet.innerHTML = '<div class="psheet-head"><b>Options</b><button type="button" class="id-main" id="pgSheetDone">Done</button></div><div class="psheet-body"></div>';
     view.appendChild(sheet);
     const body = sheet.querySelector('.psheet-body');
-    [view.querySelector('.path-pick'), document.getElementById('pgStyleRow'), document.getElementById('pgRhyRow'), document.getElementById('pgDrumRow'), document.getElementById('pgBassRow'), document.getElementById('pgDroneRow'), document.getElementById('pgSayRow'), document.getElementById('rpSecRow'), document.getElementById('pgInvRow'), card.querySelector('.chord-opts'), view.querySelector('.path-next'), view.querySelector('.lib-count')].forEach(el => { if (el) body.appendChild(el); });
+    [view.querySelector('.path-pick'), document.getElementById('pgStyleRow'), document.getElementById('pgHandRow'), document.getElementById('pgRhyRow'), document.getElementById('pgDrumRow'), document.getElementById('pgBassRow'), document.getElementById('pgDroneRow'), document.getElementById('pgSayRow'), document.getElementById('rpSecRow'), document.getElementById('pgInvRow'), card.querySelector('.chord-opts'), view.querySelector('.path-next'), view.querySelector('.lib-count')].forEach(el => { if (el) body.appendChild(el); });
     const mirror = () => { document.getElementById('pgbKey').textContent = document.getElementById('pgKey').textContent; document.getElementById('pgbTempo').textContent = document.getElementById('pgBpm').textContent; };
     ['pgKey', 'pgBpm'].forEach(id => { try { new MutationObserver(mirror).observe(document.getElementById(id), { childList: true, characterData: true, subtree: true }); } catch (e) {} });
     mirror();
@@ -15002,8 +15082,16 @@ function tpUp(k){
 function tpSeq(k){
   const kk = k == null ? TPA.key : k, up = tpUp(kk), L = tpLH(kk), n = up.length;
   return up.concat(up.slice(0, -1).reverse()).map((st, i) => { const j = i < n ? i : 2 * n - 2 - i, off = st.m - up[0].m;
-    return Object.assign({}, st, { notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b), lh: L.t + off, lhF: L.f[j] != null ? L.f[j] : null }); });
+    return Object.assign({}, st, { notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b), lh: L.t + off, lhF: L.f[j] != null ? L.f[j] : null }); }).map(tpOneHand);
 }
+// One hand only (Bryant, Dec 22). Right hand only: no left-hand note, but the chord keeps the name it has with both
+// hands. Left hand only: the chord is still named over each note, and only the left hand is played, drawn and lit.
+function tpOneHand(st){
+  return HANDS.v === 'rh' ? Object.assign({}, st, { sym: tpSym(st), lh: null, lhF: null }) : HANDS.v === 'lh' && st.lh != null ? Object.assign({}, st, { lhOnly: true }) : st;
+}
+const tpMidis = st => st.lhOnly ? [st.lh] : st.notes.concat(st.lh != null ? [st.lh] : []);
+// the left hand's note by name, spelled as the chord's top note is (the same letter)
+const tpLhName = st => chordToneNamer(st.root, st.name, st.notes)(st.m).replace('b', '♭').replace('#', '♯');
 // the left hand's octave and fingers for this scale type and key, as on the scale page
 function tpLH(k){
   const t = 36 + k, H = HOUSES[TPA.house];
@@ -15014,6 +15102,7 @@ function tpLH(k){
   return { t, f };
 }
 function tpSym(st){
+  if (st.sym != null) return st.sym;
   const iv = new Set(st.notes.map(m => ((m - st.root) % 12 + 12) % 12)), nm = String(st.name).toLowerCase();
   const Q = { major: '', minor: 'm', diminished: '°', augmented: '+', 'dominant 7': '7', 'diminished 7': '°7', 'half-diminished 7': 'm7♭5', 'minor 7': 'm7', 'major 7': 'maj7', 'minor-major 7': 'm(maj7)', 'augmented 7': '+7' };
   let q = nm in Q ? Q[nm] : chordSymbol(st).slice(NAMES[st.root].length);
@@ -15033,7 +15122,8 @@ function tpPer(r){ return CHORD_PER_BEAT[r || TPA.rhythm] || 1; }
 function tpStaffSVG(seq, per){
   const sp = 10, ink = '#1b1f4b', w = 1.18 * sp, y0 = 130, base = 30, x0 = 62;
   // the left hand (Bryant, Dec 21) on a bass staff under the chords: its bottom line is G2
-  const hasL = seq.some(st => st.lh != null), yB = y0 + 110, baseB = 18, H = hasL ? 296 : 206, yLab = hasL ? 286 : 198;
+  // left hand only: the bass staff alone, where the chords' staff would be
+  const solo = seq.every(st => st.lhOnly), hasL = seq.some(st => st.lh != null), yB = solo ? y0 : y0 + 110, baseB = 18, H = hasL && !solo ? 296 : 206, yLab = hasL && !solo ? 286 : 198;
   let heldB = {};
   const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', T = 'font-family="Montserrat,system-ui,sans-serif"';
   const ACC = { 1: ['\ue262', 12], '-1': ['\ue260', 11], 0: ['\ue261', 9], 2: ['\ue263', 12], '-2': ['\ue264', 18] };
@@ -15045,7 +15135,7 @@ function tpStaffSVG(seq, per){
   const cs = seq.map((st, ci) => {
     if (ci && ci % (4 * per) === 0) { bars.push(x - 6); x += 10; held = {}; heldB = {}; }
     const cn = chordToneNamer(st.root, st.name, st.notes);
-    const parts = st.notes.map(m => {
+    const parts = solo ? [] : st.notes.map(m => {
       const nm = cn(m), L = LETTERS.indexOf(nm[0]), rest = nm.slice(1), acc = rest.split('#').length - 1 - (rest.split('b').length - 1);
       const dia = (Math.floor((m - acc) / 12) - 1) * 7 + L;
       return { m, acc, step: dia - base };
@@ -15068,8 +15158,8 @@ function tpStaffSVG(seq, per){
   });
   const W = x + 12;
   let out = '';
-  for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (y0 - i * sp) + '" y2="' + (y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
-  out += '<text x="16" y="' + (y0 - sp) + '" ' + F + ' fill="' + ink + '">\ue050</text>';
+  if (!solo) for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (y0 - i * sp) + '" y2="' + (y0 - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
+  if (!solo) out += '<text x="16" y="' + (y0 - sp) + '" ' + F + ' fill="' + ink + '">\ue050</text>';
   if (hasL) {
     for (let i = 0; i < 5; i++) out += '<line x1="10" x2="' + (W - 6) + '" y1="' + (yB - i * sp) + '" y2="' + (yB - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
     out += '<text x="16" y="' + (yB - 3 * sp) + '" ' + F + ' fill="' + ink + '">\ue062</text>';
@@ -15081,20 +15171,7 @@ function tpStaffSVG(seq, per){
   cs.forEach(c => { const b = Math.floor(c.ci / per), g = groups[groups.length - 1]; if (per > 1 && g && g.b === b) g.cs.push(c); else groups.push({ b, cs: [c] }); });
   let beams = '';
   groups.forEach(g => {
-    const all = [].concat(...g.cs.map(c => c.parts.map(p => p.step))), avg = all.reduce((a, s) => a + s, 0) / all.length, up = avg < 4;
-    g.cs.forEach(c => {
-      const ys = c.parts.map(p => y0 - p.step * sp / 2), hi = Math.min(...ys), lo = Math.max(...ys);
-      c.up = up; c.sx = up ? c.x + w - 0.6 : c.x + 0.6; c.from = up ? lo - 1.7 : hi + 1.7; c.end = up ? hi - 3.5 * sp : lo + 3.5 * sp;
-    });
-    if (g.cs.length > 1) {
-      const e = up ? Math.min(...g.cs.map(c => c.end)) : Math.max(...g.cs.map(c => c.end));
-      g.cs.forEach(c => { c.end = e; });
-      const a = g.cs[0], b = g.cs[g.cs.length - 1];
-      const beam = off => { const d = up ? off : -off, t = up ? 5 : -5;
-        return '<polygon points="' + a.sx + ',' + (e + d) + ' ' + b.sx + ',' + (e + d) + ' ' + b.sx + ',' + (e + d + t) + ' ' + a.sx + ',' + (e + d + t) + '" fill="' + ink + '"/>'; };
-      beams += beam(0) + (per === 4 ? beam(8) : '');
-      if (per === 3 && g.cs.length === 3) beams += '<text x="' + ((a.sx + b.sx) / 2) + '" y="' + (up ? e - 5 : e + 15) + '" text-anchor="middle" ' + T + ' font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">3</text>';
-    } else if (per > 1) g.cs[0].flag = true;
+    if (!solo) tpBeamR(g); // the chords' stems and beams
     // the left hand's stems and beams, the same beat groups
     const ls = g.cs.filter(c => c.lp); if (!ls.length) return;
     const lup = ls.reduce((a, c) => a + c.lp.step, 0) / ls.length < 4;
@@ -15109,6 +15186,22 @@ function tpStaffSVG(seq, per){
       if (per === 3 && ls.length === 3) beams += '<text x="' + ((a.lsx + b.lsx) / 2) + '" y="' + (lup ? e - 5 : e + 15) + '" text-anchor="middle" ' + T + ' font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">3</text>';
     } else if (per > 1) ls[0].lflag = true;
   });
+  function tpBeamR(g){
+    const all = [].concat(...g.cs.map(c => c.parts.map(p => p.step))), avg = all.reduce((a, s) => a + s, 0) / all.length, up = avg < 4;
+    g.cs.forEach(c => {
+      const ys = c.parts.map(p => y0 - p.step * sp / 2), hi = Math.min(...ys), lo = Math.max(...ys);
+      c.up = up; c.sx = up ? c.x + w - 0.6 : c.x + 0.6; c.from = up ? lo - 1.7 : hi + 1.7; c.end = up ? hi - 3.5 * sp : lo + 3.5 * sp;
+    });
+    if (g.cs.length > 1) {
+      const e = up ? Math.min(...g.cs.map(c => c.end)) : Math.max(...g.cs.map(c => c.end));
+      g.cs.forEach(c => { c.end = e; });
+      const a = g.cs[0], b = g.cs[g.cs.length - 1];
+      const beam = off => { const d = up ? off : -off, t = up ? 5 : -5;
+        return '<polygon points="' + a.sx + ',' + (e + d) + ' ' + b.sx + ',' + (e + d) + ' ' + b.sx + ',' + (e + d + t) + ' ' + a.sx + ',' + (e + d + t) + '" fill="' + ink + '"/>'; };
+      beams += beam(0) + (per === 4 ? beam(8) : '');
+      if (per === 3 && g.cs.length === 3) beams += '<text x="' + ((a.sx + b.sx) / 2) + '" y="' + (up ? e - 5 : e + 15) + '" text-anchor="middle" ' + T + ' font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">3</text>';
+    } else if (per > 1) g.cs[0].flag = true;
+  }
   cs.forEach(c => {
     let s = '';
     const steps = c.parts.map(p => p.step);
@@ -15131,7 +15224,7 @@ function tpStaffSVG(seq, per){
       const hx = side ? (c.up ? c.x + w - 1.2 : c.x - w + 1.2) : c.x;
       s += '<text class="tpn" data-m="' + p.m + '" x="' + hx + '" y="' + (y0 - p.step * sp / 2) + '" ' + F + ' fill="' + ink + '">\ue0a4</text>';
     });
-    s += '<line x1="' + c.sx + '" x2="' + c.sx + '" y1="' + c.from + '" y2="' + c.end + '" stroke="' + ink + '" stroke-width="1.2"/>';
+    if (!solo) s += '<line x1="' + c.sx + '" x2="' + c.sx + '" y1="' + c.from + '" y2="' + c.end + '" stroke="' + ink + '" stroke-width="1.2"/>';
     if (c.flag) s += '<text x="' + (c.sx - 0.6) + '" y="' + c.end + '" ' + F + ' fill="' + ink + '">' + (per === 4 ? (c.up ? '\ue242' : '\ue243') : (c.up ? '\ue240' : '\ue241')) + '</text>';
     if (c.lp) {
       const p = c.lp, y = yB - p.step * sp / 2;
@@ -15147,7 +15240,7 @@ function tpStaffSVG(seq, per){
     out += '<g class="tpc" data-i="' + c.ci + '" data-x="' + c.x + '"><rect x="' + (c.x - 8) + '" y="0" width="' + (dx - 2) + '" height="' + H + '" fill="transparent"/>' + s + '</g>';
   });
   out += beams;
-  return '<svg viewBox="0 0 ' + W + ' ' + H + '" data-w="' + W + '" style="min-width:' + Math.round(Math.min(W, 1400) * 0.8) + 'px;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="The path written out as chords' + (hasL ? ', with the left hand walking the scale under them' : '') + ', and the chord names above">' + out + '</svg>';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" data-w="' + W + '" style="min-width:' + Math.round(Math.min(W, 1400) * 0.8) + 'px;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="' + (solo ? 'The left hand walking the scale, one note for each chord of the path' : 'The path written out as chords') + (hasL && !solo ? ', with the left hand walking the scale under them' : '') + ', and the chord names above">' + out + '</svg>';
 }
 function tpTitle(){ const H = HOUSES[TPA.house]; return tpKeyName(TPA.key) + ' ' + (tpIsMajor() ? 'Major' : H.name) + ': ' + (tpIsMajor() ? TP_PATHS[TPA.path] : 'Two chords'); }
 function tpaRender(){
@@ -15204,7 +15297,7 @@ function tpKeys(st, seq){
   // for the path of scales". It is drawn exactly as the scale page draws its keyboard: on a phone the right hand and the
   // left hand as two keyboards one above the other, each filling the width; on a wider screen one keyboard for both
   // hands at the scale page's key size. Each hand holds only the keys this path plays, so it stays put chord to chord.
-  const lo0 = Math.min(...seq.map(x => Math.min(...x.notes))), hi0 = Math.max(...seq.map(x => Math.max(...x.notes)));
+  const solo = seq.every(x => x.lhOnly), own = x => solo ? [x.lh] : x.notes, lo0 = Math.min(...seq.map(x => Math.min(...own(x)))), hi0 = Math.max(...seq.map(x => Math.max(...own(x))));
   const lhs = seq.map(x => x.lh).filter(x => x != null), llo = lhs.length ? Math.min(...lhs) : lo0, lhi = lhs.length ? Math.max(...lhs) : lo0;
   const box = document.getElementById('tpKb'), narrow = ((box && box.clientWidth) || window.innerWidth) < BIG_KB_NARROW;
   tpKeys.narrow = narrow;
@@ -15212,19 +15305,19 @@ function tpKeys(st, seq){
   let rh = [], lh = [], tags = {}, colors = {};
   if (st) {
     const P = tpPal(), c = P[st.role === 'I' ? 0 : 1], f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh') || [];
-    rh = st.notes;
+    rh = own(st);
     // each key spelled as the chord spells it on the staff (C sharp in A major, not D flat)
     let cn = null; try { cn = chordToneNamer(st.root, st.name, st.notes); } catch (e) {}
     const nm = m => { try { return cn ? cn(m) : NAMES[m % 12]; } catch (e) { return NAMES[m % 12]; } };
-    st.notes.forEach((m, i) => { tags[m] = [nm(m), SOL[((m - TPA.key) % 12 + 12) % 12], String(f[i] != null ? f[i] : '-')]; colors[m] = c; });
+    if (!solo) st.notes.forEach((m, i) => { tags[m] = [nm(m), SOL[((m - TPA.key) % 12 + 12) % 12], String(f[i] != null ? f[i] : '-')]; colors[m] = c; });
     if (st.lh != null) { lh = [st.lh]; tags[st.lh] = [nm(st.m), SOL[((st.lh - TPA.key) % 12 + 12) % 12], String(st.lhF != null ? st.lhF : '-')]; colors[st.lh] = c; }
   }
   // on a phone each key is the scale page's size (an octave fills the width); the right hand's chords reach about two
   // octaves, so its keyboard slides sideways to the chord being played (see tpKbScroll)
   if (narrow) { const px = Math.min(2, ((box && box.clientWidth) || window.innerWidth) / (8 * BIG_KB_PHONE.W));
     const fixed = svg => svg.replace(/^<svg viewBox="0 0 ([\d.]+)/, (all, w) => '<svg style="width:' + Math.round(Number(w) * px) + 'px;max-width:none" viewBox="0 0 ' + w);
-    return '<div class="kb-rh"><div class="kb-hand">Right hand</div><div class="tp-kbs">' + fixed(keyboardSVG(rh, -1, tags, colors, false, Object.assign({}, BIG_KB_PHONE, { span: [lo0, hi0] }))) + '</div></div>' +
-    (lhs.length ? '<div class="kb-lh"><div class="kb-hand">Left hand</div><div class="tp-kbs">' + fixed(keyboardSVG(lh, -1, tags, colors, false, Object.assign({}, BIG_KB_PHONE, { span: [llo, lhi] }))) + '</div></div>' : ''); }
+    const right = solo ? '' : '<div class="kb-rh"><div class="kb-hand">Right hand' + (HANDS.v === 'rh' ? ' only' : '') + '</div><div class="tp-kbs">' + fixed(keyboardSVG(rh, -1, tags, colors, false, Object.assign({}, BIG_KB_PHONE, { span: [lo0, hi0] }))) + '</div></div>';
+    return right + (lhs.length ? '<div class="kb-lh"><div class="kb-hand">Left hand' + (solo ? ' only' : '') + '</div><div class="tp-kbs">' + fixed(keyboardSVG(lh, -1, tags, colors, false, Object.assign({}, BIG_KB_PHONE, { span: [llo, lhi] }))) + '</div></div>' : ''); }
   return sized(keyboardSVG(rh.concat(lh), -1, tags, colors, false, Object.assign({}, BIG_KB, { span: [Math.min(llo, lo0), hi0] })), BIG_KB_PX);
 }
 // a phone's sliding keyboards: bring the keys being played into the middle
@@ -15252,6 +15345,7 @@ function tpShow(i, seq){
     document.getElementById('tpNow').textContent = tpSym(st) + (st.label ? ' (' + st.label + ')' : '') + (inv ? ', right hand ' + inv : '') + ', ' + chordToneNamer(st.root, st.name, st.notes)(st.m) + ' on top' + (f ? '. Fingers ' + f.join(' ') : '');
     const box = document.getElementById('tpStaff'), g = box.querySelector('.tpc[data-i="' + i + '"]'), svg = box.querySelector('svg');
     if (g && svg && box.scrollWidth > box.clientWidth + 4) { const sc = svg.getBoundingClientRect().width / Number(svg.dataset.w || 1); box.scrollLeft = Math.max(0, Number(g.dataset.x) * sc - box.clientWidth / 3); }
+    if (st.lhOnly) document.getElementById('tpNow').textContent = tpLhName(st) + (st.lhF != null ? ', finger ' + st.lhF : '') + ', the left hand under ' + tpSym(st);
   }
 }
 // One pass from 'at' (beat 1 of a bar): the chords in the rhythm, the last one ringing to the next bar line, so every
@@ -15260,7 +15354,7 @@ function tpPass(at, key, rhythm){
   const seq = tpSeq(key), per = tpPer(rhythm), q = 60 / TPA.bpm, step = q / per, gen = TPA.gen, a = audio();
   const beats = Math.ceil(seq.length / per / 4 - 1e-9) * 4, end = at + beats * q;
   intoChordOut(() => {
-    seq.forEach((st, i) => { const t = at + i * step, len = i === seq.length - 1 ? end - t : step; st.notes.forEach(m => tone(m, t, Math.max(0.12, len - 0.04))); if (st.lh != null) tone(st.lh, t, Math.max(0.12, len - 0.04)); });
+    seq.forEach((st, i) => { const t = at + i * step, len = i === seq.length - 1 ? end - t : step; tpMidis(st).forEach(m => tone(m, t, Math.max(0.12, len - 0.04))); });
     if (document.getElementById('tpDrums').checked) { const was = DRUM.on; DRUM.on = true; try { grooveSchedule(TPA.t0, at, end, q); } finally { DRUM.on = was; } }
   });
   seq.forEach((_, i) => TPA.ui.push(setTimeout(() => { if (TPA.gen === gen && chordNow === TPA) tpShow(i, seq); }, Math.max(0, (at + i * step - a.currentTime) * 1000))));
@@ -15484,7 +15578,7 @@ function tpMidiNote(m){
     else if (t.dataset.tpdo) { try { pianoLoad(); } catch (er) {} tpDo(t.dataset.tpdo); }
     else if (t.dataset.tpconnect) { if (window.connectKeyboard) window.connectKeyboard(); }
     else if (t.id === 'tpRunStop') tpRunStop();
-    else if (t.classList.contains('tpc') && chordNow !== TPA) { const i = Number(t.dataset.i), st = tpSeq()[i]; if (st) { try { pianoLoad(); } catch (er) {} const a = audio(); intoChordOut(() => st.notes.concat(st.lh != null ? [st.lh] : []).forEach(m => tone(m, a.currentTime + 0.02, 1.2))); tpShow(i); } }
+    else if (t.classList.contains('tpc') && chordNow !== TPA) { const i = Number(t.dataset.i), st = tpSeq()[i]; if (st) { try { pianoLoad(); } catch (er) {} const a = audio(); intoChordOut(() => tpMidis(st).forEach(m => tone(m, a.currentTime + 0.02, 1.2))); tpShow(i); } }
   });
   addEventListener('hashchange', () => { if (location.hash !== '#pathplay') tpaStop(); });
   document.getElementById('tpLand').addEventListener('click', e => {
@@ -15525,6 +15619,7 @@ function tpMidiNote(m){
     addEventListener('hashchange', () => setTimeout(() => { if ((view.hidden || location.hash !== '#pathplay') && !sheet.hidden) open(false); }, 0));
   })();
   window.tpReady = true;
+  handsTag();
   if (!document.getElementById('libTP').hidden) tpEnter();
 })();
 // Bryant (Dec 20): The Paths looks just like Scales. Its front page is the scale types, each a coloured card with its
