@@ -3228,6 +3228,8 @@ function chordSign(rootName, r, ivs){
   if (has(4)) return p === 5 ? -1 : p ? 1 : 0;
   return has(3) && has(7) ? ([4, 6, 11].includes(p) ? 1 : p === 9 ? 0 : -1) : 0;
 }
+// Bryant (Dec 23): "Put B♭ back in C7": C7 is C E G B♭ in every key, sharp keys like G included
+const isC7 = (r, ivs) => ((r % 12) + 12) % 12 === 0 && ivs.includes(4) && ivs.includes(10);
 // writes the black keys of a set of names all in sharps (sg 1) or all in flats (sg -1); E sharp and B sharp stay as they are
 function oneSign(map, sg){
   const v = Object.values(map); if (!sg && v.some(n => n[1] === '#') && v.some(n => n[1] === 'b')) sg = -1;
@@ -3278,8 +3280,8 @@ function keyNames(i, k){
 const prettyKey = nm => nm.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
 // names: the key's twelve note names. A black key always reads as the key writes it; the chord's own letters still give E sharp and B sharp
 function chordToneNamer(root, name, midis, names){
-  const N = names || NAMES, map = spellChordTones(N[root], root, [...new Set(midis.map(m => ((m - root) % 12 + 12) % 12))], name) || {};
-  return m => { const p = ((m % 12) + 12) % 12; return N[p].length > 1 ? N[p] : map[p] || N[p]; };
+  const N = names || NAMES, ivs = [...new Set(midis.map(m => ((m - root) % 12 + 12) % 12))], map = spellChordTones(N[root], root, ivs, name) || {}, c7 = isC7(root, ivs);
+  return m => { const p = ((m % 12) + 12) % 12; return c7 && p === 10 ? 'Bb' : N[p].length > 1 ? N[p] : map[p] || N[p]; };
 }
 // Movable-do syllables, counted in semitones above the key's tonic
 const SOL = ['Do','Di','Re','Me','Mi','Fa','Fi','Sol','Le','La','Te','Ti'];
@@ -15146,6 +15148,7 @@ function pgChordsRaw(pi, k){
     // an inversion drill puts the inversion's lowest note in the left hand too, written as a slash chord (C/E)
     const lowPc = pick.notes[0] % 12, bass = 43 + (((P.oneRoot ? lowPc : r.pc) - 43) % 12 + 12) % 12;
     const nm = x => x[0] + x.slice(1).replace(/b/g, '♭').replace(/#/g, '♯'), tones = oneSign(spellChordTones(P.oneRoot ? r.name : r.letter, r.pc, T.s, T.name) || {}, sg);
+    if (isC7(r.pc, T.s)) tones[10] = 'Bb';
     // Bryant: in the diminished chords, no double flats; D double flat reads C, B double flat reads A
     if (/^(dim|dim7|m7b5)$/.test(type)) Object.keys(tones).forEach(pc => { if (/bb$/.test(tones[pc])) tones[pc] = PG_PLAIN[pc]; });
     const sym = nm(r.name) + T.sym + (P.oneRoot && pick.inv ? '/' + nm(tones[lowPc] || NG_PC[lowPc]) : '');
