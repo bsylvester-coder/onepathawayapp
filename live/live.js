@@ -1,0 +1,148 @@
+// The live lesson inside One Path Away (Bryant, Dec 23): "click back into the app and then I can see what they're clicking".
+// The lesson room sits in a frame on top of the app. It can fill the screen or shrink to a small window that floats over
+// the app, so the call never stops. While it's small, and only while the student leaves it on, the teacher in that lesson
+// sees this page as it changes, and where it's tapped. Loaded only when a student taps Join live session.
+(() => {
+if (window.opaLive) return;
+const ROOM = new URL(window.OPA_ROOM || location.origin).origin;
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const CSS = `.ol{position:fixed;z-index:12000;display:flex;flex-direction:column;background:#111219;color:#ececf1;font:600 14px/1.2 Montserrat,system-ui,sans-serif;overflow:hidden}
+.ol.full{inset:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+.ol.small{width:clamp(200px,48vw,290px);border-radius:18px;box-shadow:0 0 0 2px #d9b46a,0 18px 40px -12px #000}
+.ol iframe{flex:1;width:100%;min-height:0;border:0;display:block;background:#111219}
+.ol.small iframe{flex:none;height:clamp(110px,30vw,180px)}.ol.bare{width:min(92vw,310px)}.ol.bare iframe{height:1px;opacity:0}
+.ol-bar{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 8px 4px 14px;touch-action:none;-webkit-user-select:none;user-select:none}
+.ol.small .ol-bar{cursor:grab;padding:2px 4px 2px 12px;gap:2px}.ol-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ol button{flex:none;min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:700 14px Montserrat,system-ui,sans-serif;box-shadow:none;cursor:pointer}
+.ol button.ol-go{background:linear-gradient(120deg,#4a55a8,#6a5dd0)}.ol.small button{padding:0 10px;background:none}.ol [hidden]{display:none!important}
+.ol-eye{display:flex;align-items:center;gap:9px;margin:0;padding:8px 12px;min-height:44px;cursor:pointer;background:#1d1c33;font-size:13px}.ol-eye input{flex:none;width:20px;height:20px;margin:0;accent-color:#62c27e}
+.ol-help{padding:20px;display:grid;gap:14px;justify-items:center;text-align:center}.ol-help a{color:#c9bdff}
+.ol-say{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12001;max-width:min(92vw,440px);padding:12px 18px;border-radius:18px;background:#f5f2ff;color:#1b1f4b;font:600 15px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 34px -12px #000}`;
+let box = null, frame, title, bApp, bBack, bHide, bOut, eye, eyeBox, eyeText, help, mode = 'full', state = 'out', share = true, seen = false, ready = 0, sayAt = 0;
+const post = (k, more) => frame && frame.contentWindow && frame.contentWindow.postMessage({ opa: 1, k, ...more }, ROOM);
+function say(t){ document.querySelector('.ol-say')?.remove(); const e = mk('div', 'ol-say', t); e.setAttribute('role', 'status'); document.body.append(e); clearTimeout(sayAt); sayAt = setTimeout(() => e.remove(), 5000); }
+function size(v){
+  mode = v; box.className = 'ol ' + (v === 'full' ? 'full' : 'small') + (v === 'bare' ? ' bare' : '');
+  if (v === 'full') { box.style.left = box.style.top = box.style.right = box.style.bottom = ''; }
+  else if (!box.style.left) { box.style.right = 'max(10px,env(safe-area-inset-right,0px))'; box.style.bottom = 'calc(14px + env(safe-area-inset-bottom,0px))'; }
+  if (v === 'small' && location.hash === '#lesson') location.hash = '#home';
+  words(); post('shown', { v }); if (v !== 'full') requestAnimationFrame(inside);
+}
+function words(){
+  const s = mode !== 'full';
+  title.textContent = mode === 'bare' && state === 'in' ? (share ? 'Teacher sees this' : 'Only you see this') : s ? (state === 'in' ? 'Live' : 'Waiting') : 'One Path Away';
+  bApp.hidden = s || state === 'out'; bBack.hidden = !s; bHide.hidden = !s; bHide.textContent = mode === 'bare' ? 'Show' : 'Hide'; bOut.hidden = s || state !== 'out';
+  eyeBox.hidden = mode !== 'small' || state !== 'in'; eyeText.textContent = !share ? 'Only you see the app' : seen ? 'Teacher sees your app' : 'Teacher can see your app';
+}
+// The small window can be moved by its bar, and always stays on the screen
+function at(x, y){ const r = box.getBoundingClientRect(); box.style.right = box.style.bottom = 'auto'; box.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, x)) + 'px'; box.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, y)) + 'px'; }
+function inside(){ if (!box || mode === 'full') return; const r = box.getBoundingClientRect(); if (box.style.left && box.style.left !== 'auto') at(r.left, r.top); }
+function drag(bar){ let d = null;
+  bar.addEventListener('pointerdown', e => { if (mode === 'full' || e.target.closest('button')) return; const r = box.getBoundingClientRect(); d = [e.clientX - r.left, e.clientY - r.top]; bar.setPointerCapture(e.pointerId); });
+  bar.addEventListener('pointermove', e => { if (d) at(e.clientX - d[0], e.clientY - d[1]); });
+  for (const k of ['pointerup', 'pointercancel']) bar.addEventListener(k, () => { d = null; }); }
+function open(url){
+  if (box) { size('full'); return; }
+  if (!document.getElementById('olCss')) { const s = mk('style'); s.id = 'olCss'; s.textContent = CSS; document.head.append(s); }
+  box = mk('section'); box.id = 'opaLive'; box.setAttribute('aria-label', 'Live session');
+  const bar = mk('div', 'ol-bar'); title = mk('b', 'ol-t');
+  const b = (t, f, c) => { const x = mk('button', c, t); x.type = 'button'; x.addEventListener('click', f); return x; };
+  bApp = b('Open the app', () => size('small'), 'ol-go'); bBack = b('Go back', () => size('full')); bHide = b('Hide', () => size(mode === 'bare' ? 'small' : 'bare')); bOut = b('Close', close);
+  bBack.setAttribute('aria-label', 'Back to the lesson screen'); bar.append(title, bHide, bBack, bApp, bOut); drag(bar);
+  eyeBox = mk('label', 'ol-eye'); eye = mk('input'); eye.type = 'checkbox'; eye.checked = share = true; eyeText = mk('span'); eyeBox.append(eye, eyeText);
+  eye.addEventListener('change', () => { share = eye.checked; if (!share) mirror.stop(); post('share', { on: share }); words(); });
+  frame = mk('iframe'); frame.title = 'Lesson room'; frame.allow = 'camera; microphone; midi; autoplay; display-capture; fullscreen; screen-wake-lock; speaker-selection; clipboard-write'; frame.src = url;
+  help = mk('div', 'ol-help'); help.hidden = true; const p = mk('p', '', "The lesson room didn't open here."), a = mk('a', '', 'Open it in its own tab'); a.target = '_blank'; a.rel = 'noopener'; a.href = '#lesson'; help.append(p, a);
+  a.addEventListener('click', e => { const g = document.getElementById('rmGo'); if (g && g.href) a.href = g.href; else e.preventDefault(); setTimeout(close, 300); });
+  box.append(bar, eyeBox, help, frame); document.body.append(box); state = 'out'; seen = false; size('full');
+  ready = setTimeout(() => { help.hidden = false; }, 12000);
+}
+function close(){ if (!box) return; mirror.stop(); clearTimeout(ready); box.remove(); box = frame = null; }
+addEventListener('message', e => {
+  const d = e.data; if (!frame || e.source !== frame.contentWindow || e.origin !== ROOM || !d || d.opa !== 1) return;
+  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share }); }
+  else if (d.k === 'state') { state = ['in', 'wait'].includes(d.v) ? d.v : 'out'; if (state === 'out') { mirror.stop(); if (mode !== 'full') size('full'); } words(); }
+  else if (d.k === 'big') size('full');
+  else if (d.k === 'say') say(String(d.x || '').slice(0, 200));
+  else if (d.k === 'watch') { seen = !!d.on && share; if (seen) mirror.start(); else mirror.stop(); words(); }
+  else if (d.k === 'ack') mirror.ack(d.f);
+  else if (d.k === 'again') mirror.again();
+});
+addEventListener('resize', inside);
+
+// ---- What the teacher sees. Sent as small changes to the page, never as a video.
+const mirror = (() => {
+  // Not sent: sign-in, account, plans and the teacher's own page, what's typed into a box, and this window itself.
+  const PRIVATE = ['#account', '#plans', '#teacher'], SKIP = new Set(['SCRIPT', 'NOSCRIPT', 'TEMPLATE', 'AUDIO', 'LINK', 'META']), SOLO = new Set(['IFRAME', 'VIDEO', 'CANVAS', 'OBJECT', 'EMBED']);
+  const PIECE = 3000, BEAT = 120;
+  let on = false, obs, beat = 0, ids, alive, kids, next, list, attrs, texts, fresh, scrolls, vals, taps, view, hid, whole, epoch = 0, no = 0, open = new Map, busy = false, last = 0;
+  const reset = () => { ids = new WeakMap; alive = new Set; kids = new Map; next = 1; list = new Set; attrs = new Map; texts = new Set; fresh = new WeakSet; scrolls = new Set; vals = new Map; taps = []; };
+  const isPrivate = () => document.documentElement.classList.contains('gated') || PRIVATE.includes(location.hash) || [...document.querySelectorAll('.opa-gate')].some(g => !g.hidden && g.getClientRects().length);
+  const skip = n => n.nodeType === 3 ? false : n.nodeType !== 1 || SKIP.has(n.tagName) || n.id === 'opaLive' || n.id === 'opaIntro' || n.classList.contains('ol-say') || n.classList.contains('opa-gate');
+  const shut = el => el.nodeType === 1 && el.hasAttribute('hidden');
+  const keepAttr = (el, n, v) => !/^on/i.test(n) && !['srcdoc', 'action', 'formaction', 'ping', 'placeholder'].includes(n) && (n !== 'value' || el.tagName !== 'INPUT') && (!/^(xlink:)?href$/.test(n) || v[0] === '#') && (n !== 'src' && n !== 'poster' && n !== 'srcset' || el.tagName === 'IMG' && !/^(https?:)?\/\//.test(v) && !/^(blob|javascript):/i.test(v));
+  const value = el => el.tagName === 'SELECT' ? el.selectedIndex : el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.type === 'range' ? el.value : undefined;
+  function pack(n){ // one node and everything under it, with a number for each
+    const i = next++; ids.set(n, i); alive.add(i);
+    if (n.nodeType === 3) return [i, n.data];
+    const o = { i, g: n.localName }, a = {}; if (n.namespaceURI !== 'http://www.w3.org/1999/xhtml') o.s = 1;
+    for (const x of n.attributes) if (keepAttr(n, x.name, x.value)) a[x.name] = x.value;
+    if (Object.keys(a).length) o.a = a;
+    if (SOLO.has(n.tagName)) { o.g = 'div'; o.z = 1; kids.set(i, []); return o; }
+    const v = value(n); if (v !== undefined) { o.v = v; vals.set(i, v); }
+    if (n.scrollTop || n.scrollLeft) o.y = [n.scrollLeft, n.scrollTop];
+    const c = shut(n) ? [] : [...n.childNodes].filter(k => !skip(k)).map(pack); if (c.length) o.c = c;
+    kids.set(i, c.map(k => Array.isArray(k) ? k[0] : k.i)); return o;
+  }
+  const drop = i => { alive.delete(i); vals.delete(i); for (const k of kids.get(i) || []) drop(k); kids.delete(i); };
+  const known = n => { const i = ids.get(n); return i && alive.has(i) ? i : 0; };
+  function note(rs){ for (const r of rs) {
+    if (r.type === 'childList') { list.add(r.target); r.addedNodes.forEach(n => fresh.add(n)); }
+    else if (r.type === 'characterData') texts.add(r.target);
+    else { if (!attrs.has(r.target)) attrs.set(r.target, new Set); attrs.get(r.target).add(r.attributeName); if (r.attributeName === 'hidden') list.add(r.target); }
+  } }
+  const rootAttrs = el => Object.fromEntries([...el.attributes].filter(x => keepAttr(el, x.name, x.value)).map(x => [x.name, x.value]));
+  function all(){ obs.takeRecords(); reset(); hid = isPrivate(); view = innerWidth + 'x' + innerHeight; const w = [innerWidth, innerHeight];
+    if (hid) return { p: 1, w }; const b = document.body; ids.set(b, 1); alive.add(1); next = 2; const c = [...b.childNodes].filter(k => !skip(k)).map(pack); kids.set(1, c.map(k => Array.isArray(k) ? k[0] : k.i));
+    return { all: 1, w, h: rootAttrs(document.documentElement), b: rootAttrs(b), c, y: [scrollX, scrollY] }; }
+  function diff(){
+    note(obs.takeRecords()); if (isPrivate() !== hid) return all(); if (hid) return null;
+    const o = {}, born = next, put = (k, v) => (o[k] = o[k] || []).push(v);
+    for (const el of list) { const i = known(el); if (!i || i >= born || SOLO.has(el.tagName)) continue;
+      const was = kids.get(i) || [], now = shut(el) ? [] : [...el.childNodes].filter(k => !skip(k)).map(k => { const j = known(k); return j && !fresh.has(k) && was.includes(j) ? j : pack(k); }), nums = now.map(k => typeof k === 'number' ? k : Array.isArray(k) ? k[0] : k.i);
+      const gone = was.filter(j => !nums.includes(j)); if (!gone.length && was.length === nums.length && was.every((j, x) => j === nums[x])) continue; gone.forEach(drop); kids.set(i, nums); put('c', [i, now]); }
+    for (const [el, names] of attrs) { const root = el === document.documentElement; const i = root ? 0 : known(el); if (!root && (!i || i >= born)) continue; for (const n of names) { const v = el.getAttribute(n); if (v === null || keepAttr(el, n, v)) put('a', [i, n, v]); } }
+    for (const t of texts) { const i = known(t); if (i && i < born) put('t', [i, t.data]); }
+    list.clear(); attrs.clear(); texts.clear(); fresh = new WeakSet;
+    for (const el of document.querySelectorAll('select,input')) { const i = known(el), v = i ? value(el) : undefined; if (v !== undefined && vals.get(i) !== v) { vals.set(i, v); put('v', [i, v]); } }
+    for (const el of scrolls) { if (el === document) put('y', [0, scrollX, scrollY]); else { const i = known(el); if (i) put('y', [i, el.scrollLeft, el.scrollTop]); } } scrolls.clear();
+    if (view !== innerWidth + 'x' + innerHeight) { view = innerWidth + 'x' + innerHeight; o.w = [innerWidth, innerHeight]; }
+    if (taps.length) { o.p = taps; taps = []; }
+    return Object.keys(o).length ? o : null;
+  }
+  async function squeeze(s){ const raw = new TextEncoder().encode(s); let z = 0, b = raw;
+    if (raw.length > 700 && window.CompressionStream) { try { b = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); z = 1; } catch (e) { b = raw; } }
+    let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return [btoa(t), z]; }
+  async function tick(){
+    if (!on || busy || document.visibilityState !== 'visible') return;
+    // Two changes on the way at most. If no answer comes for 4 seconds, start over with the whole page.
+    if (open.size && Date.now() - last > 4000) { open.clear(); whole = true; }
+    if (open.size > 1) return;
+    busy = true; try {
+      const d = whole ? all() : diff(); if (!d) return;
+      if (whole) { whole = false; epoch++; no = 0; } const e = epoch, f = no++; open.set(e + ':' + f, 1); last = Date.now();
+      const [s, z] = await squeeze(JSON.stringify(d)), n = Math.ceil(s.length / PIECE);
+      for (let i = 0; i < n; i++) { if (!on || e !== epoch) return; post('bit', { e, f, i, n, z, s: s.slice(i * PIECE, (i + 1) * PIECE) }); if (i % 4 === 3) await new Promise(r => setTimeout(r, 60)); }
+    } catch (err) { console.error(err); whole = true; } finally { busy = false; }
+  }
+  const tap = e => { if (e.target.closest && e.target.closest('#opaLive,.ol-say')) return; if (e.type === 'pointermove' && !(e.buttons & 1)) return; const p = [Math.round(e.clientX), Math.round(e.clientY), e.type === 'pointermove' ? 0 : 1]; if (!p[2] && taps.length && !taps[taps.length - 1][2]) taps.pop(); if (taps.length < 20) taps.push(p); };
+  const slide = e => { scrolls.add(e.target); };
+  return {
+    start(){ if (!on) { on = true; reset(); obs = new MutationObserver(note); obs.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+      addEventListener('pointerdown', tap, true); addEventListener('pointermove', tap, true); document.addEventListener('scroll', slide, true); beat = setInterval(tick, BEAT); } open.clear(); whole = true; tick(); },
+    stop(){ if (!on) return; on = false; obs.disconnect(); clearInterval(beat); open.clear(); removeEventListener('pointerdown', tap, true); removeEventListener('pointermove', tap, true); document.removeEventListener('scroll', slide, true); reset(); },
+    ack(f){ open.delete(f); }, again(){ if (on) { open.clear(); whole = true; } }
+  };
+})();
+window.opaLive = { open, close, get on(){ return !!box; } };
+})();
