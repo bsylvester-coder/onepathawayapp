@@ -7972,10 +7972,16 @@ function introClose(){
   v.pause(); if (home) window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
   INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out'); introState(''); v.removeAttribute('src'); v.load(); }, 650);
 }
+// Bryant (Dec 23): "The video should start after the person puts their username in." So it waits until the sign-in screen and
+// the username screen are both done with, and until the family's usernames have loaded, which says if one still has to be typed.
+function introIn(){
+  if (typeof opaUser === 'undefined' || !document.getElementById('opaGate').hidden || !document.getElementById('opaWho').hidden) return false;
+  return !opaUser || opaProfiles !== null; // no opaUser with the gate open: a subscriber in the iPhone app, who has no username
+}
 function introMaybe(){
   if (INTRO.on || INTRO.shown || !INTRO.fresh || document.hidden) return;
   const html = document.documentElement;
-  if (html.classList.contains('gated') || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  if (html.classList.contains('gated') || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) || matchMedia('(prefers-reduced-motion:reduce)').matches || !introIn()) return;
   INTRO.home = false; introOpen();
 }
 // someone signed in on this device before: fetch the video while their sign-in is checked, so it starts at once
@@ -16695,7 +16701,7 @@ function opaProfShow(pick){
   if (opaProfile) { document.getElementById('whoBadgeName').textContent = opaProfile.username; document.getElementById('whoBadgeDot').textContent = opaProfile.username.trim().charAt(0); const own = !!(opaUser && opaUser.code); badge.setAttribute('aria-label', 'Practicing as ' + opaProfile.username + (own ? '. My practice' : '. Change profile')); badge.title = 'Practicing as ' + opaProfile.username + (own ? '' : ' · tap to change'); }
   opaWhoPlace(); opaRoomCheck();
   document.documentElement.classList.toggle('gated', !opaUser || show);
-  if (!show) { opaPlaceBack(); return; }
+  if (!show) { opaPlaceBack(); introMaybe(); return; }
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
   document.getElementById('whoName').value = '';
   document.getElementById('whoList').innerHTML = opaProfiles.map(p => '<button type="button" class="opa-who-btn' + (opaProfile && opaProfile.id === p.id ? ' on' : '') + '" data-pid="' + opaEsc(p.id) + '"><span class="opa-who-dot">' + opaEsc(p.username.trim().charAt(0)) + '</span>' + opaEsc(p.username) + '<i>›</i></button>').join('');
@@ -17320,7 +17326,7 @@ function opaGate(){
   const open = (!!opaUser && opaMember === true) || opaSubActive;
   const who = document.getElementById('opaWho'), me = document.getElementById('gateMe');
   g.hidden = open; document.documentElement.classList.toggle('gated', !open || !!(who && !who.hidden));
-  if (open) { me.hidden = true; return; }
+  if (open) { me.hidden = true; introMaybe(); return; }
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
   if (!opaChecked) return;
   const f = document.getElementById('gateFeed');
