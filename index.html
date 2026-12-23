@@ -7875,6 +7875,7 @@ function introClose(){
 }
 function introMaybe(){
   if (INTRO.on || introSeen()) return;
+  if (!['', '#', '#home'].includes(location.hash)) return; // someone is being taken back to the page they left: the intro waits for Home
   const html = document.documentElement;
   if (html.classList.contains('gated') || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) || document.getElementById('libMenu').hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   introOpen();
@@ -7884,6 +7885,12 @@ document.getElementById('introGo').addEventListener('click', () => {
   v.muted = false; box.classList.add('playing'); const p = v.play(); if (p && p.catch) p.catch(() => { if (INTRO.on) introClose(); });
 });
 document.getElementById('introSkip').addEventListener('click', introClose);
+// leaving the app in the middle: it waits, and coming back shows the tap button again, which goes on from the same place
+document.addEventListener('visibilitychange', () => {
+  const v = document.getElementById('introVid'), box = document.getElementById('opaIntro');
+  if (!INTRO.on || !box.classList.contains('playing') || v.ended) return;
+  if (document.hidden) v.pause(); else if (v.paused) { box.classList.remove('playing'); document.getElementById('introGo').focus({ preventScroll: true }); }
+});
 document.getElementById('introVid').addEventListener('ended', () => { introClose(); go('home'); });
 document.getElementById('introVid').addEventListener('error', () => { if (INTRO.on && document.getElementById('introVid').getAttribute('src')) introClose(); });
 document.addEventListener('keydown', e => {
