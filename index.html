@@ -679,7 +679,6 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .ear-slot.ok{background:linear-gradient(120deg,#1f8a5b,#43c08a);color:#fff}
 .acct-card{display:grid;gap:12px}.acct-del-link{background:none;border:0;padding:4px 0;font:600 14px var(--sys,system-ui);color:#d33a3a;justify-self:center;cursor:pointer}.acct-del{display:grid;gap:10px;padding:16px;border-radius:16px;border:1px solid rgba(211,58,58,.45);background:rgba(211,58,58,.07)}.acct-del h3{margin:0;font-size:18px}.acct-del p{margin:0;line-height:1.4}.acct-del-row{display:flex;gap:10px;flex-wrap:wrap}.acct-del-row button{flex:1 1 140px;padding:12px 16px;border-radius:14px;font:700 15px var(--sys,system-ui);cursor:pointer}.acct-del-yes{background:#d33a3a;color:#fff;border:0}.acct-del-yes:disabled{opacity:.55}.acct-field{display:grid;gap:6px}.acct-field input{font:600 17px var(--sys,system-ui);padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.06);color:inherit}
 .acct-list{display:grid;gap:8px}.acct-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}.acct-row small{grid-column:1/-1;opacity:.7}
-.hm-acct{font-weight:700}
 .tch-list{display:grid;gap:10px}.tch-st{border-radius:14px;background:rgba(127,127,127,.08);overflow:hidden}
 .tch-st>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:12px 14px;cursor:pointer}
 .tch-st>button b{font-size:16px}.tch-st>button small{grid-column:1/-1;opacity:.72;font-size:13px}.tch-st>button span{font-weight:700;white-space:nowrap}
@@ -962,9 +961,19 @@ body.home-dark::before{content:"";position:fixed;inset:0;z-index:-1;pointer-even
 .hm-path.unfold .hm-stop:not(.on) :is(.hm-txt,.hm-gems){opacity:0}
 .hm-path.unfold .hm-stop .hm-ic{transition:transform .5s cubic-bezier(.2,1.7,.4,1),opacity .2s,box-shadow .3s}
 .hm-path.unfold .hm-stop :is(.hm-txt,.hm-gems){transition:opacity .5s .12s}
-/* the light the road leads to, from the app's icon */
-.hm-sun{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 40% 35%,#fffdf5,#fdf0cf 70%);box-shadow:0 0 26px 8px rgba(255,240,205,.5),0 0 90px 36px rgba(255,225,170,.2);transition:opacity .8s,transform .8s}
-.hm-path.unfold .hm-sun:not(.on){opacity:0;transform:scale(.4)}
+/* the end of the road: it runs into a small keyboard whose upright white keys are My practice, Plans and About */
+.hm-end{position:absolute;z-index:1;box-sizing:border-box;height:148px;padding:0 7px 7px;border-radius:12px 12px 14px 14px;display:flex;flex-direction:column;background:linear-gradient(#2b2438,#17131f);box-shadow:0 0 0 1.5px #d9b46a,0 14px 30px -10px rgba(0,0,0,.8),0 0 70px 14px rgba(255,225,170,.2);transition:opacity .7s,transform .7s cubic-bezier(.2,1.3,.4,1)}
+.hm-path.unfold .hm-end:not(.on){opacity:0;transform:scale(.8)}
+.he-name{margin:0;height:27px;display:grid;place-items:center;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap;color:#e5c88a}
+.he-keys{flex:1;display:flex;gap:2px;min-height:0;border-top:2px solid #8c2f3c;border-radius:0 0 8px 8px}
+.he-k{position:relative;top:0;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:0 0 11px;border-radius:0 0 8px 8px;text-decoration:none;color:#33293f;background:linear-gradient(#f3e8d2,#fffaf0 45%,#fffdf8);box-shadow:inset 0 -5px 0 #e2d2b2;transition:top .12s,background .12s,box-shadow .12s;-webkit-tap-highlight-color:transparent}
+.he-k[hidden]{display:none}
+.he-k svg{width:25px;height:25px;color:#9a6a1c}
+.he-k span{font:700 11.5px/1 Montserrat,system-ui,sans-serif}
+.he-k.bk::after{content:"";position:absolute;z-index:1;right:-14px;top:0;width:26px;height:43px;border-radius:0 0 5px 5px;pointer-events:none;background:linear-gradient(#3b3347,#17131f 80%);box-shadow:inset 0 -4px 0 #4b4259,0 3px 5px rgba(0,0,0,.4)}
+.he-k:active,.he-k.hit{top:3px;background:linear-gradient(#ffe9b0,#fff3cf);box-shadow:inset 0 -2px 0 #e0bd72,0 0 26px 4px rgba(255,214,130,.65)}
+.he-k:focus-visible{outline:3px solid #7c8cff;outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){.hm-end,.he-k{transition:none}}
 .hm-introb{background:none;border:0;cursor:pointer}
 @media (max-width:350px){.hm-stop .hm-lab{font-size:15px}.hm-why{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.hm-stop.here .hm-ic::after{animation:none;opacity:1}.hm-stop .hm-ic{transition:none}}
@@ -2079,17 +2088,18 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <a class="hm-row hm-stop" href="#paths" style="--c:#e8a0f0"><span class="hm-ic" style="color:#e8a0f0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 23c4 0 4-6 8-6s4 6 8 6M4 13c4 0 4-6 8-6s4 6 8 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="5" r="2.4" fill="currentColor"/><circle cx="4" cy="23" r="2.4" fill="currentColor"/></svg><span class="hm-gems" data-gems="paths"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Chords</span><span class="hm-why">Scales grow into chords</span></span></a>
       <a class="hm-row hm-stop" href="#arps" style="--c:#ff8f70"><span class="hm-ic" style="color:#ff8f70"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22 9 14l6 6 10-15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3.5" cy="22" r="2.4" fill="currentColor"/><circle cx="9" cy="14" r="2.4" fill="currentColor"/><circle cx="15" cy="20" r="2.4" fill="currentColor"/><circle cx="24.5" cy="5.5" r="2.4" fill="currentColor"/></svg><span class="hm-gems" data-gems="arps"></span></span><span class="hm-txt"><span class="hm-lab">Arpeggios</span><span class="hm-why">Chords, one note at a time</span></span></a>
       <a class="hm-row hm-stop" href="#progressions" style="--c:#f5c542"><span class="hm-ic" style="color:#f5c542"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="15" width="5" height="9" rx="1.5" fill="currentColor"/><rect x="11.5" y="10" width="5" height="14" rx="1.5" fill="currentColor"/><rect x="20" y="5" width="5" height="19" rx="1.5" fill="currentColor"/><path d="M5.5 11 14 6l8.5-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/></svg><span class="hm-gems" data-gems="progressions"></span></span><span class="hm-txt"><span class="hm-lab">Progressions</span><span class="hm-why">Chords become songs</span></span></a>
-      <span class="hm-sun" id="hmSun" aria-hidden="true"></span>
+      <div class="hm-end" id="hmEnd">
+        <p class="he-name">The Rehearsal Ready Pianist</p>
+        <div class="he-keys">
+          <a class="he-k" id="hmAcct" href="#account" aria-label="Sign in to save your scores"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="9.5" r="5"/><path d="M4.5 24c1-5 4.7-7.5 9.5-7.5s8.5 2.5 9.5 7.5"/></svg><span>Sign in</span></a>
+          <a class="he-k" id="hmTeach" href="#teacher" aria-label="Students' practice" hidden><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10" r="4.3"/><path d="M2.5 23c.8-4.5 3.800-6.800 8-6.800s7.200 2.3 8 6.800"/><path d="M18.5 6a4.3 4.3 0 0 1 0 8M21.5 17c2.200 1 3.5 3 4 6"/></svg><span>Students</span></a>
+          <a class="he-k" id="hmPlans" href="#plans" aria-label="Plans and pricing"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h10l10.5 10.5L15 25 4 14.5z"/><circle cx="9.5" cy="10" r="1.3" fill="currentColor"/></svg><span>Plans</span></a>
+          <a class="he-k" href="#about" aria-label="About and credits"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="10"/><path d="M14 13v6.5M14 8.800v.1"/></svg><span>About</span></a>
+        </div>
+      </div>
     </div>
     <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><a class="hm-live" id="hmRoom" href="#lesson" hidden><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a></div>
-    <a class="hm-about hm-acct" id="hmAcct" href="#account">Sign in to save your scores</a>
-    <a class="hm-about hm-acct" id="hmTeach" href="#teacher" hidden>Students' practice</a>
-    <a class="hm-about" id="hmPlans" href="#plans">Plans and pricing</a>
-    <a class="hm-about" href="#about">About and credits</a>
   </nav>
-  <header class="lib-head lib-head-foot">
-    <p class="lib-eyebrow">The Rehearsal Ready Pianist</p>
-  </header>
   <div id="libLesson" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Live session</span><span></span></nav>
     <section class="card path-sec rm-card" id="rmStudent" hidden>
@@ -7670,17 +7680,19 @@ function hrPlaces(n, W){
     const med = W < 350 ? 64 : 74, H = W < 350 ? 144 : 150, r = med / 2, edge = Math.max(r + 14, W * .16);
     for (let i = 0; i < n; i++) P.push({ x: i % 2 ? W - edge : edge, y: 88 + i * H, dx: 0, dy: 1, side: i % 2 ? 'l' : 'r' });
     const last = P[n - 1];
-    return { P, med, road: W < 350 ? 26 : 29, k: H * .74, start: { x: W / 2, y: 0, dx: 0, dy: 1 }, end: { x: W / 2, y: last.y + 118, dx: 0, dy: 1 }, height: last.y + 178, wide: false };
+    return { P, med, road: W < 350 ? 26 : 29, k: H * .74, start: { x: W / 2, y: 0, dx: 0, dy: 1 }, end: { x: W / 2, y: last.y + 112, dx: 0, dy: 1 }, box: { x: W / 2, y: last.y + 100, w: Math.min(272, W - 24) }, height: last.y + 256, wide: false };
   }
   const four = W >= 960, rows = four ? [4, 3, 3] : [3, 2, 3, 2], H = 212, med = 88;
   const at = { 4: [.12, .363, .607, .85], 3: four ? [.22, .5, .78] : [.2, .5, .8], 2: [.3, .7] };
+  // the last row stops short, to leave room for the keyboard the road runs into
+  const tail = four ? [.14, .36, .58] : [.56, .82];
   let i = 0;
   rows.forEach((c, r) => {
     const back = r % 2;
-    for (let j = 0; j < c && i < n; j++, i++) { const f = at[c][back ? c - 1 - j : j]; P.push({ x: f * W, y: 76 + r * H + (j % 2 ? 16 : -8), dx: back ? -1 : 1, dy: 0, side: 'b' }); }
+    for (let j = 0; j < c && i < n; j++, i++) { const f = (r === rows.length - 1 ? tail : at[c])[back ? c - 1 - j : j]; P.push({ x: f * W, y: 76 + r * H + (j % 2 ? 16 : -8), dx: back ? -1 : 1, dy: 0, side: 'b' }); }
   });
-  const last = P[n - 1], dir = last.dx;
-  return { P, med, road: 38, k: 105, turn: four ? Math.min(178, W * .175) : W * .28, start: { x: -40, y: P[0].y + 26, dx: 1, dy: 0 }, end: { x: last.x + dir * Math.min(170, (dir > 0 ? W - last.x : last.x) - 30), y: last.y - 6, dx: dir, dy: 0 }, height: P[n - 1].y + 150, wide: true };
+  const last = P[n - 1], dir = last.dx, bw = 272, bx = last.x + dir * Math.max(250, Math.min(300, (dir > 0 ? W - last.x : last.x) * .5));
+  return { P, med, road: 38, k: 105, turn: four ? Math.min(178, W * .175) : W * .28, start: { x: -40, y: P[0].y + 26, dx: 1, dy: 0 }, end: { x: bx - dir * (bw / 2 - 12), y: last.y - 6, dx: dir, dy: 0 }, box: { x: bx, y: last.y - 80, w: bw }, lastTurn: four ? 0 : 8, height: last.y + 142, wide: true };
 }
 // the middle of the road as points a couple of pixels apart, with the distance along it and where each stop falls
 function hrLine(L){
@@ -7688,7 +7700,7 @@ function hrLine(L){
   let s = 0, px = null, py = null;
   for (let i = 0; i < A.length - 1; i++) {
     const a = A[i], b = A[i + 1], turn = L.wide && a.dx * b.dx < 0, far = Math.hypot(b.x - a.x, b.y - a.y);
-    const k = turn ? L.turn : L.wide ? Math.min(L.k, far * .42) : Math.min(L.k, Math.abs(b.y - a.y) * .74), N = Math.max(8, Math.ceil(far / 2));
+    const k = turn ? (i === L.lastTurn ? L.turn * .72 : L.turn) : L.wide ? Math.min(L.k, far * .42) : Math.min(L.k, Math.abs(b.y - a.y) * .74), N = Math.max(8, Math.ceil(far / 2));
     const x1 = a.x + a.dx * k, y1 = a.y + a.dy * k, x2 = b.x - b.dx * k, y2 = b.y - b.dy * k;
     for (let j = i ? 1 : 0; j <= N; j++) {
       const t = j / N, u = 1 - t, x = u * u * u * a.x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * b.x, y = u * u * u * a.y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * b.y;
@@ -7705,9 +7717,7 @@ function hrBuild(colors, W){
   const pos = s => { s = Math.max(0, Math.min(R.len, s)); while (q > 0 && R.pts[q].s > s) q--; while (q < R.pts.length - 2 && R.pts[q + 1].s < s) q++;
     const a = R.pts[q], b = R.pts[q + 1], t = (s - a.s) / ((b.s - a.s) || 1), l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, nx: -(b.y - a.y) / l, ny: (b.x - a.x) / l }; };
   const col = s => { let i = 0; while (i < R.at.length && R.at[i] < s) i++; if (!i) return rgb[0]; if (i >= R.at.length) return hrMix(rgb[rgb.length - 1], [255, 244, 214], Math.min(1, (s - R.at[i - 1]) / (R.len - R.at[i - 1]))); return hrMix(rgb[i - 1], rgb[i], (s - R.at[i - 1]) / (R.at[i] - R.at[i - 1])); };
-  // the road narrows into the light at the end, like the app's icon
-  const tail = R.at[R.at.length - 1] + (R.len - R.at[R.at.length - 1]) * .25;
-  const half = s => L.road / 2 * (s < tail ? 1 : 1 - .62 * (s - tail) / (R.len - tail));
+  const half = () => L.road / 2;
   const p = (o, d) => (o.x + o.nx * d).toFixed(1) + ' ' + (o.y + o.ny * d).toFixed(1);
   const keys = [];
   for (let i = 0; i < n; i++) {
@@ -7738,20 +7748,20 @@ function hrMarks(){
 function hrLayout(){
   const box = document.getElementById('hmPath'), svg = document.getElementById('hmRoad'), W = box.clientWidth;
   if (!W) return;
-  hrMarks();
+  hrMarks(); hrEnd();
   if (W === HR.w) return;
   HR.w = W;
-  const stops = [...box.querySelectorAll('.hm-stop')], B = hrBuild(stops.map(a => a.style.getPropertyValue('--c').trim()), W), L = B.L, sun = document.getElementById('hmSun');
+  const stops = [...box.querySelectorAll('.hm-stop')], B = hrBuild(stops.map(a => a.style.getPropertyValue('--c').trim()), W), L = B.L, end = document.getElementById('hmEnd');
   box.style.height = L.height + 'px'; box.style.setProperty('--med', L.med + 'px');
   svg.setAttribute('width', W); svg.setAttribute('height', L.height);
   svg.innerHTML = B.keys.map(k => '<g class="hr-k">' + k.svg + '</g>').join('');
   stops.forEach((a, i) => { const p = L.P[i], r = L.med / 2, st = a.style; a.dataset.side = p.side;
     if (p.side === 'b') { const w = Math.min(216, W * .27); st.left = p.x - w / 2 + 'px'; st.top = p.y - r + 'px'; st.width = w + 'px'; st.height = ''; }
     else { st.top = p.y - 54 + 'px'; st.height = '108px'; st.left = p.side === 'r' ? p.x - r + 'px' : '0'; st.width = (p.side === 'r' ? W - p.x + r : p.x + r) + 'px'; } });
-  sun.style.left = L.end.x + 'px'; sun.style.top = L.end.y + 'px';
+  end.style.left = L.box.x - L.box.w / 2 + 'px'; end.style.top = L.box.y + 'px'; end.style.width = L.box.w + 'px';
   HR.data = B; HR.keys = [...svg.children]; HR.stops = stops;
   if (HR.done || matchMedia('(prefers-reduced-motion:reduce)').matches) { HR.done = true; box.classList.remove('unfold'); return; }
-  HR.shown = 0; stops.forEach(a => a.classList.remove('on')); sun.classList.remove('on'); box.classList.add('unfold');
+  HR.shown = 0; stops.forEach(a => a.classList.remove('on')); end.classList.remove('on'); box.classList.add('unfold');
   hrUnfold();
 }
 // The road unfolds key by key as far as you can see, and goes on unfolding while you scroll. It does this once each time
@@ -7770,7 +7780,7 @@ function hrUnfold(){
     HR.shown = Math.min(Math.max(to, was), HR.shown + Math.max(0, now - last) / 1000 * (K.length > 150 ? 95 : 70)); last = now;
     const n = Math.floor(HR.shown);
     for (let i = was; i < n; i++) { const g = HR.keys[i]; g.classList.add('on', 'new'); setTimeout(() => g.classList.remove('new'), 130); HR.data.stopKey.forEach((k, j) => { if (k === i) HR.stops[j].classList.add('on'); }); }
-    if (n >= K.length) { document.getElementById('hmSun').classList.add('on'); HR.done = true; setTimeout(() => box.classList.remove('unfold'), 1200); return; }
+    if (n >= K.length) { document.getElementById('hmEnd').classList.add('on'); HR.done = true; setTimeout(() => box.classList.remove('unfold'), 1200); return; }
     if (n < to) HR.raf = requestAnimationFrame(run);
   };
   HR.raf = requestAnimationFrame(run);
@@ -7778,6 +7788,19 @@ function hrUnfold(){
 function hrShowAll(){ HR.done = true; document.getElementById('hmPath').classList.remove('unfold'); }
 addEventListener('scroll', () => { if (!HR.done) hrUnfold(); }, { passive: true });
 new MutationObserver(() => { if (!HR.done) hrUnfold(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+// The end of the road (Bryant, Dec 23: "figure out a creative way to deal with the bottom of the page"): the road of keys runs
+// into a small keyboard, and the pages that used to be lines of text are its upright white keys. Each one plays, then opens.
+const HR_END_NOTES = [77, 79, 81, 83, 84]; // on up the scale from the last stop
+function hrEndKeys(){ return [...document.querySelectorAll('#hmEnd .he-k')].filter(a => !a.hidden && getComputedStyle(a).display !== 'none'); }
+function hrEnd(){ hrEndKeys().forEach((a, i, all) => a.classList.toggle('bk', i < all.length - 1 && i !== 2)); } // black keys as on a real keyboard from C: none after the third
+hrEnd();
+new MutationObserver(hrEnd).observe(document.getElementById('hmEnd'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
+document.getElementById('hmEnd').addEventListener('click', e => {
+  const a = e.target.closest('a.he-k'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+  e.preventDefault(); if (a.classList.contains('hit')) return;
+  try { tone(HR_END_NOTES[hrEndKeys().indexOf(a)], audio().currentTime + .005, .24); } catch (x) {}
+  a.classList.add('hit'); setTimeout(() => { a.classList.remove('hit'); go(a.hash.slice(1)); }, 260);
+});
 // Sound before sight (Bryant): a tapped stop plays its note and lights up, then its section opens.
 document.getElementById('hmPath').addEventListener('click', e => {
   const a = e.target.closest('.hm-stop'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
@@ -16940,7 +16963,7 @@ function opaAcctRender(){
     }).join('');
   });
 }
-function opaMenuBadge(){ const a = document.getElementById('hmAcct'); if (a) a.textContent = opaUser ? 'My practice: ' + (opaUser.code ? opaCode.u : opaUser.email) : 'Sign in to save your scores'; opaGate(); }
+function opaMenuBadge(){ const a = document.getElementById('hmAcct'); if (a) { a.setAttribute('aria-label', opaUser ? 'My practice: ' + (opaUser.code ? opaCode.u : opaUser.email) : 'Sign in to save your scores'); a.querySelector('span').textContent = opaUser ? 'Practice' : 'Sign in'; } opaGate(); }
 // Bryant (Dec 15): you sign in before you get into the app. The sign-in screen covers every section until a member is
 // signed in, and comes back on sign-out. Membership is checked by the server when it sends the code.
 var opaChecked = false;
