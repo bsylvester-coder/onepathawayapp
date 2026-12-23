@@ -15845,16 +15845,18 @@ function rpRows(on){
   mel.textContent = on ? 'Piano and drums' : 'Melodic (arpeggio)'; harm.hidden = on;
   if (on) mel.classList.toggle('on', rpPiano());
 }
-// A section as sheet music: the treble staff, two bars to a line on a phone and one line where there's room
+// A section as sheet music: the treble staff, two bars to a line on a phone and one line where there's room. Every line of
+// every section is drawn on the same width, so all eight come out one size with their edges lined up; fewer bars on a line
+// only spread out, as on the sheet (Bryant, Dec 23: the sizes went "up and down" from section to section).
 function rpStaffSVG(s, k, per){
-  const bars = rpBars(s, k), sp = 9, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.18 * sp, X0 = 70, cols = Math.min(per, bars.length), W = X0 + 8 + Math.max(2, cols) * 171, bw = (W - 8 - X0) / cols, gap = (bw - 20) / 4;
+  const bars = rpBars(s, k), sp = 9, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', hw = 1.18 * sp, X0 = 70, cols = Math.min(per, bars.length), W = X0 + 8 + per * 171;
   const accOf = n => n.nm[1] === '#' ? 1 : n.nm[1] === 'b' ? -1 : 0, stepOf = n => (Math.floor((n.m - accOf(n)) / 12) - 1) * 7 + LETTERS.indexOf(n.nm[0]) - 30;
   const steps = bars.flat().filter(e => !e.rest).map(stepOf), hi = Math.max(11, ...steps.map(x => x < 4 ? x + 7 : x + 1)) + 1, lo = Math.min(-4, ...steps.map(x => x < 4 ? x - 1 : x - 7)) - 1, RH = (hi - lo) * sp / 2;
   const ACC = { 1: ['\ue262', 11], '-1': ['\ue260', 10], 0: ['\ue261', 8] }, rows = Math.ceil(bars.length / cols);
   const line = (x1, y1, x2, y2, w, cls) => '<line' + (cls || '') + ' x1="' + x1 + '" x2="' + x2 + '" y1="' + y1 + '" y2="' + y2 + '" stroke="' + ink + '" stroke-width="' + w + '" pointer-events="none"/>';
   let out = '';
   for (let r = 0; r < rows; r++) {
-    const y0 = r * RH + hi * sp / 2, row = bars.slice(r * cols, (r + 1) * cols), right = X0 + row.length * bw;
+    const y0 = r * RH + hi * sp / 2, row = bars.slice(r * cols, (r + 1) * cols), right = W - 8, bw = (right - X0) / row.length, gap = (bw - 20) / 4;
     for (let i = 0; i < 5; i++) out += line(8, y0 - i * sp, right, y0 - i * sp, 1);
     out += '<text x="14" y="' + (y0 - sp) + '" ' + F + ' fill="' + ink + '" pointer-events="none">\ue050</text>';
     if (!r) [0, 2].forEach(u => { out += '<text x="52" y="' + (y0 - u * sp - 0.4) + '" text-anchor="middle" font-family="\'Times New Roman\',Times,serif" font-weight="700" font-size="' + 2.9 * sp + '" fill="' + ink + '" pointer-events="none">4</text>'; });
