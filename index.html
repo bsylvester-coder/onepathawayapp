@@ -2113,7 +2113,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <h2>Your lesson room</h2>
       <a class="id-main rm-go" id="rmOpen" target="_blank" rel="noopener">Open my lesson room</a>
       <h3 class="rm-h">Who can come in</h3>
-      <p class="label">A student you turn on sees Join live session at the top of their Home page. You still let each one in yourself. For a child under 13, get a parent's yes first.</p>
+      <p class="label" id="rmHow"></p>
       <div class="rm-list" id="rmList"></div>
       <div class="rm-all"><button type="button" data-rmall="1">Turn on everyone</button><button type="button" data-rmall="0">Turn off everyone</button></div>
       <p class="label" id="rmTeachFeed" role="status" hidden></p>
@@ -16375,11 +16375,26 @@ function opaProfShow(pick){
   setTimeout(() => { try { document.getElementById('whoName').focus(); } catch (e) {} }, 50);
 }
 // ===== Join live session (Bryant, Dec 23): "establish a link so they can access the room" =====
-// The students Bryant turns on see Join live session at the top of Home. Their button carries a ticket the server makes for
+// Every student sees Join live session at the top of Home, new ones too (his Dec 23 ask), except the ones Bryant turns off
+// and people who only bought the app. Their button carries a ticket the server makes for
 // that one student: it works once and runs out in 10 minutes, so there's no private link to send, keep or pass around.
 // It only opens the waiting room; Bryant lets each one in. The server decides every part of this (opa_room_*).
 // The link opens the phone's browser, since the iPhone app itself has no camera.
-var OPA_ROOM = /^deploy-preview-\d+--dmaonepathaway\.netlify\.app$/.test(location.hostname) ? 'https://deploy-preview-1--dma-lesson-room.netlify.app/' : 'https://dma-lesson-room.netlify.app/';
+var OPA_ROOM = 'https://dma-lesson-room.netlify.app/';
+// PREVIEW ONLY, take out before going live: the switches here are remembered on this device and never saved, so trying
+// them changes nothing for real students. The student list is the real one, read only. A student's button is the real one.
+var opaRoomTry = /^deploy-preview-\d+--dmaonepathaway\.netlify\.app$/.test(location.hostname);
+function opaRoomTrySet(f){ let t = {}; try { t = JSON.parse(localStorage.getItem('opaRoomTry')) || {}; } catch (e) {} t = { all: t.all !== false, pick: t.pick || {} }; if (f) { f(t); try { localStorage.setItem('opaRoomTry', JSON.stringify(t)); } catch (e) {} } return t; }
+async function opaRoomRpc(name, a){
+  if (!opaRoomTry) return opaSb.rpc(name, a);
+  const t = opaRoomTrySet(), is = id => id in t.pick ? t.pick[id] : t.all;
+  if (name === 'opa_room_list') { const r = await opaSb.rpc(name); return Array.isArray(r.data) ? { data: r.data.map(p => ({ id: p.id, username: p.username, is_on: is(p.id) })), error: null } : r; }
+  if (name === 'opa_room_default') return { data: t.all, error: null };
+  if (name === 'opa_room_set') { opaRoomTrySet(x => { if (!a.p_profile) { x.all = a.p_on; x.pick = {}; } else x.pick[a.p_profile] = a.p_on; }); return { data: { ok: true }, error: null }; }
+  if (!is(opaProfile.id)) return { data: name === 'opa_room_on' ? false : { ok: false, reason: 'off' }, error: null };
+  if (name === 'opa_room_on') return { data: true, error: null };
+  const r = await opaSb.rpc(name, a); if (r.data && r.data.reason === 'off') r.data.reason = 'preview'; return r;
+}
 var opaRoomFor = null, opaRoomAt = 0, opaRoomBusy = false;
 function opaRoomWho(){ return !opaUser || !opaProfile ? null : opaUser.code ? { p_session: opaCode.s } : { p_profile: opaProfile.id }; }
 function opaRoomShow(on){ const a = document.getElementById('hmRoom'); if (a.hidden !== !on) a.hidden = !on; }
@@ -16393,7 +16408,7 @@ function opaRoomCheck(){
     opaRoomShow(was === '1');
     if (opaRoomFor !== pid) {
       opaRoomFor = pid; opaRoomAt = 0;
-      opaSb.rpc('opa_room_on', w).then(r => {
+      opaRoomRpc('opa_room_on', w).then(r => {
         if (!opaProfile || opaProfile.id !== pid) return;
         if (r.error) { opaRoomFor = null; return; }
         try { if (r.data === true) localStorage.setItem('opaRoom:' + pid, '1'); else localStorage.removeItem('opaRoom:' + pid); } catch (e) {}
@@ -16416,33 +16431,35 @@ async function opaRoomTicket(fresh){
   const go = document.getElementById('rmGo'), w = opaRoomWho(), pid = opaProfile && opaProfile.id;
   if (!w) { go.removeAttribute('href'); opaRoomSay('rmFeed', opaProfiles && !opaProfiles.length ? 'Ask your teacher for a username first.' : ''); return; }
   if (opaRoomBusy || (!fresh && go.href && Date.now() - opaRoomAt < 480000)) return;
-  opaRoomBusy = true; go.removeAttribute('href'); let r; try { r = await opaSb.rpc('opa_room_ticket', w); } catch (e) { r = { error: e }; }
+  opaRoomBusy = true; go.removeAttribute('href'); let r; try { r = await opaRoomRpc('opa_room_ticket', w); } catch (e) { r = { error: e }; }
   opaRoomBusy = false;
   if (!opaProfile || opaProfile.id !== pid) { opaRoomTicket(true); return; }
   if (r.error || !r.data) { opaRoomSay('rmFeed', "The lesson room couldn't be reached. Check your internet connection, then go Home and tap Join live session again."); return; }
-  if (!r.data.ok) { opaRoomSay('rmFeed', r.data.reason === 'wait' ? 'That was a lot of tries. Wait 10 minutes, then try again.' : "Live sessions aren't turned on for " + opaProfile.username + ' yet. Ask your teacher.'); return; }
+  if (!r.data.ok) { opaRoomSay('rmFeed', r.data.reason === 'preview' ? 'This is a preview. Once it is live, this button opens the waiting room.' : r.data.reason === 'wait' ? 'That was a lot of tries. Wait 10 minutes, then try again.' : "Live sessions aren't turned on for " + opaProfile.username + ' yet. Ask your teacher.'); return; }
   opaRoomSay('rmFeed', ''); opaRoomAt = Date.now(); go.href = OPA_ROOM + '#t=' + r.data.ticket;
 }
 document.getElementById('rmGo').addEventListener('click', e => { if (!e.currentTarget.href) { e.preventDefault(); return; } setTimeout(() => opaRoomTicket(true), 1500); }); // each ticket works once
 function opaRoomAgain(){ if (document.visibilityState !== 'visible' || !opaUser) return; opaRoomFor = null; opaRoomCheck(); }
 document.addEventListener('visibilitychange', opaRoomAgain);
 setInterval(() => { if (location.hash === '#lesson' && document.visibilityState === 'visible' && opaUser && !opaTeacher) opaRoomTicket(); }, 60000);
-// Bryant's side: a switch for each student. A username that signs in from two family emails is one student here.
-var opaRoomKids = [];
+// Bryant's side: a switch for each student. One he turns off stays off until he turns it, or everyone, back on; new students start on.
+// A username that signs in from two family emails is one student here.
+var opaRoomKids = [], opaRoomAll = false;
 async function opaRoomList(){
   const box = document.getElementById('rmList'); if (!opaRoomKids.length) box.textContent = 'Loading your students...';
-  let r; try { r = await opaSb.rpc('opa_room_list'); } catch (e) { r = { error: e }; }
-  if (r.error || !Array.isArray(r.data)) { box.textContent = "The student list couldn't be loaded just now."; return; }
+  let r, d; try { [r, d] = await Promise.all([opaRoomRpc('opa_room_list'), opaRoomRpc('opa_room_default')]); } catch (e) { r = { error: e }; }
+  if (r.error || !Array.isArray(r.data) || d.error) { box.textContent = "The student list couldn't be loaded just now."; return; }
   const by = {}; r.data.forEach(p => { const k = p.username.trim().toLowerCase(), x = by[k] || (by[k] = { name: p.username.trim(), ids: [], on: true }); x.ids.push(p.id); x.on = x.on && p.is_on; });
-  opaRoomKids = Object.values(by);
+  opaRoomKids = Object.values(by); opaRoomAll = d.data === true;
+  document.getElementById('rmHow').textContent = (opaRoomTry ? "This is a preview, so the switches here don't change your real students. " : '') + (opaRoomAll ? 'Every student sees Join live session at the top of their Home page, new students too, until you turn them off.' : 'Only the students you turn on see Join live session at the top of their Home page. New students start off.') + " You still let each one in yourself. For a child under 13, get a parent's yes first.";
   box.innerHTML = opaRoomKids.map((k, i) => '<button type="button" role="switch" aria-checked="' + k.on + '" data-rm="' + i + '">' + opaEsc(k.name) + '<i aria-hidden="true"></i></button>').join('');
 }
 document.getElementById('rmTeacher').addEventListener('click', async e => {
   const b = e.target.closest('[data-rm],[data-rmall]'); if (!b || b.disabled) return;
   const k = b.dataset.rm !== undefined ? opaRoomKids[Number(b.dataset.rm)] : null, on = k ? !k.on : b.dataset.rmall === '1';
-  if (!k && !confirm(on ? 'Turn on live sessions for every student? Each one will see Join live session on their Home page.' : 'Turn off live sessions for every student?')) return;
+  if (!k && !confirm(on ? 'Turn on live sessions for every student? New ones start on too, and each one will see Join live session on their Home page.' : 'Turn off live sessions for every student? New ones start off too.')) return;
   b.disabled = true; let bad = false;
-  for (const id of k ? k.ids : [null]) { try { const r = await opaSb.rpc('opa_room_set', id ? { p_on: on, p_profile: id } : { p_on: on }); bad = bad || !!r.error; } catch (x) { bad = true; } }
+  for (const id of k ? k.ids : [null]) { try { const r = await opaRoomRpc('opa_room_set', id ? { p_on: on, p_profile: id } : { p_on: on }); bad = bad || !!r.error; } catch (x) { bad = true; } }
   b.disabled = false; opaRoomSay('rmTeachFeed', bad ? "That didn't go through. Check your connection and try again." : '');
   await opaRoomList(); if (k) { const n = document.querySelector('[data-rm="' + b.dataset.rm + '"]'); if (n) n.focus(); }
 });
