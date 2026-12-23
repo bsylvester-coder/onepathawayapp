@@ -10466,12 +10466,13 @@ function lppSteps(hand){
       { id: 'u', name: 'All the way up', notes: sl(0, n) }, { id: 'd', name: 'All the way down', notes: sl(n - 1, out.length) }];
   }
   if (hand === 'both') {
-    // Chopped (Bryant, Dec 22): both hands together right away, in pieces: the first half up, the rest of the way up, then down
+    // Chopped (Bryant, Dec 22): both hands together right away, in pieces: the first half out (right hand up, left
+    // hand down), the rest of the way out, then back
     const b = lppBoth(); if (!b) return [];
     const N = lppNotes('rh').length, up = b.notes.slice(0, N), h = Math.ceil((N - 1) / 2);
     return [{ id: 'bA', hand: 'both', name: 'Both hands: first ' + (h + 1) + ' notes', notes: up.slice(0, h + 1) },
-      { id: 'bB', hand: 'both', name: 'Both hands: on to the top', notes: up.slice(h) },
-      { id: 'bC', hand: 'both', name: 'Both hands: coming down', notes: b.notes.slice(N - 1) }];
+      { id: 'bB', hand: 'both', name: 'Both hands: the rest of the way out', notes: up.slice(h) },
+      { id: 'bC', hand: 'both', name: 'Both hands: coming back', notes: b.notes.slice(N - 1) }];
   }
   const out = lppNotes(hand), N = out.length, steps = [];
   const up = hand === 'rh' ? 'Going up' : 'Coming down from the top', down = hand === 'rh' ? 'Coming down' : 'Going back up';
@@ -10501,14 +10502,15 @@ function lppSteps(hand){
   return steps;
 }
 // Bryant (Dec 16): the last steps of Learn are the right hand up and down, the left hand, then both hands at the same
-// time. Both hands go up and down together, the left hand two octaves below the right, each with its own fingers; as the
-// hands play the same note names, either hand's note (or both) on the beat counts.
+// time. Bryant (Dec 22): the hands move in opposite directions, as in Play and on the sheet music: the right hand starts
+// at the bottom and goes up while the left hand starts at its top and goes down, then both come back. Each hand keeps its
+// own fingers, and either hand's note (or both) on the beat counts.
 function lppBoth(){
   if (LPP.cm) return null;
-  const s = current(), m = handMap(s, 1), rh = lppNotes('rh'), lm = m.midis.lh, lf = m.fing.lh;
-  if (!lm || lm.length !== rh.length) return null;
-  const up = rh.map((x, k) => ({ m: x.m, m2: lm[k], f: x.f, f2: lf[k], n: x.n }));
-  return { id: 'whole', hand: 'both', name: 'Both hands together, up and down', notes: up.concat(up.slice(0, -1).reverse()) };
+  const rh = lppNotes('rh'), lh = lppNotes('lh'); // each in the order its hand plays it: right from the bottom, left from the top
+  if (!lh.length || lh.length !== rh.length) return null;
+  const out = rh.map((x, k) => ({ m: x.m, m2: lh[k].m, f: x.f, f2: lh[k].f, n: x.n, n2: lh[k].n }));
+  return { id: 'whole', hand: 'both', name: 'Both hands together, out and back', notes: out.concat(out.slice(0, -1).reverse()) };
 }
 const lppHands = () => lppBoth() ? ['rh', 'lh', 'both'] : ['rh', 'lh'];
 // Bryant (Dec 17): Learn is one list, no hand switch: every right-hand step and the right hand's whole scale, then the
@@ -10530,7 +10532,7 @@ function lppGroup(h, id){
 const LPP_GROUPS = ['minced', 'chopped', 'whole'];
 function lppGroupWhat(g){
   if (LPP.cm) return { minced: 'Small pieces of the path, one at a time.', chopped: 'Bigger pieces: the whole way up, then the whole way down.', whole: 'The whole path, up and down.' }[g];
-  return { minced: 'Small pieces, one hand at a time: the right hand, then the left hand.', chopped: 'Bigger pieces, both hands together right from the start.', whole: 'The whole scale, both hands together.' }[g];
+  return { minced: 'Small pieces, one hand at a time: the right hand, then the left hand.', chopped: 'Bigger pieces, both hands together. The right hand goes up while the left hand goes down.', whole: 'The whole scale, both hands together. The right hand goes up while the left hand goes down, then both come back.' }[g];
 }
 function lppNextGroup(){ const nx = lppNextStar(); if (!nx) return 'whole'; const [h, id] = nx.split('|'); return lppGroup(h, id); }
 function lppWhole(hand){
@@ -10583,7 +10585,9 @@ function lppMiniFor(hand, st){
   return '<span class="lpp-minis">' + lppMiniKb(st.notes, 'm', 'f', hand === 'lh' ? '#7fb3ff' : '#f0a860') + '</span>';
 }
 function lppNoteLine(st, hand){
-  return '<span class="lpp-nl">' + st.notes.map(x => '<span>' + x.n + '<i' + (hand === 'lh' ? ' class="lh"' : '') + '>' + x.f + '</i>' + (hand === 'both' && x.f2 != null ? '<i class="lh">' + x.f2 + '</i>' : '') + '</span>').join('') + '</span>';
+  // both hands: they play different letters, so each hand has its own line, the right hand's on top
+  if (hand === 'both') return lppNoteLine(st, 'rh') + lppNoteLine({ notes: st.notes.map(x => ({ n: x.n2, f: x.f2 })) }, 'lh');
+  return '<span class="lpp-nl">' + st.notes.map(x => '<span>' + x.n + '<i' + (hand === 'lh' ? ' class="lh"' : '') + '>' + x.f + '</i></span>').join('') + '</span>';
 }
 // Bryant (Dec 17): Practice is untimed and earns nothing; Play is the same steps in time and earns the stars; Learn is
 // the map of the steps. The step picked for Play (hand|id), and the first tempo whose star isn't earned yet.
@@ -10826,7 +10830,7 @@ function lppStrip(){
   const stf = lppEl('lppStaff'); if (stf) { try { stf.innerHTML = r.hand ? lppStaffSVG(r) : ''; stf.hidden = !r.hand; } catch (e) { stf.hidden = true; } }
   lppEl('lppStrip').innerHTML = r.notes.map((x, i) => {
     const res = r.res[i], now = LPP.run && (r.kind === 'wait' ? i === r.at : i === r.cur && r.started);
-    return '<span class="' + (res || '') + (now && !res ? ' now' : '') + '">' + x.n + '<i>' + x.f + (x.f2 != null ? '·' + x.f2 : '') + '</i></span>';
+    return '<span class="' + (res || '') + (now && !res ? ' now' : '') + '">' + x.n + (x.n2 != null ? '·' + x.n2 : '') + '<i>' + x.f + (x.f2 != null ? '·' + x.f2 : '') + '</i></span>';
   }).join('');
 }
 const lppFeed = (t, cls) => { const f = lppEl('lppFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.innerHTML = t; };
@@ -10853,7 +10857,7 @@ async function lppStart(kind, hand, step, bpm){
   if (LPP.input === 'mic' && !(await lppMicOn())) { if (LPP.run === r) LPP.run = null; return; }
   if (LPP.run !== r) return;
   if (kind === 'wait') {
-    lppFeed((LPP.input === 'midi' && !window.kbConnected ? 'Connect your keyboard, then ' : '') + 'Play ' + r.notes[0].n + ' with finger' + (r.notes[0].ch ? 's ' : ' ') + r.notes[0].f + '.');
+    lppFeed((LPP.input === 'midi' && !window.kbConnected ? 'Connect your keyboard, then ' : '') + 'Play ' + lppAsk(r.notes[0]) + '.');
     lppStrip(); return;
   }
   const a = audio();
@@ -10892,7 +10896,12 @@ function lppLight(m, cls){
 }
 // Bryant (Dec 17): the right key means the right octave too (C5 for C4 is wrong). The microphone can't always tell octaves
 // apart, so with it the note name is enough. In both hands together, either hand's key counts.
-function lppMatch(m, want){ return LPP.input === 'mic' ? lppPcEq(m, want.m) : m === want.m || (want.m2 != null && m === want.m2); }
+function lppMatch(m, want){ return LPP.input === 'mic' ? lppPcEq(m, want.m) || (want.m2 != null && lppPcEq(m, want.m2)) : m === want.m || (want.m2 != null && m === want.m2); }
+// Practice with both hands: the first hand down moves the step on, so the other hand's note landing just after it belongs
+// to the notes just played and isn't a wrong note (the hands are on different letters now)
+function lppPartner(r, m){ const p = r.hand === 'both' && r.at > 0 ? r.notes[r.at - 1] : null; return !!p && m !== r.hitM && lppMatch(m, p) && !lppMatch(m, r.notes[r.at]); }
+// what to play, in words: both hands' notes when they play together
+const lppAsk = x => x.n2 != null ? x.n + ' with right finger ' + x.f + ' and ' + x.n2 + ' with left finger ' + x.f2 : x.n + ' with finger' + (x.ch ? 's ' : ' ') + x.f;
 function lppMark(r, want, ok){ r.marks = r.marks || {}; [want.m, want.m2].filter(v => v != null).forEach(x => { r.marks[x] = ok ? 'ok' : 'bad'; }); }
 function lppInput(m, lat){
   if (window.NK && NK.run) return nkPlayed(m);
@@ -10900,6 +10909,7 @@ function lppInput(m, lat){
   const r = LPP.run; if (lppViewHidden()) return;
   if (!r) { if (LPP.tab) lppLight(m, 'dn'); return; }
   if (r.notes[0] && r.notes[0].ch) return lppChordIn(r, m, lat);
+  if (r.kind === 'wait' && !r.done && lppPartner(r, m)) { lppLight(m, 'hit'); return; }
   if (r.kind === 'wait') { if (!r.done) { const ok = lppMatch(m, r.notes[r.at]); lppMark(r, r.notes[r.at], ok); lppLight(m, ok ? 'hit' : 'bad'); } }
   else if (r.t0 != null) { const ib = Math.round((audio().currentTime - lat - r.t0) / r.beat); if (ib >= 0 && ib < r.notes.length) { const ok = lppMatch(m, r.notes[ib]); lppMark(r, r.notes[ib], ok); lppLight(m, ok ? 'hit' : 'bad'); } else lppLight(m, 'dn'); }
   if (r.kind === 'wait') return lppWaitNote(r, m);
@@ -10952,11 +10962,13 @@ function lppWaitNote(r, m, whole){
     r.wrong++; r.passWrong++;
     const cell = lppEl('lppStrip').children[r.at]; if (cell) { cell.classList.add('no'); setTimeout(() => cell.classList.remove('no'), 450); }
     const oct = x => Math.floor(x / 12) - 1;
-    lppFeed(lppPcEq(m, want.m) ? 'Right note, wrong octave: that was ' + want.n + oct(m) + '. Play ' + want.n + oct(want.m) + ' with finger ' + want.f + '.' : 'That was ' + NAMES[((m % 12) + 12) % 12] + '. Play ' + want.n + ' with finger ' + want.f + '.', 'no'); return;
+    // both hands: the hand whose note this is, an octave off (the nearer one when both play the same letter)
+    const w = [{ m: want.m, n: want.n, f: want.f }].concat(want.m2 != null ? [{ m: want.m2, n: want.n2, f: want.f2 }] : []).filter(x => lppPcEq(m, x.m)).sort((a, b) => Math.abs(a.m - m) - Math.abs(b.m - m))[0];
+    lppFeed(w ? 'Right note, wrong octave: that was ' + w.n + oct(m) + '. Play ' + w.n + oct(w.m) + ' with finger ' + w.f + '.' : 'That was ' + NAMES[((m % 12) + 12) % 12] + '. Play ' + lppAsk(want) + '.', 'no'); return;
   }
   if (r.at === 0) r.tw0 = performance.now(); // the time starts on the first right note
-  r.res[r.at] = 'ok'; r.at++;
-  if (r.at < r.notes.length) { const nx = r.notes[r.at]; lppFeed('Right, ' + want.n + '. Next: ' + nx.n + ' with finger' + (nx.ch ? 's ' : ' ') + nx.f + '.', 'ok'); lppStrip(); lppKb(); return; }
+  r.res[r.at] = 'ok'; r.at++; r.hitM = m;
+  if (r.at < r.notes.length) { const nx = r.notes[r.at]; lppFeed('Right, ' + (want.n2 != null ? NAMES[((m % 12) + 12) % 12] : want.n) + '. Next: ' + lppAsk(nx) + '.', 'ok'); lppStrip(); lppKb(); return; }
   // through the step once
   const clean = !r.passWrong, d = lppGet(), k = r.hand + ':' + r.step.id, before = d.p[k] || 0;
   if (clean) d.p[k] = before + 1;
@@ -10987,7 +10999,7 @@ function lppWaitNote(r, m, whole){
     r.done = true; lppRender(); return;
   }
   lppEl('lppActions').innerHTML = card;
-  lppFeed('Again from ' + r.notes[0].n + ' with finger' + (r.notes[0].ch ? 's ' : ' ') + r.notes[0].f + '.', clean ? 'ok' : '');
+  lppFeed('Again from ' + lppAsk(r.notes[0]) + '.', clean ? 'ok' : '');
   r.done = true;
   setTimeout(() => { if (LPP.run !== r) return; r.done = false; r.at = 0; r.res = []; r.passWrong = 0; lppStrip(); lppKb(); }, 700);
   lppRenderPractice(lppGet());
@@ -16035,6 +16047,8 @@ document.getElementById('tchList').addEventListener('click', e => { const b = e.
 // they've done." Stars are kept on the student's own device, so this rebuilds them from the rounds the app saves to the
 // server: a Learn star is any saved round of that step at that tempo scoring 80 or more (the same rule the app uses).
 // Read-only: it only reads what the teacher page already loaded, writes nothing and leaves Bryant signed in as himself.
+// the both-hands steps were renamed on Dec 22 when the hands went to opposite directions; older rounds keep their row
+const OPA_STEP_NOW = { 'Both hands together, up and down': 'Both hands together, out and back', 'Both hands: on to the top': 'Both hands: the rest of the way out', 'Both hands: coming down': 'Both hands: coming back' };
 function opaVasParse(r){
   const m = /^(.*?), (Right hand|Left hand|Both hands)(?:, (.*))?, (\d+) BPM$/.exec(String(r.level || ''));
   if (!m) return null;
@@ -16051,6 +16065,7 @@ function opaViewAsStudent(key){
     const g0 = r.section === 'scale-practice' ? /^(.*?), (Right hand|Left hand|Both hands), (.*), (untimed|ready to play in time)$/.exec(String(r.level || '')) : null;
     const v = r.section === 'scale-practice' ? (g0 && { title: g0[1], hand: g0[2], step: g0[3], ready: g0[4] !== 'untimed', path: g0[1].includes(':') }) : opaVasParse(r);
     if (!v) return; used.add(ix);
+    v.step = OPA_STEP_NOW[v.step] || v.step;
     const G = groups[v.path ? 'path' : 'scale'], t = G[v.title] || (G[v.title] = { title: v.title, rows: {}, play: {}, last: r.created_at, n: 0 });
     t.n++; if (r.created_at > t.last) t.last = r.created_at;
     if (r.section === 'scale-play') { const k = v.hand + '|' + v.bpm, p = t.play[k] || (t.play[k] = { hand: v.hand, bpm: v.bpm, best: 0, n: 0 }); p.n++; p.best = Math.max(p.best, r.score); return; }
