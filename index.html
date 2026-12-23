@@ -2219,7 +2219,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <p><button type="button" class="ab-intro" id="hmIntro">Watch the intro</button></p>
       <p><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
       <h3>Credits</h3>
-      <p><b>Piano sound:</b> Salamander Grand Piano by Alexander Holm, used under the Creative Commons Attribution 3.0 license.</p>
+      <p><b>Piano sound:</b> Salamander Grand Piano by Alexander Holm, used under the <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">Creative Commons Attribution 3.0</a> license. The recordings were adjusted for this app: tuning, tone, a light room, loudness and length.</p>
       <p><b>Drone sound:</b> cello and viola sections from VSCO 2 Community Edition by Versilian Studios, public domain (CC0).</p>
       <p><b>Bass guitar sound:</b> Black And Blue Basses by Karoryfer Samples, public domain (CC0).</p>
       <p><b>Music symbols:</b> a subset of the Bravura font by Steinberg, used under the SIL Open Font License.</p>
@@ -4386,53 +4386,116 @@ function synthTone(m, when, dur){
   src.connect(bp).connect(ng).connect(master);
   src.start(when);
 }
-// Recorded concert grand: the Salamander Grand Piano by Alexander Holm (CC BY 3.0), one recording every
-// minor third from A1 to C7. The files ship with the app in piano/, so it also works offline in the iPhone app.
-// Each note plays the nearest recording, tuned up or down by up to a semitone and a half. Until the recordings
-// have loaded (a moment after the page opens), the built-in synth fills in.
-// The piano leads the mix: its notes peak around -7 dBFS in the middle of the keyboard.
-const PIANO_GAIN = 1.3;
-const PIANO = { notes: [], bufs: {}, raw: {}, started: false };
-for (let m = 33; m <= 96; m += 3) PIANO.notes.push(m);
-// The files download as soon as the page opens. They are decoded by the same audio engine that plays them,
-// once it has started (the first tap), because iPhone Safari can play a recording decoded elsewhere as silence.
+// Recorded concert grand: the Salamander Grand Piano by Alexander Holm (CC BY 3.0), a Yamaha C5 in stereo, one recording
+// every minor third from A0 to C8. Bryant (Dec 23) asked for a richer piano, like Keyscape's: these replace the earlier
+// one-channel files, where the two microphones partly cancelled each other and left some keys thin and up to 9 dB
+// quieter than their neighbours. The files are in piano/ (its README says what was done to them).
+// piano/mid is the app's normal touch and loads as the page opens. piano/soft and piano/loud are the same keys played
+// gently and strongly; they load only in Discovery Mode once a connected keyboard plays there, since only it says how hard a key was struck.
+// Each note plays the nearest recording, tuned up or down by a semitone at most. Until the recordings have loaded
+// (a moment after the page opens), the nearest one that has fills in, then the built-in synth.
+const PIANO_GAIN = 0.78; // matched by measurement to the loudness of the piano before it, so the mix with drums, bass and voice stays
+const PIANO = { notes: [], bufs: {}, raw: {}, started: false, soft: {}, loud: {}, touch: false };
+for (let m = 21; m <= 108; m += 3) PIANO.notes.push(m);
+// The files download as soon as the page opens, the middle of the keyboard first. They are decoded by the same audio
+// engine that plays them, once it has started (the first tap), because iPhone Safari can play a recording decoded
+// elsewhere as silence.
+function pianoFetch(file, got){
+  const go = again => fetch(file)
+    .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
+    .then(got)
+    .catch(() => { if (again) setTimeout(() => go(false), 2500); });
+  go(true);
+}
 function pianoLoad(){
   if (PIANO.started || typeof fetch !== 'function') return;
   PIANO.started = true;
-  PIANO.notes.forEach(m => {
-    fetch('piano/' + m + '.mp3')
-      .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
-      .then(data => { PIANO.raw[m] = data; if (ctx) pianoDecode(); })
-      .catch(() => {});
+  PIANO.notes.slice().sort((x, y) => Math.abs(x - 60) - Math.abs(y - 60)).forEach(m => {
+    pianoFetch('piano/mid/' + m + '.mp3', data => { PIANO.raw[m] = data; if (ctx) pianoDecode(); });
   });
+}
+function pianoDecodeOne(data, set, k){
+  try {
+    const p = ctx.decodeAudioData(data, buf => { if (buf && buf.length) { buf.opaAt = pianoStart(buf); set[k] = buf; } }, () => {});
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
 }
 function pianoDecode(){
-  Object.keys(PIANO.raw).forEach(k => {
-    const data = PIANO.raw[k]; delete PIANO.raw[k];
-    try {
-      const p = ctx.decodeAudioData(data, buf => { if (buf && buf.length) PIANO.bufs[k] = buf; }, () => {});
-      if (p && p.catch) p.catch(() => {});
-    } catch (e) {}
-  });
+  Object.keys(PIANO.raw).forEach(k => { const data = PIANO.raw[k]; delete PIANO.raw[k]; pianoDecodeOne(data, PIANO.bufs, k); });
+}
+// Where the hammer strikes in the decoded file, less 2 ms. Browsers leave different amounts of silence at the start of
+// an MP3, so it is found in the sound itself and every note lands on its beat on every device.
+function pianoStart(buf){
+  try {
+    const n = Math.min(buf.length, Math.floor(buf.sampleRate * 0.15)), ch = [];
+    for (let c = 0; c < buf.numberOfChannels; c++) ch.push(buf.getChannelData(c));
+    let peak = 0;
+    for (let i = 0; i < n; i++) for (const d of ch) { const v = Math.abs(d[i]); if (v > peak) peak = v; }
+    for (let i = 0; i < n; i++) for (const d of ch) if (Math.abs(d[i]) > peak * 0.05) return Math.max(0, i / buf.sampleRate - 0.002);
+  } catch (e) {}
+  return 0;
+}
+// The soft and loud recordings: fetched at a connected keyboard's first note in Discovery Mode, dropped again on leaving it, to keep memory low on phones
+let pianoTouchGen = 0;
+function pianoTouch(on){
+  if (on === PIANO.touch) return;
+  PIANO.touch = on; const gen = ++pianoTouchGen;
+  if (!on) { PIANO.soft = {}; PIANO.loud = {}; return; }
+  if (!ctx || typeof fetch !== 'function') { PIANO.touch = false; return; } // asked again at the first note, once sound is on
+  const order = PIANO.notes.slice().sort((x, y) => Math.abs(x - 60) - Math.abs(y - 60)), todo = [];
+  order.forEach(m => ['soft', 'loud'].forEach(l => todo.push([l, m])));
+  const next = () => {
+    const x = todo.shift(); if (!x || gen !== pianoTouchGen) return;
+    fetch('piano/' + x[0] + '/' + x[1] + '.mp3').then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
+      .then(d => { if (gen === pianoTouchGen) pianoDecodeOne(d, PIANO[x[0]], x[1]); }).catch(() => {}).then(next);
+  };
+  for (let i = 0; i < 4; i++) next(); // four at a time, so nothing else on the page waits
 }
 pianoLoad();
-// Plays one note on the recorded piano; returns false when its recording isn't ready yet
-function pianoTone(m, when, dur){
-  let near = PIANO.notes[0];
-  PIANO.notes.forEach(n => { if (Math.abs(n - m) < Math.abs(near - m)) near = n; });
-  const buf = PIANO.bufs[near];
-  if (!buf) return false;
-  const a = audio(), src = a.createBufferSource(), g = a.createGain();
+// the closest recording to a note: the right one, or while the files are still arriving another within a fourth
+function pianoNear(m, set){
+  let near = null;
+  PIANO.notes.forEach(n => { if (set[n] && (near === null || Math.abs(n - m) < Math.abs(near - m))) near = n; });
+  return near !== null && (Math.abs(near - m) <= 5 || m < 21 || m > 108) ? near : null;
+}
+// Starts one key. vel is how hard a connected keyboard's key was struck (1 to 127); without it, the app's normal touch.
+// A harder strike is louder and also brighter, like a real piano: it picks the soft, normal or strong recording and
+// shades the brightness smoothly in between.
+function pianoVoice(m, when, vel){
+  let set = PIANO.bufs, lv = 0.93 + Math.random() * 0.14, mid = 0; // no two notes quite the same, as in real playing (about half a dB)
+  if (vel) {
+    lv = Math.max(0.12, 1.12 * Math.pow(vel / 127, 1.3));
+    if (vel < 58 && pianoNear(m, PIANO.soft) !== null) { set = PIANO.soft; mid = 40; }
+    else if (vel > 94 && pianoNear(m, PIANO.loud) !== null) { set = PIANO.loud; mid = 110; }
+    else mid = 76;
+  }
+  let near = pianoNear(m, set);
+  if (near === null) return null;
+  if (vel && set !== PIANO.bufs && Math.abs(near - m) > 1) { const n = pianoNear(m, PIANO.bufs); if (n !== null && Math.abs(n - m) <= 1) { set = PIANO.bufs; near = n; mid = 76; } }
+  const buf = set[near], a = audio(), src = a.createBufferSource(), g = a.createGain();
   src.buffer = buf;
   src.playbackRate.value = Math.pow(2, (m - near) / 12);
+  g.gain.setValueAtTime(PIANO_GAIN * lv, when);
+  let last = src;
+  if (vel) {
+    const f = a.createBiquadFilter();
+    f.type = 'highshelf'; f.frequency.value = Math.min(6000, Math.max(900, 4.5 * 440 * Math.pow(2, (m - 69) / 12)));
+    f.gain.value = Math.max(-6, Math.min(3, (vel - mid) * 0.12));
+    last = src.connect(f) || f;
+  }
+  last.connect(g); g.connect(out);
+  src.start(Math.max(when, a.currentTime), buf.opaAt || 0);
+  return { src, g, lv };
+}
+// Plays one note on the recorded piano; returns false when no recording is ready yet
+function pianoTone(m, when, dur){
+  const v = pianoVoice(m, when);
+  if (!v) return false;
   // full sound while the key is held, then the damper comes down and the note dies away naturally
   const off = when + Math.max(0.05, dur);
-  g.gain.setValueAtTime(PIANO_GAIN, when);
-  g.gain.setValueAtTime(PIANO_GAIN, off);
-  g.gain.setTargetAtTime(0.0001, off, 0.22);
-  src.connect(g).connect(out);
-  src.start(Math.max(when, a.currentTime), 0.008); // skip the few milliseconds of silence at the start of each file
-  src.stop(off + 1.6);
+  v.g.gain.setValueAtTime(PIANO_GAIN * v.lv, off);
+  v.g.gain.setTargetAtTime(0.0001, off, 0.22);
+  v.src.stop(off + 1.6);
   return true;
 }
 function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, dur); }
@@ -7676,7 +7739,7 @@ function route(){
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home); document.documentElement.classList.toggle('home-still', home);
   if (home) { hrLayout(); requestAnimationFrame(homeFit); setTimeout(introMaybe); }
   document.querySelectorAll('#libView .lib-head').forEach(h => { h.hidden = !home; });
-  libIdent.hidden = !ident; libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libRhythm.hidden = !rhythm; libEar.hidden = !ear; libProg.hidden = !prog;
+  libIdent.hidden = !ident; if (!ident) try { pianoTouch(false); } catch (e) {} libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libRhythm.hidden = !rhythm; libEar.hidden = !ear; libProg.hidden = !prog;
   if (!ear && window.earReady) earLeave();
   if (!notes && window.ngReady) { ngStop(); ngPanel(false); }
   if (!rhythm && window.rhReady) rhStop();
@@ -8550,17 +8613,12 @@ function discFade(r){
 }
 function discTone(m, vel){
   if (!discSoundOn) return null;
-  // how hard a keyboard key was struck sets its loudness (screen keys play at full piano level)
-  const lv = vel ? Math.max(0.25, Math.pow(vel / 127, 1.2)) : 1;
-  let near = PIANO.notes[0];
-  PIANO.notes.forEach(x => { if (Math.abs(x - m) < Math.abs(near - m)) near = x; });
-  const buf = PIANO.bufs[near], a = audio(), t = a.currentTime + 0.01;
-  if (!buf) { synthTone(m, t, 0.9); return null; }
-  const src = a.createBufferSource(), g = a.createGain();
-  src.buffer = buf; src.playbackRate.value = Math.pow(2, (m - near) / 12);
-  g.gain.setValueAtTime(PIANO_GAIN * lv, t);
-  src.connect(g).connect(out); src.start(t, 0.008);
-  return { src, g };
+  // how hard a keyboard key was struck sets its loudness and brightness (screen keys play at the normal touch)
+  const t = audio().currentTime + 0.01;
+  if (vel) pianoTouch(true);
+  const v = pianoVoice(m, t, vel);
+  if (!v) { synthTone(m, t, 0.9); return null; }
+  return v;
 }
 function discStop(m){
   const r = discRing.get(m); discRing.delete(m);
@@ -13546,7 +13604,7 @@ function rhCheckMarks(ans, target){
 // The click under a measure is soft so the piano leads; the count-in click stays full.
 const RH_HI = 60, RH_LO = 48, RH_CLICK = 0.35;
 let rhSoundGen = 0;
-function pianoHas(m){ let near = PIANO.notes[0]; PIANO.notes.forEach(n => { if (Math.abs(n - m) < Math.abs(near - m)) near = n; }); return !!PIANO.bufs[near]; }
+function pianoHas(m){ const n = pianoNear(m, PIANO.bufs); return n !== null && Math.abs(n - m) <= 1; }
 function rhKey(m, when, dur){ const d = Math.max(0.3, dur); if (!pianoTone(m, when, d)) synthTone(m, when, d); }
 // Bryant asked that a tap in Tap the rhythm sound like a bass drum, not piano. A synthesized kick: a sine that drops
 // quickly in pitch, with a short knock on top so it carries on a phone speaker. The left thumb gets a deeper one.
