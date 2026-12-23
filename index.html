@@ -4402,7 +4402,9 @@ let ctx = null;
 let out = null; // master output for tones
 let master = null; // everything ends here: a gentle limiter, so piano, drums and click together never distort
 function masterOut(){ return master || ctx.destination; }
-function audio(){
+// Builds the sound engine without starting it. The page does this as it opens, so the piano recordings are decoded and
+// ready before the first tap; browsers only let the engine run from a tap on, and audio() starts it then.
+function audioMake(){
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     try {
@@ -4418,6 +4420,10 @@ function audio(){
     if (typeof pianoDecode === 'function') pianoDecode(); // the piano recordings that have already downloaded
     if (typeof drumDecode === 'function') drumDecode(); // and the drum recordings, if the groove is on
   }
+  return ctx;
+}
+function audio(){
+  audioMake();
   if (window.opaHeld) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); } // just back in the app: silent until the first tap (opaHold)
   else if (ctx.state !== 'running' && ctx.state !== 'closed') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
   return ctx;
@@ -4502,30 +4508,32 @@ function synthTone(m, when, dur){
 // piano/mid is the app's normal touch and loads as the page opens. piano/soft and piano/loud are the same keys played
 // gently and strongly; they load only in Discovery Mode once a connected keyboard plays there, since only it says how hard a key was struck.
 // Each note plays the nearest recording, tuned up or down by a semitone at most. Until the recordings have loaded
-// (a moment after the page opens), the nearest one that has fills in, then the built-in synth.
+// (a moment after the page opens), the nearest one that has fills in, and with none at all the note waits for it.
+// Bryant (Dec 23): every piano sound in the app is this piano. The built-in synth plays only if the recordings can't be
+// downloaded at all.
 const PIANO_GAIN = 0.78; // matched by measurement to the loudness of the piano before it, so the mix with drums, bass and voice stays
-const PIANO = { notes: [], bufs: {}, raw: {}, started: false, soft: {}, loud: {}, touch: false };
+const PIANO = { notes: [], bufs: {}, raw: {}, started: false, soft: {}, loud: {}, touch: false, wait: [], failed: 0 };
 for (let m = 21; m <= 108; m += 3) PIANO.notes.push(m);
 // The files download as soon as the page opens, the middle of the keyboard first. They are decoded by the same audio
 // engine that plays them, once it has started (the first tap), because iPhone Safari can play a recording decoded
 // elsewhere as silence.
-function pianoFetch(file, got){
-  const go = again => fetch(file)
+function pianoFetch(file, got, lost){
+  const go = left => fetch(file)
     .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
     .then(got)
-    .catch(() => { if (again) setTimeout(() => go(false), 2500); });
-  go(true);
+    .catch(() => { if (left) setTimeout(() => go(left - 1), 1500); else if (lost) lost(); });
+  go(2);
 }
 function pianoLoad(){
   if (PIANO.started || typeof fetch !== 'function') return;
   PIANO.started = true;
   PIANO.notes.slice().sort((x, y) => Math.abs(x - 60) - Math.abs(y - 60)).forEach(m => {
-    pianoFetch('piano/mid/' + m + '.mp3', data => { PIANO.raw[m] = data; if (ctx) pianoDecode(); });
+    pianoFetch('piano/mid/' + m + '.mp3', data => { PIANO.raw[m] = data; if (ctx) pianoDecode(); }, () => { PIANO.failed++; pianoReady(); });
   });
 }
 function pianoDecodeOne(data, set, k){
   try {
-    const p = ctx.decodeAudioData(data, buf => { if (buf && buf.length) { buf.opaAt = pianoStart(buf); set[k] = buf; } }, () => {});
+    const p = ctx.decodeAudioData(data, buf => { if (buf && buf.length) { buf.opaAt = pianoStart(buf); set[k] = buf; pianoReady(); } }, () => {});
     if (p && p.catch) p.catch(() => {});
   } catch (e) {}
 }
@@ -4561,6 +4569,28 @@ function pianoTouch(on){
   for (let i = 0; i < 4; i++) next(); // four at a time, so nothing else on the page waits
 }
 pianoLoad();
+setTimeout(() => { try { audioMake(); } catch (e) {} }, 0); // once the rest of the page is set up
+// A note asked for before any recording is ready waits for the first one that fits, and plays then: on its beat if that is
+// still ahead, straight away if it is only just past, and not at all if its moment is gone.
+function pianoWait(m, when, dur, vel){
+  const w = { m, when, dur, vel, out, off: false, v: null };
+  PIANO.wait.push(w); return w;
+}
+function pianoGone(){ return PIANO.failed >= PIANO.notes.length || typeof fetch !== 'function'; }
+function pianoReady(){
+  if (!PIANO.wait.length || !ctx) return;
+  const list = PIANO.wait; PIANO.wait = [];
+  list.forEach(w => {
+    const now = ctx.currentTime;
+    if (w.off || now - w.when > 0.6) return;
+    if (pianoNear(w.m, PIANO.bufs) === null && !pianoGone()) { PIANO.wait.push(w); return; }
+    const prev = out, at = Math.max(w.when, now + 0.005); out = w.out;
+    try {
+      if (w.dur == null) { w.v = pianoVoice(w.m, at, w.vel); if (!w.v) synthTone(w.m, at, 0.9); }
+      else if (!pianoTone(w.m, at, w.dur)) synthTone(w.m, at, w.dur);
+    } finally { out = prev; }
+  });
+}
 // the closest recording to a note: the right one, or while the files are still arriving another within a fourth
 function pianoNear(m, set){
   let near = null;
@@ -4607,7 +4637,10 @@ function pianoTone(m, when, dur){
   v.src.stop(off + 1.6);
   return true;
 }
-function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, dur); }
+function tone(m, when, dur){
+  if (pianoTone(m, when, dur)) return;
+  if (pianoGone()) synthTone(m, when, dur); else pianoWait(m, when, dur);
+}
 
 // The drums: Bryant's "Loud Beat Drum Groove" (his Addictive Drums 2 kit), four bars of 4/4: kick on 1, snare on
 // 2 and 4, eighth-note hi-hat, with a short fill at the end of bar 4. He exported it as uncompressed 24-bit audio
@@ -8001,6 +8034,13 @@ function hrBuild(colors, W){
 }
 // Lay the road out for this screen and put each stop on it.
 const HR = { w: 0, keys: null, stops: [], shown: 0, target: 0, raf: 0, done: false, data: null };
+// A Home key rings on for a moment while its page opens. It has an output of its own, because opening a page cuts off
+// everything on the shared one (after a quarter of a second, which was too short to hear that this is a piano).
+function homeNote(m){
+  const a = audio(), prev = out, g = a.createGain();
+  g.gain.value = Number(vol.value); g.connect(masterOut()); out = g;
+  try { tone(m, a.currentTime + 0.005, 0.9); } finally { out = prev; }
+}
 const HR_NOTES = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76]; // the stops go up the C major scale, one note each
 const HR_SEC = { library: /^lppc?:/, paths: /^tp:/, first: /^(fs1|nk1|gm1):/, notes: /^ngBest:/, ear: /^earBest:/, rhythm: /^(rhBest|ctBest|tpBest|ab1):/ };
 function hrWho(){ return 'hmPath:' + ((typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me'); }
@@ -8066,7 +8106,7 @@ new MutationObserver(hrEnd).observe(document.getElementById('hmEnd'), { attribut
 document.getElementById('hmEnd').addEventListener('click', e => {
   const a = e.target.closest('a.he-k'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault(); if (a.classList.contains('hit')) return;
-  try { tone(HR_END_NOTES[hrEndKeys().indexOf(a)], audio().currentTime + .005, .24); } catch (x) {}
+  try { homeNote(HR_END_NOTES[hrEndKeys().indexOf(a)]); } catch (x) {}
   a.classList.add('hit'); setTimeout(() => { a.classList.remove('hit'); go(a.hash.slice(1)); }, 260);
 });
 // Sound before sight (Bryant): a tapped stop plays its note and lights up, then its section opens.
@@ -8074,7 +8114,7 @@ document.getElementById('hmPath').addEventListener('click', e => {
   const a = e.target.closest('.hm-stop'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault(); const i = HR.stops.indexOf(a), to = a.hash.slice(1);
   if (a.classList.contains('hit')) return;
-  try { tone(HR_NOTES[i], audio().currentTime + .005, .24); } catch (x) {}
+  try { homeNote(HR_NOTES[i]); } catch (x) {}
   a.classList.add('hit'); hrVisit(to);
   setTimeout(() => { a.classList.remove('hit'); go(to); }, 260);
 });
@@ -8814,6 +8854,7 @@ function discMidiOff(m){
 }
 function discMidiStopAll(){ [...discMidiRing.keys()].forEach(discMidiOff); }
 function discFade(r){
+  if ('off' in r) { r.off = true; if (!r.v) return; r = r.v; } // a note that was waiting for the piano
   try { const t = audio().currentTime; r.g.gain.cancelScheduledValues(t); r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.setTargetAtTime(0.0001, t, 0.22); r.src.stop(t + 1.6); } catch (e) {}
 }
 function discTone(m, vel){
@@ -8822,8 +8863,9 @@ function discTone(m, vel){
   const t = audio().currentTime + 0.01;
   if (vel) pianoTouch(true);
   const v = pianoVoice(m, t, vel);
-  if (!v) { synthTone(m, t, 0.9); return null; }
-  return v;
+  if (v) return v;
+  if (pianoGone()) { synthTone(m, t, 0.9); return null; }
+  return pianoWait(m, t, null, vel); // it sounds as soon as the piano is ready, unless the key is let go first
 }
 function discStop(m){
   const r = discRing.get(m); discRing.delete(m);
@@ -13810,7 +13852,7 @@ function rhCheckMarks(ans, target){
 const RH_HI = 60, RH_LO = 48, RH_CLICK = 0.35;
 let rhSoundGen = 0;
 function pianoHas(m){ const n = pianoNear(m, PIANO.bufs); return n !== null && Math.abs(n - m) <= 1; }
-function rhKey(m, when, dur){ const d = Math.max(0.3, dur); if (!pianoTone(m, when, d)) synthTone(m, when, d); }
+function rhKey(m, when, dur){ tone(m, when, Math.max(0.3, dur)); }
 // Bryant asked that a tap in Tap the rhythm sound like a bass drum, not piano. A synthesized kick: a sine that drops
 // quickly in pitch, with a short knock on top so it carries on a phone speaker. The left thumb gets a deeper one.
 function rhDrum(low, when){
