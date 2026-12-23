@@ -7648,7 +7648,7 @@ function hrPlaces(n, W){
     for (let j = 0; j < c && i < n; j++, i++) { const f = (r === rows.length - 1 ? tail : at[c])[back ? c - 1 - j : j]; P.push({ x: f * W, y: 76 + r * H + (j % 2 ? 16 : -8), dx: back ? -1 : 1, dy: 0, side: 'b' }); }
   });
   const last = P[n - 1], dir = last.dx, bw = 272, bx = last.x + dir * Math.max(250, Math.min(300, (dir > 0 ? W - last.x : last.x) * .5));
-  return { P, med, road: 38, k: 105, turn: four ? Math.min(178, W * .175) : W * .28, start: { x: -40, y: P[0].y + 26, dx: 1, dy: 0 }, end: { x: bx - dir * (bw / 2 - 12), y: last.y - 6, dx: dir, dy: 0 }, box: { x: bx, y: last.y - 80, w: bw }, height: last.y + 142, wide: true };
+  return { P, med, road: 38, k: 105, turn: four ? Math.min(178, W * .175) : W * .28, start: { x: -40, y: P[0].y + 26, dx: 1, dy: 0 }, end: { x: bx - dir * (bw / 2 - 12), y: last.y - 6, dx: dir, dy: 0 }, box: { x: bx, y: last.y - 80, w: bw }, lastTurn: four ? 0 : 8, height: last.y + 142, wide: true };
 }
 // the middle of the road as points a couple of pixels apart, with the distance along it and where each stop falls
 function hrLine(L){
@@ -7656,7 +7656,7 @@ function hrLine(L){
   let s = 0, px = null, py = null;
   for (let i = 0; i < A.length - 1; i++) {
     const a = A[i], b = A[i + 1], turn = L.wide && a.dx * b.dx < 0, far = Math.hypot(b.x - a.x, b.y - a.y);
-    const k = turn ? L.turn : L.wide ? Math.min(L.k, far * .42) : Math.min(L.k, Math.abs(b.y - a.y) * .74), N = Math.max(8, Math.ceil(far / 2));
+    const k = turn ? (i === L.lastTurn ? L.turn * .72 : L.turn) : L.wide ? Math.min(L.k, far * .42) : Math.min(L.k, Math.abs(b.y - a.y) * .74), N = Math.max(8, Math.ceil(far / 2));
     const x1 = a.x + a.dx * k, y1 = a.y + a.dy * k, x2 = b.x - b.dx * k, y2 = b.y - b.dy * k;
     for (let j = i ? 1 : 0; j <= N; j++) {
       const t = j / N, u = 1 - t, x = u * u * u * a.x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * b.x, y = u * u * u * a.y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * b.y;
