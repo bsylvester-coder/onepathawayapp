@@ -8147,9 +8147,10 @@ document.getElementById('hmPath').addEventListener('click', e => {
 // by itself each time the app is opened (once they are signed in), and any time from "Watch the intro" on the About page.
 // The iPhone and Android apps let it start with its sound. A web browser may refuse sound until the page has been tapped: there it
 // starts silent with "Tap for sound", which plays it from the top. If even that is refused (a phone saving its battery),
-// the play button waits for a tap. Skip is always there. When it ends, or is skipped, whatever page is under it is there:
-// Home, or the page they left last time (opaPlaceBack).
-const INTRO = { on: false, t: null, wait: null, shown: false, home: false, fresh: introFresh() };
+// the play button waits for a tap. Skip is always there. When it ends, or is skipped, Home is there. Bryant (Dec 23): "After
+// the intro video is played, it should go right to the home page", so an opening with the intro doesn't go back to the page
+// they left last time (opaPlaceBack). Coming back to an app that is still open plays no intro and stays on that page.
+const INTRO = { on: false, t: null, wait: null, shown: false, fresh: introFresh() };
 // Opened just now, and not a page the browser reloaded, or closed by itself to save memory, while they were away.
 // An address that points at one page of the app opens that page and nothing else.
 function introFresh(){
@@ -8188,8 +8189,9 @@ function introPlay(quiet){
 function introClose(){
   const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'), home = !document.getElementById('libMenu').hidden; if (!INTRO.on) return;
   INTRO.on = false; clearTimeout(INTRO.wait);
-  if (v.ended && home) hrShowAll(); // it already showed the road unrolling
-  v.pause(); if (home) window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
+  if (v.ended) hrShowAll(); // it already showed the road unrolling
+  if (!home) go('home'); // watched from the About page: it ends on Home too
+  v.pause(); window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
   INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out'); introState(''); v.removeAttribute('src'); v.load(); }, 650);
 }
 // Bryant (Dec 23): "The video should start after the person puts their username in." So it waits until the sign-in screen and
@@ -8198,14 +8200,14 @@ function introIn(){
   if (typeof opaUser === 'undefined' || !document.getElementById('opaGate').hidden || !document.getElementById('opaWho').hidden) return false;
   return !opaUser || opaProfiles !== null; // no opaUser with the gate open: a subscriber in the iPhone app, who has no username
 }
+function introDue(){ return !INTRO.shown && INTRO.fresh && !matchMedia('(prefers-reduced-motion:reduce)').matches; } // this opening has the intro, now or in a moment
 function introMaybe(){
-  if (INTRO.on || INTRO.shown || !INTRO.fresh || document.hidden) return;
-  const html = document.documentElement;
-  if (html.classList.contains('gated') || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) || matchMedia('(prefers-reduced-motion:reduce)').matches || !introIn()) return;
-  INTRO.home = false; introOpen();
+  if (INTRO.on || !introDue() || document.hidden) return;
+  if (document.documentElement.classList.contains('gated') || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) || !introIn()) return;
+  introOpen();
 }
 // someone signed in on this device before: fetch the video while their sign-in is checked, so it starts at once
-try { if (INTRO.fresh && !matchMedia('(prefers-reduced-motion:reduce)').matches && Object.keys(localStorage).some(k => k === 'opaCode' || /^sb-.+-auth-token$/.test(k))) introLoad(); } catch (e) {}
+try { if (introDue() && Object.keys(localStorage).some(k => k === 'opaCode' || /^sb-.+-auth-token$/.test(k))) introLoad(); } catch (e) {}
 document.getElementById('introGo').addEventListener('click', () => {
   const v = document.getElementById('introVid');
   v.muted = false; introState('playing'); const p = v.play(); if (p && p.catch) p.catch(() => { if (INTRO.on) introClose(); });
@@ -8224,14 +8226,14 @@ document.addEventListener('visibilitychange', () => {
   if (!INTRO.on || !box.classList.contains('playing') || v.ended) return;
   if (document.hidden) v.pause(); else if (v.paused) introTap();
 });
-document.getElementById('introVid').addEventListener('ended', () => { introClose(); if (INTRO.home) go('home'); });
+document.getElementById('introVid').addEventListener('ended', () => { introClose(); });
 document.getElementById('introVid').addEventListener('error', () => { if (INTRO.on && document.getElementById('introVid').getAttribute('src')) introClose(); });
 document.addEventListener('keydown', e => {
   if (!INTRO.on) return;
   if (e.key === 'Escape') introClose();
   if (e.key === 'Tab') { e.preventDefault(); const c = document.getElementById('opaIntro').classList, skip = document.getElementById('introSkip'), other = c.contains('quiet') ? document.getElementById('introSound') : c.contains('playing') || c.contains('auto') ? skip : document.getElementById('introGo'); (document.activeElement === skip ? other : skip).focus(); }
 });
-document.getElementById('hmIntro').addEventListener('click', () => { INTRO.home = true; introOpen(); });
+document.getElementById('hmIntro').addEventListener('click', introOpen);
 new MutationObserver(introMaybe).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 // On a phone Discovery Mode's keyboard scrolls sideways: start it with middle C in the middle.
 // Home: three stars on a section show how much of it has been earned: none lit before any, one once a level is done,
@@ -16806,7 +16808,8 @@ function tpEnter(){
 // still opens the section's levels, his Dec 21 rule.) Nothing plays by itself: every sound stops, a round of questions
 // waits on Resume, and a round played against the clock is dropped with no score. A glance away of under a second and a
 // half (a notification pulled down) changes nothing. The place is also kept on the device, one for each student, for when
-// the phone closes the page while it is away. After 12 hours it is forgotten and the app opens on Home.
+// the phone closes the page while it is away. After 12 hours it is forgotten and the app opens on Home. Opening the app
+// afresh plays the intro and goes to Home too.
 // This runs on the web and in the iPhone app, which reports going to the background as the page being hidden.
 const OPA_PLACE_MS = 12 * 3600 * 1000;
 let opaAwayAt = 0, opaAwayP = 0, opaAwayT = 0, opaMicWas = false;
@@ -16892,6 +16895,7 @@ function opaPlaceBack(){
   opaPlaceFor = who;
   let p = null; try { p = JSON.parse(localStorage.getItem('opaPlace:' + who)); } catch (e) {}
   const at = location.hash.slice(1), old = !p || !(Date.now() - p.t < OPA_PLACE_MS);
+  if (first && (INTRO.on || introDue())) return; // the intro plays, and Home comes after it
   if (first) {
     // an address opened on purpose wins over the saved place, and so does a page already picked while signing in
     if (!p || at !== opaHash0 || (at && at !== 'home' && at !== p.h)) return;
