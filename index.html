@@ -2698,7 +2698,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
         <div class="ng-feed" id="earFeed" aria-live="polite"></div>
         <div class="ng-letters ear-btns" id="earBtns"></div>
         <div class="ng-end" id="earEnd" hidden></div>
-        <div class="id-actions"><button type="button" id="earReplay" class="id-plain">Hear it again</button><button type="button" id="earAllKeysHear" class="id-plain" hidden>Hear it in all 12 keys</button><button type="button" id="earPrev" class="id-plain" hidden>&larr; Previous</button><button type="button" id="earNext" class="id-plain" hidden>Next &rarr;</button><button type="button" id="earHearDo" class="id-plain">Hear do</button><button type="button" id="earMic" class="id-main" hidden>Turn on the microphone</button><button type="button" id="earMidi" class="id-plain">Connect keyboard</button></div><span class="label" id="earMidiStatus" aria-live="polite"></span>
+        <div class="id-actions"><button type="button" id="earGo" class="id-main" hidden>Resume</button><button type="button" id="earReplay" class="id-plain">Hear it again</button><button type="button" id="earAllKeysHear" class="id-plain" hidden>Hear it in all 12 keys</button><button type="button" id="earPrev" class="id-plain" hidden>&larr; Previous</button><button type="button" id="earNext" class="id-plain" hidden>Next &rarr;</button><button type="button" id="earHearDo" class="id-plain">Hear do</button><button type="button" id="earMic" class="id-main" hidden>Turn on the microphone</button><button type="button" id="earMidi" class="id-plain">Connect keyboard</button></div><span class="label" id="earMidiStatus" aria-live="polite"></span>
         <p class="lib-count" id="earTip"></p>
       </div>
     </div>
@@ -4309,7 +4309,8 @@ function audio(){
     if (typeof pianoDecode === 'function') pianoDecode(); // the piano recordings that have already downloaded
     if (typeof drumDecode === 'function') drumDecode(); // and the drum recordings, if the groove is on
   }
-  if (ctx.state !== 'running' && ctx.state !== 'closed') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
+  if (window.opaHeld) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); } // just back in the app: silent until the first tap (opaHold)
+  else if (ctx.state !== 'running' && ctx.state !== 'closed') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
   return ctx;
 }
 // iPhone: Safari and the app normally mute web audio when the ring/silent switch is on. Asking for the
@@ -7465,6 +7466,7 @@ document.getElementById('streetCard').addEventListener('click', e => {
 // played along, a score out of 100 comes up with feedback straight away. Learn / Practice / Play steps, First Steps
 // and Check my playing already mark notes their own way, so this stays out of them.
 const PA = { on: false, src: '', label: '', exp: [], played: [], hideT: null };
+window.PA = PA; // so coming back to the app can drop a half-played score (opaDropTimed)
 function paSource(){ try { return paSrc(); } catch (e) { return ''; } }
 function paSrc(){
   if ((typeof LPP !== 'undefined' && LPP.run) || (typeof FS !== 'undefined' && FS.run) || (typeof SK !== 'undefined' && SK.on)) return '';
@@ -7610,7 +7612,8 @@ function opaCutAll(){
   try { vcHide(); } catch (e) {}
   try { document.querySelectorAll('.cele-banner, .cele-canvas').forEach(e => e.remove()); } catch (e) {}
 }
-function stopAllSound(){
+// keep: the sound stops but a round of questions stays open (coming back to the app pauses those, see opaHold)
+function stopAllSound(keep){
   try {
     if (playing) stopPlayback();
     else if (ctx) { clearTimeout(countTimer); loopInfo = null; out.disconnect(); out = ctx.createGain(); out.gain.value = Number(vol.value); out.connect(masterOut()); }
@@ -7618,11 +7621,13 @@ function stopAllSound(){
   try { stopChordPlayer(); } catch (e) {}
   try { stStop(); } catch (e) {}
   try { if (window.upOut) { window.upOut.disconnect(); window.upOut = null; } } catch (e) {}
-  try { if (window.earReady) earLeave(); } catch (e) {}
-  try { if (window.ngReady) ngStop(); } catch (e) {}
-  try { if (window.rhReady) rhStop(); } catch (e) {}
-  try { if (window.rhReady) tpStop(); } catch (e) {}
-  try { if (window.rhReady) { CT.on = false; ctClickStop(); } } catch (e) {}
+  if (!keep) {
+    try { if (window.earReady) earLeave(); } catch (e) {}
+    try { if (window.ngReady) ngStop(); } catch (e) {}
+    try { if (window.rhReady) rhStop(); } catch (e) {}
+    try { if (window.rhReady) tpStop(); } catch (e) {}
+    try { if (window.rhReady) { CT.on = false; ctClickStop(); } } catch (e) {}
+  }
   try { if (window.skReady) skStop(); } catch (e) {}
   opaCutAll();
 }
@@ -8597,6 +8602,7 @@ const midiBase = onMidiMessage;
 const fingersDown = new Set();
 let pedalDown = false;
 onMidiMessage = function(e){
+  if (window.opaHeld) opaLet(); // playing a note counts as the first tap
   const [st, note, vel] = e.data, cmd = st & 0xf0;
   if (cmd === 0xb0 && note === 64) {
     pedalDown = vel >= 64;
@@ -10512,6 +10518,7 @@ function earSessionPlayback(){ try { if (navigator.audioSession) navigator.audio
 async function earMicOn(){
   const btn = document.getElementById('earMic'), tip = document.getElementById('earTip');
   if (earMicNodes) return true;
+  if (window.opaHeld) return false; // just back in the app: the microphone waits for Resume
   if (earMicAsking) return false; // a tap while the first ask is still open does not start a second one
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { btn.hidden = true; tip.textContent = 'This browser does not let the page use the microphone.'; return false; }
   const a = audio(); // start the sound on this tap, before the permission question
@@ -10601,7 +10608,7 @@ function earMicOff(){
 
 // ----- Rounds -----
 function earStart(){
-  EAR.on = true; EAR.done = 0; EAR.red = 0; EAR.clean = 0; EAR.target = null; EAR.prev = ''; EAR.quietUntil = 0;
+  earHeldSet(null); EAR.on = true; EAR.done = 0; EAR.red = 0; EAR.clean = 0; EAR.target = null; EAR.prev = ''; EAR.quietUntil = 0;
   const gen = EAR.gen = (EAR.gen || 0) + 1; // a timer from an earlier round never reaches this one
   document.getElementById('earRed').textContent = '0';
   document.getElementById('earEnd').hidden = true;
@@ -10645,7 +10652,34 @@ function earFinish(){
   e.hidden = false;
   document.getElementById('earCount').textContent = 'Round done';
 }
-function earStop(){ earDemoStop(false); earTuneCut(); EAR.on = false; EAR.target = null; earClickStop(); earDroneStop(); earMicOff(); }
+// Ear Training has no Pause of its own: coming back to the app holds the round where it was, and Resume picks it up at the
+// same question (or the next one, if this one was already answered)
+function earHeldSet(h){ EAR.held = h; document.getElementById('earGo').hidden = !h; }
+function earHold(){
+  if (!EAR.on) return;
+  const h = {}; ['done', 'red', 'clean', 'prev', 'target', 'got', 'missed', 'midis', 'lock', 'song', 'kdone', 'key', 'key0'].forEach(k => { h[k] = EAR[k]; });
+  earStop(); earHeldSet(h);
+  const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = 'Paused. Press Resume to go on.';
+}
+function earResume(){
+  const h = EAR.held; if (!h) return;
+  if (!h.target) { earStart(); return; }
+  earHeldSet(null); Object.assign(EAR, h); EAR.on = true; EAR.gen++; EAR.quietUntil = 0;
+  const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = '';
+  if (EAR.mode === 'listen') {
+    if (h.lock) { if (EAR.done >= earRounds()) earFinish(); else { earDroneStart(); earListenNext(); } return; }
+    earDroneStart(); f.textContent = EAR.count === 1 ? 'Which one was it?' : 'Name the ' + EAR.count + ' pitches in order.'; earPlayMidi(EAR.midis);
+  } else if (EAR.mode === 'play') {
+    if (h.lock) { EAR.kdone = 0; if (EAR.song >= 4) { earFinish(); return; } EAR.song++; EAR.key = EAR.key0; }
+    earDroneStart(); if (earUseMic()) earMicOn();
+    earPlayNext(); EAR.missed = !h.lock && h.missed;
+  } else {
+    if (h.lock && EAR.target.length >= EAR_SING_LEN) { earFinish(); return; }
+    earDroneStart(); if (h.lock) earSingStep(); else { f.textContent = 'Sing the pattern, one pitch at a time.'; earSingDraw(); earPitchClock(); }
+    earMicOn();
+  }
+}
+function earStop(){ earHeldSet(null); earDemoStop(false); earTuneCut(); EAR.on = false; EAR.target = null; earClickStop(); earDroneStop(); earMicOff(); }
 function earRender(){
   const lvs = earLevels(), g = lvs[EAR.level], listen = EAR.mode === 'listen', play = EAR.mode === 'play';
   document.getElementById('earLevel').textContent = 'Level ' + (EAR.level + 1) + (play ? ' Play it back' : listen ? ' Listen' : ' Sing');
@@ -10716,6 +10750,7 @@ document.getElementById('libEar').addEventListener('click', e => {
   if (e.target.closest('#earLvDown')) { EAR.level--; restart(); return; }
   if (e.target.closest('#earLvUp') || e.target.closest('#earUp')) { EAR.level++; restart(); return; }
   if (e.target.closest('#earAgain')) { restart(); return; }
+  if (e.target.closest('#earGo')) { earResume(); return; }
   if (e.target.closest('#earKeyDown')) { EAR.key = (EAR.key + 11) % 12; restart(); return; }
   if (e.target.closest('#earKeyUp')) { EAR.key = (EAR.key + 1) % 12; restart(); return; }
   const dr = e.target.closest('[data-eardrone]'); if (dr) { EAR.drone = dr.dataset.eardrone === '1'; if (EAR.drone) earDroneStart(); else earDroneStop(); earRender(); return; }
@@ -11534,6 +11569,7 @@ function lppHear(notes){
 // ----- the microphone: a note counts once its pitch holds steady for a moment -----
 async function lppMicOn(){
   if (LPP.mic) return true;
+  if (window.opaHeld) { opaMicWas = true; return false; } // just back in the app: the microphone waits for the first tap
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { lppFeed('This browser does not let the page use the microphone.', 'no'); return false; }
   lppFeed('Starting the microphone...');
   try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
@@ -12547,7 +12583,7 @@ async function nkListen(){
   if (NK.input !== 'mic' || !NK.run) { try { lppMicOff(); } catch (e) {} return; }
   nkEl('nkFeed').className = 'ng-feed'; nkEl('nkFeed').textContent = 'Starting the microphone...';
   const ok = await lppMicOn().catch(() => false);
-  if (!NK.run) return;
+  if (!NK.run || window.opaHeld) return;
   if (!ok) { nkEl('nkFeed').className = 'ng-feed no'; nkEl('nkFeed').textContent = 'The microphone did not start. Check that this app may use it, or tap the name instead.'; return; }
   nkEl('nkFeed').className = 'ng-feed'; nkEl('nkFeed').textContent = 'Play the lit key on your piano, or tap its name.';
 }
@@ -16248,32 +16284,140 @@ function tpEnter(){
   const hm = view.querySelector('.tp-home'); if (hm) hm.hidden = !play;
   if (play) tpaRender(); else { tpaStop(); tpLandRender(); }
 }
-// Leaving the app and coming back: an exercise does not pick up where it was left. The student comes back to that
-// section's overview, where they choose what to practice (Bryant's ask), with every sound stopped. A scale page goes
-// back to the scales list. A glance away of under a second and a half (a notification pulled down) changes nothing.
+// Leaving the app and coming back. Bryant (Dec 23): "I would like to be able to just go get my mail, come back, and then go
+// right back into my phone and still be on the C Lydian scale". Coming back leaves you on the page you were on. (This takes
+// the place of his Dec 13 rule, where coming back opened the section's overview. Moving between sections inside the app
+// still opens the section's levels, his Dec 21 rule.) Nothing plays by itself: every sound stops, a round of questions
+// waits on Resume, and a round played against the clock is dropped with no score. A glance away of under a second and a
+// half (a notification pulled down) changes nothing. The place is also kept on the device, one for each student, for when
+// the phone closes the page while it is away. After 12 hours it is forgotten and the app opens on Home.
 // This runs on the web and in the iPhone app, which reports going to the background as the page being hidden.
-let opaAwayAt = 0;
-function opaAway(){ if (!opaAwayAt) opaAwayAt = Date.now(); }
+const OPA_PLACE_MS = 12 * 3600 * 1000;
+let opaAwayAt = 0, opaAwayP = 0, opaAwayT = 0, opaMicWas = false;
+window.opaHeld = false;
+function opaAway(){
+  opaPlaceSave();
+  if (opaAwayAt) return;
+  opaAwayAt = Date.now(); opaAwayP = performance.now();
+  opaAwayT = setTimeout(opaDropTimed, 1500); // a phone runs this on the way back, before anything else that is overdue
+}
 function opaBack(){
   if (!opaAwayAt) return;
-  const gone = Date.now() - opaAwayAt; opaAwayAt = 0;
-  if (gone >= 1500) opaToOverview();
+  const gone = Date.now() - opaAwayAt; opaAwayAt = 0; clearTimeout(opaAwayT);
+  if (gone < 1500) return;
+  opaHold();
+  if (gone >= OPA_PLACE_MS && !document.documentElement.classList.contains('gated') && !OPA_VIEW) go('home');
 }
-function opaToOverview(){
-  try { stopAllSound(); } catch (e) {}
-  const h = location.hash.slice(1);
+// what can't be picked up again halfway: anything played in time with the click, or sung or played into the microphone
+function opaDropTimed(){
+  try { if (PA.on) { PA.played = []; paHide(); } } catch (e) {}
+  try { if (LPP.run && LPP.run.kind !== 'wait') lppStop(); } catch (e) {}
+  try { if (FS.run && FS.run.kind !== 'wait') fsStop(); } catch (e) {}
+  try { if (TPA.run) tpRunStop(); } catch (e) {}
+  try { if (TP.on || TP.prep) { tpStop(); tpDraw(); tpFeed('Paused. Press Resume to bring the click back.'); } } catch (e) {}
+  try { if (EAR.on && (EAR.mode === 'sing' || earUseMic())) earHold(); } catch (e) {}
+}
+// Pause everything where it stands, and keep the app silent until the next tap (or a note on a connected keyboard)
+function opaHold(){
+  opaDropTimed();
+  opaMicWas = opaMicWas || !!(LPP.mic && (LPP.run || FS.run || NK.run)); try { lppMicOff(); } catch (e) {}
+  try { tpaStop(); pgStop(); } catch (e) {}
+  try { if (RH.on && RH.target) { rhSoundGen++; rhClickStop(); rhGoBtn(false); const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Paused. Press Resume to bring the click back.'; } } catch (e) {}
+  try { if (CT.on) { ctClickStop(); ctGoBtn(false); const f = document.getElementById('ctFeed'); f.className = 'ng-feed'; f.textContent = 'Paused. Press Resume to bring the click back.'; } } catch (e) {}
+  try { if (NG.on && NG.timed && !NG.paused) { NG.t0 += performance.now() - opaAwayP; ngPause(true); } } catch (e) {}
+  try { earHold(); } catch (e) {}
+  stopAllSound(true);
+  window.opaHeld = true;
+  try { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch (e) {}
+  // a question answered just before leaving brings up the next one a moment later: that one waits too
+  setTimeout(() => { if (window.opaHeld && ((RH.on && RH.clk) || (CT.on && CT.clk))) opaHold(); }, 1600);
+}
+function opaLet(){
+  if (!window.opaHeld) return;
+  window.opaHeld = false; opaCutAll();
+  // the time away isn't practice time
+  const d = performance.now() - opaAwayP;
+  [[NK.run, 't0'], [GM.run, 't0'], [LPP.run, 'tw0'], [NG.on && !NG.paused ? NG : null, 't0']].forEach(([r, k]) => { if (r && r[k]) r[k] += d; });
+  if (opaMicWas) { opaMicWas = false; setTimeout(() => { if (NK.run) nkListen(); else if (LPP.run || FS.run) lppMicOn(); }, 0); }
+}
+['pointerdown', 'touchstart', 'keydown', 'click'].forEach(ev => window.addEventListener(ev, opaLet, { capture: true, passive: true }));
+
+// ----- the place itself -----
+function opaPlaceWho(){ return typeof opaProfile !== 'undefined' && opaProfile ? opaProfile.id : opaUser ? opaUser.id : 'me'; }
+const opaShut = id => { const e = document.getElementById(id); return !e || e.hidden; };
+const opaChecks = (p, ids) => { if (!p) return ids.filter(id => document.getElementById(id).checked); ids.forEach(id => { document.getElementById(id).checked = p.includes(id); }); };
+const OPA_SC_CHK = ['repeatChk', 'allScalesChk', 'modesChk', 'allKeysChk', 'allRhythmsChk'], OPA_TP_CHK = ['tpRepeat', 'tpAllKeys', 'tpAllRhythms'];
+const opaCopy = (o, ks) => { const r = {}; ks.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
+const OPA_NG = ['clef', 'notePat', 'mode', 'ask', 'pick'], OPA_EAR = ['drone', 'count', 'voice', 'scale', 'lscale'], OPA_TPA = ['house', 'key', 'path', 'bpm', 'rhythm'], OPA_PG = ['prog', 'key', 'inv'],
+  OPA_FS = ['hand', 'tab', 'bpm', 'pbpm', 'group', 'part', 'partId', 'mine', 'handMine'];
+function opaPlaceSave(){
   try {
-    if (h === 'practice') { go('library'); return; }
-    if (h === 'notes' && window.ngReady) { ngPanel(false); if (!document.getElementById('ngDrill').hidden) ngShowHome(); }
-    if (h === 'rhythm' && window.rhReady) {
-      rhStop(); tpaStop(); CT.on = false; try { ctClickStop(); } catch (e) {}
-      ['rhDrill', 'ctDrill', 'tpDrill', 'abDrill'].forEach(id => { document.getElementById(id).hidden = true; });
-      rhHome();
-    }
-    if (h === 'ear' && window.earReady && !document.getElementById('earDrill').hidden) earShowHome();
-    if (h === 'progressions' && window.pgReady) { PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = pgTapHint(); }
+    if (opaPlaceFor === null || opaPlaceFor !== opaPlaceWho() || OPA_VIEW || document.documentElement.classList.contains('gated')) return;
+    const h = location.hash.slice(1), p = { h: h === 'home' ? '' : h, y: Math.round(window.scrollY), t: Date.now(), hands: HANDS.v, mp: MP.sel,
+      s: [scaleSel.value, keySel.value, whatSel.value, bpm, ARP_INV_ALL ? 'all' : ARP_INV], c: opaChecks(null, OPA_SC_CHK) };
+    if (h === 'library' || h === 'arps') p.q = libSearch.value;
+    if (h === 'pathplay') { p.o = opaCopy(TPA, OPA_TPA); p.tc = opaChecks(null, OPA_TP_CHK); }
+    if (h === 'progressions') p.o = opaCopy(PG, OPA_PG);
+    if (h === 'notes') { p.o = opaCopy(NG, OPA_NG); if (!opaShut('ngDrill') && NG.lastGo) p.lv = [NG.lastGo[0], NG.level, NG.lastGo[2]]; }
+    if (h === 'ear') { p.o = opaCopy(EAR, OPA_EAR); p.o.key = EAR.mode === 'play' && EAR.key0 != null && !opaShut('earDrill') ? EAR.key0 : EAR.key; if (!opaShut('earDrill')) p.lv = [EAR.mode, EAR.level]; }
+    if (h === 'rhythm') p.lv = !opaShut('rhDrill') ? ['rh', RH.level] : !opaShut('ctDrill') ? ['ct', CT.level] : !opaShut('tpDrill') ? ['tp', TP.level, TP.hands] : !opaShut('abDrill') ? ['ab', AB.lv] : null;
+    if (h === 'first') { p.lv = FS.open ? ['fs', FS.ex, FS.lv] : GM.run && !opaShut('gmGame') ? ['gm', GM.run.G.id, GM.run.lv] : !opaShut('nkGame') ? ['nk', NK.lv, NK.key] : null; if (FS.open) p.o = opaCopy(FS, OPA_FS); }
+    localStorage.setItem('opaPlace:' + opaPlaceWho(), JSON.stringify(p));
   } catch (e) {}
-  window.scrollTo(0, 0);
+}
+// Back to this student's place: once when the app opens and they are signed in, and again when someone else in the family
+// takes over, so nobody lands on a brother's or sister's page.
+let opaPlaceFor = null;
+const opaHash0 = location.hash.slice(1);
+function opaPlaceBack(){
+  if (OPA_VIEW || !(opaUser ? opaProfiles : opaSubActive)) return;
+  const who = opaPlaceWho(), first = opaPlaceFor === null; if (who === opaPlaceFor) return;
+  opaPlaceFor = who;
+  if (first && document.documentElement.classList.contains('intro-on')) return; // the intro is up: it ends on Home
+  let p = null; try { p = JSON.parse(localStorage.getItem('opaPlace:' + who)); } catch (e) {}
+  const at = location.hash.slice(1), old = !p || !(Date.now() - p.t < OPA_PLACE_MS);
+  if (first) {
+    // an address opened on purpose wins over the saved place, and so does a page already picked while signing in
+    if (!p || at !== opaHash0 || (at && at !== 'home' && at !== p.h)) return;
+    if (old) { if (at && at !== 'home') go('home'); return; }
+  } else {
+    if (FS.open) fsClose();
+    if (window.lastShown) opaSectionLevels(window.lastShown);
+    if (old) { go('home'); return; }
+  }
+  if (!p.h) { if (at && at !== 'home') go('home'); return; }
+  opaAwayP = performance.now();
+  try {
+    if (HOUSES[p.s[0]]) { scaleSel.value = p.s[0]; keySel.value = p.s[1]; }
+    if (ALL_PATS.includes(p.s[2])) whatSel.value = p.s[2];
+    if (p.s[3] >= 40 && p.s[3] <= 200) bpm = p.s[3];
+    ARP_INV_ALL = p.s[4] === 'all'; ARP_INV = ARP_INV_ALL ? 0 : Number(p.s[4]) || 0;
+    opaChecks(p.c, OPA_SC_CHK); setHands(p.hands); MP.sel = p.mp || {};
+    [scaleSel, keySel].forEach(x => x.dispatchEvent(new Event('change'))); syncPicks(); showParams();
+    if (p.h === 'pathplay') { Object.assign(TPA, p.o); opaChecks(p.tc, OPA_TP_CHK); }
+    if (p.h === 'progressions') { Object.assign(PG, p.o); document.getElementById('pgPick').value = String(PG.prog); }
+    if (p.h === 'notes') Object.assign(NG, p.o);
+    if (p.h === 'ear') Object.assign(EAR, p.o);
+    if (p.q) libSearch.value = p.q;
+  } catch (e) {}
+  if (at === p.h) { route(); opaPlaceIn(p); return; }
+  addEventListener('hashchange', () => opaPlaceIn(p), { once: true });
+  location.hash = p.h;
+}
+// the page is up: open the level that was open, paused, and scroll to where it was
+function opaPlaceIn(p){
+  const L = p.lv; window.opaHeld = true;
+  try {
+    if (L && p.h === 'notes') ngOpen(L[0], L[1], L[2]);
+    if (L && p.h === 'ear') earOpen(L[0], L[1]);
+    if (L && p.h === 'rhythm') { if (L[0] === 'rh') rhOpen(L[1]); if (L[0] === 'ct') ctOpen(L[1]); if (L[0] === 'tp') { TP.hands = L[2]; tpOpen(L[1]); } if (L[0] === 'ab') abOpen(L[1]); }
+    if (L && L[0] === 'fs') { fsOpen(L[1], L[2]); Object.assign(FS, p.o); fsPop(); }
+    if (L && L[0] === 'gm') gmOpen(L[1], L[2]);
+    if (L && L[0] === 'nk') { NK.key = !!L[2]; nkStart(L[1]); }
+  } catch (e) {}
+  opaAwayP = performance.now(); opaHold();
+  const y = () => { if (window.opaHeld) window.scrollTo(0, p.y || 0); };
+  y(); requestAnimationFrame(y); setTimeout(y, 350); setTimeout(y, 900);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) opaAway(); else opaBack(); });
 addEventListener('pagehide', opaAway);
@@ -16443,7 +16587,7 @@ function opaProfShow(pick){
   if (opaProfile) { document.getElementById('whoBadgeName').textContent = opaProfile.username; document.getElementById('whoBadgeDot').textContent = opaProfile.username.trim().charAt(0); const own = !!(opaUser && opaUser.code); badge.setAttribute('aria-label', 'Practicing as ' + opaProfile.username + (own ? '. My practice' : '. Change profile')); badge.title = 'Practicing as ' + opaProfile.username + (own ? '' : ' · tap to change'); }
   opaWhoPlace(); opaRoomCheck();
   document.documentElement.classList.toggle('gated', !opaUser || show);
-  if (!show) return;
+  if (!show) { opaPlaceBack(); return; }
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
   document.getElementById('whoName').value = '';
   document.getElementById('whoList').innerHTML = opaProfiles.map(p => '<button type="button" class="opa-who-btn' + (opaProfile && opaProfile.id === p.id ? ' on' : '') + '" data-pid="' + opaEsc(p.id) + '"><span class="opa-who-dot">' + opaEsc(p.username.trim().charAt(0)) + '</span>' + opaEsc(p.username) + '<i>›</i></button>').join('');
@@ -17268,7 +17412,7 @@ function subApply(s){
       document.getElementById('acctSubWho').textContent = 'Your One Path Away subscription is active and renews ' + d.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) + ' unless you cancel it. Your progress is saved on this device.';
     }
   }
-  if (was !== opaSubActive) { opaGate(); if (typeof opaMenuBadge === 'function') opaMenuBadge(); }
+  if (was !== opaSubActive) { opaGate(); if (typeof opaMenuBadge === 'function') opaMenuBadge(); opaPlaceBack(); }
 }
 async function subLoad(){
   const st = opaStore(); if (!st) return;
