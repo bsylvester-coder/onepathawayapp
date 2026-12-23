@@ -15254,7 +15254,7 @@ const pgEsc = x => window.tpLib.libEsc(x);
 function pgRoadArgs(P){
   const nm = pc => P.jam ? PG_PLAIN[pc] : (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : '');
   return [nm, pc => { if (PG.pickKey) PG.pickKey(pc); }, P.name + ': all 12 keys', pc => P.name + (P.jam || P.roots ? ', starting on ' : P.oneRoot ? ' on ' : ' in ') + nm(pc).replace(/m$/, '') + (P.jam || P.roots || P.oneRoot ? '' : P.minor ? ' minor' : ' major'),
-    window.tpLib ? window.tpLib.libPathColor(pgHouse(P)) : null, P.jam || P.roots || P.oneRoot ? null : pc => (window.KS_OF_MAJOR || {})[(pc + (P.minor ? 3 : 0)) % 12]];
+    window.tpLib ? window.tpLib.libPathColor(pgHouse(P)) : null, P.jam || P.roots || P.oneRoot ? null : pc => P.minor && pc === 3 ? '6♭' : (window.KS_OF_MAJOR || {})[(pc + (P.minor ? 3 : 0)) % 12]]; // it is written E flat minor, so six flats
 }
 // the words over a progression's name on its card and banner, and under it
 function pgKick(i){ const P = PG_LIST[i], n = i + 1 - PG_JAMS; return P.jam ? 'Play your own' : P.roots ? 'Root movement' : P.oneRoot ? 'Chord qualities · ' + n : P.seq ? 'Chord sequence · ' + n : 'Progression ' + n + (P.minor ? ' · Minor key' : ''); }
