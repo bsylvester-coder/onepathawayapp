@@ -3228,13 +3228,14 @@ const KS_FIFTHS = { 0: 0, 2: 2, 4: 4, 5: -1, 7: 1, 9: 3, 11: 5 }; // the same st
 const KEY_USUAL = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 // sharps (+) or flats (-) in the signature of a key called nm; null for a scale with no signature
 function sigCount(i, nm){ const off = KS_OFFSET[HOUSES[i] && HOUSES[i].name]; return off == null ? null : 'FCGDAEB'.indexOf(nm[0]) - 1 + (nm[1] === '#' ? 7 : nm[1] === 'b' ? -7 : 0) - KS_FIFTHS[off]; }
-// The name of key k for scale type i: its usual name, unless that would need more than seven sharps or flats (D flat minor
-// would take eight, so it is C sharp minor; G sharp Phrygian the same way, as Bryant asked on Dec 16).
+// The name of key k for scale type i: its usual name, unless that would need more than six sharps or flats; then it goes by
+// the major key it belongs to (Bryant, Dec 23: "This depends on what key you're in"): G sharp minor and C sharp Dorian come
+// from B, G flat Lydian from D flat, G sharp Phrygian from E (Dec 16).
 function scaleKeyName(i, k){
   k = ((k % 12) + 12) % 12; const H = HOUSES[i], own = KEY_USUAL[k]; if (!H) return own;
   if (H.arp) return arpKeyName(H, k, own);
-  const n = sigCount(i, own); if (n == null || Math.abs(n) <= 7) return own;
-  return [NAMES_SHARP[k], NAMES_FLAT[k]].find(nm => Math.abs(sigCount(i, nm)) <= 7) || own;
+  const n = sigCount(i, own); if (n == null || Math.abs(n) <= 6) return own;
+  return [NAMES_SHARP[k], NAMES_FLAT[k]].find(nm => Math.abs(sigCount(i, nm)) <= 6) || own;
 }
 // An arpeggio takes the key name that spells its chord most simply: no double sharps or flats, and as few
 // F-flats, C-flats, E-sharps and B-sharps as can be (C-sharp minor, not D-flat minor; G-flat Major 7, not F-sharp)
@@ -3244,12 +3245,28 @@ function arpKeyName(H, k, own){
     if (Math.abs(d) > 1) c += 10; else if (d && 'CFEB'.includes(LETTERS[L]) && (d < 0 ? 'CF' : 'EB').includes(LETTERS[L])) c += 1; }); return c; };
   return [own, NAMES_FLAT[k], NAMES_SHARP[k]].reduce((a, b) => cost(b) < cost(a) ? b : a, own);
 }
-// how the cards and paths write it: chords with no signature (the diminished ones) keep their usual names there
-const cardKeyName = (i, k) => sigCount(i, 'C') == null ? KEY_USUAL[((k % 12) + 12) % 12] : scaleKeyName(i, k);
+// how the cards and paths write it
+const cardKeyName = (i, k) => scaleKeyName(i, k);
+// Bryant (Dec 23): "If it's flats, then use flats. If it's sharps, then use sharps", never the two mixed. The twelve note names
+// for a key: all flats in a flat key, all sharps in a sharp key, and every scale, chord and keyboard in that key reads from here.
+// The one thing left as musicians write it is a raised note that belongs to the scale or chord itself (F sharp in G harmonic minor).
+const KEY_NAMES = {};
+function keyNames(i, k){
+  k = ((k % 12) + 12) % 12; const id = i + ':' + k; if (KEY_NAMES[id]) return KEY_NAMES[id];
+  const H = HOUSES[i], own = scaleKeyName(i, k), n = sigCount(i, own), li = LETTERS.indexOf(own[0]), body = H.scale.slice(0, -1);
+  const sharp = n ? n > 0 : own[1] === '#' ? true : own[1] === 'b' ? false : k ? SHARP_KEYS.includes(k) : /^(Whole tone|Chromatic)$/.test(H.name);
+  const out = (sharp ? NAMES_SHARP : k || body.some(x => [1, 3, 6, 8, 10].includes(x)) ? NAMES_FLAT : NAMES_C).slice();
+  const put = nm => { const p = (LETTER_PC[LETTERS.indexOf(nm[0])] + (nm[1] === '#' ? 1 : nm[1] === 'b' ? 11 : 0)) % 12; if (out[p].length > 1) out[p] = nm; };
+  if (H.arp) Object.values(spellChordTones(own, k, body, H.qual) || {}).forEach(put);
+  else if (body.length === 7) body.forEach((iv, j) => { const L = (li + j) % 7; let d = ((k + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
+    if (Math.abs(d) === 1 && !oddSpell(L, d)) put(LETTERS[L] + (d > 0 ? '#' : 'b')); });
+  return KEY_NAMES[id] = out;
+}
 const prettyKey = nm => nm.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
-function chordToneNamer(root, name, midis, rootNm){
-  const map = spellChordTones(rootNm || NAMES[root], root, [...new Set(midis.map(m => ((m - root) % 12 + 12) % 12))], name) || {};
-  return m => map[((m % 12) + 12) % 12] || NAMES[((m % 12) + 12) % 12];
+// names: the key's twelve note names. A black key always reads as the key writes it; the chord's own letters still give E sharp and B sharp
+function chordToneNamer(root, name, midis, names){
+  const N = names || NAMES, map = spellChordTones(N[root], root, [...new Set(midis.map(m => ((m - root) % 12 + 12) % 12))], name) || {};
+  return m => { const p = ((m % 12) + 12) % 12; return N[p].length > 1 ? N[p] : map[p] || N[p]; };
 }
 // Movable-do syllables, counted in semitones above the key's tonic
 const SOL = ['Do','Di','Re','Me','Mi','Fa','Fi','Sol','Le','La','Te','Ti'];
@@ -4303,22 +4320,8 @@ function handMapOne(s, m, h){
 function renderHands(s){ renderRhythmKb(); }
 function render(){
   applyScalePalette();
-  // C Lydian raises F to F-sharp, so it is spelled with sharps
-  const lydianC = HOUSES[Number(scaleSel.value)].name === 'Lydian' && Number(keySel.value) === 0;
-  // G Dorian is spelled with flats (Bb), not the sharp spelling of G major
-  const gDorian = HOUSES[Number(scaleSel.value)].name === 'Dorian' && Number(keySel.value) === 7;
-  // The chromatic scale is spelled with sharps going up (C, C#, D ...), as its chord line names them
-  const chromatic = HOUSES[Number(scaleSel.value)].name === 'Chromatic';
-  NAMES = ((SHARP_KEYS.includes(Number(keySel.value)) || lydianC || chromatic) && !gDorian) ? NAMES_SHARP : NAMES_FLAT;
-  // In the key of C that black key reads F#, unless the scale needs it as Gb (C Locrian already has an F)
-  if (Number(keySel.value) === 0 && NAMES === NAMES_FLAT) {
-    const pcsC = new Set(HOUSES[Number(scaleSel.value)].scale.map(x => ((x % 12) + 12) % 12));
-    const lettersC = arr => new Set([...pcsC].map(p => arr[p][0])).size;
-    if (lettersC(NAMES_C) >= lettersC(NAMES_FLAT)) NAMES = NAMES_C;
-  }
-  // the key's own name decides when it isn't the usual one: C-sharp minor, G-sharp Phrygian, and the arpeggios spelled most simply
-  const own = scaleKeyName(Number(scaleSel.value), Number(keySel.value));
-  if (own !== NAMES[Number(keySel.value)] && !chromatic) NAMES = own[1] === '#' ? NAMES_SHARP : NAMES_FLAT;
+  // the key decides how every note is written: all flats or all sharps
+  NAMES = keyNames(Number(scaleSel.value), Number(keySel.value));
   const s = current();
   const n1 = famName(s.H.f1), n2 = famName(s.H.f2);
   document.getElementById('pairTitle').textContent =
@@ -5534,26 +5537,21 @@ function rhythmKeyInfo(){
 // The scale written on a grand staff: right hand on the treble staff, left hand on the bass staff, fingers above and below.
 // A scale of seven notes takes one letter per note (F-sharp major has E-sharp), so the staff reads as the scale is written;
 // other scales use the same names as the keyboard. An accidental holds for the rest of the line, as in one bar.
-function arpSpell(s){ return s.H.arp ? (spellChordTones(NAMES[s.r1], s.r1, s.H.scale.slice(0, -1), s.H.qual) || {}) : null; }
+function arpSpell(s){ return s.H.arp ? (spellChordTones(keyNames(HOUSES.indexOf(s.H), s.r1)[s.r1], s.r1, s.H.scale.slice(0, -1), s.H.qual) || {}) : null; }
 function scaleSpelling(s, notes){
-  const sp = arpSpell(s);
+  const N = keyNames(HOUSES.indexOf(s.H), s.r1), sp = arpSpell(s);
   if (sp) return notes.map(m => {
-    const nm = sp[((m % 12) + 12) % 12] || NAMES[((m % 12) + 12) % 12], L = LETTERS.indexOf(nm[0]), d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
+    const nm = sp[((m % 12) + 12) % 12] || N[((m % 12) + 12) % 12], L = LETTERS.indexOf(nm[0]), d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
     return { m, dia: (Math.floor((m - d) / 12) - 1) * 7 + L, acc: d };
   });
   const body = s.H.scale.slice(0, -1);
   const degree = (li, m, i) => { const L = (li + (i % 7)) % 7; let d = ((m - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12; return [L, d]; };
-  // Use the key's own name for the tonic; if that needs double sharps or flats (D-flat minor), read it from the other name (C-sharp minor)
-  let li = LETTERS.indexOf(NAMES[s.r1][0]);
-  if (body.length === 7 && notes.some((m, i) => Math.abs(degree(li, m, i)[1]) > 1)) {
-    const alt = [NAMES_SHARP[s.r1], NAMES_FLAT[s.r1]].map(nm => LETTERS.indexOf(nm[0])).find(a => !notes.some((m, i) => Math.abs(degree(a, m, i)[1]) > 1));
-    if (alt != null) li = alt;
-  }
+  const li = LETTERS.indexOf(N[s.r1][0]); // the key's own name; a double sharp or flat is written as the plain note below
   return notes.map((m, i) => {
     let L, d;
     if (body.length === 7 && li >= 0) [L, d] = degree(li, m, i);
     if (d == null || oddSpell(L, d)) {
-      const nm = d != null && oddSpell(L, d) ? plainName(m, d) : NAMES[m % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
+      const nm = d != null && oddSpell(L, d) ? plainName(m, d) : N[((m % 12) + 12) % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
     }
     return { m, dia: (Math.floor((m - d) / 12) - 1) * 7 + L, acc: d };
   });
@@ -6832,9 +6830,7 @@ function renderPath(){
   document.getElementById('housesNotesHead').textContent = 'Notes from ' + NAMES[k];
   tbody.innerHTML = HOUSES.slice(0, SCALE_HOUSES).map((h, i) => {
     const pcs = [...new Set(h.scale.map(x => (k + x) % 12))];
-    // Spell each house so its letters repeat as little as possible (C Locrian has G-flat, not F-sharp)
-    const letters = arr => new Set(pcs.map(pc => arr[pc][0])).size;
-    const N = [NAMES, NAMES_FLAT, NAMES_SHARP].reduce((best, arr) => letters(arr) > letters(best) ? arr : best);
+    const N = keyNames(i, k);
     const notes = pcs.map(pc => N[pc]).join(' ');
     const fam = N[k] + ' ' + famName(h.f1) + ' + ' + N[(k + h.f2.off) % 12] + ' ' + famName(h.f2);
     return '<tr data-i="' + i + '"' + (String(i) === scaleSel.value ? ' class="on"' : '') + '><td><b>' + libEsc(libParts(h.name).t) + '</b><small>' + libEsc(libParts(h.name).k) + '</small></td><td>' + notes + '</td><td>' + libEsc(fam) + '</td></tr>';
@@ -6890,7 +6886,7 @@ pathScale.addEventListener('change', () => { scaleSel.value = pathScale.value; s
 // the chords each diminished house reaches by moving its notes, and the scales the families make together.
 const ST = { step: 0, dim: null, gen: 0, out: null, playing: null, walk: 0 };
 const STN = NAMES_C;
-const ST_WTN = NAMES_C.map((n, i) => i === 8 ? 'G#' : n); // the C whole tone side reads C D E F# G# Bb
+const ST_WTN = NAMES_C.map((n, i) => i === 8 ? 'G#' : i === 10 ? 'A#' : n); // the C whole tone side reads C D E F# G# A#, the D flat side in flats
 const ST_IV = { dom7: [0,4,7,10], m6: [0,3,7,9], maj6: [0,4,7,9], dim7: [0,3,6,9], aug: [0,4,8], maj: [0,4,7], min: [0,3,7] };
 const ST_SUF = { dom7: '7', m6: 'm6', maj6: '6', dim7: '°7', aug: '+', maj: '', min: 'm' };
 const ST_SIDE = [[0,2,4,6,8,10], [1,3,5,7,9,11]]; // C side, Db side
@@ -10747,7 +10743,7 @@ function earSmooth(hz){
   return 440 * Math.pow(2, (EAR_PS.m - 69) / 12);
 }
 // Note names for the tuning dial, spelled by the key: flats in flat keys, sharps in sharp keys
-function earNoteName(m){ const pc = ((m % 12) + 12) % 12; return ([1, 3, 5, 8, 10].includes(EAR.key) ? NAMES_FLAT : [2, 4, 7, 9, 11].includes(EAR.key) ? NAMES_SHARP : NAMES_C)[pc].replace('b', '\u266D').replace('#', '\u266F'); }
+function earNoteName(m){ const pc = ((m % 12) + 12) % 12; return keyNames(EAR.scale, EAR.key)[pc].replace('b', '\u266D').replace('#', '\u266F'); }
 // The dial: the needle leans left when the voice is flat of the target and right when sharp (100 cents to a side),
 // and the readout names the note being sung
 function earTunerShow(hz, target){
@@ -11010,7 +11006,7 @@ function earRender(){
   document.getElementById('earLevel').textContent = 'Level ' + (EAR.level + 1) + (play ? ' Play it back' : listen ? ' Listen' : ' Sing');
   document.getElementById('earLvDown').disabled = EAR.level === 0;
   document.getElementById('earLvUp').disabled = EAR.level === lvs.length - 1;
-  document.getElementById('earKey').textContent = NAMES_C[EAR.key];
+  document.getElementById('earKey').textContent = cardKeyName(EAR.scale, EAR.key);
   document.getElementById('earNotes').textContent = play ? 'Five songs, four or five notes each. Hear each one and play it back by ear' + (earAllKeys() ? ', then play it in all 12 keys.' : '.') + ' The song\'s name shows once you\'ve played it. Hear it in all 12 keys plays the pattern in every key for you.' : (listen ? earScaleName(EAR.lscale) + ' scale. Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? ' ' + EAR_RANGES[earRange() - 1][1] + ': ' + (earRange() === 1 ? 'every pitch in do\'s own octave.' : 'each pitch in a random octave, across ' + earRange() + ' octaves.') : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
   document.querySelectorAll('[data-eardrone]').forEach(b => b.classList.toggle('on', (b.dataset.eardrone === '1') === EAR.drone));
   document.querySelectorAll('[data-earcount]').forEach(b => b.classList.toggle('on', Number(b.dataset.earcount) === EAR.count));
@@ -14963,7 +14959,7 @@ function pgKeyName(k, minor){ return (minor ? PG_MIN : PG_MAJ)[k] + (minor ? ' m
 function pgSpell(tonic, step, semis){
   const L = (LETTERS.indexOf(tonic[0]) + step) % 7, tpc = ((LETTER_PC[LETTERS.indexOf(tonic[0])] + (tonic.split('#').length - 1) - (tonic.split('b').length - 1)) % 12 + 12) % 12;
   const pc = (tpc + semis) % 12; let d = ((pc - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
-  return { pc, name: oddSpell(L, d) ? plainName(pc, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '') };
+  return { pc, letter: LETTERS[L], name: oddSpell(L, d) ? plainName(pc, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '') };
 }
 // The chords of a progression in a key, voiced for two hands: the root alone in the left hand,
 // and the right hand moving to the nearest inversion each time so the chords connect smoothly
@@ -14992,8 +14988,8 @@ function pgSeqChords(P, k){
     const sym = r.name.replace('b', '♭').replace('#', '♯') + (dim ? '°' : minor ? 'm' : '') + (ivs.includes(10) ? '7' : ivs.includes(11) ? 'maj7' : '');
     const bass = lh ? lh[i] : 43 + ((r.pc - 43) % 12 + 12) % 12;
     // a left-hand note that isn't the chord's root shows as a slash chord, like C/E
-    const lhNm = lh && bass % 12 !== r.pc ? (spellChordTones(r.name, r.pc, ivs, tn) || {})[bass % 12] || NG_PC[bass % 12] : '';
-    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym: sym + (lhNm ? '/' + lhNm.replace('b', '♭').replace('#', '♯') : ''), rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, lhFing: lhF ? lhF[i] : null, down: !!P.downArp && oi >= up.length };
+    const lhNm = lh && bass % 12 !== r.pc ? (spellChordTones(r.letter || r.name, r.pc, ivs, tn) || {})[bass % 12] || NG_PC[bass % 12] : '';
+    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym: sym + (lhNm ? '/' + lhNm.replace('b', '♭').replace('#', '♯') : ''), rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.letter || r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, lhFing: lhF ? lhF[i] : null, down: !!P.downArp && oi >= up.length };
   });
 }
 // Right-hand fingering on the progressions, as Bryant dictates it (Dec 15, starting with C major). By the sequence's id,
@@ -15133,7 +15129,7 @@ function pgChordsRaw(pi, k){
     prev = pick.notes;
     // an inversion drill puts the inversion's lowest note in the left hand too, written as a slash chord (C/E)
     const lowPc = pick.notes[0] % 12, bass = 43 + (((P.oneRoot ? lowPc : r.pc) - 43) % 12 + 12) % 12;
-    const nm = x => x[0] + x.slice(1).replace(/b/g, '♭').replace(/#/g, '♯'), tones = spellChordTones(r.name, r.pc, T.s, T.name) || {};
+    const nm = x => x[0] + x.slice(1).replace(/b/g, '♭').replace(/#/g, '♯'), tones = spellChordTones(r.letter || r.name, r.pc, T.s, T.name) || {};
     // Bryant: in the diminished chords, no double flats; D double flat reads C, B double flat reads A
     if (/^(dim|dim7|m7b5)$/.test(type)) Object.keys(tones).forEach(pc => { if (/bb$/.test(tones[pc])) tones[pc] = PG_PLAIN[pc]; });
     const sym = nm(r.name) + T.sym + (P.oneRoot && pick.inv ? '/' + nm(tones[lowPc] || NG_PC[lowPc]) : '');
@@ -16200,7 +16196,7 @@ const tpSeq = k => tpSeqBoth(k).map(tpOneHand);
 function tpSeqBoth(k){
   const kk = k == null ? TPA.key : k, up = tpUp(kk), L = tpLH(kk), n = up.length;
   return up.concat(up.slice(0, -1).reverse()).map((st, i) => { const j = i < n ? i : 2 * n - 2 - i, off = st.m - up[0].m;
-    return Object.assign({}, st, { rootNm: tpRootName(kk, st.root), notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b), lh: L.t + off, lhF: L.f[j] != null ? L.f[j] : null }); });
+    return Object.assign({}, st, { names: keyNames(TPA.house, kk), notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b), lh: L.t + off, lhF: L.f[j] != null ? L.f[j] : null }); });
 }
 // One hand only (Bryant, Dec 22). Right hand only: no left-hand note, but the chord keeps the name it has with both
 // hands. Left hand only: the chord is still named over each note, and only the left hand is played, drawn and lit.
@@ -16209,7 +16205,7 @@ function tpOneHand(st){
 }
 const tpMidis = st => st.lhOnly ? [st.lh] : st.notes.concat(st.lh != null ? [st.lh] : []);
 // the left hand's note by name, spelled as the chord's top note is (the same letter)
-const tpLhName = st => chordToneNamer(st.root, st.name, st.notes, st.rootNm)(st.m).replace('b', '♭').replace('#', '♯');
+const tpLhName = st => chordToneNamer(st.root, st.name, st.notes, st.names)(st.m).replace('b', '♭').replace('#', '♯');
 // the left hand's octave and fingers for this scale type and key, as on the scale page
 function tpLH(k){
   const t = 36 + k, H = HOUSES[TPA.house];
@@ -16227,7 +16223,7 @@ function tpSym(st){
   if (nm === 'major' && iv.has(9) && !iv.has(10) && !iv.has(11)) q = '6';
   else if (nm === 'major' && iv.has(11)) q = 'maj7';
   else if (nm === 'minor' && iv.has(10)) q = 'm7';
-  const cn = chordToneNamer(st.root, st.name, st.notes, st.rootNm);
+  const cn = chordToneNamer(st.root, st.name, st.notes, st.names);
   // the bottom note names the chord as a slash chord when it isn't the root (Bryant, Dec 19): C6 with E at the bottom is C6/E
   // Bryant (Dec 22): "whatever note is the lowest, that is what's going to be on the other half of the slash": the left
   // hand's note counts too, so C over a C is C and D minor over an F is Dm/F
@@ -16235,8 +16231,6 @@ function tpSym(st){
   return fl(cn(60 + st.root)) + q + (((lo - st.root) % 12 + 12) % 12 ? '/' + fl(cn(lo)) : '');
 }
 function tpKeyName(k){ return prettyKey(cardKeyName(TPA.house, k)); }
-// a chord's name in this key: sharps where the key signature has sharps, flats where it has flats (a scale with no signature goes by the page's names)
-function tpRootName(k, root){ const n = sigCount(TPA.house, cardKeyName(TPA.house, k)); return n == null ? undefined : (n > 0 ? NAMES_SHARP : n < 0 ? NAMES_FLAT : NAMES_C)[root]; }
 function tpPer(r){ return CHORD_PER_BEAT[r || TPA.rhythm] || 1; }
 // The chords written out as block chords in the rhythm picked: melody on top, one stem per chord, a beam for each beat
 function tpStaffSVG(seq, per){
@@ -16253,7 +16247,7 @@ function tpStaffSVG(seq, per){
   const nameW = (t, fs) => { try { const g = (tpStaffSVG.cv || (tpStaffSVG.cv = document.createElement('canvas'))).getContext('2d'); g.font = '800 ' + fs + 'px Montserrat,system-ui,sans-serif'; return g.measureText(t).width * 1.06; } catch (e) { return t.length * fs * 0.78; } };
   const cs = seq.map((st, ci) => {
     if (ci && ci % (4 * per) === 0) { bars.push(x - 6); x += 10; held = {}; heldB = {}; }
-    const cn = chordToneNamer(st.root, st.name, st.notes, st.rootNm);
+    const cn = chordToneNamer(st.root, st.name, st.notes, st.names);
     const parts = st.notes.map(m => {
       const nm = cn(m), L = LETTERS.indexOf(nm[0]), rest = nm.slice(1), acc = rest.split('#').length - 1 - (rest.split('b').length - 1);
       const dia = (Math.floor((m - acc) / 12) - 1) * 7 + L;
@@ -16425,7 +16419,7 @@ function tpKeys(st, seq){
     const P = tpPal(), c = P[st.role === 'I' ? 0 : 1], f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh') || [];
     rh = own(st);
     // each key spelled as the chord spells it on the staff (C sharp in A major, not D flat)
-    let cn = null; try { cn = chordToneNamer(st.root, st.name, st.notes, st.rootNm); } catch (e) {}
+    let cn = null; try { cn = chordToneNamer(st.root, st.name, st.notes, st.names); } catch (e) {}
     const nm = m => { try { return cn ? cn(m) : NAMES[m % 12]; } catch (e) { return NAMES[m % 12]; } };
     if (!solo) st.notes.forEach((m, i) => { tags[m] = [nm(m), SOL[((m - TPA.key) % 12 + 12) % 12], String(f[i] != null ? f[i] : '-')]; colors[m] = c; });
     if (st.lh != null) { lh = [st.lh]; tags[st.lh] = [nm(st.m), SOL[((st.lh - TPA.key) % 12 + 12) % 12], String(st.lhF != null ? st.lhF : '-')]; colors[st.lh] = c; }
@@ -16461,7 +16455,7 @@ function tpShow(i, seq){
   tpKbScroll();
   if (st) {
     const inv = INV_SHORT[st.inv] || '', f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh');
-    document.getElementById('tpNow').textContent = tpSym(st) + (st.label ? ' (' + st.label + ')' : '') + (inv ? ', right hand ' + inv : '') + ', ' + chordToneNamer(st.root, st.name, st.notes, st.rootNm)(st.m) + ' on top' + (f ? '. Fingers ' + f.join(' ') : '');
+    document.getElementById('tpNow').textContent = tpSym(st) + (st.label ? ' (' + st.label + ')' : '') + (inv ? ', right hand ' + inv : '') + ', ' + chordToneNamer(st.root, st.name, st.notes, st.names)(st.m) + ' on top' + (f ? '. Fingers ' + f.join(' ') : '');
     const box = document.getElementById('tpStaff'), g = box.querySelector('.tpc[data-i="' + i + '"]'), svg = box.querySelector('svg');
     if (g && svg && box.scrollWidth > box.clientWidth + 4) { const sc = svg.getBoundingClientRect().width / Number(svg.dataset.w || 1); box.scrollLeft = Math.max(0, Number(g.dataset.x) * sc - box.clientWidth / 3); }
     if (st.lhOnly) document.getElementById('tpNow').textContent = tpLhName(st) + (st.lhF != null ? ', finger ' + st.lhF : '') + ', the left hand under ' + tpSym(st);
@@ -16623,7 +16617,7 @@ function tpDo(id){
     voiceCount(c0 + 4 * q, q, '', () => TPA.run === r);
     intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(c0 + i * q, i, q); chords.forEach((c, i) => c.notes.forEach(m => tone(m, c0 + (4 + i) * q, q * 0.95))); });
     tpaFeed('Listen and watch: four clicks, then each chord on a click.');
-    chords.forEach((c, i) => r.ui.push(setTimeout(() => { if (TPA.run !== r) return; tpRunKb(c); tpaFeed((i + 1) + ' of ' + chords.length + ': ' + tpSym(c) + ', ' + chordToneNamer(c.root, c.name, c.notes, c.rootNm)(c.m) + ' on top. Fingers ' + (chordFingers(c.notes.length, Math.max(0, c.inv || 0), 'rh') || []).join(' ')); }, Math.max(0, (c0 + (4 + i) * q - a.currentTime) * 1000))));
+    chords.forEach((c, i) => r.ui.push(setTimeout(() => { if (TPA.run !== r) return; tpRunKb(c); tpaFeed((i + 1) + ' of ' + chords.length + ': ' + tpSym(c) + ', ' + chordToneNamer(c.root, c.name, c.notes, c.names)(c.m) + ' on top. Fingers ' + (chordFingers(c.notes.length, Math.max(0, c.inv || 0), 'rh') || []).join(' ')); }, Math.max(0, (c0 + (4 + i) * q - a.currentTime) * 1000))));
     r.ui.push(setTimeout(() => { if (TPA.run !== r) return; const d = tpLGet(); d.l[id] = 1; tpLPut(d); if (chordNow === r) stopChordPlayer(); tpaFeed('Done. Now try it in Practice.'); tpLppRender(); }, Math.max(0, (c0 + (4 + chords.length) * q - a.currentTime) * 1000 + 300)));
     return;
   }
