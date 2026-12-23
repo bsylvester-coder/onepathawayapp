@@ -1,8 +1,12 @@
 Intro video shown before Home (intro-phone.mp4 upright, intro-wide.mp4 sideways)
 
 Pictures: the app's own icons and path, drawn in code.
-Music: written for this video, played by real recordings only.
+Sound: one single piano note per icon, climbing C D E G A, C D E G A, and a last C on the keyboard.
   Piano    Salamander Grand Piano by Alexander Holm, CC BY 3.0 (credited on the About page)
+  Effects  made for this video in code, quiet and behind the notes, and none is used twice:
+           Discovery Mode sparks, First Steps footsteps on gravel, Ear Training a water drop and its echoes,
+           Rhythm a clock, Note Reading a page turn, Understanding the Path wind, Scales a zipper going up,
+           Chords three things set down at once, Arpeggios a bouncing ball, Progressions a flutter that speeds up,
+           the road a run of dominoes, the keyboard a soft cymbal
 
-C major, one steady pulse of 144, two sections per style: classical, jazz, gospel, R&B, pop, then home to C.
-Each section's own sound starts about a quarter second before its icon lights. About 22 seconds.
+Each note starts about a quarter second before its icon lights. 15 seconds.
