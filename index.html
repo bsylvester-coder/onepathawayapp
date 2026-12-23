@@ -3216,7 +3216,23 @@ function spellChordTones(rootName, r, ivs, name){
     if (Math.abs(d) > 2) return null;
     out[(r + iv) % 12] = oddSpell(L, d) ? plainName(r + iv, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '');
   }
-  return out;
+  return oneSign(out, chordSign(rootName, r, ivs));
+}
+// Bryant (Dec 23): flats and sharps are never mixed, not even for a raised note: asked about the C sharp in D minor and the F sharp in
+// G minor, he said "Use D♭ and G♭". A chord by itself goes by its own key: B flat augmented is B♭ D G♭, C sharp diminished 7 is C♯ E G A♯.
+// 1 for sharps, -1 for flats, 0 when the key has neither (C, A minor) or the chord is a diminished one on a white key
+function chordSign(rootName, r, ivs){
+  const p = ((r % 12) + 12) % 12, d = (p - LETTER_PC[LETTERS.indexOf(rootName[0])] + 18) % 12 - 6; // the root's own sign, also when only its letter is given
+  if (d) return d > 0 ? 1 : -1;
+  const has = x => ivs.includes(x);
+  if (has(4)) return p === 5 ? -1 : p ? 1 : 0;
+  return has(3) && has(7) ? ([4, 6, 11].includes(p) ? 1 : p === 9 ? 0 : -1) : 0;
+}
+// writes the black keys of a set of names all in sharps (sg 1) or all in flats (sg -1); E sharp and B sharp stay as they are
+function oneSign(map, sg){
+  const v = Object.values(map); if (!sg && v.some(n => n[1] === '#') && v.some(n => n[1] === 'b')) sg = -1;
+  if (sg) Object.keys(map).forEach(p => { if (NAMES_FLAT[p].length > 1) map[p] = (sg > 0 ? NAMES_SHARP : NAMES_FLAT)[p]; });
+  return map;
 }
 // Bryant (Dec 23): E flat minor has six flats, not six sharps. A key's name and its key signature are worked out together, in this
 // one place, so the cards, the paths and the pages agree. KS_OFFSET: how far (in semitones) a scale's first note sits above
@@ -3249,17 +3265,14 @@ function arpKeyName(H, k, own){
 const cardKeyName = (i, k) => scaleKeyName(i, k);
 // Bryant (Dec 23): "If it's flats, then use flats. If it's sharps, then use sharps", never the two mixed. The twelve note names
 // for a key: all flats in a flat key, all sharps in a sharp key, and every scale, chord and keyboard in that key reads from here.
-// The one thing left as musicians write it is a raised note that belongs to the scale or chord itself (F sharp in G harmonic minor).
 const KEY_NAMES = {};
 function keyNames(i, k){
   k = ((k % 12) + 12) % 12; const id = i + ':' + k; if (KEY_NAMES[id]) return KEY_NAMES[id];
-  const H = HOUSES[i], own = scaleKeyName(i, k), n = sigCount(i, own), li = LETTERS.indexOf(own[0]), body = H.scale.slice(0, -1);
+  const H = HOUSES[i], own = scaleKeyName(i, k), n = sigCount(i, own), body = H.scale.slice(0, -1);
   const sharp = n ? n > 0 : own[1] === '#' ? true : own[1] === 'b' ? false : k ? SHARP_KEYS.includes(k) : /^(Whole tone|Chromatic)$/.test(H.name);
   const out = (sharp ? NAMES_SHARP : k || body.some(x => [1, 3, 6, 8, 10].includes(x)) ? NAMES_FLAT : NAMES_C).slice();
   const put = nm => { const p = (LETTER_PC[LETTERS.indexOf(nm[0])] + (nm[1] === '#' ? 1 : nm[1] === 'b' ? 11 : 0)) % 12; if (out[p].length > 1) out[p] = nm; };
-  if (H.arp) Object.values(spellChordTones(own, k, body, H.qual) || {}).forEach(put);
-  else if (body.length === 7) body.forEach((iv, j) => { const L = (li + j) % 7; let d = ((k + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
-    if (Math.abs(d) === 1 && !oddSpell(L, d)) put(LETTERS[L] + (d > 0 ? '#' : 'b')); });
+  if (H.arp) Object.values(spellChordTones(own, k, body, H.qual) || {}).forEach(put); // D diminished keeps its A flat
   return KEY_NAMES[id] = out;
 }
 const prettyKey = nm => nm.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
@@ -5550,8 +5563,8 @@ function scaleSpelling(s, notes){
   return notes.map((m, i) => {
     let L, d;
     if (body.length === 7 && li >= 0) [L, d] = degree(li, m, i);
-    if (d == null || oddSpell(L, d)) {
-      const nm = d != null && oddSpell(L, d) ? plainName(m, d) : N[((m % 12) + 12) % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
+    if (d == null || oddSpell(L, d) || N[((m % 12) + 12) % 12].length > 1) { // a black key reads as its key writes it
+      const nm = d != null && oddSpell(L, d) && N[((m % 12) + 12) % 12].length < 2 ? plainName(m, d) : N[((m % 12) + 12) % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
     }
     return { m, dia: (Math.floor((m - d) / 12) - 1) * 7 + L, acc: d };
   });
@@ -7295,7 +7308,7 @@ function dcSpell(r, kind){
     let d = ((r + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
     map[(r + iv) % 12] = oddSpell(L, d) ? plainName(r + iv, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '');
   });
-  return map;
+  return oneSign(map, chordSign(NAMES_FLAT[r], r, K.iv));
 }
 // One chord of the chart: family d (0 C, 1 D♭, 2 D), row r, column c
 function dcChord(d, r, c){
@@ -14955,6 +14968,8 @@ const PG_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], inv: 0, rhythm: (() => { try { const r = localStorage.getItem('pgRhythm'); return ['q', 'e', 't', 's'].includes(r) ? r : 'q' /* Bryant, Dec 15: no half notes here */; } catch (e) { return 'q'; } })(), style: (() => { try { const v = localStorage.getItem('pgStyle3'); return v === 'harm' || v === 'mel' ? v : 'bass'; } catch (e) { return 'bass'; } })() /* Bryant, Dec 21: "let's do it for all the progressions ... no chords, right? Just bass line and drums": every progression opens on that; Melodic and Harmonic are the other two choices */ };
 function pgBpmSaved(){ try { const v = Number(localStorage.getItem('pgBpm')); return v >= 40 && v <= 160 ? v : 80; } catch (e) { return 80; } }
 function pgKeyName(k, minor){ return (minor ? PG_MIN : PG_MAJ)[k] + (minor ? ' minor' : ' major'); }
+// a key's sign on Progressions: 1 for sharps, -1 for flats, 0 for C major and A minor
+const pgSign = (P, k) => { k = ((k % 12) + 12) % 12; return P.minor ? ([1, 4, 6, 8, 11].includes(k) ? 1 : k === 9 ? 0 : -1) : ([2, 4, 6, 7, 9, 11].includes(k) ? 1 : k ? -1 : 0); };
 // A chord's root spelled from the key: the right letter for its scale step, then the sharp or flat it needs
 function pgSpell(tonic, step, semis){
   const L = (LETTERS.indexOf(tonic[0]) + step) % 7, tpc = ((LETTER_PC[LETTERS.indexOf(tonic[0])] + (tonic.split('#').length - 1) - (tonic.split('b').length - 1)) % 12 + 12) % 12;
@@ -15114,7 +15129,8 @@ function pgChordsRaw(pi, k){
   const P = PG_LIST[pi], tonic = (P.minor ? PG_MIN : PG_MAJ)[k];
   let prev = null;
   return P.c.split(' ').map(id => {
-    const [step, semis, type, rn] = PG_CH[id], T = PG_TYPE[type], r = pgSpell(tonic, step, semis);
+    const [step, semis, type, rn] = PG_CH[id], T = PG_TYPE[type], r = pgSpell(tonic, step, semis), sg = P.oneRoot ? 0 : pgSign(P, k);
+    r.name = oneSign({ [r.pc]: r.name }, sg)[r.pc];
     const pcs = T.s.map(x => (r.pc + x) % 12);
     // every inversion, with its lowest note from the A below middle C up to the G sharp above
     const cands = pcs.map((_, inv) => {
@@ -15129,7 +15145,7 @@ function pgChordsRaw(pi, k){
     prev = pick.notes;
     // an inversion drill puts the inversion's lowest note in the left hand too, written as a slash chord (C/E)
     const lowPc = pick.notes[0] % 12, bass = 43 + (((P.oneRoot ? lowPc : r.pc) - 43) % 12 + 12) % 12;
-    const nm = x => x[0] + x.slice(1).replace(/b/g, '♭').replace(/#/g, '♯'), tones = spellChordTones(r.letter || r.name, r.pc, T.s, T.name) || {};
+    const nm = x => x[0] + x.slice(1).replace(/b/g, '♭').replace(/#/g, '♯'), tones = oneSign(spellChordTones(P.oneRoot ? r.name : r.letter, r.pc, T.s, T.name) || {}, sg);
     // Bryant: in the diminished chords, no double flats; D double flat reads C, B double flat reads A
     if (/^(dim|dim7|m7b5)$/.test(type)) Object.keys(tones).forEach(pc => { if (/bb$/.test(tones[pc])) tones[pc] = PG_PLAIN[pc]; });
     const sym = nm(r.name) + T.sym + (P.oneRoot && pick.inv ? '/' + nm(tones[lowPc] || NG_PC[lowPc]) : '');
