@@ -77,6 +77,7 @@ const mirror = (() => {
   const PIECE = 3000, BEAT = 120;
   let on = false, obs, beat = 0, ids, alive, kids, next, list, attrs, texts, fresh, scrolls, vals, taps, view, hid, whole, epoch = 0, no = 0, open = new Map, busy = false, last = 0;
   const reset = () => { ids = new WeakMap; alive = new Set; kids = new Map; next = 1; list = new Set; attrs = new Map; texts = new Set; fresh = new WeakSet; scrolls = new Set; vals = new Map; taps = []; };
+  const room = () => [document.documentElement.clientWidth || innerWidth, innerHeight]; // without a scroll bar
   const isPrivate = () => document.documentElement.classList.contains('gated') || PRIVATE.includes(location.hash) || [...document.querySelectorAll('.opa-gate')].some(g => !g.hidden && g.getClientRects().length);
   const skip = n => n.nodeType === 3 ? false : n.nodeType !== 1 || SKIP.has(n.tagName) || n.id === 'opaLive' || n.id === 'opaIntro' || n.classList.contains('ol-say') || n.classList.contains('opa-gate');
   const shut = el => el.nodeType === 1 && el.hasAttribute('hidden');
@@ -102,7 +103,7 @@ const mirror = (() => {
     else { if (!attrs.has(r.target)) attrs.set(r.target, new Set); attrs.get(r.target).add(r.attributeName); if (r.attributeName === 'hidden') list.add(r.target); }
   } }
   const rootAttrs = el => Object.fromEntries([...el.attributes].filter(x => keepAttr(el, x.name, x.value)).map(x => [x.name, x.value]));
-  function all(){ obs.takeRecords(); reset(); hid = isPrivate(); view = innerWidth + 'x' + innerHeight; const w = [innerWidth, innerHeight];
+  function all(){ obs.takeRecords(); reset(); hid = isPrivate(); view = innerWidth + 'x' + innerHeight; const w = room();
     if (hid) return { p: 1, w }; const b = document.body; ids.set(b, 1); alive.add(1); next = 2; const c = [...b.childNodes].filter(k => !skip(k)).map(pack); kids.set(1, c.map(k => Array.isArray(k) ? k[0] : k.i));
     return { all: 1, w, h: rootAttrs(document.documentElement), b: rootAttrs(b), c, y: [scrollX, scrollY] }; }
   function diff(){
@@ -116,7 +117,7 @@ const mirror = (() => {
     list.clear(); attrs.clear(); texts.clear(); fresh = new WeakSet;
     for (const el of document.querySelectorAll('select,input')) { const i = known(el), v = i ? value(el) : undefined; if (v !== undefined && vals.get(i) !== v) { vals.set(i, v); put('v', [i, v]); } }
     for (const el of scrolls) { if (el === document) put('y', [0, scrollX, scrollY]); else { const i = known(el); if (i) put('y', [i, el.scrollLeft, el.scrollTop]); } } scrolls.clear();
-    if (view !== innerWidth + 'x' + innerHeight) { view = innerWidth + 'x' + innerHeight; o.w = [innerWidth, innerHeight]; }
+    if (view !== innerWidth + 'x' + innerHeight) { view = innerWidth + 'x' + innerHeight; o.w = room(); }
     if (taps.length) { o.p = taps; taps = []; }
     return Object.keys(o).length ? o : null;
   }

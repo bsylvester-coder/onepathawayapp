@@ -51,5 +51,5 @@ addEventListener('message', e => { const m = e.data; if (e.source !== parent || 
 addEventListener('resize', lay);
 // The app's own styles, so it looks the same here
 fetch('../index.html').then(r => r.text()).then(t => { const x = new DOMParser().parseFromString(t, 'text/html'), css = [...x.querySelectorAll('style')].map(s => s.outerHTML).join(''), font = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">';
-  page.addEventListener('load', () => { D = page.contentDocument; lay(); if (home) up('ready'); }, { once: true }); page.srcdoc = '<!doctype html><html><head><base href="' + location.origin + '/">' + font + css + '</head><body></body></html>'; }).catch(() => tell("The app's look didn't load. Close this and open it again."));
+  page.addEventListener('load', () => { D = page.contentDocument; lay(); if (home) up('ready'); }, { once: true }); page.srcdoc = '<!doctype html><html><head><base href="' + location.origin + '/">' + font + css + '<style>*{scrollbar-width:none!important}</style></head><body></body></html>'; }).catch(() => tell("The app's look didn't load. Close this and open it again."));
 })();
