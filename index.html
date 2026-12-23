@@ -103,13 +103,14 @@ addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload();
   </div>
 </div>
 <button type="button" class="opa-who-badge" id="opaWhoBadge" hidden aria-label="Change profile"><span class="opa-who-dot" id="whoBadgeDot"></span><b id="whoBadgeName"></b><svg class="opa-who-chev" width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div id="opaIntro" class="opa-intro" role="dialog" aria-modal="true" aria-label="Intro" hidden>
+<div id="opaIntro" class="opa-intro" role="dialog" aria-modal="true" aria-label="Intro" tabindex="-1" hidden>
   <video id="introVid" playsinline preload="none" disablepictureinpicture></video>
   <div class="intro-start" id="introStart">
     <h2>One Path Away</h2>
     <button type="button" id="introGo" aria-label="Play the intro, with sound"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 6.5v15l12-7.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
     <p>Hear the path, then see it</p>
   </div>
+  <button type="button" class="intro-sound" id="introSound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Tap for sound</button>
   <button type="button" class="intro-skip" id="introSkip">Skip</button>
 </div>
 <script>/* the sign-in screen covers the app from the first moment, before anything else draws */document.documentElement.classList.add('gated');</script>
@@ -301,7 +302,7 @@ tr.on td{color:var(--accent);font-weight:600}
 .readout{font-size:16px;font-weight:600;color:var(--accent);padding:8px 16px;border-radius:999px;background:#f5f5f7;text-align:center}
 /* Scales library: big gradient cards per scale type, then a list of that type in all 12 keys */
 .lib-head{display:grid;gap:6px}
-/* Bryant (Dec 20): "The Rehearsal Ready Pianist" sits at the bottom of Home, small; the One Path Away title stays at the top, centered between the piano badge and the profile badge */
+/* Bryant (Dec 20): "The Performance Ready Pianist" (his change, Dec 23; it was "The Rehearsal Ready Pianist") sits at the bottom of Home, small; the One Path Away title stays at the top, centered between the piano badge and the profile badge */
 .lib-head-foot{justify-items:center;text-align:center;gap:2px;margin:18px auto 6px}
 .lib-head-top{justify-items:center;text-align:center;margin-top:42px}
 .lib-head-top .lib-title{font-size:34px}
@@ -1010,6 +1011,11 @@ body.home-dark::before{content:"";position:fixed;inset:0;z-index:-1;pointer-even
 #introGo:active{transform:scale(.94)}
 @keyframes introBreath{50%{box-shadow:0 0 0 3px #ffe39a,0 0 70px 18px rgba(217,180,106,.5)}}
 .intro-skip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));min-height:44px;padding:0 20px;border:0;border-radius:22px;background:rgba(255,255,255,.13);color:#fff;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer}
+.opa-intro.auto #introGo,.opa-intro.auto .intro-start p,.opa-intro.playing #introGo,.opa-intro.playing .intro-start p{visibility:hidden}
+.opa-intro:focus{outline:none}
+.intro-sound{display:none;position:absolute;left:50%;top:max(18px,calc(env(safe-area-inset-top,0px) + 8px));transform:translateX(-50%);align-items:center;gap:8px;min-height:48px;padding:0 22px 0 18px;border:0;border-radius:24px;background:#ffe39a;color:#15162a;font:700 16px Montserrat,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.intro-sound svg{width:22px;height:22px}
+.opa-intro.quiet .intro-sound{display:inline-flex}
 html.intro-on{overflow:hidden}
 @media (prefers-reduced-motion:reduce){#introGo{animation:none}}
 .hm-about{justify-self:center;margin-top:10px;padding:10px 16px;font:600 14px Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.6);text-decoration:none}
@@ -1221,23 +1227,74 @@ tr.on td{color:#f0b86a}
 .pg-staff .rp-hit.on{fill:rgba(63,138,94,.18);stroke:#3f8a5e;stroke-width:1.6}
 .pg-staff .rpn.on{fill:#1f5c3c;stroke:#1f5c3c}
 .rp-sec{padding:6px 0 2px}.rp-sec+.rp-sec{border-top:1px solid #e4e1d6}
-.rp-sec h3{margin:4px 6px 0;font:700 15px Montserrat,system-ui,sans-serif;color:#1b1f4b;scroll-margin-top:150px}
+.rp-sec h3{text-align:left;margin:4px 6px 0;font:700 15px Montserrat,system-ui,sans-serif;color:#1b1f4b;scroll-margin-top:150px}
 .rp-sec.on h3{color:#2f7a52}
-#rpSecRow[hidden],#pgjSoundRow[hidden],.ng-chip[hidden],#libProg .kp-wrap[hidden]{display:none}
+#rpSecRow[hidden],#pgjSoundRow[hidden],.ng-chip[hidden]{display:none}
 .pg-dock{display:grid;gap:16px;min-width:0}
-.rp .pg-dock{position:sticky;bottom:0;z-index:4;gap:8px;margin:0 -8px;padding:10px 8px calc(8px + env(safe-area-inset-bottom,0px));background:#1b1c26;border-radius:18px 18px 0 0;box-shadow:0 -14px 24px -16px #000}
 .rp .pg-now{display:flex;align-items:center;justify-content:center;gap:12px;min-height:26px}
 .rp .pg-now b{font:600 40px/1 "Cormorant Garamond",Georgia,serif}.rp .pg-now .pgj-next{font-size:16px;padding:4px 12px}
-/* the progression switcher (Bryant, Dec 22: it "should be more visible ... Right now it feels like it's hiding"): on the page, above Play */
-.pg-switch{display:flex;align-items:center;gap:8px;min-width:0}
-.pg-switch>button{flex:none;width:44px;height:56px;border:0;border-radius:16px;background:rgba(98,194,126,.16);color:#7fe0a0;font:700 26px/1 Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.pg-switch>button:active{transform:scale(.96)}
-.pg-switch .path-field{position:relative;flex:1;min-width:0;display:block;margin:0;height:56px;border-radius:16px;background:linear-gradient(120deg,#2f7a52,#3f9a68);box-shadow:0 12px 24px -16px #000}
-.pg-switch .field-label{position:absolute;left:16px;top:8px;font:700 11px Montserrat,system-ui,sans-serif;letter-spacing:.06em;color:#d6f5e2;pointer-events:none}
-.pg-switch select{width:100%;height:56px;margin:0;border:0;border-radius:16px;padding:18px 34px 0 16px;background:transparent;color:#fff;font:700 17px Montserrat,system-ui,sans-serif;letter-spacing:-.01em;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;cursor:pointer}
-.pg-switch select option,.pg-switch select optgroup{background:#1b1c26;color:#fff}
-.pg-switch .path-field::after{content:"";position:absolute;right:16px;top:22px;width:9px;height:9px;border:solid #fff;border-width:0 2.6px 2.6px 0;transform:rotate(45deg);pointer-events:none}
-.pg-kb svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto}
+/* Bryant (Dec 23): Progressions in the look of Scales. --g1, --g2 are the progression's card colours, --pc its road's colour */
+.pg-list,.pg-land{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}.pg-list{gap:18px}.pg-list[hidden],#pgSeqLink[hidden],#pgPanel[hidden],.pg-opt[hidden],.pg-with [hidden],#pgjBarsRow[hidden]{display:none}
+.lpath .pgb-ch{margin:2px 0}
+.pgb-ch{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:440px}
+.pgb-ch i{display:grid;place-content:center;min-width:30px;height:28px;padding:0 9px;border-radius:999px;border:2px solid rgba(255,255,255,.75);font:800 13px/1 Montserrat,system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.25)}
+.pgb-ch.many{gap:4px;max-width:340px}.pgb-ch.many i{min-width:24px;height:23px;padding:0 6px;font-size:11px;border-width:1.5px}
+#pgbChords{display:contents}
+/* the picker (Bryant, Dec 22: it "should be more visible ... Right now it feels like it's hiding"): on the banner itself,
+   an arrow on each side of the name and a white button under it */
+.pg-banner{padding:20px 14px 18px}
+.pg-switch{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:center;gap:8px;width:100%;max-width:640px}
+.pg-switch>button{width:46px;height:46px;border:0;padding:0 0 3px;border-radius:50%;background:rgba(255,255,255,.24);color:#fff;font:700 28px/1 Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+.pg-switch>button:active{transform:scale(.94)}
+.pg-switch .lname.long{font-size:clamp(25px,6vw,38px)}@media (max-width:340px){.pg-switch .lname{font-size:25px}.pg-switch .lname.long{font-size:22px}}
+.pg-picker{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;margin-top:4px;padding:0 24px;border-radius:999px;background:#fff;color:#1b1f4b;font:800 16px Montserrat,system-ui,sans-serif;box-shadow:0 12px 24px -14px rgba(0,0,0,.7);cursor:pointer}
+.pg-picker::after{content:"";width:8px;height:8px;margin-top:-4px;border:solid #1b1f4b;border-width:0 2.6px 2.6px 0;transform:rotate(45deg)}
+.pg-picker select{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;padding:0;opacity:0;font-size:16px;cursor:pointer}
+.pg-picker:focus-within{outline:3px solid #f6c768;outline-offset:3px}
+.pg-picker select option,.pg-picker select optgroup{background:#1b1c26;color:#fff}
+/* Play, the tiles and the chips in the progression's colours, as Play and the tiles are on a scale page */
+#libProg .pbar .play-big,#libArp .pbar .play-big{background:linear-gradient(120deg,var(--g1),var(--g2));color:#fff;font-weight:700;box-shadow:0 16px 28px -16px var(--g1)}
+:is(#pgSheet,#arpSheet) .tile.on{background:linear-gradient(120deg,var(--g1),var(--g2));color:#fff;border-color:transparent}:is(#pgSheet,#arpSheet) .tile.on small{color:rgba(255,255,255,.9)}
+:is(#pgSheet,#arpSheet) .ng-chip.on{background:linear-gradient(120deg,var(--g1),var(--g2));color:#fff}
+:is(#pgSheet,#arpSheet) .tile:not(.tile-step){font-size:16px;padding:14px;border-radius:20px;min-height:52px}:is(#pgSheet,#arpSheet) .tile small{font-size:13px}
+:is(#pgSheet,#arpSheet) .tile-step{border-radius:20px}
+:is(#pgSheet,#arpSheet) .group-title,:is(#pgSheet,#arpSheet) .ng-row .field-label{font:700 12px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+:is(#pgSheet,#arpSheet) .ng-row .field-label{flex-basis:100%;margin-top:4px}
+:is(#pgSheet,#arpSheet) .group-title{margin-top:4px}.pg-opt{display:grid;gap:10px}
+:is(#pgSheet,#arpSheet) .play-opts{margin:6px 0 0}
+/* Sequences by scale, the same way */
+#libArp section.card>h2{background:none;box-shadow:none;border-radius:0;padding:0;font:800 19px/1.25 Montserrat,system-ui,sans-serif;letter-spacing:-.01em;color:var(--fg);text-align:center}
+#libArp section.card>.kbox{background:none;box-shadow:none;border-radius:0;padding:0}
+#libArp section.card>.kbox>.kb-staff{box-sizing:border-box;width:calc(100% + 20px);margin:0 -10px}
+#libArp section.card>.kbox>.kb{width:100%;display:grid;justify-items:center}#libArp section.card>.kbox>.kb svg{width:100%;max-width:560px;height:auto}
+#libArp .seq-strip{justify-content:center}
+#libArp .play-big[hidden],.arp-own[hidden],#arpPanel[hidden]{display:none}
+.arp-own{display:grid;gap:10px}.arp-own>.label{margin:4px 0 0!important;font-size:13px;color:var(--muted)}
+#arpSheet .chord-ctrl .tiles{grid-template-columns:1fr 1fr}
+#arpSheet select.tile-val{width:100%;min-width:0;border:0;margin:0;padding:0;background:transparent;color:var(--fg);font:600 17px Montserrat,system-ui,sans-serif;text-align:left;-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:ellipsis}
+#arpSheet select.tile-val option{background:#1b1c26;color:#fff}
+:is(#pgCard,#libArp section.card)>.group-title{font:700 12px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.06em;color:var(--muted);margin:2px 0 4px}
+.pg-hero{width:100%}.pg-hero>*{width:100%;min-width:0}
+.pg-hero .pg-change{display:grid;justify-items:center;gap:4px;text-align:center}
+.pg-hero .pg-change h2{font:800 19px/1.25 Montserrat,system-ui,sans-serif;letter-spacing:-.01em;color:var(--fg)}
+.pg-hero .pg-roman{margin:0}
+.pg-hero .pg-set{justify-self:center;width:auto;max-width:100%;border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.08);color:var(--fg);font:700 13px/1.3 Montserrat,system-ui,sans-serif;cursor:pointer}
+.pg-hero .pg-set::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 2px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.7}
+@media (max-width:640px){#pgCard .pg-staff,#pgCard .pgj-board{width:calc(100% + 20px);margin:0 -10px}}
+/* the chord to play over, on the same paper as the sheet music */
+#pgCard .pgj-board{box-sizing:border-box;background:var(--opa-paper);border-radius:18px;box-shadow:inset 0 0 0 1px rgba(27,31,75,.06),0 12px 28px -20px rgba(0,0,0,.7);gap:8px;padding:14px 12px 16px}
+#pgCard .pgj-now{color:#1b1f4b}#pgCard .pgj-board .pgj-next:not(.soon){color:#5b6080}
+#pgCard .pgj-strip span{background:#ebe8dd;color:#1b1f4b}#pgCard .pgj-strip small{color:#5b6080}
+#pgCard .pgj-dots i{background:#d9d6ca}#pgCard .pgj-dots i.on{background:var(--g1)}
+#pgCard .pgj-strip span.on{background:linear-gradient(120deg,var(--g1),var(--g2));color:#fff}#pgCard .pgj-strip span.on small{color:#fff}
+/* the chord playing on the music, in the progression's colour */
+#pgCard .pg-bar.on{fill:color-mix(in srgb,var(--g1) 16%,transparent);stroke:var(--g1)}
+#pgCard .pgn.on,#pgCard .pgc.on,#pgCard .rpn.on{fill:color-mix(in srgb,var(--g1) 80%,#1b1f4b);stroke:color-mix(in srgb,var(--g1) 80%,#1b1f4b)}
+#pgCard .pg-sym.on,#pgCard .rp-sec.on h3{fill:var(--g1);color:var(--g1)}
+#pgCard .rp-hit.on{fill:color-mix(in srgb,var(--g1) 18%,transparent);stroke:var(--g1)}
+#pgKb .tp-kbs{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:none}#pgKb .tp-kbs::-webkit-scrollbar{display:none}
+.dock .pg-dock{position:sticky;bottom:0;z-index:4;gap:8px;width:calc(100% + 16px);margin:0 -8px;padding:10px 8px calc(8px + env(safe-area-inset-bottom,0px));background:#1b1c26;border-radius:18px 18px 0 0;box-shadow:0 -14px 24px -16px #000}
+@media (orientation:landscape) and (max-height:500px){.dock:not(.rp) .pg-dock{position:static}.rp #pgKb svg{max-height:96px}}
 #libArp .chord-tempo{display:none}
 .arp-now{margin:6px 0}
 /* Understanding the Path, the plain-words start (Bryant's Dec 20 page): each chord has a colour AND a name, so colour is never the only clue */
@@ -1335,7 +1392,6 @@ tr.on td{color:#f0b86a}
 .path-step{font:800 12px/1 Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--tint);text-align:center;margin:0 0 -6px}
 .path-next{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;border-radius:24px;background:var(--glass);color:var(--fg);text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .path-next span{color:var(--muted);font-size:14px}.path-next b{font:800 18px Montserrat,system-ui,sans-serif;color:#f6a6c0}
-#libArp section.card>h2{background:linear-gradient(120deg,#8e2f5a,#e0708f)}
 .ear-tuner{width:100%;max-width:320px;display:grid;justify-items:center;gap:2px;color:var(--fg)}
 .ear-tuner svg{width:100%;height:auto;display:block}
 .ear-tuner .et-needle{transition:transform .12s linear}
@@ -1472,13 +1528,18 @@ html.no-score .opa-sc,html.no-score .ng-end>span,html.no-score .ng-end>b,html.no
 .pbar #lppCard .lpp-tab{padding:7px 4px;font-size:14px}
 .pbar #lppCard .lpp-tab[aria-selected="true"]{background:#f6f3ff;color:#1b1f4b}
 .pbar #lppCard .lpp-ring{width:24px;height:24px}
+/* Bryant (Dec 23): One key / All 12 keys, over Play on Progressions, drawn like Learn and Practice on a scale */
+.pbar>.pbar-keys{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;background:rgba(255,255,255,.06)}
+.pbar>.pbar-keys.only{grid-template-columns:1fr}
+.pbar-keys .lpp-tab{padding:9px 4px;font-size:14px}.pbar-keys .lpp-tab[hidden],.pbk-moved,#arpSheet label:has(.chord-allkeys){display:none!important}
+.pbar-keys .lpp-tab[aria-pressed="true"]{background:#f6f3ff;color:#1b1f4b}.pbar-keys.only .lpp-tab{cursor:default}
 /* First Steps: the same three buttons at the top of the exercise, not docked at the bottom */
 .lpp-dock.lpp-dock-top{position:static;z-index:auto;max-width:none;margin:2px 0 4px;padding:0;background:none;box-shadow:none;border:0;border-radius:0}
 #fsBody.fs-pop{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
 /* Bryant (Dec 22): the Learn page has no Practice or Play buttons; the star is the way on, the X the way back */
 #lppBody .lpp-dock{display:none}
 #lppBody{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
-#practiceView .pbar .play-big,#libProg .pbar .play-big,#libTP .pbar .play-big{min-height:0;width:100%;margin:0;padding:11px 10px;font-size:17px;white-space:nowrap}
+#practiceView .pbar .play-big,#libProg .pbar .play-big,#libTP .pbar .play-big,#libArp .pbar .play-big{min-height:0;width:100%;margin:0;padding:11px 10px;font-size:17px;white-space:nowrap}
 .pbar-step{flex:none;display:flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.07)}
 .pbar-step button{border:0;padding:0;min-width:0;box-shadow:none;background:transparent;color:var(--fg);font:700 24px/1 Montserrat,system-ui,sans-serif;width:30px;height:42px;cursor:pointer;touch-action:manipulation}
 .pbar-step span{display:grid;justify-items:center;min-width:34px}
@@ -1519,20 +1580,15 @@ html.no-score .opa-sc,html.no-score .ng-end>span,html.no-score .ng-end>b,html.no
 .mp-tip{margin:8px 0 0;text-align:center;font-size:13px;color:var(--muted,#a6a6b5)}
 .mp-tip[hidden]{display:none}
 /* Progressions gets the scale page's layout (Bryant, Dec 16): Play, Key and Tempo pinned, the rest under Options */
-#libProg>.pbar{margin:0}
-/* less on screen at once (Bryant, Dec 16: "anybody can pick this up"): no Path/List row here, just the key road */
-#libProg .lv-viewrow{display:none}
 html.lv-list #libProg .kp{display:block}
 .psheet-body .path-pick{margin:0}
 .psheet-body .lib-count{margin:4px 0 0;font-size:13px}
 .psheet-body .path-next{margin:0}
-#pgSheet .path-next{display:flex}
-.pg-change{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;border:0;padding:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.pg-change{border:0;padding:0;background:none;color:inherit;cursor:pointer}
 .pg-change h2{margin:0}
-.pg-change span{flex:none;font:700 13px Montserrat,system-ui,sans-serif;color:#9d8cff}
-html.psheet-open #practiceView,html.psheet-open #libProg{padding-bottom:48vh}
-@media (orientation:landscape) and (max-height:500px){.psheet{max-height:62vh;left:auto;right:max(8px,env(safe-area-inset-right,0px));width:min(380px,48vw);bottom:8px;border-radius:22px}html.psheet-open #practiceView,html.psheet-open #libProg{padding-bottom:0}.pbar{top:calc(max(6px,env(safe-area-inset-top,0px)) + 56px)}}
-@media (max-width:480px){.pbar{gap:4px;padding:5px;margin:-6px -8px 10px}.pbar-step button{width:24px;font-size:22px}.pbar-step span{min-width:28px}.pbar-step b{font-size:15px}.pbar-opt{padding:4px 6px}#practiceView .pbar .play-big,#libProg .pbar .play-big,#libTP .pbar .play-big{font-size:15px;padding:11px 6px}}
+html.psheet-open #practiceView,html.psheet-open #libProg,html.psheet-open #libArp{padding-bottom:48vh}
+@media (orientation:landscape) and (max-height:500px){.psheet{max-height:62vh;left:auto;right:max(8px,env(safe-area-inset-right,0px));width:min(380px,48vw);bottom:8px;border-radius:22px}html.psheet-open #practiceView,html.psheet-open #libProg,html.psheet-open #libArp{padding-bottom:0}.pbar{top:calc(max(6px,env(safe-area-inset-top,0px)) + 56px)}}
+@media (max-width:480px){.pbar{gap:4px;padding:5px;margin:-6px -8px 10px}.pbar-step button{width:24px;font-size:22px}.pbar-step span{min-width:28px}.pbar-step b{font-size:15px}.pbar-opt{padding:4px 6px}#practiceView .pbar .play-big,#libProg .pbar .play-big,#libTP .pbar .play-big,#libArp .pbar .play-big{font-size:15px;padding:11px 6px}}
 /* Connect keyboard: a pill beside every Connect keyboard button that says plainly whether a keyboard is connected (Dec 16) */
 .kb-pill{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 12px;border-radius:999px;font:700 13px/1.2 Montserrat,system-ui,sans-serif;background:rgba(255,255,255,.08);color:rgba(236,236,241,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .kb-pill i{flex:none;width:10px;height:10px;border-radius:50%;background:currentColor;transition:transform .12s}
@@ -2124,7 +2180,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <a class="hm-row hm-stop" href="#arps" style="--c:#ff8f70"><span class="hm-ic" style="color:#ff8f70"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22 9 14l6 6 10-15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3.5" cy="22" r="2.4" fill="currentColor"/><circle cx="9" cy="14" r="2.4" fill="currentColor"/><circle cx="15" cy="20" r="2.4" fill="currentColor"/><circle cx="24.5" cy="5.5" r="2.4" fill="currentColor"/></svg><span class="hm-gems" data-gems="arps"></span></span><span class="hm-txt"><span class="hm-lab">Arpeggios</span><span class="hm-why">Chords, one note at a time</span></span></a>
       <a class="hm-row hm-stop" href="#progressions" style="--c:#f5c542"><span class="hm-ic" style="color:#f5c542"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="15" width="5" height="9" rx="1.5" fill="currentColor"/><rect x="11.5" y="10" width="5" height="14" rx="1.5" fill="currentColor"/><rect x="20" y="5" width="5" height="19" rx="1.5" fill="currentColor"/><path d="M5.5 11 14 6l8.5-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/></svg><span class="hm-gems" data-gems="progressions"></span></span><span class="hm-txt"><span class="hm-lab">Progressions</span><span class="hm-why">Chords become songs</span></span></a>
       <div class="hm-end" id="hmEnd">
-        <p class="he-name">The Rehearsal Ready Pianist</p>
+        <p class="he-name">The Performance Ready Pianist</p>
         <div class="he-keys">
           <a class="he-k" id="hmAcct" href="#account" aria-label="Sign in to save your scores"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="9.5" r="5"/><path d="M4.5 24c1-5 4.7-7.5 9.5-7.5s8.5 2.5 9.5 7.5"/></svg><span>Sign in</span></a>
           <a class="he-k" id="hmTeach" href="#teacher" aria-label="Students' practice" hidden><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10" r="4.3"/><path d="M2.5 23c.8-4.5 3.800-6.800 8-6.800s7.200 2.3 8 6.800"/><path d="M18.5 6a4.3 4.3 0 0 1 0 8M21.5 17c2.200 1 3.5 3 4 6"/></svg><span>Students</span></a>
@@ -2219,7 +2275,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <p><button type="button" class="ab-intro" id="hmIntro">Watch the intro</button></p>
       <p><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
       <h3>Credits</h3>
-      <p><b>Piano sound:</b> Salamander Grand Piano by Alexander Holm, used under the Creative Commons Attribution 3.0 license.</p>
+      <p><b>Piano sound:</b> Salamander Grand Piano by Alexander Holm, used under the <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">Creative Commons Attribution 3.0</a> license. The recordings were adjusted for this app: tuning, tone, a light room, loudness and length.</p>
       <p><b>Drone sound:</b> cello and viola sections from VSCO 2 Community Edition by Versilian Studios, public domain (CC0).</p>
       <p><b>Bass guitar sound:</b> Black And Blue Basses by Karoryfer Samples, public domain (CC0).</p>
       <p><b>Music symbols:</b> a subset of the Bravura font by Steinberg, used under the SIL Open Font License.</p>
@@ -2347,39 +2403,79 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 
 
   </div>
+  <!-- Bryant (Dec 23): "update the progression section to match the scale section based on the design". The front page is
+       the progressions, each a coloured card with its road of the 12 keys, as on Scales; a card or a key opens the exercise
+       page, laid out like a scale page: the title, the coloured banner, then one card with the pinned Play bar, the music,
+       the big keyboard and the key path, and everything else under Options -->
   <div id="libProg" style="display:grid;gap:18px" hidden>
-    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Progressions</span><span></span></nav>
-    <div class="pg-switch" id="pgSwitch"><button type="button" id="pgPrev" aria-label="Previous progression">&lsaquo;</button><label class="path-field"><span class="field-label">Pick a progression</span><select id="pgPick" aria-label="Pick a progression"></select></label><button type="button" id="pgNext" aria-label="Next progression">&rsaquo;</button></div>
-    <p class="lib-count">A bass line and drums to play your own licks and chords over: on one chord in every key, or on any of the progressions, chord qualities and chord sequences. For the sheet music with the piano playing, pick Melodic (each chord as an arpeggio) or Harmonic (each chord together) under Play as.</p>
-    <div class="path-pick">
-      <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="pgKeyDown" aria-label="Previous key">&larr;</button><span id="pgKey">C</span><button type="button" id="pgKeyUp" aria-label="Next key">&rarr;</button></div></div>
-      <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="pgSlower" aria-label="Slower">&larr;</button><span id="pgBpm">80</span><button type="button" id="pgFaster" aria-label="Faster">&rarr;</button></div></div>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title" id="pgNavTitle">Progressions</span><span></span></nav>
+    <div id="pgList" class="pg-list">
+      <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="pgSearch" type="search" placeholder="Search progressions, like 2-5-1" aria-label="Search progressions" autocomplete="off"></label>
+      <p class="lib-count" id="pgCount"></p>
+      <div id="pgLand" class="pg-land"></div>
+      <a class="path-next" id="pgSeqLink" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
     </div>
-    <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="pgKeyPath"></div></div>
-    <div class="ng-row pg-style" id="pgStyleRow"><span class="field-label">Play as</span><button type="button" class="ng-chip on" data-style="bass">Bass line and drums</button><button type="button" class="ng-chip" data-style="mel">Melodic (arpeggio)</button><button type="button" class="ng-chip" data-style="harm">Harmonic (chords)</button></div>
-    <div class="ng-row pg-style" id="pgRhyRow" hidden><span class="field-label">Rhythm</span><button type="button" class="ng-chip on" data-rhy="q">Quarter notes</button><button type="button" class="ng-chip" data-rhy="e">Eighth notes</button><button type="button" class="ng-chip" data-rhy="t">Eighth note triplets</button><button type="button" class="ng-chip" data-rhy="s">Sixteenth notes</button></div>
-    <div class="ng-row pg-style" id="pgDrumRow"><span class="field-label">Drum loop</span><button type="button" class="ng-chip on" data-drums="1">On</button><button type="button" class="ng-chip" data-drums="0">Off</button></div>
-    <div class="ng-row pg-style" id="pgBassRow" hidden><span class="field-label">Bass line</span><button type="button" class="ng-chip on" data-jbass="1">On</button><button type="button" class="ng-chip" data-jbass="0">Off</button></div>
-          <div class="ng-row pg-style" id="pgSayRow" hidden><span class="field-label">Say the next key</span><button type="button" class="ng-chip on" data-jsay="1">On</button><button type="button" class="ng-chip" data-jsay="0">Off</button></div>
-          <div class="ng-row pg-style" id="pgDroneRow" hidden><span class="field-label">Drone</span><button type="button" class="ng-chip on" data-jdrone="1">On</button><button type="button" class="ng-chip" data-jdrone="0">Off</button></div>
-    <div class="ng-row pg-style" id="rpSecRow" hidden><span class="field-label">Play</span><button type="button" class="ng-chip" data-rpone="">All eight sections</button><button type="button" class="ng-chip" data-rpone="0" aria-label="Only section 1">1</button><button type="button" class="ng-chip" data-rpone="1" aria-label="Only section 2">2</button><button type="button" class="ng-chip" data-rpone="2" aria-label="Only section 3">3</button><button type="button" class="ng-chip" data-rpone="3" aria-label="Only section 4">4</button><button type="button" class="ng-chip" data-rpone="4" aria-label="Only section 5">5</button><button type="button" class="ng-chip" data-rpone="5" aria-label="Only section 6">6</button><button type="button" class="ng-chip" data-rpone="6" aria-label="Only section 7">7</button><button type="button" class="ng-chip" data-rpone="7" aria-label="Only section 8">8</button></div>
-    <div class="ng-row pg-style" id="pgInvRow" hidden><span class="field-label">Position</span><button type="button" class="ng-chip on" data-inv="0">Root</button><button type="button" class="ng-chip" data-inv="1">1st</button><button type="button" class="ng-chip" data-inv="2">2nd</button><button type="button" class="ng-chip" data-inv="3">3rd</button></div>
+    <div id="pgPlayer" class="tp-player" hidden>
+  <header class="tp-head pg-head">
+    <p style="font-family:Montserrat,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px">The Performance Ready Pianist</p>
+    <p style="font-family:'Cormorant Garamond',Georgia,serif;font-size:46px;line-height:1.05;font-weight:600;letter-spacing:-.005em;color:var(--fg);margin:0">One Path Away</p>
+  </header>
+    <div class="lbanner pg-banner" id="pgBanner">
+      <span class="lkick" id="pgbKick"></span>
+      <div class="pg-switch" id="pgSwitch"><button type="button" id="pgPrev" aria-label="Previous progression">&lsaquo;</button><span class="lname" id="pgbName"></span><button type="button" id="pgNext" aria-label="Next progression">&rsaquo;</button></div>
+      <span id="pgbChords" aria-hidden="true"></span>
+      <span class="lfam" id="pgbFam"></span>
+      <label class="pg-picker"><span>Pick a progression</span><select id="pgPick" aria-label="Pick a progression"></select></label>
+    </div>
     <section class="card path-sec pg-card" id="pgCard">
-      <button type="button" class="pg-change" id="pgChange" aria-controls="pgSheet"><h2 id="pgTitle"></h2></button>
-      <p class="pg-roman" id="pgRoman"></p>
-      <button class="play-big" id="pgPlay" type="button">&#9654; Play</button>
-      <div class="pgj" id="pgJam" hidden>
-        <div class="ng-row pg-style" id="pgjBarsRow"><span class="field-label">Measures per chord</span><button type="button" class="ng-chip" data-jbars="0" hidden>As written</button><button type="button" class="ng-chip" data-jbars="1">1</button><button type="button" class="ng-chip" data-jbars="2">2</button><button type="button" class="ng-chip" data-jbars="3">3</button><button type="button" class="ng-chip" data-jbars="4">4</button></div>
-        <div class="ng-row pg-style" id="pgjKeysRow"><span class="field-label">Keys</span><button type="button" class="ng-chip" data-jall="1">All 12 keys</button><button type="button" class="ng-chip" data-jall="0">One key</button></div>
-        <div class="ng-row pg-style" id="pgjSoundRow"><span class="field-label">Bass guitar</span><button type="button" class="ng-chip" data-jsound="finger">Finger</button><button type="button" class="ng-chip" data-jsound="pick">Pick</button></div>
-        <div class="pgj-board"><b class="pgj-now" id="pgjNow"></b><span class="pgj-next" id="pgjNext"></span><span class="pgj-dots" id="pgjDots" aria-hidden="true"></span><div class="pgj-strip" id="pgjStrip" hidden></div></div>
+      <div class="group-title">Key and progression</div>
+      <div class="kb-hero pg-hero">
+        <button type="button" class="pg-change" id="pgChange" title="Change the progression"><h2 id="pgTitle"></h2><span class="pg-roman" id="pgRoman"></span></button>
+        <button class="play-big" id="pgPlay" type="button">&#9654; Play</button>
+        <div class="pgj" id="pgJam" hidden>
+          <div class="pgj-board"><b class="pgj-now" id="pgjNow"></b><span class="pgj-next" id="pgjNext"></span><span class="pgj-dots" id="pgjDots" aria-hidden="true"></span><div class="pgj-strip" id="pgjStrip" hidden></div></div>
+        </div>
+        <div class="pg-staff" id="pgStaff"></div>
+        <button type="button" class="pg-set" id="pgSet" aria-controls="pgSheet"></button>
+        <div class="pg-dock"><p class="pg-now" id="pgNow" aria-live="polite">Tap a chord to hear it.</p>
+        <div class="kb-big pg-kb" id="pgKb"></div></div>
       </div>
-      <div class="pg-staff" id="pgStaff"></div>
-      <div class="pg-dock"><p class="pg-now" id="pgNow" aria-live="polite">Tap a chord to hear it.</p>
-      <div class="pg-kb" id="pgKb"></div></div>
-      <div class="chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat until I press Stop</label><label class="check"><input type="checkbox" id="pgAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" class="ann-chk" checked> Say the next key, scale and rhythm before it starts</label></div>
+      <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="pgKeyPath"></div></div>
+      <div id="pgPanel" hidden>
+      <div class="tiles tiles-params">
+        <div class="tile tile-step">
+          <div class="tile-head"><span class="tile-title">Progression</span></div>
+          <span class="tile-val" id="pgProgVal"></span>
+          <div class="tile-arrows"><button id="pgOPrev" type="button" aria-label="Previous progression">&larr;</button><button id="pgONext" type="button" aria-label="Next progression">&rarr;</button></div>
+        </div>
+        <div class="tile tile-step">
+          <div class="tile-head"><span class="tile-title">Key</span><button class="reset" id="pgKeyReset" type="button" aria-label="Reset key"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>
+          <span class="tile-val" id="pgKey">C</span>
+          <div class="tile-arrows"><button id="pgKeyDown" type="button" aria-label="Previous key">&larr;</button><button id="pgKeyUp" type="button" aria-label="Next key">&rarr;</button></div>
+        </div>
+        <div class="tile tile-step">
+          <div class="tile-head"><span class="tile-title">Tempo</span><button class="reset" id="pgTempoReset" type="button" aria-label="Reset tempo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>
+          <span class="tile-val" id="pgBpm">80</span>
+          <div class="tile-arrows"><button id="pgSlower" type="button" aria-label="Slower">&larr;</button><button id="pgFaster" type="button" aria-label="Faster">&rarr;</button></div>
+        </div>
+      </div>
+      <div class="pg-opt" id="pgStyleRow"><div class="group-title">Play as</div><div class="tiles"><button type="button" class="tile on" data-style="bass">Bass line and drums</button><button type="button" class="tile" data-style="mel">Melodic (arpeggio)</button><button type="button" class="tile" data-style="harm">Harmonic (chords)</button></div></div>
+      <div class="pg-opt" id="pgRhyRow" hidden><div class="group-title">Select rhythm</div><div class="tiles"><button type="button" class="tile on" data-rhy="q">Quarter notes</button><button type="button" class="tile" data-rhy="e">Eighth notes</button><button type="button" class="tile" data-rhy="t">Eighth note triplets</button><button type="button" class="tile" data-rhy="s">Sixteenth notes</button></div></div>
+      <div class="ng-row pg-style" id="pgInvRow" hidden><span class="field-label">Position</span><button type="button" class="ng-chip on" data-inv="0">Root</button><button type="button" class="ng-chip" data-inv="1">1st</button><button type="button" class="ng-chip" data-inv="2">2nd</button><button type="button" class="ng-chip" data-inv="3">3rd</button></div>
+      <div class="ng-row pg-style" id="rpSecRow" hidden><span class="field-label">Sections</span><button type="button" class="ng-chip" data-rpone="">All eight</button><button type="button" class="ng-chip" data-rpone="0" aria-label="Only section 1">1</button><button type="button" class="ng-chip" data-rpone="1" aria-label="Only section 2">2</button><button type="button" class="ng-chip" data-rpone="2" aria-label="Only section 3">3</button><button type="button" class="ng-chip" data-rpone="3" aria-label="Only section 4">4</button><button type="button" class="ng-chip" data-rpone="4" aria-label="Only section 5">5</button><button type="button" class="ng-chip" data-rpone="5" aria-label="Only section 6">6</button><button type="button" class="ng-chip" data-rpone="6" aria-label="Only section 7">7</button><button type="button" class="ng-chip" data-rpone="7" aria-label="Only section 8">8</button></div>
+      <div class="ng-row pg-style" id="pgjBarsRow"><span class="field-label">Measures per chord</span><button type="button" class="ng-chip" data-jbars="0" hidden>As written</button><button type="button" class="ng-chip" data-jbars="1">1</button><button type="button" class="ng-chip" data-jbars="2">2</button><button type="button" class="ng-chip" data-jbars="3">3</button><button type="button" class="ng-chip" data-jbars="4">4</button></div>
+      <div class="ng-row pg-style pbk-moved" id="pgjKeysRow"><span class="field-label">Keys</span><button type="button" class="ng-chip" data-jall="1">All 12 keys</button><button type="button" class="ng-chip" data-jall="0">One key</button></div>
+      <div class="ng-row pg-style" id="pgjSoundRow"><span class="field-label">Bass guitar</span><button type="button" class="ng-chip" data-jsound="finger">Finger</button><button type="button" class="ng-chip" data-jsound="pick">Pick</button></div>
+      <div class="play-opts chord-opts"><label class="check"><input type="checkbox" id="pgRepeat" checked> Repeat until I press Stop</label><label class="check pbk-moved"><input type="checkbox" id="pgAllKeys"> Play in all 12 keys</label><label class="check"><input type="checkbox" class="ann-chk" checked> Say the next key, scale and rhythm before it starts</label></div>
+      <div class="group-title">What plays with you</div>
+      <div class="tiles pg-with"><button type="button" class="tile on" id="pgDrumRow">Drum loop: On</button><button type="button" class="tile on" id="pgBassRow" data-jbass="0" hidden></button><button type="button" class="tile on" id="pgDroneRow" data-jdrone="0" hidden></button><button type="button" class="tile on" id="pgSayRow" data-jsay="0" hidden></button></div>
+      <div class="volume drum-vol"><span class="label">Drum volume</span><input type="range" id="pgDrumVol" min="0" max="1" step="0.01" value="0.45" aria-label="Drum volume"></div>
+      <div class="group-title">Volume</div>
+      <div class="volume"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="#1b1f4b"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#1b1f4b" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><input type="range" id="pgVol" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
+      <p class="lib-count">Bass line and drums leaves the chords to you, so play your own licks and chords over it. For the sheet music with the piano playing, pick Melodic (each chord as an arpeggio) or Harmonic (each chord together) under Play as.</p>
+      </div>
     </section>
-    <a class="path-next" href="#arpeggios"><span>The chord sequences in another scale (minor, Dorian and more)</span><b>Sequences by scale &rarr;</b></a>
+    </div>
   </div>
   <div id="libTP" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">The Path of Chords</span><span></span></nav>
@@ -2389,7 +2485,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <!-- Bryant (Dec 20): The Paths is laid out exactly like a scale page, only with chords: the title, the coloured banner,
          then one card with the pinned Play bar, the music and the keyboard, the key path, and Learn, Practice, Play -->
   <header class="tp-head">
-    <p style="font-family:Montserrat,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px">The Rehearsal Ready Pianist</p>
+    <p style="font-family:Montserrat,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px">The Performance Ready Pianist</p>
     <p style="font-family:'Cormorant Garamond',Georgia,serif;font-size:46px;line-height:1.05;font-weight:600;letter-spacing:-.005em;color:var(--accent);margin:0">One Path Away</p>
   </header>
     <div class="lbanner" id="tpBanner"></div>
@@ -2500,20 +2596,33 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
   </div>
   <div id="libArp" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#progressions"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Progressions</a><span class="nav-title">Sequences by scale</span><span></span></nav>
-    <p class="lib-count">Play your house's chords one note at a time, with the sheet music and the drum track. Pick a scale, a key, a sequence and a tempo, then press Play and play along.</p>
-    <div class="path-pick">
-      <label class="path-field"><span class="field-label">Scale</span><select id="arpScale" aria-label="Scale"></select></label>
-      <div class="path-field"><span class="field-label">Key</span><div class="stepper"><button type="button" id="arpKeyDown" aria-label="Previous key">&larr;</button><span id="arpKey">C</span><button type="button" id="arpKeyUp" aria-label="Next key">&rarr;</button></div></div>
-      <label class="path-field"><span class="field-label">Sequence</span><select id="arpPick" aria-label="Sequence">
+    <header class="tp-head pg-head">
+    <p style="font-family:Montserrat,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px">The Performance Ready Pianist</p>
+    <p style="font-family:'Cormorant Garamond',Georgia,serif;font-size:46px;line-height:1.05;font-weight:600;letter-spacing:-.005em;color:var(--fg);margin:0">One Path Away</p>
+  </header>
+    <!-- Bryant (Dec 23): the same layout as a scale page: the title, the coloured banner with the picker on it, then one
+         card with the pinned Play bar, the music, the keyboard and the key path; the rest is under Options -->
+    <div class="lbanner pg-banner" id="arpBanner">
+      <span class="lkick" id="arpbKick">Sequences by scale</span>
+      <div class="pg-switch"><button type="button" id="arpPrev" aria-label="Previous sequence">&lsaquo;</button><span class="lname long" id="arpbName"></span><button type="button" id="arpNext" aria-label="Next sequence">&rsaquo;</button></div>
+      <span id="arpbChords" aria-hidden="true"></span>
+      <span class="lfam" id="arpbFam"></span>
+      <label class="pg-picker"><span>Pick a sequence</span><select id="arpPick" aria-label="Pick a sequence">
         <option value="pairPracCard">Two chords back and forth (I ii I ii, V I)</option>
         <option value="arpSeqCard">Up the scale: I ii V I</option>
         <option value="arpFifthCard">One five one: I V I</option>
         <option value="arpFourCard">One four one: I IV I</option>
         <option value="invPracCard">Inversions of one chord</option>
       </select></label>
-      <div class="path-field"><span class="field-label">Tempo</span><div class="stepper"><button type="button" id="arpSlower" aria-label="Slower">&larr;</button><span id="arpBpm">120</span><button type="button" id="arpFaster" aria-label="Faster">&rarr;</button></div></div>
     </div>
-    <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="arpKeyPath"></div></div>
+    <div id="arpPanel" hidden>
+      <div class="tiles tiles-params">
+        <div class="tile tile-step"><div class="tile-head"><span class="tile-title">Scale</span></div><select id="arpScale" class="tile-val" aria-label="Scale"></select><div class="tile-arrows"><button id="arpScPrev" type="button" aria-label="Previous scale">&larr;</button><button id="arpScNext" type="button" aria-label="Next scale">&rarr;</button></div></div>
+        <div class="tile tile-step"><div class="tile-head"><span class="tile-title">Key</span><button class="reset" id="arpKeyReset" type="button" aria-label="Reset key"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div><span class="tile-val" id="arpKey">C</span><div class="tile-arrows"><button id="arpKeyDown" type="button" aria-label="Previous key">&larr;</button><button id="arpKeyUp" type="button" aria-label="Next key">&rarr;</button></div></div>
+        <div class="tile tile-step"><div class="tile-head"><span class="tile-title">Tempo</span><button class="reset" id="arpTempoReset" type="button" aria-label="Reset tempo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div><span class="tile-val" id="arpBpm">120</span><div class="tile-arrows"><button id="arpSlower" type="button" aria-label="Slower">&larr;</button><button id="arpFaster" type="button" aria-label="Faster">&rarr;</button></div></div>
+      </div>
+    </div>
+    <div class="kp-wrap" id="arpRoad"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="arpKeyPath"></div></div>
   <section class="card path-sec" id="invPracCard">
     <h2 id="invPracTitle">Practice the inversions</h2>
     <p class="label" style="margin:0" id="invPracNote"></p>
@@ -2698,7 +2807,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
         <div class="ng-feed" id="earFeed" aria-live="polite"></div>
         <div class="ng-letters ear-btns" id="earBtns"></div>
         <div class="ng-end" id="earEnd" hidden></div>
-        <div class="id-actions"><button type="button" id="earReplay" class="id-plain">Hear it again</button><button type="button" id="earAllKeysHear" class="id-plain" hidden>Hear it in all 12 keys</button><button type="button" id="earPrev" class="id-plain" hidden>&larr; Previous</button><button type="button" id="earNext" class="id-plain" hidden>Next &rarr;</button><button type="button" id="earHearDo" class="id-plain">Hear do</button><button type="button" id="earMic" class="id-main" hidden>Turn on the microphone</button><button type="button" id="earMidi" class="id-plain">Connect keyboard</button></div><span class="label" id="earMidiStatus" aria-live="polite"></span>
+        <div class="id-actions"><button type="button" id="earGo" class="id-main" hidden>Resume</button><button type="button" id="earReplay" class="id-plain">Hear it again</button><button type="button" id="earAllKeysHear" class="id-plain" hidden>Hear it in all 12 keys</button><button type="button" id="earPrev" class="id-plain" hidden>&larr; Previous</button><button type="button" id="earNext" class="id-plain" hidden>Next &rarr;</button><button type="button" id="earHearDo" class="id-plain">Hear do</button><button type="button" id="earMic" class="id-main" hidden>Turn on the microphone</button><button type="button" id="earMidi" class="id-plain">Connect keyboard</button></div><span class="label" id="earMidiStatus" aria-live="polite"></span>
         <p class="lib-count" id="earTip"></p>
       </div>
     </div>
@@ -2708,7 +2817,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 <main id="practiceView">
   <nav class="navbar"><button type="button" class="nav-back" id="libBack"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>The Path of Scales</button><span class="nav-title" id="navTitle"></span><span></span></nav>
   <header>
-    <p style="font-family:Montserrat,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px">The Rehearsal Ready Pianist</p>
+    <p style="font-family:Montserrat,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px">The Performance Ready Pianist</p>
     <p style="font-family:'Cormorant Garamond',Georgia,serif;font-size:46px;line-height:1.05;font-weight:600;letter-spacing:-.005em;color:var(--accent);margin:0">One Path Away</p>
   </header>
   <div class="lbanner" id="pracBanner"></div>
@@ -3107,11 +3216,72 @@ function spellChordTones(rootName, r, ivs, name){
     if (Math.abs(d) > 2) return null;
     out[(r + iv) % 12] = oddSpell(L, d) ? plainName(r + iv, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '');
   }
-  return out;
+  return oneSign(out, chordSign(rootName, r, ivs));
 }
-function chordToneNamer(root, name, midis){
-  const map = spellChordTones(NAMES[root], root, [...new Set(midis.map(m => ((m - root) % 12 + 12) % 12))], name) || {};
-  return m => map[((m % 12) + 12) % 12] || NAMES[((m % 12) + 12) % 12];
+// Bryant (Dec 23): flats and sharps are never mixed, not even for a raised note: asked about the C sharp in D minor and the F sharp in
+// G minor, he said "Use D♭ and G♭". A chord by itself goes by its own key: B flat augmented is B♭ D G♭, C sharp diminished 7 is C♯ E G A♯.
+// 1 for sharps, -1 for flats, 0 when the key has neither (C, A minor) or the chord is a diminished one on a white key
+function chordSign(rootName, r, ivs){
+  const p = ((r % 12) + 12) % 12, d = (p - LETTER_PC[LETTERS.indexOf(rootName[0])] + 18) % 12 - 6; // the root's own sign, also when only its letter is given
+  if (d) return d > 0 ? 1 : -1;
+  const has = x => ivs.includes(x);
+  if (has(4)) return p === 5 ? -1 : p ? 1 : 0;
+  return has(3) && has(7) ? ([4, 6, 11].includes(p) ? 1 : p === 9 ? 0 : -1) : 0;
+}
+// Bryant (Dec 23): "Put B♭ back in C7": C7 is C E G B♭ in every key, sharp keys like G included
+const isC7 = (r, ivs) => ((r % 12) + 12) % 12 === 0 && ivs.includes(4) && ivs.includes(10);
+// writes the black keys of a set of names all in sharps (sg 1) or all in flats (sg -1); E sharp and B sharp stay as they are
+function oneSign(map, sg){
+  const v = Object.values(map); if (!sg && v.some(n => n[1] === '#') && v.some(n => n[1] === 'b')) sg = -1;
+  if (sg) Object.keys(map).forEach(p => { if (NAMES_FLAT[p].length > 1) map[p] = (sg > 0 ? NAMES_SHARP : NAMES_FLAT)[p]; });
+  return map;
+}
+// Bryant (Dec 23): E flat minor has six flats, not six sharps. A key's name and its key signature are worked out together, in this
+// one place, so the cards, the paths and the pages agree. KS_OFFSET: how far (in semitones) a scale's first note sits above
+// the home note of the major scale that shares its signature. Scales with no signature of their own are left out.
+const KS_OFFSET = { 'Ionian (Major)': 0, 'Dorian': 2, 'Phrygian': 4, 'Lydian': 5, 'Mixolydian': 7, 'Aeolian (natural minor)': 9, 'Locrian': 11,
+  'Major pentatonic': 0, 'Minor pentatonic': 9, 'Harmonic minor': 9, 'Melodic minor': 9,
+  'Major triad': 0, 'Augmented triad': 0, 'Major 7': 0, 'Dominant 7': 0, 'Augmented major 7': 0, 'Minor triad': 9, 'Minor 7': 9 };
+const KS_FIFTHS = { 0: 0, 2: 2, 4: 4, 5: -1, 7: 1, 9: 3, 11: 5 }; // the same step counted in fifths
+const KEY_USUAL = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+// sharps (+) or flats (-) in the signature of a key called nm; null for a scale with no signature
+function sigCount(i, nm){ const off = KS_OFFSET[HOUSES[i] && HOUSES[i].name]; return off == null ? null : 'FCGDAEB'.indexOf(nm[0]) - 1 + (nm[1] === '#' ? 7 : nm[1] === 'b' ? -7 : 0) - KS_FIFTHS[off]; }
+// The name of key k for scale type i: its usual name, unless that would need more than six sharps or flats; then it goes by
+// the major key it belongs to (Bryant, Dec 23: "This depends on what key you're in"): G sharp minor and C sharp Dorian come
+// from B, G flat Lydian from D flat, G sharp Phrygian from E (Dec 16).
+function scaleKeyName(i, k){
+  k = ((k % 12) + 12) % 12; const H = HOUSES[i], own = KEY_USUAL[k]; if (!H) return own;
+  if (H.arp) return arpKeyName(H, k, own);
+  const n = sigCount(i, own); if (n == null || Math.abs(n) <= 6) return own;
+  return [NAMES_SHARP[k], NAMES_FLAT[k]].find(nm => Math.abs(sigCount(i, nm)) <= 6) || own;
+}
+// An arpeggio takes the key name that spells its chord most simply: no double sharps or flats, and as few
+// F-flats, C-flats, E-sharps and B-sharps as can be (C-sharp minor, not D-flat minor; G-flat Major 7, not F-sharp)
+function arpKeyName(H, k, own){
+  const cost = nm => { const li = LETTERS.indexOf(nm[0]); let c = 0; H.scale.slice(0, -1).forEach(iv => {
+    const L = (li + chordStepOf(iv, H.qual)) % 7; let d = ((k + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
+    if (Math.abs(d) > 1) c += 10; else if (d && 'CFEB'.includes(LETTERS[L]) && (d < 0 ? 'CF' : 'EB').includes(LETTERS[L])) c += 1; }); return c; };
+  return [own, NAMES_FLAT[k], NAMES_SHARP[k]].reduce((a, b) => cost(b) < cost(a) ? b : a, own);
+}
+// how the cards and paths write it
+const cardKeyName = (i, k) => scaleKeyName(i, k);
+// Bryant (Dec 23): "If it's flats, then use flats. If it's sharps, then use sharps", never the two mixed. The twelve note names
+// for a key: all flats in a flat key, all sharps in a sharp key, and every scale, chord and keyboard in that key reads from here.
+const KEY_NAMES = {};
+function keyNames(i, k){
+  k = ((k % 12) + 12) % 12; const id = i + ':' + k; if (KEY_NAMES[id]) return KEY_NAMES[id];
+  const H = HOUSES[i], own = scaleKeyName(i, k), n = sigCount(i, own), body = H.scale.slice(0, -1);
+  const sharp = n ? n > 0 : own[1] === '#' ? true : own[1] === 'b' ? false : k ? SHARP_KEYS.includes(k) : /^(Whole tone|Chromatic)$/.test(H.name);
+  const out = (sharp ? NAMES_SHARP : k || body.some(x => [1, 3, 6, 8, 10].includes(x)) ? NAMES_FLAT : NAMES_C).slice();
+  const put = nm => { const p = (LETTER_PC[LETTERS.indexOf(nm[0])] + (nm[1] === '#' ? 1 : nm[1] === 'b' ? 11 : 0)) % 12; if (out[p].length > 1) out[p] = nm; };
+  if (H.arp) Object.values(spellChordTones(own, k, body, H.qual) || {}).forEach(put); // D diminished keeps its A flat
+  return KEY_NAMES[id] = out;
+}
+const prettyKey = nm => nm.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
+// names: the key's twelve note names. A black key always reads as the key writes it; the chord's own letters still give E sharp and B sharp
+function chordToneNamer(root, name, midis, names){
+  const N = names || NAMES, ivs = [...new Set(midis.map(m => ((m - root) % 12 + 12) % 12))], map = spellChordTones(N[root], root, ivs, name) || {}, c7 = isC7(root, ivs);
+  return m => { const p = ((m % 12) + 12) % 12; return c7 && p === 10 ? 'Bb' : N[p].length > 1 ? N[p] : map[p] || N[p]; };
 }
 // Movable-do syllables, counted in semitones above the key's tonic
 const SOL = ['Do','Di','Re','Me','Mi','Fa','Fi','Sol','Le','La','Te','Ti'];
@@ -4165,33 +4335,8 @@ function handMapOne(s, m, h){
 function renderHands(s){ renderRhythmKb(); }
 function render(){
   applyScalePalette();
-  // C Lydian raises F to F-sharp, so it is spelled with sharps
-  const lydianC = HOUSES[Number(scaleSel.value)].name === 'Lydian' && Number(keySel.value) === 0;
-  // G Dorian is spelled with flats (Bb), not the sharp spelling of G major
-  const gDorian = HOUSES[Number(scaleSel.value)].name === 'Dorian' && Number(keySel.value) === 7;
-  // C-sharp Phrygian (the same key as D-flat) is spelled with sharps
-  // and G-sharp Phrygian too (Bryant, Dec 16: the third mode of E major, not A-flat Phrygian)
-  const csPhrygian = HOUSES[Number(scaleSel.value)].name === 'Phrygian' && [1, 8].includes(Number(keySel.value));
-  // The chromatic scale is spelled with sharps going up (C, C#, D ...), as its chord line names them
-  const chromatic = HOUSES[Number(scaleSel.value)].name === 'Chromatic';
-  NAMES = ((SHARP_KEYS.includes(Number(keySel.value)) || lydianC || csPhrygian || chromatic) && !gDorian) ? NAMES_SHARP : NAMES_FLAT;
-  // In the key of C that black key reads F#, unless the scale needs it as Gb (C Locrian already has an F)
-  if (Number(keySel.value) === 0 && NAMES === NAMES_FLAT) {
-    const pcsC = new Set(HOUSES[Number(scaleSel.value)].scale.map(x => ((x % 12) + 12) % 12));
-    const lettersC = arr => new Set([...pcsC].map(p => arr[p][0])).size;
-    if (lettersC(NAMES_C) >= lettersC(NAMES_FLAT)) NAMES = NAMES_C;
-  }
-  // An arpeggio takes the key name that spells its chord most simply: no double sharps or flats, and as few
-  // F-flats, C-flats, E-sharps and B-sharps as can be (C-sharp minor, not D-flat minor; G-flat Major 7, not F-sharp)
-  if (HOUSES[Number(scaleSel.value)].arp) {
-    const H = HOUSES[Number(scaleSel.value)], k = Number(keySel.value);
-    const cost = nm => { const li = LETTERS.indexOf(nm[0]); let c = 0; H.scale.slice(0, -1).forEach(iv => {
-      const L = (li + chordStepOf(iv, H.qual)) % 7; let d = ((k + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
-      if (Math.abs(d) > 1) c += 10; else if (d && 'CFEB'.includes(LETTERS[L]) && (d < 0 ? 'CF' : 'EB').includes(LETTERS[L])) c += 1; }); return c; };
-    const own = NAMES[k], flat = NAMES_FLAT[k], sharp = NAMES_SHARP[k];
-    const best = [own, flat, sharp].reduce((a, b) => cost(b) < cost(a) ? b : a, own);
-    if (best !== own) NAMES = best === sharp ? NAMES_SHARP : NAMES_FLAT;
-  }
+  // the key decides how every note is written: all flats or all sharps
+  NAMES = keyNames(Number(scaleSel.value), Number(keySel.value));
   const s = current();
   const n1 = famName(s.H.f1), n2 = famName(s.H.f2);
   document.getElementById('pairTitle').textContent =
@@ -4293,7 +4438,9 @@ let ctx = null;
 let out = null; // master output for tones
 let master = null; // everything ends here: a gentle limiter, so piano, drums and click together never distort
 function masterOut(){ return master || ctx.destination; }
-function audio(){
+// Builds the sound engine without starting it. The page does this as it opens, so the piano recordings are decoded and
+// ready before the first tap; browsers only let the engine run from a tap on, and audio() starts it then.
+function audioMake(){
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     try {
@@ -4309,7 +4456,12 @@ function audio(){
     if (typeof pianoDecode === 'function') pianoDecode(); // the piano recordings that have already downloaded
     if (typeof drumDecode === 'function') drumDecode(); // and the drum recordings, if the groove is on
   }
-  if (ctx.state !== 'running' && ctx.state !== 'closed') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
+  return ctx;
+}
+function audio(){
+  audioMake();
+  if (window.opaHeld) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); } // just back in the app: silent until the first tap (opaHold)
+  else if (ctx.state !== 'running' && ctx.state !== 'closed') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
   return ctx;
 }
 // iPhone: Safari and the app normally mute web audio when the ring/silent switch is on. Asking for the
@@ -4385,56 +4537,146 @@ function synthTone(m, when, dur){
   src.connect(bp).connect(ng).connect(master);
   src.start(when);
 }
-// Recorded concert grand: the Salamander Grand Piano by Alexander Holm (CC BY 3.0), one recording every
-// minor third from A1 to C7. The files ship with the app in piano/, so it also works offline in the iPhone app.
-// Each note plays the nearest recording, tuned up or down by up to a semitone and a half. Until the recordings
-// have loaded (a moment after the page opens), the built-in synth fills in.
-// The piano leads the mix: its notes peak around -7 dBFS in the middle of the keyboard.
-const PIANO_GAIN = 1.3;
-const PIANO = { notes: [], bufs: {}, raw: {}, started: false };
-for (let m = 33; m <= 96; m += 3) PIANO.notes.push(m);
-// The files download as soon as the page opens. They are decoded by the same audio engine that plays them,
-// once it has started (the first tap), because iPhone Safari can play a recording decoded elsewhere as silence.
+// Recorded concert grand: the Salamander Grand Piano by Alexander Holm (CC BY 3.0), a Yamaha C5 in stereo, one recording
+// every minor third from A0 to C8. Bryant (Dec 23) asked for a richer piano, like Keyscape's: these replace the earlier
+// one-channel files, where the two microphones partly cancelled each other and left some keys thin and up to 9 dB
+// quieter than their neighbours. The files are in piano/ (its README says what was done to them).
+// piano/mid is the app's normal touch and loads as the page opens. piano/soft and piano/loud are the same keys played
+// gently and strongly; they load only in Discovery Mode once a connected keyboard plays there, since only it says how hard a key was struck.
+// Each note plays the nearest recording, tuned up or down by a semitone at most. Until the recordings have loaded
+// (a moment after the page opens), the nearest one that has fills in, and with none at all the note waits for it.
+// Bryant (Dec 23): every piano sound in the app is this piano. The built-in synth plays only if the recordings can't be
+// downloaded at all.
+const PIANO_GAIN = 0.78; // matched by measurement to the loudness of the piano before it, so the mix with drums, bass and voice stays
+const PIANO = { notes: [], bufs: {}, raw: {}, started: false, soft: {}, loud: {}, touch: false, wait: [], failed: 0 };
+for (let m = 21; m <= 108; m += 3) PIANO.notes.push(m);
+// The files download as soon as the page opens, the middle of the keyboard first. They are decoded by the same audio
+// engine that plays them, once it has started (the first tap), because iPhone Safari can play a recording decoded
+// elsewhere as silence.
+function pianoFetch(file, got, lost){
+  const go = left => fetch(file)
+    .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
+    .then(got)
+    .catch(() => { if (left) setTimeout(() => go(left - 1), 1500); else if (lost) lost(); });
+  go(2);
+}
 function pianoLoad(){
   if (PIANO.started || typeof fetch !== 'function') return;
   PIANO.started = true;
-  PIANO.notes.forEach(m => {
-    fetch('piano/' + m + '.mp3')
-      .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
-      .then(data => { PIANO.raw[m] = data; if (ctx) pianoDecode(); })
-      .catch(() => {});
+  PIANO.notes.slice().sort((x, y) => Math.abs(x - 60) - Math.abs(y - 60)).forEach(m => {
+    pianoFetch('piano/mid/' + m + '.mp3', data => { PIANO.raw[m] = data; if (ctx) pianoDecode(); }, () => { PIANO.failed++; pianoReady(); });
   });
+}
+function pianoDecodeOne(data, set, k){
+  try {
+    const p = ctx.decodeAudioData(data, buf => { if (buf && buf.length) { buf.opaAt = pianoStart(buf); set[k] = buf; pianoReady(); } }, () => {});
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
 }
 function pianoDecode(){
-  Object.keys(PIANO.raw).forEach(k => {
-    const data = PIANO.raw[k]; delete PIANO.raw[k];
-    try {
-      const p = ctx.decodeAudioData(data, buf => { if (buf && buf.length) PIANO.bufs[k] = buf; }, () => {});
-      if (p && p.catch) p.catch(() => {});
-    } catch (e) {}
-  });
+  Object.keys(PIANO.raw).forEach(k => { const data = PIANO.raw[k]; delete PIANO.raw[k]; pianoDecodeOne(data, PIANO.bufs, k); });
+}
+// Where the hammer strikes in the decoded file, less 2 ms. Browsers leave different amounts of silence at the start of
+// an MP3, so it is found in the sound itself and every note lands on its beat on every device.
+function pianoStart(buf){
+  try {
+    const n = Math.min(buf.length, Math.floor(buf.sampleRate * 0.15)), ch = [];
+    for (let c = 0; c < buf.numberOfChannels; c++) ch.push(buf.getChannelData(c));
+    let peak = 0;
+    for (let i = 0; i < n; i++) for (const d of ch) { const v = Math.abs(d[i]); if (v > peak) peak = v; }
+    for (let i = 0; i < n; i++) for (const d of ch) if (Math.abs(d[i]) > peak * 0.05) return Math.max(0, i / buf.sampleRate - 0.002);
+  } catch (e) {}
+  return 0;
+}
+// The soft and loud recordings: fetched at a connected keyboard's first note in Discovery Mode, dropped again on leaving it, to keep memory low on phones
+let pianoTouchGen = 0;
+function pianoTouch(on){
+  if (on === PIANO.touch) return;
+  PIANO.touch = on; const gen = ++pianoTouchGen;
+  if (!on) { PIANO.soft = {}; PIANO.loud = {}; return; }
+  if (!ctx || typeof fetch !== 'function') { PIANO.touch = false; return; } // asked again at the first note, once sound is on
+  const order = PIANO.notes.slice().sort((x, y) => Math.abs(x - 60) - Math.abs(y - 60)), todo = [];
+  order.forEach(m => ['soft', 'loud'].forEach(l => todo.push([l, m])));
+  const next = () => {
+    const x = todo.shift(); if (!x || gen !== pianoTouchGen) return;
+    fetch('piano/' + x[0] + '/' + x[1] + '.mp3').then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
+      .then(d => { if (gen === pianoTouchGen) pianoDecodeOne(d, PIANO[x[0]], x[1]); }).catch(() => {}).then(next);
+  };
+  for (let i = 0; i < 4; i++) next(); // four at a time, so nothing else on the page waits
 }
 pianoLoad();
-// Plays one note on the recorded piano; returns false when its recording isn't ready yet
-function pianoTone(m, when, dur){
-  let near = PIANO.notes[0];
-  PIANO.notes.forEach(n => { if (Math.abs(n - m) < Math.abs(near - m)) near = n; });
-  const buf = PIANO.bufs[near];
-  if (!buf) return false;
-  const a = audio(), src = a.createBufferSource(), g = a.createGain();
+setTimeout(() => { try { audioMake(); } catch (e) {} }, 0); // once the rest of the page is set up
+// A note asked for before any recording is ready waits for the first one that fits, and plays then: on its beat if that is
+// still ahead, straight away if it is only just past, and not at all if its moment is gone.
+function pianoWait(m, when, dur, vel){
+  const w = { m, when, dur, vel, out, off: false, v: null };
+  PIANO.wait.push(w); return w;
+}
+function pianoGone(){ return PIANO.failed >= PIANO.notes.length || typeof fetch !== 'function'; }
+function pianoReady(){
+  if (!PIANO.wait.length || !ctx) return;
+  const list = PIANO.wait; PIANO.wait = [];
+  list.forEach(w => {
+    const now = ctx.currentTime;
+    if (w.off || now - w.when > 0.6) return;
+    if (pianoNear(w.m, PIANO.bufs) === null && !pianoGone()) { PIANO.wait.push(w); return; }
+    const prev = out, at = Math.max(w.when, now + 0.005); out = w.out;
+    try {
+      if (w.dur == null) { w.v = pianoVoice(w.m, at, w.vel); if (!w.v) synthTone(w.m, at, 0.9); }
+      else if (!pianoTone(w.m, at, w.dur)) synthTone(w.m, at, w.dur);
+    } finally { out = prev; }
+  });
+}
+// the closest recording to a note: the right one, or while the files are still arriving another within a fourth
+function pianoNear(m, set){
+  let near = null;
+  PIANO.notes.forEach(n => { if (set[n] && (near === null || Math.abs(n - m) < Math.abs(near - m))) near = n; });
+  return near !== null && (Math.abs(near - m) <= 5 || m < 21 || m > 108) ? near : null;
+}
+// Starts one key. vel is how hard a connected keyboard's key was struck (1 to 127); without it, the app's normal touch.
+// A harder strike is louder and also brighter, like a real piano: it picks the soft, normal or strong recording and
+// shades the brightness smoothly in between.
+function pianoVoice(m, when, vel){
+  let set = PIANO.bufs, lv = 0.93 + Math.random() * 0.14, mid = 0; // no two notes quite the same, as in real playing (about half a dB)
+  if (vel) {
+    lv = Math.max(0.12, 1.12 * Math.pow(vel / 127, 1.3));
+    if (vel < 58 && pianoNear(m, PIANO.soft) !== null) { set = PIANO.soft; mid = 40; }
+    else if (vel > 94 && pianoNear(m, PIANO.loud) !== null) { set = PIANO.loud; mid = 110; }
+    else mid = 76;
+  }
+  let near = pianoNear(m, set);
+  if (near === null) return null;
+  if (vel && set !== PIANO.bufs && Math.abs(near - m) > 1) { const n = pianoNear(m, PIANO.bufs); if (n !== null && Math.abs(n - m) <= 1) { set = PIANO.bufs; near = n; mid = 76; } }
+  const buf = set[near], a = audio(), src = a.createBufferSource(), g = a.createGain();
   src.buffer = buf;
   src.playbackRate.value = Math.pow(2, (m - near) / 12);
+  g.gain.setValueAtTime(PIANO_GAIN * lv, when);
+  let last = src;
+  if (vel) {
+    const f = a.createBiquadFilter();
+    f.type = 'highshelf'; f.frequency.value = Math.min(6000, Math.max(900, 4.5 * 440 * Math.pow(2, (m - 69) / 12)));
+    f.gain.value = Math.max(-6, Math.min(3, (vel - mid) * 0.12));
+    last = src.connect(f) || f;
+  }
+  last.connect(g); g.connect(out);
+  src.start(Math.max(when, a.currentTime), buf.opaAt || 0);
+  return { src, g, lv };
+}
+// Plays one note on the recorded piano; returns false when no recording is ready yet
+function pianoTone(m, when, dur){
+  const v = pianoVoice(m, when);
+  if (!v) return false;
   // full sound while the key is held, then the damper comes down and the note dies away naturally
   const off = when + Math.max(0.05, dur);
-  g.gain.setValueAtTime(PIANO_GAIN, when);
-  g.gain.setValueAtTime(PIANO_GAIN, off);
-  g.gain.setTargetAtTime(0.0001, off, 0.22);
-  src.connect(g).connect(out);
-  src.start(Math.max(when, a.currentTime), 0.008); // skip the few milliseconds of silence at the start of each file
-  src.stop(off + 1.6);
+  v.g.gain.setValueAtTime(PIANO_GAIN * v.lv, off);
+  v.g.gain.setTargetAtTime(0.0001, off, 0.22);
+  v.src.stop(off + 1.6);
   return true;
 }
-function tone(m, when, dur){ if (!pianoTone(m, when, dur)) synthTone(m, when, dur); }
+function tone(m, when, dur){
+  if (pianoTone(m, when, dur)) return;
+  if (pianoGone()) synthTone(m, when, dur); else pianoWait(m, when, dur);
+}
 
 // The drums: Bryant's "Loud Beat Drum Groove" (his Addictive Drums 2 kit), four bars of 4/4: kick on 1, snare on
 // 2 and 4, eighth-note hi-hat, with a short fill at the end of bar 4. He exported it as uncompressed 24-bit audio
@@ -5015,7 +5257,7 @@ function announce(at, txt, alive, say){
 const ANN_RHY = { quarter: 'Quarter notes', eighth: 'Eighth notes', triplets: 'Eighth note triplets', sixteenth: 'Sixteenth notes', half: 'Half notes',
   q: 'Quarter notes', e: 'Eighth notes', t: 'Eighth note triplets', s: 'Sixteenth notes' };
 // the key as the scale library writes it (B♭, F♯; G♯ Phrygian)
-function annKey(i, k){ k = ((k % 12) + 12) % 12; return HOUSES[i] && HOUSES[i].name === 'Phrygian' && k === 8 ? 'G♯' : ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][k]; }
+function annKey(i, k){ return prettyKey(cardKeyName(i, k)); }
 // the scale or arpeggio's name: "major", "Dorian", "harmonic minor", "major 7 arpeggio"...
 function annHouse(i, scaleWord){
   const H = HOUSES[i]; if (!H) return '';
@@ -5310,26 +5552,21 @@ function rhythmKeyInfo(){
 // The scale written on a grand staff: right hand on the treble staff, left hand on the bass staff, fingers above and below.
 // A scale of seven notes takes one letter per note (F-sharp major has E-sharp), so the staff reads as the scale is written;
 // other scales use the same names as the keyboard. An accidental holds for the rest of the line, as in one bar.
-function arpSpell(s){ return s.H.arp ? (spellChordTones(NAMES[s.r1], s.r1, s.H.scale.slice(0, -1), s.H.qual) || {}) : null; }
+function arpSpell(s){ return s.H.arp ? (spellChordTones(keyNames(HOUSES.indexOf(s.H), s.r1)[s.r1], s.r1, s.H.scale.slice(0, -1), s.H.qual) || {}) : null; }
 function scaleSpelling(s, notes){
-  const sp = arpSpell(s);
+  const N = keyNames(HOUSES.indexOf(s.H), s.r1), sp = arpSpell(s);
   if (sp) return notes.map(m => {
-    const nm = sp[((m % 12) + 12) % 12] || NAMES[((m % 12) + 12) % 12], L = LETTERS.indexOf(nm[0]), d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
+    const nm = sp[((m % 12) + 12) % 12] || N[((m % 12) + 12) % 12], L = LETTERS.indexOf(nm[0]), d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
     return { m, dia: (Math.floor((m - d) / 12) - 1) * 7 + L, acc: d };
   });
   const body = s.H.scale.slice(0, -1);
   const degree = (li, m, i) => { const L = (li + (i % 7)) % 7; let d = ((m - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12; return [L, d]; };
-  // Use the key's own name for the tonic; if that needs double sharps or flats (D-flat minor), read it from the other name (C-sharp minor)
-  let li = LETTERS.indexOf(NAMES[s.r1][0]);
-  if (body.length === 7 && notes.some((m, i) => Math.abs(degree(li, m, i)[1]) > 1)) {
-    const alt = [NAMES_SHARP[s.r1], NAMES_FLAT[s.r1]].map(nm => LETTERS.indexOf(nm[0])).find(a => !notes.some((m, i) => Math.abs(degree(a, m, i)[1]) > 1));
-    if (alt != null) li = alt;
-  }
+  const li = LETTERS.indexOf(N[s.r1][0]); // the key's own name; a double sharp or flat is written as the plain note below
   return notes.map((m, i) => {
     let L, d;
     if (body.length === 7 && li >= 0) [L, d] = degree(li, m, i);
-    if (d == null || oddSpell(L, d)) {
-      const nm = d != null && oddSpell(L, d) ? plainName(m, d) : NAMES[m % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
+    if (d == null || oddSpell(L, d) || N[((m % 12) + 12) % 12].length > 1) { // a black key reads as its key writes it
+      const nm = d != null && oddSpell(L, d) && N[((m % 12) + 12) % 12].length < 2 ? plainName(m, d) : N[((m % 12) + 12) % 12]; L = LETTERS.indexOf(nm[0]); d = nm[1] === '#' ? 1 : nm[1] === 'b' ? -1 : 0;
     }
     return { m, dia: (Math.floor((m - d) / 12) - 1) * 7 + L, acc: d };
   });
@@ -5905,12 +6142,65 @@ function arpTempo(v){
 arpTempo((() => { try { return Number(localStorage.getItem('arpBpm')) || 120; } catch (e) { return 120; } })());
 // Arpeggios shows one sequence at a time, picked from the list like Chord Progressions; the pick is kept between visits
 const arpPick = document.getElementById('arpPick');
+// One key or All 12 keys, over Play (Bryant, Dec 23), for the sequence that is open
+const arpAllChk = () => document.querySelector('.arp-own[data-of="' + arpPick.value + '"] .chord-allkeys');
+function arpAllShow(){ const c = arpAllChk(); if (c) keysBarShow(document.getElementById('arpKeysBar'), c.checked); }
 function arpShow(id){
   if (!document.getElementById(id)) id = 'pairPracCard';
   arpPick.value = id;
   [...arpPick.options].forEach(o => { document.getElementById(o.value).hidden = o.value !== id; });
   try { localStorage.setItem('arpPick', id); } catch (e) {}
+  // the bar (with this sequence's own Play button), and the key path, come along
+  const card = document.getElementById(id), bar = document.getElementById('arpBar'), slot = bar.querySelector('.pbar-play'), was = slot.firstElementChild;
+  const mine = document.querySelector('.arp-own[data-of="' + id + '"] .chord-ctrl').opaPlayer.btn;
+  if (was && was !== mine) slot.opaCard.appendChild(was), was.hidden = true;
+  if (was !== mine) { mine.hidden = false; slot.appendChild(mine); slot.opaCard = card; }
+  card.insertBefore(bar, card.firstChild); card.querySelector('.kbox').after(document.getElementById('arpRoad'));
+  document.querySelectorAll('#arpSheet .arp-own').forEach(x => { x.hidden = x.dataset.of !== id; });
+  arpBanner(); arpAllShow();
 }
+// Bryant (Dec 23): Sequences by scale is laid out like a scale page too. One pinned bar (Play, Key, Tempo, Options) and one
+// key path move into whichever sequence is open, and the sequences' own options wait in the Options sheet.
+const ARP_SEQ = { pairPracCard: ['Two chords back and forth', pairPracSequence], arpSeqCard: ['Up the scale', scaleSequence], arpFifthCard: ['One five one', fifthSequence], arpFourCard: ['One four one', fourSequence], invPracCard: ['Inversions of one chord', invPracSequence] };
+function arpBanner(){
+  const L = window.tpLib, A = ARP_SEQ[arpPick.value]; if (!L || !A) return;
+  const i = Number(scaleSel.value), k = Number(keySel.value), g = L.libGrad(i), view = document.getElementById('libArp'), inv = arpPick.value === 'invPracCard';
+  view.style.setProperty('--g1', g[0]); view.style.setProperty('--g2', g[1]);
+  document.getElementById('arpbName').textContent = A[0];
+  document.getElementById('arpbFam').textContent = L.libKey(i, k) + ' ' + L.libParts(HOUSES[i].name).t;
+  let sq = []; try { sq = A[1](k); } catch (e) {}
+  document.getElementById('arpbChords').innerHTML = '<span class="pgb-ch' + (sq.length > 8 ? ' many' : '') + '">' + sq.map(st => '<i>' + L.libEsc(inv ? ['Root', '1st inv', '2nd inv', '3rd inv'][st.inv] || 'Root' : st.label || st.role) + '</i>').join('') + '</span>';
+}
+(function(){
+  const view = document.getElementById('libArp'), $ = id => document.getElementById(id);
+  const step = (lbl, id, down, up) => '<div class="pbar-step"><button type="button" data-arpclick="' + down + '" aria-label="Lower ' + lbl.toLowerCase() + '">&lsaquo;</button><span><small>' + lbl + '</small><b id="' + id + '"></b></span><button type="button" data-arpclick="' + up + '" aria-label="Higher ' + lbl.toLowerCase() + '">&rsaquo;</button></div>';
+  const bar = document.createElement('div'); bar.className = 'pbar pbar-lpp'; bar.id = 'arpBar';
+  bar.innerHTML = '<div class="pbar-keys lpp-bar" id="arpKeysBar" role="group" aria-label="Keys to play"><button type="button" class="lpp-tab" data-allk="0">One key</button><button type="button" class="lpp-tab" data-allk="1">All 12 keys</button></div>' + '<div class="pbar-play"></div>' + step('Key', 'arpbKey', 'arpKeyDown', 'arpKeyUp') + step('Tempo', 'arpbTempo', 'arpSlower', 'arpFaster') +
+    '<button type="button" class="pbar-opt" id="arpOpt" aria-expanded="false" aria-controls="arpSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Options</button>';
+  view.appendChild(bar);
+  const sheet = document.createElement('div'); sheet.className = 'psheet'; sheet.id = 'arpSheet'; sheet.hidden = true;
+  sheet.innerHTML = '<div class="psheet-head"><b>Options</b><button type="button" class="id-main" id="arpSheetDone">Done</button></div><div class="psheet-body"></div>';
+  view.appendChild(sheet);
+  const body = sheet.querySelector('.psheet-body'); [...$('arpPanel').children].forEach(el => body.appendChild(el)); $('arpPanel').remove();
+  Object.keys(ARP_SEQ).forEach(id => {
+    const card = $(id), box = card.querySelector('.chord-ctrl'), own = document.createElement('div'); own.className = 'arp-own'; own.dataset.of = id;
+    const pick = card.querySelector('.prac-pick'); if (pick) { const t = card.querySelector('.group-title'); t.textContent = 'Chord'; own.append(t, pick); }
+    own.append(box, card.querySelector('h2 + .label')); body.appendChild(own);
+    box.opaPlayer.btn.classList.remove('play-pin');
+    card.insertAdjacentHTML('afterbegin', '<div class="group-title">Key and sequence</div>');
+  });
+  const mirror = () => { $('arpbKey').textContent = $('arpKey').textContent; $('arpbTempo').textContent = $('arpBpm').textContent; };
+  ['arpKey', 'arpBpm'].forEach(id => { try { new MutationObserver(mirror).observe($(id), { childList: true, characterData: true, subtree: true }); } catch (e) {} });
+  mirror();
+  const open = on => { sheet.hidden = !on; $('arpOpt').setAttribute('aria-expanded', String(on)); document.documentElement.classList.toggle('psheet-open', on); };
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-arpclick]'); if (b) { $(b.dataset.arpclick).click(); mirror(); return; } const k = e.target.closest('[data-allk]'); if (k) { sheet.querySelectorAll('.chord-allkeys').forEach(c => { if (c.checked !== (k.dataset.allk === '1')) c.click(); }); arpAllShow(); return; } if (e.target.closest('#arpOpt')) open(sheet.hidden); });
+  $('arpSheetDone').addEventListener('click', () => open(false));
+  addEventListener('hashchange', () => setTimeout(() => { if (view.hidden && !sheet.hidden) open(false); }, 0));
+  const next = (sel, d) => { const n = sel.options.length; sel.selectedIndex = (sel.selectedIndex + d + n) % n; sel.dispatchEvent(new Event('change')); };
+  [['arpPrev', arpPick, -1], ['arpNext', arpPick, 1], ['arpScPrev', arpScale, -1], ['arpScNext', arpScale, 1]].forEach(([id, sel, d]) => $(id).addEventListener('click', () => next(sel, d)));
+  $('arpKeyReset').addEventListener('click', () => { if (chordNow && chordNow.card.closest('#libArp')) stopChordPlayer(); keySel.value = '0'; keySel.dispatchEvent(new Event('change')); renderArp(); });
+  $('arpTempoReset').addEventListener('click', () => arpTempo(120));
+})();
 arpShow((() => { try { return localStorage.getItem('arpPick') || 'pairPracCard'; } catch (e) { return 'pairPracCard'; } })());
 arpPick.addEventListener('change', () => {
   if (chordNow && chordNow.card.closest('#libArp')) stopChordPlayer();
@@ -5929,7 +6219,7 @@ function setDrums(on){
     tg.innerHTML = 'Drum loop: ' + (DRUM.on ? 'On' : 'Off') + '<small>(tap to turn the drum loop ' + (DRUM.on ? 'off' : 'back on') + ')</small>';
   }
   document.querySelectorAll('.chord-drums').forEach(c => { c.checked = DRUM.on; });
-  document.querySelectorAll('[data-drums]').forEach(b => b.classList.toggle('on', (b.dataset.drums === '1') === DRUM.on));
+  if (window.pgReady) pgWithSync();
   // off: the drums already scheduled stop now. On while a progression plays: the groove comes back in for the rest of the pass
   if (!DRUM.on) { drumGates.forEach(g => { try { g.disconnect(); } catch (e) {} }); drumGates.clear(); }
   else if (chordNow) { try { if (chordNow === PG && PG.jam) pgJamDrumsBack(); else if (chordNow === PG && PG.passEnd > audio().currentTime) intoChordOut(() => grooveSchedule(PG.t0, audio().currentTime + 0.05, PG.passEnd, 60 / PG.bpm)); } catch (e) {} }
@@ -5938,8 +6228,6 @@ function setDrums(on){
 document.getElementById('drumToggle').addEventListener('click', () => setDrums(!DRUM.on));
 setDrums(true);
 document.querySelectorAll('.chord-drums').forEach(c => c.addEventListener('change', () => setDrums(c.checked)));
-// Progressions' Drums On / Off (Bryant, Dec 15), like the Metronome switch in the rhythm drills
-document.querySelectorAll('[data-drums]').forEach(b => b.addEventListener('click', () => setDrums(b.dataset.drums === '1')));
 document.getElementById('drumVol').addEventListener('input', e => { DRUM.vol = Number(e.target.value); });
 // The scale player and the chord players take turns: starting one stops the other
 playBtn.addEventListener('click', () => { if (playing) stopChordPlayer(); });
@@ -6402,15 +6690,14 @@ const LIB_TITLE = { 'Major triad': ['Major triad', 'Triad'], 'Minor triad': ['Mi
   'Major 7': ['Major 7', 'Seventh chord'], 'Dominant 7': ['Dominant 7', 'Seventh chord'], 'Minor 7': ['Major 6 / Minor 7', 'Sixth or seventh chord'], 'Augmented major 7': ['Augmented major 7', 'Seventh chord'],
   'Half-diminished 7': ['Minor 6 / Half-diminished 7', 'Sixth or seventh chord'], 'Diminished 7': ['Diminished 7', 'Seventh chord'], 'Major pentatonic': ['Major pentatonic', 'Pentatonic'], 'Minor pentatonic': ['Minor pentatonic', 'Pentatonic'], 'Ionian (Major)': ['Major', 'Ionian'], 'Aeolian (natural minor)': ['Natural minor', 'Aeolian'], 'Diminished (whole-half)': ['Diminished', 'Whole-half'] };
 // Key names for the list; a note name typed in the search picks the key
-const LIB_KEYS = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
-// a key's name for one scale type: G-sharp Phrygian, not A-flat Phrygian (Bryant, Dec 16)
-const libKey = (i, k) => HOUSES[i] && HOUSES[i].name === 'Phrygian' && k === 8 ? 'G♯' : LIB_KEYS[k];
+// a key's name for one scale type: G-sharp Phrygian, not A-flat Phrygian (Bryant, Dec 16), C-sharp minor, not D-flat minor
+const libKey = (i, k) => prettyKey(cardKeyName(i, k));
 // Bryant (Dec 20): a minor 7 chord is the same notes as the major 6 chord on its third (Am7 = C6), and a half-diminished
 // chord the same as the minor 6 on its third (Aø7 = Cm6). The six name comes first: "C6 / Am7", "Cm6 / Aø7".
 // Null for every other scale or arpeggio. No F-flat or C-flat: those read E and B.
 function arpDual(i, k){
   const n = HOUSES[i] && HOUSES[i].name; if (n !== 'Minor 7' && n !== 'Half-diminished 7') return null;
-  const root = LIB_KEYS[k], m7 = n === 'Minor 7';
+  const root = libKey(i, k), m7 = n === 'Minor 7';
   let third = null;
   try { const map = spellChordTones(root.replace('♭', 'b').replace('♯', '#'), k, m7 ? [0, 3, 7, 10] : [0, 3, 6, 10], m7 ? 'minor 7' : 'half-diminished 7'); third = map && map[(k + 3) % 12]; } catch (e) {}
   third = (third || NAMES_FLAT[(k + 3) % 12]).replace(/^Fb$/, 'E').replace(/^Cb$/, 'B').replace('b', '♭').replace('#', '♯');
@@ -6508,11 +6795,8 @@ function libPathColor(i){
 // Key signature for a scale type in a key: modes take their parent major key's signature (C Phrygian = A♭ major = 4♭),
 // minor scales their relative major's, major-sounding ones their own; symmetric scales and diminished chords have none (null).
 const KS_OF_MAJOR = { 0: '♮', 7: '1♯', 2: '2♯', 9: '3♯', 4: '4♯', 11: '5♯', 6: '6♯', 1: '5♭', 8: '4♭', 3: '3♭', 10: '2♭', 5: '1♭' };
-const KS_OFFSET = { 'Ionian (Major)': 0, 'Dorian': 2, 'Phrygian': 4, 'Lydian': 5, 'Mixolydian': 7, 'Aeolian (natural minor)': 9, 'Locrian': 11,
-  'Major pentatonic': 0, 'Minor pentatonic': 9, 'Harmonic minor': 9, 'Melodic minor': 9,
-  'Major triad': 0, 'Augmented triad': 0, 'Major 7': 0, 'Dominant 7': 0, 'Augmented major 7': 0, 'Minor triad': 9, 'Minor 7': 9 };
 window.KS_OF_MAJOR = KS_OF_MAJOR; // Progressions reads it from further down the page
-function keySig(i, pc){ const off = KS_OFFSET[HOUSES[i] && HOUSES[i].name]; return off == null ? null : KS_OF_MAJOR[((pc - off) % 12 + 12) % 12]; }
+function keySig(i, pc){ const n = sigCount(i, scaleKeyName(i, pc)); return n == null ? null : n ? Math.abs(n) + (n > 0 ? '♯' : '♭') : '♮'; }
 function kpTag(n, sig){ return '<span class="kp-tag' + (sig ? '' : ' solo') + '"><em>' + n + '</em>' + (sig ? '<b>' + sig + '</b>' : '') + '</span>'; }
 // Path view of the Scales page (Bryant, Dec 16): "as soon as you open scales it should show you the different paths",
 // a path for all the major scales, one for all the harmonic minor scales, one for all the dominant diminished scales and on.
@@ -6561,9 +6845,7 @@ function renderPath(){
   document.getElementById('housesNotesHead').textContent = 'Notes from ' + NAMES[k];
   tbody.innerHTML = HOUSES.slice(0, SCALE_HOUSES).map((h, i) => {
     const pcs = [...new Set(h.scale.map(x => (k + x) % 12))];
-    // Spell each house so its letters repeat as little as possible (C Locrian has G-flat, not F-sharp)
-    const letters = arr => new Set(pcs.map(pc => arr[pc][0])).size;
-    const N = [NAMES, NAMES_FLAT, NAMES_SHARP].reduce((best, arr) => letters(arr) > letters(best) ? arr : best);
+    const N = keyNames(i, k);
     const notes = pcs.map(pc => N[pc]).join(' ');
     const fam = N[k] + ' ' + famName(h.f1) + ' + ' + N[(k + h.f2.off) % 12] + ' ' + famName(h.f2);
     return '<tr data-i="' + i + '"' + (String(i) === scaleSel.value ? ' class="on"' : '') + '><td><b>' + libEsc(libParts(h.name).t) + '</b><small>' + libEsc(libParts(h.name).k) + '</small></td><td>' + notes + '</td><td>' + libEsc(fam) + '</td></tr>';
@@ -6588,7 +6870,7 @@ arpScale.innerHTML = pathScale.innerHTML;
 function renderArp(){
   arpScale.value = scaleSel.value;
   document.getElementById('arpKey').textContent = NAMES[Number(keySel.value)];
-  kpRender('arpKeyPath', Number(keySel.value), pc => NAMES[pc], pc => {
+  kpRender('arpKeyPath', Number(keySel.value), pathKeyName, pc => {
     if (chordNow && chordNow.card.closest('#libArp')) stopChordPlayer();
     keySel.value = String(pc); keySel.dispatchEvent(new Event('change')); renderArp();
   }, ...kpScaleArgs());
@@ -6596,6 +6878,7 @@ function renderArp(){
     document.getElementById(id + 'PathTitle').textContent = document.getElementById(from).textContent;
   });
   if (window.pracReady) renderPathPractice();
+  if (typeof arpBanner === 'function') try { arpBanner(); } catch (e) {} // on the first drawing of the page the banner isn't set up yet
 }
 arpScale.addEventListener('change', () => {
   if (chordNow && chordNow.card.closest('#libArp')) stopChordPlayer();
@@ -6618,7 +6901,7 @@ pathScale.addEventListener('change', () => { scaleSel.value = pathScale.value; s
 // the chords each diminished house reaches by moving its notes, and the scales the families make together.
 const ST = { step: 0, dim: null, gen: 0, out: null, playing: null, walk: 0 };
 const STN = NAMES_C;
-const ST_WTN = NAMES_C.map((n, i) => i === 8 ? 'G#' : n); // the C whole tone side reads C D E F# G# Bb
+const ST_WTN = NAMES_C.map((n, i) => i === 8 ? 'G#' : i === 10 ? 'A#' : n); // the C whole tone side reads C D E F# G# A#, the D flat side in flats
 const ST_IV = { dom7: [0,4,7,10], m6: [0,3,7,9], maj6: [0,4,7,9], dim7: [0,3,6,9], aug: [0,4,8], maj: [0,4,7], min: [0,3,7] };
 const ST_SUF = { dom7: '7', m6: 'm6', maj6: '6', dim7: '°7', aug: '+', maj: '', min: 'm' };
 const ST_SIDE = [[0,2,4,6,8,10], [1,3,5,7,9,11]]; // C side, Db side
@@ -7027,7 +7310,7 @@ function dcSpell(r, kind){
     let d = ((r + iv - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
     map[(r + iv) % 12] = oddSpell(L, d) ? plainName(r + iv, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '');
   });
-  return map;
+  return oneSign(map, chordSign(NAMES_FLAT[r], r, K.iv));
 }
 // One chord of the chart: family d (0 C, 1 D♭, 2 D), row r, column c
 function dcChord(d, r, c){
@@ -7465,6 +7748,7 @@ document.getElementById('streetCard').addEventListener('click', e => {
 // played along, a score out of 100 comes up with feedback straight away. Learn / Practice / Play steps, First Steps
 // and Check my playing already mark notes their own way, so this stays out of them.
 const PA = { on: false, src: '', label: '', exp: [], played: [], hideT: null };
+window.PA = PA; // so coming back to the app can drop a half-played score (opaDropTimed)
 function paSource(){ try { return paSrc(); } catch (e) { return ''; } }
 function paSrc(){
   if ((typeof LPP !== 'undefined' && LPP.run) || (typeof FS !== 'undefined' && FS.run) || (typeof SK !== 'undefined' && SK.on)) return '';
@@ -7610,7 +7894,8 @@ function opaCutAll(){
   try { vcHide(); } catch (e) {}
   try { document.querySelectorAll('.cele-banner, .cele-canvas').forEach(e => e.remove()); } catch (e) {}
 }
-function stopAllSound(){
+// keep: the sound stops but a round of questions stays open (coming back to the app pauses those, see opaHold)
+function stopAllSound(keep){
   try {
     if (playing) stopPlayback();
     else if (ctx) { clearTimeout(countTimer); loopInfo = null; out.disconnect(); out = ctx.createGain(); out.gain.value = Number(vol.value); out.connect(masterOut()); }
@@ -7618,11 +7903,13 @@ function stopAllSound(){
   try { stopChordPlayer(); } catch (e) {}
   try { stStop(); } catch (e) {}
   try { if (window.upOut) { window.upOut.disconnect(); window.upOut = null; } } catch (e) {}
-  try { if (window.earReady) earLeave(); } catch (e) {}
-  try { if (window.ngReady) ngStop(); } catch (e) {}
-  try { if (window.rhReady) rhStop(); } catch (e) {}
-  try { if (window.rhReady) tpStop(); } catch (e) {}
-  try { if (window.rhReady) { CT.on = false; ctClickStop(); } } catch (e) {}
+  if (!keep) {
+    try { if (window.earReady) earLeave(); } catch (e) {}
+    try { if (window.ngReady) ngStop(); } catch (e) {}
+    try { if (window.rhReady) rhStop(); } catch (e) {}
+    try { if (window.rhReady) tpStop(); } catch (e) {}
+    try { if (window.rhReady) { CT.on = false; ctClickStop(); } } catch (e) {}
+  }
   try { if (window.skReady) skStop(); } catch (e) {}
   opaCutAll();
 }
@@ -7648,7 +7935,7 @@ function route(){
   const libNotes = document.getElementById('libNotes'), notes = h === 'notes';
   const libRhythm = document.getElementById('libRhythm'), rhythm = h === 'rhythm';
   const libEar = document.getElementById('libEar'), ear = h === 'ear';
-  const libProg = document.getElementById('libProg'), prog = h === 'progressions';
+  const libProg = document.getElementById('libProg'), prog = h === 'progressions' || h === 'progplay';
   const libFirst = document.getElementById('libFirst'), first = h === 'first';
   const libTP = document.getElementById('libTP'), tpaths = h === 'paths' || h === 'pathplay';
   libTP.hidden = !tpaths;
@@ -7669,9 +7956,9 @@ function route(){
   const libTeacher = document.getElementById('libTeacher'), teacher = h === 'teacher';
   libTeacher.hidden = !teacher;
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home); document.documentElement.classList.toggle('home-still', home);
-  if (home) { hrLayout(); requestAnimationFrame(homeFit); setTimeout(introMaybe); }
+  if (home) { hrLayout(); requestAnimationFrame(homeFit); }
   document.querySelectorAll('#libView .lib-head').forEach(h => { h.hidden = !home; });
-  libIdent.hidden = !ident; libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libRhythm.hidden = !rhythm; libEar.hidden = !ear; libProg.hidden = !prog;
+  libIdent.hidden = !ident; if (!ident) try { pianoTouch(false); } catch (e) {} libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libRhythm.hidden = !rhythm; libEar.hidden = !ear; libProg.hidden = !prog;
   if (!ear && window.earReady) earLeave();
   if (!notes && window.ngReady) { ngStop(); ngPanel(false); }
   if (!rhythm && window.rhReady) rhStop();
@@ -7772,6 +8059,13 @@ function hrBuild(colors, W){
 }
 // Lay the road out for this screen and put each stop on it.
 const HR = { w: 0, keys: null, stops: [], shown: 0, target: 0, raf: 0, done: false, data: null };
+// A Home key rings on for a moment while its page opens. It has an output of its own, because opening a page cuts off
+// everything on the shared one (after a quarter of a second, which was too short to hear that this is a piano).
+function homeNote(m){
+  const a = audio(), prev = out, g = a.createGain();
+  g.gain.value = Number(vol.value); g.connect(masterOut()); out = g;
+  try { tone(m, a.currentTime + 0.005, 0.9); } finally { out = prev; }
+}
 const HR_NOTES = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76]; // the stops go up the C major scale, one note each
 const HR_SEC = { library: /^lppc?:/, paths: /^tp:/, first: /^(fs1|nk1|gm1):/, notes: /^ngBest:/, ear: /^earBest:/, rhythm: /^(rhBest|ctBest|tpBest|ab1):/ };
 function hrWho(){ return 'hmPath:' + ((typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me'); }
@@ -7837,7 +8131,7 @@ new MutationObserver(hrEnd).observe(document.getElementById('hmEnd'), { attribut
 document.getElementById('hmEnd').addEventListener('click', e => {
   const a = e.target.closest('a.he-k'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault(); if (a.classList.contains('hit')) return;
-  try { tone(HR_END_NOTES[hrEndKeys().indexOf(a)], audio().currentTime + .005, .24); } catch (x) {}
+  try { homeNote(HR_END_NOTES[hrEndKeys().indexOf(a)]); } catch (x) {}
   a.classList.add('hit'); setTimeout(() => { a.classList.remove('hit'); go(a.hash.slice(1)); }, 260);
 });
 // Sound before sight (Bryant): a tapped stop plays its note and lights up, then its section opens.
@@ -7845,48 +8139,99 @@ document.getElementById('hmPath').addEventListener('click', e => {
   const a = e.target.closest('.hm-stop'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault(); const i = HR.stops.indexOf(a), to = a.hash.slice(1);
   if (a.classList.contains('hit')) return;
-  try { tone(HR_NOTES[i], audio().currentTime + .005, .24); } catch (x) {}
+  try { homeNote(HR_NOTES[i]); } catch (x) {}
   a.classList.add('hit'); hrVisit(to);
   setTimeout(() => { a.classList.remove('hit'); go(to); }, 260);
 });
-// The intro video. It comes up by itself once on each device, the first time Home opens after signing in, and any time from
-// "Watch the intro" on the About page. A tap starts it, because browsers don't let a video play sound without one.
-const INTRO = { on: false, t: null };
-function introSeen(){ try { return localStorage.getItem('opaIntro:v1') === '1'; } catch (e) { return true; } }
+// The intro video. Bryant (Dec 23): it "should pop up like as soon as you open the app on its own". So it comes up and starts
+// by itself each time the app is opened (once they are signed in), and any time from "Watch the intro" on the About page.
+// The iPhone and Android apps let it start with its sound. A web browser may refuse sound until the page has been tapped: there it
+// starts silent with "Tap for sound", which plays it from the top. If even that is refused (a phone saving its battery),
+// the play button waits for a tap. Skip is always there. When it ends, or is skipped, whatever page is under it is there:
+// Home, or the page they left last time (opaPlaceBack).
+const INTRO = { on: false, t: null, wait: null, shown: false, home: false, fresh: introFresh() };
+// Opened just now, and not a page the browser reloaded, or closed by itself to save memory, while they were away.
+// An address that points at one page of the app opens that page and nothing else.
+function introFresh(){
+  if (!['', '#', '#home'].includes(location.hash) && !/^#s=/.test(location.hash)) return false;
+  let was = false, how = ''; try { was = sessionStorage.getItem('opaIntroShown') === '1'; } catch (e) {}
+  try { how = performance.getEntriesByType('navigation')[0].type; } catch (e) {}
+  return !(was && (how !== 'navigate' || document.wasDiscarded));
+}
+function introLoad(){
+  const v = document.getElementById('introVid'); if (v.getAttribute('src')) return;
+  v.src = innerHeight > innerWidth ? 'intro/intro-phone.mp4?v=11' : 'intro/intro-wide.mp4?v=11'; v.preload = 'auto'; v.load();
+}
+function introState(c){ const box = document.getElementById('opaIntro'); box.classList.remove('auto', 'playing', 'quiet'); if (c) box.classList.add(...c.split(' ')); }
+function introTap(){ clearTimeout(INTRO.wait); introState(''); document.getElementById('introGo').focus({ preventScroll: true }); } // the play button, waiting for a tap
 function introOpen(){
   const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'); if (INTRO.on) return;
-  INTRO.on = true; clearTimeout(INTRO.t);
+  INTRO.on = INTRO.shown = true; clearTimeout(INTRO.t); try { sessionStorage.setItem('opaIntroShown', '1'); } catch (e) {}
+  if (box.classList.contains('out')) v.removeAttribute('src'); // opened again while the last one was still fading
   try { stopAllSound(); } catch (e) {}
-  v.src = innerHeight > innerWidth ? 'intro/intro-phone.mp4' : 'intro/intro-wide.mp4'; v.preload = 'auto'; v.load();
-  box.classList.remove('out', 'playing'); box.hidden = false; document.documentElement.classList.add('intro-on');
-  document.getElementById('introGo').focus({ preventScroll: true });
+  introLoad(); introState('auto');
+  box.classList.remove('out'); box.hidden = false; document.documentElement.classList.add('intro-on');
+  box.focus({ preventScroll: true });
+  introPlay(false);
+  // nothing has come after a while (a poor connection): they get the app instead of waiting for a video
+  INTRO.wait = setTimeout(() => { if (INTRO.on && v.currentTime === 0 && !box.classList.contains('playing')) introClose(); }, 8000);
+}
+function introPlay(quiet){
+  const v = document.getElementById('introVid'); v.muted = quiet;
+  const p = v.play(), ok = () => { if (INTRO.on && !v.paused) { clearTimeout(INTRO.wait); introState(quiet ? 'playing quiet' : 'playing'); } };
+  if (!p || !p.then) { ok(); return; }
+  p.then(ok, e => {
+    if (!INTRO.on || !document.getElementById('opaIntro').classList.contains('auto')) return;
+    if (e && e.name === 'NotAllowedError' && !quiet) introPlay(true); else introTap();
+  });
 }
 function introClose(){
-  const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'); if (!INTRO.on) return;
-  INTRO.on = false; try { localStorage.setItem('opaIntro:v1', '1'); } catch (e) {}
-  if (v.ended) hrShowAll(); // it already showed the road unrolling
-  v.pause(); window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
-  INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out', 'playing'); v.removeAttribute('src'); v.load(); }, 650);
+  const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'), home = !document.getElementById('libMenu').hidden; if (!INTRO.on) return;
+  INTRO.on = false; clearTimeout(INTRO.wait);
+  if (v.ended && home) hrShowAll(); // it already showed the road unrolling
+  v.pause(); if (home) window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
+  INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out'); introState(''); v.removeAttribute('src'); v.load(); }, 650);
+}
+// Bryant (Dec 23): "The video should start after the person puts their username in." So it waits until the sign-in screen and
+// the username screen are both done with, and until the family's usernames have loaded, which says if one still has to be typed.
+function introIn(){
+  if (typeof opaUser === 'undefined' || !document.getElementById('opaGate').hidden || !document.getElementById('opaWho').hidden) return false;
+  return !opaUser || opaProfiles !== null; // no opaUser with the gate open: a subscriber in the iPhone app, who has no username
 }
 function introMaybe(){
-  if (INTRO.on || introSeen()) return;
+  if (INTRO.on || INTRO.shown || !INTRO.fresh || document.hidden) return;
   const html = document.documentElement;
-  if (html.classList.contains('gated') || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) || document.getElementById('libMenu').hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  introOpen();
+  if (html.classList.contains('gated') || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) || matchMedia('(prefers-reduced-motion:reduce)').matches || !introIn()) return;
+  INTRO.home = false; introOpen();
 }
+// someone signed in on this device before: fetch the video while their sign-in is checked, so it starts at once
+try { if (INTRO.fresh && !matchMedia('(prefers-reduced-motion:reduce)').matches && Object.keys(localStorage).some(k => k === 'opaCode' || /^sb-.+-auth-token$/.test(k))) introLoad(); } catch (e) {}
 document.getElementById('introGo').addEventListener('click', () => {
+  const v = document.getElementById('introVid');
+  v.muted = false; introState('playing'); const p = v.play(); if (p && p.catch) p.catch(() => { if (INTRO.on) introClose(); });
+});
+// it had to start silent: a tap anywhere but Skip plays it from the top, with sound
+document.getElementById('opaIntro').addEventListener('click', e => {
   const v = document.getElementById('introVid'), box = document.getElementById('opaIntro');
-  v.muted = false; box.classList.add('playing'); const p = v.play(); if (p && p.catch) p.catch(() => { if (INTRO.on) introClose(); });
+  if (!INTRO.on || !(box.classList.contains('quiet') || (box.classList.contains('auto') && v.muted)) || e.target.closest('#introSkip')) return;
+  v.muted = false; v.currentTime = 0; introState('playing'); const p = v.play(); if (p && p.catch) p.catch(() => {});
 });
 document.getElementById('introSkip').addEventListener('click', introClose);
-document.getElementById('introVid').addEventListener('ended', () => { introClose(); go('home'); });
+document.addEventListener('visibilitychange', introMaybe); // opened in the background: it waits until they look
+// leaving the app in the middle: it waits, and coming back shows the tap button again, which goes on from the same place
+document.addEventListener('visibilitychange', () => {
+  const v = document.getElementById('introVid'), box = document.getElementById('opaIntro');
+  if (!INTRO.on || !box.classList.contains('playing') || v.ended) return;
+  if (document.hidden) v.pause(); else if (v.paused) introTap();
+});
+document.getElementById('introVid').addEventListener('ended', () => { introClose(); if (INTRO.home) go('home'); });
 document.getElementById('introVid').addEventListener('error', () => { if (INTRO.on && document.getElementById('introVid').getAttribute('src')) introClose(); });
 document.addEventListener('keydown', e => {
   if (!INTRO.on) return;
   if (e.key === 'Escape') introClose();
-  if (e.key === 'Tab') { e.preventDefault(); const go = document.getElementById('introGo'), skip = document.getElementById('introSkip'); (document.activeElement === skip && !document.getElementById('opaIntro').classList.contains('playing') ? go : skip).focus(); }
+  if (e.key === 'Tab') { e.preventDefault(); const c = document.getElementById('opaIntro').classList, skip = document.getElementById('introSkip'), other = c.contains('quiet') ? document.getElementById('introSound') : c.contains('playing') || c.contains('auto') ? skip : document.getElementById('introGo'); (document.activeElement === skip ? other : skip).focus(); }
 });
-document.getElementById('hmIntro').addEventListener('click', introOpen);
+document.getElementById('hmIntro').addEventListener('click', () => { INTRO.home = true; introOpen(); });
 new MutationObserver(introMaybe).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 // On a phone Discovery Mode's keyboard scrolls sideways: start it with middle C in the middle.
 // Home: three stars on a section show how much of it has been earned: none lit before any, one once a level is done,
@@ -7998,7 +8343,7 @@ window.addEventListener('keydown', e => {
   if (libView.hidden) return;
   const space = e.key === ' ' || e.code === 'Space';
   const card = e.target && e.target.classList && e.target.classList.contains('lcard') ? e.target : null;
-  if (card && (e.key === 'Enter' || space)) { e.preventDefault(); e.stopPropagation(); go('type-' + card.dataset.type); return; }
+  if (card && (e.key === 'Enter' || space)) { e.preventDefault(); e.stopPropagation(); if (card.dataset.pgopen) pgOpen(Number(card.dataset.pgopen), 0); else go('type-' + card.dataset.type); return; }
   if (space) e.stopPropagation();
 }, true);
 window.addEventListener('keyup', e => { if (!libView.hidden && (e.key === ' ' || e.code === 'Space')) e.stopPropagation(); }, true);
@@ -8534,21 +8879,18 @@ function discMidiOff(m){
 }
 function discMidiStopAll(){ [...discMidiRing.keys()].forEach(discMidiOff); }
 function discFade(r){
+  if ('off' in r) { r.off = true; if (!r.v) return; r = r.v; } // a note that was waiting for the piano
   try { const t = audio().currentTime; r.g.gain.cancelScheduledValues(t); r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.setTargetAtTime(0.0001, t, 0.22); r.src.stop(t + 1.6); } catch (e) {}
 }
 function discTone(m, vel){
   if (!discSoundOn) return null;
-  // how hard a keyboard key was struck sets its loudness (screen keys play at full piano level)
-  const lv = vel ? Math.max(0.25, Math.pow(vel / 127, 1.2)) : 1;
-  let near = PIANO.notes[0];
-  PIANO.notes.forEach(x => { if (Math.abs(x - m) < Math.abs(near - m)) near = x; });
-  const buf = PIANO.bufs[near], a = audio(), t = a.currentTime + 0.01;
-  if (!buf) { synthTone(m, t, 0.9); return null; }
-  const src = a.createBufferSource(), g = a.createGain();
-  src.buffer = buf; src.playbackRate.value = Math.pow(2, (m - near) / 12);
-  g.gain.setValueAtTime(PIANO_GAIN * lv, t);
-  src.connect(g).connect(out); src.start(t, 0.008);
-  return { src, g };
+  // how hard a keyboard key was struck sets its loudness and brightness (screen keys play at the normal touch)
+  const t = audio().currentTime + 0.01;
+  if (vel) pianoTouch(true);
+  const v = pianoVoice(m, t, vel);
+  if (v) return v;
+  if (pianoGone()) { synthTone(m, t, 0.9); return null; }
+  return pianoWait(m, t, null, vel); // it sounds as soon as the piano is ready, unless the key is let go first
 }
 function discStop(m){
   const r = discRing.get(m); discRing.delete(m);
@@ -8597,6 +8939,7 @@ const midiBase = onMidiMessage;
 const fingersDown = new Set();
 let pedalDown = false;
 onMidiMessage = function(e){
+  if (window.opaHeld) opaLet(); // playing a note counts as the first tap
   const [st, note, vel] = e.data, cmd = st & 0xf0;
   if (cmd === 0xb0 && note === 64) {
     pedalDown = vel >= 64;
@@ -9728,9 +10071,8 @@ function kpStars(id, pc){
 // the scale's short name ("Major", "Dorian", "Harmonic minor", "Major triad") for its path
 function kpScaleName(){ try { return earScaleName(Number(scaleSel.value)); } catch (e) { return ''; } }
 // title, stop names and colour for the path inside a scale: the colour is that scale type's card colour (Bryant: same colour, not a different one)
-// how the scale page's key path names each key: as the page does, but on a Phrygian page G-sharp stays G-sharp and the
-// other keys keep their usual names (not A-sharp, D-sharp...)
-function pathKeyName(pc){ if (HOUSES[Number(scaleSel.value)].name !== 'Phrygian') return NAMES[pc]; return pc === 8 ? 'G#' : pc === Number(keySel.value) ? NAMES[pc] : NAMES_C[pc]; }
+// how the scale page's key path names each key: this key as the page does, the others by their own names (not A-sharp, D-sharp...)
+function pathKeyName(pc){ return pc === Number(keySel.value) ? NAMES[pc] : cardKeyName(Number(scaleSel.value), pc); }
 function kpScaleArgs(){ const sn = kpScaleName(); let col = null; try { col = libPathColor(Number(scaleSel.value)); } catch (e) {} const si = Number(scaleSel.value), sig = pc => keySig(si, pc); return sn ? [sn + ' path: all 12 keys', pc => pathKeyName(pc) + ' ' + sn, col, sig] : ['Key path', null, col, sig]; }
 // keys that change on their own (all 12 keys playing through) move the lit stop too
 const kpScaleRefresh = () => ['scaleKeyPath', 'arpKeyPath'].forEach(id => { const k = KP[id]; if (k) kpRender(id, Number(keySel.value), k.nameOf, k.pick, ...kpScaleArgs()); });
@@ -10416,7 +10758,7 @@ function earSmooth(hz){
   return 440 * Math.pow(2, (EAR_PS.m - 69) / 12);
 }
 // Note names for the tuning dial, spelled by the key: flats in flat keys, sharps in sharp keys
-function earNoteName(m){ const pc = ((m % 12) + 12) % 12; return ([1, 3, 5, 8, 10].includes(EAR.key) ? NAMES_FLAT : [2, 4, 7, 9, 11].includes(EAR.key) ? NAMES_SHARP : NAMES_C)[pc].replace('b', '\u266D').replace('#', '\u266F'); }
+function earNoteName(m){ const pc = ((m % 12) + 12) % 12; return keyNames(EAR.scale, EAR.key)[pc].replace('b', '\u266D').replace('#', '\u266F'); }
 // The dial: the needle leans left when the voice is flat of the target and right when sharp (100 cents to a side),
 // and the readout names the note being sung
 function earTunerShow(hz, target){
@@ -10512,6 +10854,7 @@ function earSessionPlayback(){ try { if (navigator.audioSession) navigator.audio
 async function earMicOn(){
   const btn = document.getElementById('earMic'), tip = document.getElementById('earTip');
   if (earMicNodes) return true;
+  if (window.opaHeld) return false; // just back in the app: the microphone waits for Resume
   if (earMicAsking) return false; // a tap while the first ask is still open does not start a second one
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { btn.hidden = true; tip.textContent = 'This browser does not let the page use the microphone.'; return false; }
   const a = audio(); // start the sound on this tap, before the permission question
@@ -10601,7 +10944,7 @@ function earMicOff(){
 
 // ----- Rounds -----
 function earStart(){
-  EAR.on = true; EAR.done = 0; EAR.red = 0; EAR.clean = 0; EAR.target = null; EAR.prev = ''; EAR.quietUntil = 0;
+  earHeldSet(null); EAR.on = true; EAR.done = 0; EAR.red = 0; EAR.clean = 0; EAR.target = null; EAR.prev = ''; EAR.quietUntil = 0;
   const gen = EAR.gen = (EAR.gen || 0) + 1; // a timer from an earlier round never reaches this one
   document.getElementById('earRed').textContent = '0';
   document.getElementById('earEnd').hidden = true;
@@ -10645,13 +10988,40 @@ function earFinish(){
   e.hidden = false;
   document.getElementById('earCount').textContent = 'Round done';
 }
-function earStop(){ earDemoStop(false); earTuneCut(); EAR.on = false; EAR.target = null; earClickStop(); earDroneStop(); earMicOff(); }
+// Ear Training has no Pause of its own: coming back to the app holds the round where it was, and Resume picks it up at the
+// same question (or the next one, if this one was already answered)
+function earHeldSet(h){ EAR.held = h; document.getElementById('earGo').hidden = !h; }
+function earHold(){
+  if (!EAR.on) return;
+  const h = {}; ['done', 'red', 'clean', 'prev', 'target', 'got', 'missed', 'midis', 'lock', 'song', 'kdone', 'key', 'key0'].forEach(k => { h[k] = EAR[k]; });
+  earStop(); earHeldSet(h);
+  const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = 'Paused. Press Resume to go on.';
+}
+function earResume(){
+  const h = EAR.held; if (!h) return;
+  if (!h.target) { earStart(); return; }
+  earHeldSet(null); Object.assign(EAR, h); EAR.on = true; EAR.gen++; EAR.quietUntil = 0;
+  const f = document.getElementById('earFeed'); f.className = 'ng-feed'; f.textContent = '';
+  if (EAR.mode === 'listen') {
+    if (h.lock) { if (EAR.done >= earRounds()) earFinish(); else { earDroneStart(); earListenNext(); } return; }
+    earDroneStart(); f.textContent = EAR.count === 1 ? 'Which one was it?' : 'Name the ' + EAR.count + ' pitches in order.'; earPlayMidi(EAR.midis);
+  } else if (EAR.mode === 'play') {
+    if (h.lock) { EAR.kdone = 0; if (EAR.song >= 4) { earFinish(); return; } EAR.song++; EAR.key = EAR.key0; }
+    earDroneStart(); if (earUseMic()) earMicOn();
+    earPlayNext(); EAR.missed = !h.lock && h.missed;
+  } else {
+    if (h.lock && EAR.target.length >= EAR_SING_LEN) { earFinish(); return; }
+    earDroneStart(); if (h.lock) earSingStep(); else { f.textContent = 'Sing the pattern, one pitch at a time.'; earSingDraw(); earPitchClock(); }
+    earMicOn();
+  }
+}
+function earStop(){ earHeldSet(null); earDemoStop(false); earTuneCut(); EAR.on = false; EAR.target = null; earClickStop(); earDroneStop(); earMicOff(); }
 function earRender(){
   const lvs = earLevels(), g = lvs[EAR.level], listen = EAR.mode === 'listen', play = EAR.mode === 'play';
   document.getElementById('earLevel').textContent = 'Level ' + (EAR.level + 1) + (play ? ' Play it back' : listen ? ' Listen' : ' Sing');
   document.getElementById('earLvDown').disabled = EAR.level === 0;
   document.getElementById('earLvUp').disabled = EAR.level === lvs.length - 1;
-  document.getElementById('earKey').textContent = NAMES_C[EAR.key];
+  document.getElementById('earKey').textContent = cardKeyName(EAR.scale, EAR.key);
   document.getElementById('earNotes').textContent = play ? 'Five songs, four or five notes each. Hear each one and play it back by ear' + (earAllKeys() ? ', then play it in all 12 keys.' : '.') + ' The song\'s name shows once you\'ve played it. Hear it in all 12 keys plays the pattern in every key for you.' : (listen ? earScaleName(EAR.lscale) + ' scale. Pitches in play: ' : earScaleName(EAR.scale) + ' scale. Syllables in play: ') + g.map(s => EAR_SYL(s) + ' (' + EAR_NUM[s] + ')').join(', ') + '.' + (listen ? ' ' + EAR_RANGES[earRange() - 1][1] + ': ' + (earRange() === 1 ? 'every pitch in do\'s own octave.' : 'each pitch in a random octave, across ' + earRange() + ' octaves.') : ' The pattern starts on do and adds one random pitch each time, up to ' + EAR_SING_LEN + '. ' + EAR_SING_SECS + ' seconds for each pitch.');
   document.querySelectorAll('[data-eardrone]').forEach(b => b.classList.toggle('on', (b.dataset.eardrone === '1') === EAR.drone));
   document.querySelectorAll('[data-earcount]').forEach(b => b.classList.toggle('on', Number(b.dataset.earcount) === EAR.count));
@@ -10716,6 +11086,7 @@ document.getElementById('libEar').addEventListener('click', e => {
   if (e.target.closest('#earLvDown')) { EAR.level--; restart(); return; }
   if (e.target.closest('#earLvUp') || e.target.closest('#earUp')) { EAR.level++; restart(); return; }
   if (e.target.closest('#earAgain')) { restart(); return; }
+  if (e.target.closest('#earGo')) { earResume(); return; }
   if (e.target.closest('#earKeyDown')) { EAR.key = (EAR.key + 11) % 12; restart(); return; }
   if (e.target.closest('#earKeyUp')) { EAR.key = (EAR.key + 1) % 12; restart(); return; }
   const dr = e.target.closest('[data-eardrone]'); if (dr) { EAR.drone = dr.dataset.eardrone === '1'; if (EAR.drone) earDroneStart(); else earDroneStop(); earRender(); return; }
@@ -11534,6 +11905,7 @@ function lppHear(notes){
 // ----- the microphone: a note counts once its pitch holds steady for a moment -----
 async function lppMicOn(){
   if (LPP.mic) return true;
+  if (window.opaHeld) { opaMicWas = true; return false; } // just back in the app: the microphone waits for the first tap
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { lppFeed('This browser does not let the page use the microphone.', 'no'); return false; }
   lppFeed('Starting the microphone...');
   try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
@@ -12547,7 +12919,7 @@ async function nkListen(){
   if (NK.input !== 'mic' || !NK.run) { try { lppMicOff(); } catch (e) {} return; }
   nkEl('nkFeed').className = 'ng-feed'; nkEl('nkFeed').textContent = 'Starting the microphone...';
   const ok = await lppMicOn().catch(() => false);
-  if (!NK.run) return;
+  if (!NK.run || window.opaHeld) return;
   if (!ok) { nkEl('nkFeed').className = 'ng-feed no'; nkEl('nkFeed').textContent = 'The microphone did not start. Check that this app may use it, or tap the name instead.'; return; }
   nkEl('nkFeed').className = 'ng-feed'; nkEl('nkFeed').textContent = 'Play the lit key on your piano, or tap its name.';
 }
@@ -13503,8 +13875,8 @@ function rhCheckMarks(ans, target){
 // The click under a measure is soft so the piano leads; the count-in click stays full.
 const RH_HI = 60, RH_LO = 48, RH_CLICK = 0.35;
 let rhSoundGen = 0;
-function pianoHas(m){ let near = PIANO.notes[0]; PIANO.notes.forEach(n => { if (Math.abs(n - m) < Math.abs(near - m)) near = n; }); return !!PIANO.bufs[near]; }
-function rhKey(m, when, dur){ const d = Math.max(0.3, dur); if (!pianoTone(m, when, d)) synthTone(m, when, d); }
+function pianoHas(m){ const n = pianoNear(m, PIANO.bufs); return n !== null && Math.abs(n - m) <= 1; }
+function rhKey(m, when, dur){ tone(m, when, Math.max(0.3, dur)); }
 // Bryant asked that a tap in Tap the rhythm sound like a bass drum, not piano. A synthesized kick: a sine that drops
 // quickly in pitch, with a short knock on top so it carries on a phone speaker. The left thumb gets a deeper one.
 function rhDrum(low, when){
@@ -14598,11 +14970,13 @@ const PG_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], inv: 0, rhythm: (() => { try { const r = localStorage.getItem('pgRhythm'); return ['q', 'e', 't', 's'].includes(r) ? r : 'q' /* Bryant, Dec 15: no half notes here */; } catch (e) { return 'q'; } })(), style: (() => { try { const v = localStorage.getItem('pgStyle3'); return v === 'harm' || v === 'mel' ? v : 'bass'; } catch (e) { return 'bass'; } })() /* Bryant, Dec 21: "let's do it for all the progressions ... no chords, right? Just bass line and drums": every progression opens on that; Melodic and Harmonic are the other two choices */ };
 function pgBpmSaved(){ try { const v = Number(localStorage.getItem('pgBpm')); return v >= 40 && v <= 160 ? v : 80; } catch (e) { return 80; } }
 function pgKeyName(k, minor){ return (minor ? PG_MIN : PG_MAJ)[k] + (minor ? ' minor' : ' major'); }
+// a key's sign on Progressions: 1 for sharps, -1 for flats, 0 for C major and A minor
+const pgSign = (P, k) => { k = ((k % 12) + 12) % 12; return P.minor ? ([1, 4, 6, 8, 11].includes(k) ? 1 : k === 9 ? 0 : -1) : ([2, 4, 6, 7, 9, 11].includes(k) ? 1 : k ? -1 : 0); };
 // A chord's root spelled from the key: the right letter for its scale step, then the sharp or flat it needs
 function pgSpell(tonic, step, semis){
   const L = (LETTERS.indexOf(tonic[0]) + step) % 7, tpc = ((LETTER_PC[LETTERS.indexOf(tonic[0])] + (tonic.split('#').length - 1) - (tonic.split('b').length - 1)) % 12 + 12) % 12;
   const pc = (tpc + semis) % 12; let d = ((pc - LETTER_PC[L]) % 12 + 12) % 12; if (d > 6) d -= 12;
-  return { pc, name: oddSpell(L, d) ? plainName(pc, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '') };
+  return { pc, letter: LETTERS[L], name: oddSpell(L, d) ? plainName(pc, d) : LETTERS[L] + (d > 0 ? '#' : d < 0 ? 'b' : '') };
 }
 // The chords of a progression in a key, voiced for two hands: the root alone in the left hand,
 // and the right hand moving to the nearest inversion each time so the chords connect smoothly
@@ -14631,8 +15005,8 @@ function pgSeqChords(P, k){
     const sym = r.name.replace('b', '♭').replace('#', '♯') + (dim ? '°' : minor ? 'm' : '') + (ivs.includes(10) ? '7' : ivs.includes(11) ? 'maj7' : '');
     const bass = lh ? lh[i] : 43 + ((r.pc - 43) % 12 + 12) % 12;
     // a left-hand note that isn't the chord's root shows as a slash chord, like C/E
-    const lhNm = lh && bass % 12 !== r.pc ? (spellChordTones(r.name, r.pc, ivs, tn) || {})[bass % 12] || NG_PC[bass % 12] : '';
-    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym: sym + (lhNm ? '/' + lhNm.replace('b', '♭').replace('#', '♯') : ''), rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, lhFing: lhF ? lhF[i] : null, down: !!P.downArp && oi >= up.length };
+    const lhNm = lh && bass % 12 !== r.pc ? (spellChordTones(r.letter || r.name, r.pc, ivs, tn) || {})[bass % 12] || NG_PC[bass % 12] : '';
+    return { id: '', rn: st.label || st.role, root: r.name, pc: r.pc, sym: sym + (lhNm ? '/' + lhNm.replace('b', '♭').replace('#', '♯') : ''), rh, bass, keys: [bass].concat(rh), map: spellChordTones(r.letter || r.name, r.pc, ivs, tn) || {}, inv: INV_SHORT[st.inv], fing: fing[oi] || null, lhFing: lhF ? lhF[i] : null, down: !!P.downArp && oi >= up.length };
   });
 }
 // Right-hand fingering on the progressions, as Bryant dictates it (Dec 15, starting with C major). By the sequence's id,
@@ -14679,8 +15053,65 @@ function pgInvLabel(c){
   const inv = ivs.indexOf(((c.rh[0] - c.pc) % 12 + 12) % 12);
   return ['Root', '1st inv', '2nd inv', '3rd inv'][inv] || '';
 }
-// The keyboard under the music reaches high enough for every note of the progression
-function pgKbTop(ch){ const hi = Math.max(...ch.map(c => Math.max(...c.keys))); return Math.max(84, Math.ceil(hi / 12) * 12); }
+// Bryant (Dec 23): Progressions looks like Scales. Each progression takes the colours of the scale, or the chord, it is
+// built on, the same pair as that scale's or chord's own card (his Dec 20 rule: one colour in every section): green for
+// the major key, rose for minor, Mixolydian for the rock progression (its flat seven), and for the drills the chord they
+// start from. The two exercises that go through all twelve roots take the chromatic scale's colours.
+const PG_HOUSE = { 'Rock': 'Mixolydian', '12-bar blues': 'Dominant 7', 'Triad qualities': 'Major triad', 'Seventh chord qualities': 'Major 7', 'Inversions of the ii chord': 'Minor triad' };
+function pgHouse(P){ const n = PG_HOUSE[P.name] || (P.jam || P.roots ? 'Chromatic' : P.minor ? 'Aeolian (natural minor)' : 'Ionian (Major)'); return Math.max(0, HOUSES.findIndex(h => h.name === n)); }
+// two shades for the keys, the lighter one for the home chord and the fuller one for the others, as on the Path of Chords
+function pgPal(){
+  const g = LIB_GRAD[pgHouse(PG_LIST[PG.prog]) % LIB_GRAD.length], W = '#ffffff';
+  const mk = t => { const pr = [mixHex(g[0], W, t), mixHex(g[1], W, t)], key = mixHex(pr[0], pr[1], 0.5); PAL_GRAD[key] = pr; return key; };
+  return [mk(0.38), mk(0)];
+}
+// The keyboard, drawn as the scale page draws it: the note, its solfege and its finger on every lit key, in the
+// progression's colours. On a phone the right and left hand are two keyboards one above the other, a key as wide as on the
+// scale page; wider screens get one keyboard for both hands. When the music runs to more than one line (or the chords do),
+// one shorter keyboard with both hands stays in view at the bottom of the screen instead (pgDocked), so music and keys are
+// seen together. ch: the chords of the key, so the keyboard stays put from chord to chord; c: the one that is lit.
+let pgKbNow = null;
+function pgKbPut(html){ const kb = document.getElementById('pgKb'); if (pgKbPut.html !== html || !kb.firstChild) { pgKbPut.html = html; kb.innerHTML = html; } kbScroll('#pgKb .tp-kbs'); }
+const pgKbNarrow = () => (document.getElementById('pgKb').clientWidth || window.innerWidth) < BIG_KB_NARROW;
+const pgSized = (svg, px) => svg.replace(/^<svg viewBox="0 0 ([\d.]+)/, (all, w) => '<svg style="width:100%;max-width:' + Math.round(Number(w) * px) + 'px;margin:0 auto" viewBox="0 0 ' + w);
+function pgKbDraw(ch, c, key){
+  const k = key == null ? PG.key : key; pgKbNow = () => pgKbDraw(ch, c, key);
+  const jam = pgJamOn(), H = jam ? 'both' : HANDS.v, narrow = pgKbNarrow(), dock = pgDocked(ch);
+  const rs = [].concat(...ch.map(x => x.rh)), ls = ch.map(x => x.bass), R = pgSpan(Math.min(...rs), Math.max(...rs)), L = pgSpan(Math.min(...ls), Math.max(...ls));
+  const tags = {}, colors = {}; let rh = [], lh = [];
+  if (c) {
+    const P = pgPal(), col = P[c.pc === (PG_LIST[PG.prog].oneRoot ? -1 : k) ? 0 : 1], nm = m => (c.map[m % 12] || NG_PC[m % 12]).replace(/b/g, '♭').replace(/#/g, '♯'), sol = m => SOL[((m - k) % 12 + 12) % 12];
+    const at = {}; if (c.fing) pgArp(c).forEach((m, i) => { if (c.fing[i] != null) at[m] = c.fing[i]; });
+    const put = (m, f) => { tags[m] = narrow && dock ? [nm(m)] : [nm(m), sol(m)].concat(f == null ? [] : [String(f)]); colors[m] = col; };
+    if (H !== 'lh') { rh = c.rh; rh.forEach(m => put(m, at[m])); }
+    if (H !== 'rh') { lh = [c.bass]; put(c.bass, c.lhFing); }
+  }
+  if (narrow && !dock) {
+    const px = Math.min(2, (document.getElementById('pgKb').clientWidth || window.innerWidth) / (8 * BIG_KB_PHONE.W));
+    const one = (cls, name, ms, span) => '<div class="' + cls + '"><div class="kb-hand">' + name + (H === 'both' ? '' : ' only') + '</div><div class="tp-kbs">' +
+      keyboardSVG(ms, -1, tags, colors, false, Object.assign({}, BIG_KB_PHONE, { span })).replace(/^<svg viewBox="0 0 ([\d.]+)/, (all, w) => '<svg style="width:' + Math.round(Number(w) * px) + 'px;max-width:none;margin:0 auto" viewBox="0 0 ' + w) + '</div></div>';
+    pgKbPut((H !== 'lh' ? one('kb-rh', 'Right hand', rh, R) : '') + (H !== 'rh' ? one('kb-lh', 'Left hand', lh, L) : '')); return;
+  }
+  const span = [H === 'rh' ? R[0] : Math.min(L[0], H === 'lh' ? L[0] : R[0]), H === 'lh' ? L[1] : Math.max(R[1], L[1])];
+  pgKbPut(pgSized(keyboardSVG(rh.concat(lh), -1, tags, colors, false, Object.assign({}, narrow ? PG_KB_DOCK : BIG_KB, { span })), narrow ? 1.4 : dock ? 0.86 : BIG_KB_PX));
+}
+// at least an octave of white keys, C to C or the like, so a hand's keyboard fills the width as on the scale page
+function pgSpan(a, b){ const n = () => { let c = 0; for (let m = a; m <= b; m++) if (WHITE_PCS.includes(m % 12)) c++; return c + (WHITE_PCS.includes(a % 12) ? 0 : 1) + (WHITE_PCS.includes(b % 12) ? 0 : 1); }; for (let up = true; n() < 8; up = !up) { if (up) b++; else a--; } return [a, b]; }
+const PG_KB_DOCK = { W: 28, H: 132, BW: 17, BH: 80, FS: 19, BFS: 15 };
+// a keyboard of single notes (the root in the first exercise, a note of Root Progression)
+function pgKbNote(ms, name, lo, hi){
+  pgKbNow = () => pgKbNote(ms, name, lo, hi);
+  const col = pgPal()[1], tags = {}, colors = {}, narrow = pgKbNarrow(), dock = pgDocked();
+  ms.forEach(m => { tags[m] = [name]; colors[m] = col; });
+  pgKbPut(pgSized(keyboardSVG(ms, -1, tags, colors, false, Object.assign({}, !narrow ? BIG_KB : dock ? PG_KB_DOCK : BIG_KB_PHONE, { span: [lo, hi] })), narrow ? 2 : dock ? 0.86 : BIG_KB_PX));
+}
+// the keyboard stays at the bottom of the screen when the music (or the list of chords) is longer than one line
+function pgDocked(ch){
+  if (rpOn()) return true; if (PG_LIST[PG.prog].jam) return false;
+  const n = (ch || pgChords(PG.prog, PG.key)).length; if (pgJamOn()) return n > 5;
+  return n > (PG.style === 'mel' && PG.rhythm !== 'q' && PG.rhythm !== 'h' ? 2 : 5);
+}
+addEventListener('resize', () => { if (pgKbNow && !document.getElementById('pgPlayer').hidden && !document.getElementById('libProg').hidden) try { pgKbNow(); } catch (e) {} });
 // Every chord gets right-hand finger numbers (Bryant, Dec 15: "add in the fingering for the rest of the progressions").
 // Where Bryant dictated a progression's fingers (PG_FING) they stand; every other chord takes the app's chord fingering,
 // the same numbers the Chords page uses: root position 1 2 3, 1st and 2nd inversion 1 2 4, four-note chords 1 2 3 4.
@@ -14700,7 +15131,8 @@ function pgChordsRaw(pi, k){
   const P = PG_LIST[pi], tonic = (P.minor ? PG_MIN : PG_MAJ)[k];
   let prev = null;
   return P.c.split(' ').map(id => {
-    const [step, semis, type, rn] = PG_CH[id], T = PG_TYPE[type], r = pgSpell(tonic, step, semis);
+    const [step, semis, type, rn] = PG_CH[id], T = PG_TYPE[type], r = pgSpell(tonic, step, semis), sg = P.oneRoot ? 0 : pgSign(P, k);
+    r.name = oneSign({ [r.pc]: r.name }, sg)[r.pc];
     const pcs = T.s.map(x => (r.pc + x) % 12);
     // every inversion, with its lowest note from the A below middle C up to the G sharp above
     const cands = pcs.map((_, inv) => {
@@ -14715,7 +15147,8 @@ function pgChordsRaw(pi, k){
     prev = pick.notes;
     // an inversion drill puts the inversion's lowest note in the left hand too, written as a slash chord (C/E)
     const lowPc = pick.notes[0] % 12, bass = 43 + (((P.oneRoot ? lowPc : r.pc) - 43) % 12 + 12) % 12;
-    const nm = x => x[0] + x.slice(1).replace(/b/g, '♭').replace(/#/g, '♯'), tones = spellChordTones(r.name, r.pc, T.s, T.name) || {};
+    const nm = x => x[0] + x.slice(1).replace(/b/g, '♭').replace(/#/g, '♯'), tones = oneSign(spellChordTones(P.oneRoot ? r.name : r.letter, r.pc, T.s, T.name) || {}, sg);
+    if (isC7(r.pc, T.s)) tones[10] = 'Bb';
     // Bryant: in the diminished chords, no double flats; D double flat reads C, B double flat reads A
     if (/^(dim|dim7|m7b5)$/.test(type)) Object.keys(tones).forEach(pc => { if (/bb$/.test(tones[pc])) tones[pc] = PG_PLAIN[pc]; });
     const sym = nm(r.name) + T.sym + (P.oneRoot && pick.inv ? '/' + nm(tones[lowPc] || NG_PC[lowPc]) : '');
@@ -14833,7 +15266,7 @@ function pgShow(i){
   document.querySelectorAll('#pgStaff .pg-bar, #pgStaff .pg-sym').forEach(r => r.classList.toggle('on', Number(r.dataset.i) === PG.cur));
   document.querySelectorAll('#pgStaff .pgc').forEach(r => r.classList.toggle('on', Number(r.dataset.c) === PG.cur));
   if (c && chordNow === PG) pgFollow(i);
-  document.getElementById('pgKb').innerHTML = ngKeysSVG(c ? pgKeys(c) : null, 36, pgKbTop(ch), 'pg');
+  pgKbDraw(ch, c || null);
   if (c) document.getElementById('pgNow').textContent = c.qual ? c.sym + ', ' + c.root.replace('b', '♭').replace('#', '♯') + ' ' + c.qual + ', ' + c.inv : c.sym + ', the ' + c.rn + ' chord' + (c.inv ? ', ' + c.inv : '');
 }
 // While the progression plays, the music scrolls by itself (Bryant, Dec 15): when a bar starts a new line, or the bar
@@ -14843,7 +15276,7 @@ function pgFollow(i){
   const row = document.querySelectorAll('#pgStaff .pg-bar[data-r="' + bar.dataset.r + '"]'), first = row[0] === bar;
   const rb = bar.getBoundingClientRect(), btn = document.getElementById('pgPlay'), bb = btn ? btn.getBoundingClientRect() : null;
   const topLine = bb && bb.bottom > 0 && bb.bottom < innerHeight / 2 ? bb.bottom + 6 : 6;
-  const hidden = rb.top < topLine || rb.bottom > innerHeight;
+  const hidden = rb.top < topLine || rb.bottom > (document.getElementById('pgCard').classList.contains('dock') ? document.querySelector('#pgCard .pg-dock').getBoundingClientRect().top : innerHeight);
   if (!first && !hidden) return;
   // the scrolling box: the nearest parent that scrolls, or the page
   let sc = document.getElementById('pgStaff').parentElement;
@@ -14856,11 +15289,14 @@ function pgRender(){
   const P = PG_LIST[PG.prog], ch = pgChords(PG.prog, PG.key);
   // the bass line and drums show a big chord name in place of the sheet music, and only the options that apply to them
   const jam = pgJamOn(), keyLbl = document.querySelector('#pgBar .pbar-step small');
+  document.getElementById('pgPick').value = String(PG.prog);
+  document.getElementById('pgCard').classList.toggle('dock', pgDocked(ch));
   ['pgStaff', 'pgNow'].forEach(id => { document.getElementById(id).hidden = jam; });
-  ['pgJam', 'pgBassRow', 'pgDroneRow', 'pgSayRow'].forEach(id => { document.getElementById(id).hidden = !jam; });
+  ['pgJam', 'pgBassRow', 'pgDroneRow', 'pgSayRow', 'pgjBarsRow', 'pgjKeysRow', 'pgjSoundRow'].forEach(id => { document.getElementById(id).hidden = !jam; });
   document.getElementById('pgStyleRow').hidden = !!P.jam;
   rpRows(!!P.roots);
   document.querySelectorAll('#pgStyleRow [data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === PG.style));
+  pgWithSync(); pgAllShow();
   document.querySelectorAll('#pgAllKeys, #pgSheet .ann-chk, #pgCard .ann-chk').forEach(c => { c.closest('label').style.display = jam ? 'none' : ''; });
   if (keyLbl) keyLbl.textContent = jam && jamAll() ? 'Start' : 'Key';
   // the Position row shows only on the chord quality drills; 3rd inversion only where the chords have four notes
@@ -14871,17 +15307,102 @@ function pgRender(){
   invRow.querySelectorAll('[data-inv]').forEach(b => b.classList.toggle('on', Number(b.dataset.inv) === PG.inv));
   if (jam) { pgJamRender(); return; }
   document.getElementById('pgKey').textContent = (P.minor ? PG_MIN : PG_MAJ)[PG.key] + (P.minor ? 'm' : '');
-  kpRender('pgKeyPath', PG.key, pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : ''), pc => { if (PG.pickKey) PG.pickKey(pc); }, 'Key path: all 12 keys', pc => (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? ' minor' : ' Major'), null, pc => (window.KS_OF_MAJOR || {})[(pc + (P.minor ? 3 : 0)) % 12]);
+  kpRender('pgKeyPath', PG.key, ...pgRoadArgs(P));
+  pgBannerRender(PG.key); document.getElementById('pgSet').textContent = pgSetText();
   document.getElementById('pgBpm').textContent = PG.bpm;
   document.getElementById('pgTitle').textContent = P.name + (P.oneRoot ? ' on ' + PG_MAJ[PG.key].replace('b', '♭') + (PG.inv && PG.inv < 4 && !(PG.inv === 3 && !/Seventh/.test(P.name)) ? ', ' + ['', '1st', '2nd', '3rd'][PG.inv] + ' inversion' : '') : ' in ' + pgKeyName(PG.key, P.minor));
   // the chord quality drills show just their name (Bryant: "too many words"); the music carries the chord symbols
-  const rom = document.getElementById('pgRoman'); rom.hidden = !!P.oneRoot; rom.textContent = P.oneRoot ? '' : ch.map(c => c.rn).join(' – '); rom.title = P.note || '';
+  const rom = document.getElementById('pgRoman'); rom.hidden = !!P.oneRoot || ch.length > 8; /* the long ones are written out on the banner */ rom.textContent = P.oneRoot ? '' : ch.map(c => c.rn).join(' – '); rom.title = P.note || '';
   document.getElementById('pgStaff').innerHTML = pgStaffSVG(ch, PG.cur, PG.style === 'mel');
   // the rhythm row shows when the progression plays as an arpeggio
   const rhy = document.getElementById('pgRhyRow'); rhy.hidden = PG.style !== 'mel';
   rhy.querySelectorAll('[data-rhy]').forEach(b => b.classList.toggle('on', b.dataset.rhy === PG.rhythm));
-  document.getElementById('pgKb').innerHTML = ngKeysSVG(PG.cur >= 0 && ch[PG.cur] ? pgKeys(ch[PG.cur]) : null, 36, pgKbTop(ch), 'pg');
+  pgKbDraw(ch, (PG.cur >= 0 && ch[PG.cur]) || null);
 }
+const pgEsc = x => window.tpLib.libEsc(x);
+// how a progression's road of keys reads: the names on the stops, what a tap does, the title, the colour and the signatures
+function pgRoadArgs(P){
+  const nm = pc => P.jam ? PG_PLAIN[pc] : (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : '');
+  return [nm, pc => { if (PG.pickKey) PG.pickKey(pc); }, P.name + ': all 12 keys', pc => P.name + (P.jam || P.roots ? ', starting on ' : P.oneRoot ? ' on ' : ' in ') + nm(pc).replace(/m$/, '') + (P.jam || P.roots || P.oneRoot ? '' : P.minor ? ' minor' : ' major'),
+    window.tpLib ? window.tpLib.libPathColor(pgHouse(P)) : null, P.jam || P.roots || P.oneRoot ? null : pc => P.minor && pc === 3 ? '6♭' : (window.KS_OF_MAJOR || {})[(pc + (P.minor ? 3 : 0)) % 12]]; // it is written E flat minor, so six flats
+}
+// the words over a progression's name on its card and banner, and under it
+function pgKick(i){ const P = PG_LIST[i], n = i + 1 - PG_JAMS; return P.jam ? 'Play your own' : P.roots ? 'Root movement' : P.oneRoot ? 'Chord qualities · ' + n : P.seq ? 'Chord sequence · ' + n : 'Progression ' + n + (P.minor ? ' · Minor key' : ''); }
+// its chords in Roman numerals, in the place of a scale's twelve dots. A sequence shows its way up; the two exercises on
+// every root show the twelve dots, all lit.
+function pgChips(i){
+  const P = PG_LIST[i]; if (P.jam || P.roots) return '<span class="ldots">' + '<i class="on"></i>'.repeat(12) + '</span>';
+  let c = pgChords(i, 0); if (P.seq) c = c.slice(0, c.length / 2);
+  return '<span class="pgb-ch' + (c.length > 8 ? ' many' : '') + '">' + c.map(x => '<i>' + pgEsc(/^inv-/.test(P.seq || '') ? pgInvLabel(x) : x.rn) + '</i>').join('') + '</span>';
+}
+function pgBannerRender(k){
+  const P = PG_LIST[PG.prog], at = PG.prog + '|' + k, ban = document.getElementById('pgBanner'), L = window.tpLib; if (pgBannerRender.at === at || !L) return; pgBannerRender.at = at;
+  const i = pgHouse(P), g = L.libGrad(i), view = document.getElementById('pgPlayer');
+  view.style.setProperty('--g1', g[0]); view.style.setProperty('--g2', g[1]); view.style.setProperty('--pc', L.libPathColor(i)); document.getElementById('pgSheet').style.setProperty('--g1', g[0]); document.getElementById('pgSheet').style.setProperty('--g2', g[1]);
+  document.getElementById('pgbKick').textContent = pgKick(PG.prog); document.getElementById('pgbName').textContent = P.name;
+  document.getElementById('pgbName').classList.toggle('long', P.name.length > 16);
+  document.getElementById('pgbChords').innerHTML = pgChips(PG.prog);
+  document.getElementById('pgbFam').textContent = (P.jam ? '' : (P.roots ? 'From ' : P.oneRoot ? 'On ' : '') + (P.roots || P.oneRoot ? jamKeyName(k) : pgKeyName(k, P.minor).replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯')) + ' · ') + P.note;
+  document.getElementById('pgProgVal').textContent = P.name; document.getElementById('pgNavTitle').textContent = location.hash === '#progplay' ? P.name : 'Progressions';
+}
+// One key or All 12 keys, over the Play button. The bass line and drums keep their own answer (JAM.all, RP.keys), the piano
+// keeps its own (pgAllKeys), and the exercise that is all 12 keys by nature (Bass line and drums) says so.
+function keysBarShow(bar, on, only){
+  if (!bar) return; bar.classList.toggle('only', !!only);
+  bar.querySelectorAll('[data-allk]').forEach(b => { const me = (b.dataset.allk === '1') === !!on; b.hidden = !!only && !me; b.setAttribute('aria-pressed', String(me)); });
+}
+function pgAllShow(){ keysBarShow(document.getElementById('pgKeysBar'), pgJamOn() ? jamAll() : document.getElementById('pgAllKeys').checked, PG_LIST[PG.prog].jam); }
+function pgAllSet(on){
+  if (PG_LIST[PG.prog].jam) return;
+  if (pgJamOn()) { if (jamAll() !== on) document.querySelector('#pgjKeysRow [data-jall="' + (on ? 1 : 0) + '"]').click(); }
+  else { const c = document.getElementById('pgAllKeys'); if (c.checked !== on) c.click(); }
+  pgAllShow();
+}
+// one line under the music says how it is set to play; a tap opens Options
+function pgSetText(){
+  const P = PG_LIST[PG.prog], jam = pgJamOn(), n = jamBars();
+  if (!jam) return PG.style === 'mel' ? 'Melodic · ' + ({ h: 'Half notes', q: 'Quarter notes', e: 'Eighth notes', t: 'Eighth note triplets', s: 'Sixteenth notes' }[PG.rhythm]) : 'Harmonic · One chord a measure';
+  const bars = rpOn() ? (RP.bars ? n + (n > 1 ? ' measures' : ' measure') + ' a root' : 'As written') : n + (n > 1 ? ' measures' : ' measure') + ' a chord';
+  return bars + ' · ' + (rpPiano() ? 'Piano and drums' : JAM.bass ? (JAM.sound === 'pick' ? 'Pick' : 'Finger') + ' bass' : 'No bass');
+}
+// the switches in Options, drawn like the scale page's Drum loop tile
+function pgWithSync(){
+  const set = (id, name, on) => { const b = document.getElementById(id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.innerHTML = name + ': ' + (on ? 'On' : 'Off') + '<small>(tap to turn ' + (on ? 'off' : 'on') + ')</small>'; };
+  set('pgDrumRow', 'Drum loop', DRUM.on);
+  set('pgBassRow', 'Bass line', JAM.bass); document.getElementById('pgBassRow').dataset.jbass = JAM.bass ? '0' : '1';
+  set('pgDroneRow', 'Drone', JAM_DRONE.on); document.getElementById('pgDroneRow').dataset.jdrone = JAM_DRONE.on ? '0' : '1';
+  set('pgSayRow', rpOn() && RP.bars ? 'Say the next root' : 'Say the next key', JAM_SAY.on); document.getElementById('pgSayRow').dataset.jsay = JAM_SAY.on ? '0' : '1';
+  const dv = document.getElementById('drumVol'), v = document.getElementById('vol');
+  if (dv) document.getElementById('pgDrumVol').value = dv.value; if (v) document.getElementById('pgVol').value = v.value;
+}
+// ===== the front page of Progressions: every progression a coloured card with its road of the 12 keys, as on Scales
+function pgLandRender(){
+  const box = document.getElementById('pgLand'), L = window.tpLib, q = document.getElementById('pgSearch').value.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!L || typeof kpRoad !== 'function' || !KP_ORDER) return;
+  // Search: a key name picks the key (D, Eb, F#), every other word must start a word of the progression's name or numerals
+  const words = q.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\b([a-g])\s+flat\b/g, '$1b').replace(/\b([a-g])\s+sharp\b/g, '$1#').split(' ').filter(w => w && w !== 'in' && w !== 'on');
+  const keyOf = w => { const m = /^([a-g])([b#]?)$/.exec(w); return m ? (LETTER_PC[LETTERS.indexOf(m[1].toUpperCase())] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12 : null; };
+  const kw = words.find(w => keyOf(w) != null), key = kw ? keyOf(kw) : null, rest = words.filter(w => w !== kw);
+  const hit = PG_LIST.map((P, i) => i).filter(i => { const P = PG_LIST[i], tw = (P.name + ' ' + pgKick(i) + ' ' + P.note + (P.minor ? ' minor' : P.jam || P.roots ? '' : ' major')).toLowerCase().split(/[^a-z0-9#-]+/).flatMap(t => t.includes('-') ? [t, t.replace(/-/g, ''), ...t.split('-')] : t), num = P.c ? P.c.toLowerCase().split(' ') : []; return rest.every(w => tw.some(t => t.startsWith(w)) || num.includes(w)); });
+  const col = i => { const g = L.libGrad(pgHouse(PG_LIST[i])); return '--g1:' + g[0] + ';--g2:' + g[1]; };
+  document.getElementById('pgSeqLink').hidden = !!q;
+  document.getElementById('pgCount').textContent = q ? hit.length + (hit.length === 1 ? ' progression' : ' progressions') : PG_LIST.length + ' progressions and exercises. Tap one to play it, or tap a key on its path.';
+  if (key != null) {
+    box.className = 'lrows';
+    box.innerHTML = hit.map(i => { const P = PG_LIST[i], nm = pgRoadArgs(P)[3](key).replace(/\b([A-G])b/g, '$1♭').replace(/\b([A-G])#/g, '$1♯');
+      return '<button type="button" class="lrow" data-pgopen="' + i + '" data-pgkey="' + key + '" style="' + col(i) + '"><span class="lkey">' + pgRoadArgs(P)[0](key).replace('b', '♭').replace('#', '♯') + '</span><span>' + pgEsc(nm) + '<small>' + pgEsc(pgKick(i)) + '</small></span><span class="larr" aria-hidden="true">&rsaquo;</span></button>'; }).join('') || '<p class="lempty">No progressions match that search.</p>';
+    return;
+  }
+  const R = kpRoad(); box.className = 'pg-land';
+  box.innerHTML = hit.map(i => {
+    const P = PG_LIST[i], [nm, , , full, kc, sig] = pgRoadArgs(P), n = P.jam || P.roots ? 0 : pgChords(i, 0).length;
+    return '<section class="lv-card lpath" style="--c:' + kc + ';--kc:' + kc + '"><div class="lcard" role="button" tabindex="0" data-pgopen="' + i + '" style="' + col(i) + '" aria-label="Open ' + pgEsc(P.name) + '"><span class="lkick">' + pgEsc(pgKick(i)) + '</span><span class="lname">' + pgEsc(P.name) + '</span>' + pgChips(i) +
+      '<span class="lfam">12 keys · ' + pgEsc(P.jam ? 'Bass, drums and drone' : P.roots ? 'Eight sections' : P.oneRoot ? n + ' chords on one root' : P.seq ? P.note.split(',')[0] : n + ' chords') + '</span></div>' +
+      '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_FOURTHS.map((pc, j) => '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-pgopen="' + i + '" data-pgkey="' + pc + '" aria-label="' + pgEsc(full(pc)) + '">' +
+      nm(pc).replace('b', '♭').replace('#', '♯').replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + L.kpTag(j + 1, sig ? sig(pc) : null) + '</i></button>').join('') + '</div></div></section>';
+  }).join('') || '<p class="lempty">No progressions match that search.</p>';
+}
+function pgOpen(i, key){ pgStop(); PG.prog = i; PG.key = key; PG.cur = -1; location.hash = '#progplay'; }
 // Harmonic: the whole chord together for its bar. Melodic: the root held in the left hand, the right hand broken up a note a beat
 // One hand only (Bryant, Dec 22): the left hand's root, or the right hand's chord or arpeggio, on its own
 const pgKeys = c => HANDS.v === 'rh' ? c.rh : HANDS.v === 'lh' ? [c.bass] : c.keys;
@@ -14973,7 +15494,24 @@ function pgStart(){
   pgLoop(PG.t0);
 }
 function pgStop(){ jamDroneCut(PG); PG.jam = null; if (chordNow === PG) stopChordPlayer(); PG.gen++; PG.ui.forEach(clearTimeout); PG.ui = []; }
-function pgEnter(){ try { pianoLoad(); } catch (e) {} if (DRUM.on) drumLoad(); if (chordNow !== PG) PG.jam = null; pgRender(); }
+function pgEnter(){
+  try { pianoLoad(); } catch (e) {} if (DRUM.on) drumLoad(); if (chordNow !== PG) PG.jam = null;
+  const play = location.hash === '#progplay', view = document.getElementById('libProg');
+  document.getElementById('pgList').hidden = play; document.getElementById('pgPlayer').hidden = !play;
+  navDeep(view, play, '#progressions', 'Progressions'); pgBannerRender.at = '';
+  document.getElementById('pgNavTitle').textContent = play ? PG_LIST[PG.prog].name : 'Progressions';
+  if (play) pgRender(); else { pgStop(); pgLandRender(); }
+}
+// a section with a front page: on the page inside it, Back goes to the front page and the house button to Home. The Back
+// words step aside on a phone, as on a scale page
+function navDeep(view, deep, href, name){
+  const nav = view.querySelector('.navbar'), back = nav.querySelector('.nav-back');
+  if (!back.querySelector('.nb-t')) { const lbl = [...back.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()), t = document.createElement('span'); t.className = 'nb-t'; lbl.forEach(n => n.remove()); back.appendChild(t); }
+  if (!nav.querySelector('.nav-home')) { const wrap = document.createElement('span'); wrap.className = 'nav-left'; nav.insertBefore(wrap, back); wrap.appendChild(back);
+    wrap.insertAdjacentHTML('beforeend', '<a class="nav-home" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></a>'); }
+  back.setAttribute('href', deep ? href : '#home'); back.querySelector('.nb-t').textContent = deep ? name : 'Home';
+  nav.classList.toggle('has-home', deep); nav.querySelector('.nav-home').hidden = !deep;
+}
 // ===== Bass line and drums (Bryant, Dec 21): the first exercise under Progressions. "Have a simple drum groove playing,
 // while the bass line is ... just playing just those bass notes ... while the pianist is practicing through various
 // chords or various licks." C, F, B flat, E flat and on around all 12 keys, one, two, three or four measures on each.
@@ -15293,19 +15831,16 @@ function rpSayAfter(b){
   if (RP.bars) return A.m === RP.bars - 1 ? B.c.sym : '';
   return RP.keys && A.lastOfKey && !jamEnds(b + 1) ? jamKeyName(B.k) : '';
 }
-// the rows this exercise shares with the others, worded for it (or put back). The sheet fills the page, so the rows that
-// sit on the card in the other exercises (measures, keys, bass guitar) wait in Options while this one is open.
+// the rows this exercise shares with the others, worded for it (or put back)
 function rpRows(on){
-  const $ = id => document.getElementById(id), rows = ['pgjBarsRow', 'pgjKeysRow', 'pgjSoundRow'].map($), board = document.querySelector('#pgJam .pgj-board');
-  $('pgCard').classList.toggle('rp', on); document.querySelector('#libProg .kp-wrap').hidden = on;
-  if (on !== (rows[0].parentElement.id !== 'pgJam')) rows.forEach(x => on ? $('pgStyleRow').before(x) : board.before(x));
-  $('rpSecRow').hidden = !on; $('pgjSoundRow').hidden = on && rpPiano(); $('pgjBarsRow').querySelector('[data-jbars="0"]').hidden = !on;
+  const $ = id => document.getElementById(id);
+  $('pgCard').classList.toggle('rp', on);
+  $('rpSecRow').hidden = !on; if (on && rpPiano()) $('pgjSoundRow').hidden = true; $('pgjBarsRow').querySelector('[data-jbars="0"]').hidden = !on;
   if (on) {
     $('pgStaff').hidden = $('pgNow').hidden = false; $('pgJam').hidden = true; if (rpPiano()) $('pgBassRow').hidden = true;
     if (!RP.bars && !RP.keys) $('pgSayRow').hidden = true; // one key, as written: no next key or root to say
   }
   $('pgjBarsRow').querySelector('.field-label').textContent = on ? 'Measures per root' : 'Measures per chord';
-  $('pgSayRow').querySelector('.field-label').textContent = on && RP.bars ? 'Say the next root' : 'Say the next key';
   const st = $('pgStyleRow'), mel = st.querySelector('[data-style="mel"]'), harm = st.querySelector('[data-style="harm"]');
   mel.textContent = on ? 'Piano and drums' : 'Melodic (arpeggio)'; harm.hidden = on;
   if (on) mel.classList.toggle('on', rpPiano());
@@ -15348,7 +15883,7 @@ function pgTapHint(){ return rpOn() ? 'Tap a note to hear it.' : 'Tap a chord to
 function rpLit(n, key){
   document.querySelectorAll('#pgStaff .rpn, #pgStaff .rp-hit').forEach(x => x.classList.toggle('on', !!n && x.dataset.n === n.id));
   document.querySelectorAll('#pgStaff .rp-sec').forEach(x => x.classList.toggle('on', !!n && n.id[0] === x.dataset.s));
-  const k = n || key; document.getElementById('pgKb').innerHTML = ngKeysSVG(k ? [k.m] : null, 48, 84, 'pg');
+  const k = n || key; pgKbNote(k ? [k.m] : [], k ? k.sym : '', Math.min(52, rpHome(PG.key)), 84);
 }
 // While it plays the page follows: when the music moves to another line, that line comes up under the pinned Play bar (with
 // its section's name when it is the section's first line), so the keyboard below stays put and the next lines are in view
@@ -15365,7 +15900,7 @@ function rpRender(){
   $('pgTitle').textContent = 'Root Progression' + (A.k ? ' from ' + jamKeyName(A.k) : '');
   $('pgRoman').hidden = true; $('pgRhyRow').hidden = true;
   $('pgKey').textContent = jamKeyName(PG.key); $('pgBpm').textContent = JAM.bpm;
-  JAM.pathAt = ''; // the key path isn't shown here, so it is drawn again when another progression opens
+  JAM.pathAt = ''; kpRender('pgKeyPath', A.k, ...pgRoadArgs(PG_LIST[PG.prog])); pgBannerRender(A.k); $('pgSet').textContent = pgSetText(); pgAllShow();
   const w = $('pgStaff').clientWidth, per = w > 620 ? 4 : 2, id = [A.k, per].join('|');
   if (RP.staffAt !== id || !document.querySelector('#pgStaff .rpn')) {
     RP.staffAt = id; if (J) J.lineAt = '';
@@ -15382,7 +15917,7 @@ function rpRender(){
   if ($('pgNow').innerHTML !== now) $('pgNow').innerHTML = now;
   const pick = (row, attr, val) => document.querySelectorAll('#' + row + ' [data-' + attr + ']').forEach(x => { const y = x.dataset[attr] === val; x.classList.toggle('on', y); x.setAttribute('aria-pressed', String(y)); });
   pick('pgjBarsRow', 'jbars', String(RP.bars)); pick('rpSecRow', 'rpone', RP.one == null ? '' : String(RP.one)); $('pgjKeysRow').hidden = false; pick('pgjKeysRow', 'jall', RP.keys ? '1' : '0');
-  pick('pgjSoundRow', 'jsound', JAM.sound); pick('pgBassRow', 'jbass', JAM.bass ? '1' : '0'); pick('pgSayRow', 'jsay', JAM_SAY.on ? '1' : '0'); pick('pgDroneRow', 'jdrone', JAM_DRONE.on ? '1' : '0');
+  pick('pgjSoundRow', 'jsound', JAM.sound); pgWithSync();
   if (!on) { jamLoad(); jamBassLoad(); jamSayLoad(); if (JAM_DRONE.on) jamDroneLoad(); }
 }
 // a tap on a note plays it on the piano (and stops the exercise if it was playing)
@@ -15437,15 +15972,16 @@ function pgJamRender(){
   $('pgjStrip').hidden = !!P.jam;
   $('pgjStrip').innerHTML = P.jam ? '' : jamChords(k).map((c, i) => '<span' + (on && !end && i === A.i ? ' class="on"' : '') + '>' + c.sym + '<small>' + c.sub + '</small></span>').join('');
   const pick = (row, attr, val) => document.querySelectorAll('#' + row + ' [data-' + attr + ']').forEach(x => { const y = x.dataset[attr] === val; x.classList.toggle('on', y); x.setAttribute('aria-pressed', String(y)); });
-  pick('pgjBarsRow', 'jbars', String(N)); pick('pgjSoundRow', 'jsound', JAM.sound); pick('pgBassRow', 'jbass', JAM.bass ? '1' : '0'); pick('pgSayRow', 'jsay', JAM_SAY.on ? '1' : '0'); pick('pgDroneRow', 'jdrone', JAM_DRONE.on ? '1' : '0');
+  pick('pgjBarsRow', 'jbars', String(N)); pick('pgjSoundRow', 'jsound', JAM.sound); pgWithSync();
   $('pgjKeysRow').hidden = !!P.jam; pick('pgjKeysRow', 'jall', JAM.all ? '1' : '0');
   const at = PG.prog + '|' + k + '|' + P.minor;
   if (!on || JAM.pathAt !== at || !document.querySelector('#pgKeyPath .kp-stop')) {
     JAM.pathAt = at;
-    kpRender('pgKeyPath', k, pc => P.jam ? PG_PLAIN[pc] : (P.minor ? PG_MIN : PG_MAJ)[pc] + (P.minor ? 'm' : ''), pc => { if (PG.pickKey) PG.pickKey(pc); }, 'Key path: all 12 keys');
+    kpRender('pgKeyPath', k, ...pgRoadArgs(P));
   }
-  if (P.jam) { if (!on || m <= 0) $('pgKb').innerHTML = ngKeysSVG([36, 48, 60, 72, 84].map(c => c + k).filter(x => x <= 84), 36, 84, 'pg'); }
-  else $('pgKb').innerHTML = ngKeysSVG(A.c.keys, 36, Math.max(...Array.from({ length: 12 }, (_, x) => jamAll() || x === PG.key ? pgKbTop(jamChords(x)) : 84)), 'pg');
+  pgBannerRender(P.jam ? PG.key : k); $('pgSet').textContent = pgSetText(); pgAllShow();
+  if (P.jam) { const nw = pgKbNarrow(), lo = nw ? 60 : 48; if (!on || m <= 0) pgKbNote([48, 60, 72, 84].map(c => c + k).filter(x => x >= lo && x <= (nw ? 72 : 84)), jamName(k), lo, nw ? 72 : 84); }
+  else { const full = pgChords(PG.prog, k); pgKbDraw(full, full[A.i], k); }
   if (!on) { jamLoad(); jamBassLoad(); jamSayLoad(); if (JAM_DRONE.on) jamDroneLoad(); }
 }
 function pgJamStart(){
@@ -15557,11 +16093,20 @@ function pgJamDrumsBack(){ PG.jam.drumsAt = Math.max(PG.t0, audio().currentTime 
   });
   addEventListener('resize', () => { if (rpOn() && !document.getElementById('libProg').hidden) rpRender(); });
   sel.addEventListener('change', () => { PG.prog = Number(sel.value); restart(); });
+  // the front page: a card opens the progression in C, a stop on its road opens it in that key
+  const land = document.getElementById('pgLand'), openAt = t => pgOpen(Number(t.dataset.pgopen), t.dataset.pgkey != null ? Number(t.dataset.pgkey) : 0);
+  land.addEventListener('click', e => { const t = e.target.closest('[data-pgopen]'); if (t) openAt(t); });
+  document.getElementById('pgSearch').addEventListener('input', pgLandRender);
+  [['pgOPrev', 'pgPrev'], ['pgONext', 'pgNext']].forEach(([a, b]) => document.getElementById(a).addEventListener('click', () => document.getElementById(b).click()));
+  document.getElementById('pgKeyReset').addEventListener('click', () => PG.pickKey(0));
+  document.getElementById('pgDrumRow').addEventListener('click', () => setDrums(!DRUM.on));
+  [['pgDrumVol', 'drumVol'], ['pgVol', 'vol']].forEach(([a, b]) => document.getElementById(a).addEventListener('input', e => { const o = document.getElementById(b); if (o) { o.value = e.target.value; o.dispatchEvent(new Event('input')); } }));
   [['pgPrev', -1], ['pgNext', 1]].forEach(([id, d]) => document.getElementById(id).addEventListener('click', () => { PG.prog = (PG.prog + d + PG_LIST.length) % PG_LIST.length; sel.value = String(PG.prog); restart(); }));
   document.getElementById('pgKeyDown').addEventListener('click', () => { PG.key = (PG.key + 11) % 12; restart(); });
   document.getElementById('pgKeyUp').addEventListener('click', () => { PG.key = (PG.key + 1) % 12; restart(); });
   PG.pickKey = pc => { PG.key = pc; restart(); };
   const tempo = d => { if (pgJamOn()) { JAM.bpm = Math.max(60, Math.min(140, JAM.bpm + d)); try { localStorage.setItem('pgJamBpm', String(JAM.bpm)); } catch (e) {} restart(); return; } PG.bpm = Math.max(40, Math.min(160, PG.bpm + d)); try { localStorage.setItem('pgBpm', String(PG.bpm)); } catch (e) {} restart(); };
+  document.getElementById('pgTempoReset').addEventListener('click', () => tempo((pgJamOn() ? 100 : 80) - (pgJamOn() ? JAM.bpm : PG.bpm)));
   document.getElementById('pgSlower').addEventListener('click', () => tempo(-5));
   document.getElementById('pgFaster').addEventListener('click', () => tempo(5));
   document.getElementById('pgInvRow').addEventListener('click', e => {
@@ -15593,31 +16138,35 @@ function pgJamDrumsBack(){ PG.jam.drumsAt = Math.max(PG.t0, audio().currentTime 
   (function(){
     const view = document.getElementById('libProg'), nav = view.querySelector('.navbar'), card = document.getElementById('pgCard');
     const step = (lbl, id, down, up) => '<div class="pbar-step"><button type="button" data-pgclick="' + down + '" aria-label="Lower ' + lbl.toLowerCase() + '">&lsaquo;</button><span><small>' + lbl + '</small><b id="' + id + '"></b></span><button type="button" data-pgclick="' + up + '" aria-label="Higher ' + lbl.toLowerCase() + '">&rsaquo;</button></div>';
-    const bar = document.createElement('div'); bar.className = 'pbar'; bar.id = 'pgBar';
-    bar.innerHTML = '<div class="pbar-play"></div>' + step('Key', 'pgbKey', 'pgKeyDown', 'pgKeyUp') + step('Tempo', 'pgbTempo', 'pgSlower', 'pgFaster') +
+    const bar = document.createElement('div'); bar.className = 'pbar pbar-lpp'; bar.id = 'pgBar';
+    // Bryant (Dec 23): "Move it out front". One key or All 12 keys sits right over Play, in every way of playing
+    bar.innerHTML = '<div class="pbar-keys lpp-bar" id="pgKeysBar" role="group" aria-label="Keys to play"><button type="button" class="lpp-tab" data-allk="0">One key</button><button type="button" class="lpp-tab" data-allk="1">All 12 keys</button></div>' + '<div class="pbar-play"></div>' + step('Key', 'pgbKey', 'pgKeyDown', 'pgKeyUp') + step('Tempo', 'pgbTempo', 'pgSlower', 'pgFaster') +
       '<button type="button" class="pbar-opt" id="pgOpt" aria-expanded="false" aria-controls="pgSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Options</button>';
-    document.getElementById('pgSwitch').after(bar);
+    card.insertBefore(bar, card.firstChild);
     bar.querySelector('.pbar-play').appendChild(document.getElementById('pgPlay'));
     const sheet = document.createElement('div'); sheet.className = 'psheet'; sheet.id = 'pgSheet'; sheet.hidden = true;
     sheet.innerHTML = '<div class="psheet-head"><b>Options</b><button type="button" class="id-main" id="pgSheetDone">Done</button></div><div class="psheet-body"></div>';
     view.appendChild(sheet);
-    const body = sheet.querySelector('.psheet-body');
-    [view.querySelector('.path-pick'), document.getElementById('pgStyleRow'), document.getElementById('pgRhyRow'), document.getElementById('pgDrumRow'), document.getElementById('pgBassRow'), document.getElementById('pgDroneRow'), document.getElementById('pgSayRow'), document.getElementById('rpSecRow'), document.getElementById('pgInvRow'), card.querySelector('.chord-opts'), view.querySelector('.path-next'), view.querySelector('.lib-count')].forEach(el => { if (el) body.appendChild(el); });
+    const body = sheet.querySelector('.psheet-body'), panel = document.getElementById('pgPanel');
+    [...panel.children].forEach(el => body.appendChild(el)); panel.remove();
     const mirror = () => { document.getElementById('pgbKey').textContent = document.getElementById('pgKey').textContent; document.getElementById('pgbTempo').textContent = document.getElementById('pgBpm').textContent; };
     ['pgKey', 'pgBpm'].forEach(id => { try { new MutationObserver(mirror).observe(document.getElementById(id), { childList: true, characterData: true, subtree: true }); } catch (e) {} });
     mirror();
     const open = on => { sheet.hidden = !on; document.getElementById('pgOpt').setAttribute('aria-expanded', String(on)); document.documentElement.classList.toggle('psheet-open', on); };
     bar.addEventListener('click', e => {
       const b = e.target.closest('[data-pgclick]'); if (b) { document.getElementById(b.dataset.pgclick).click(); mirror(); return; }
+      const k = e.target.closest('[data-allk]'); if (k) { pgAllSet(k.dataset.allk === '1'); return; }
       if (e.target.closest('#pgOpt')) open(sheet.hidden);
     });
-    // the name on the card opens the same list as the switcher at the top
-    document.getElementById('pgChange').addEventListener('click', () => { const p = document.getElementById('pgPick'); try { p.showPicker(); } catch (e) { document.getElementById('pgSwitch').scrollIntoView({ block: 'center' }); p.focus(); } });
+    // the name over the music opens the same list as Pick a progression on the banner
+    document.getElementById('pgChange').addEventListener('click', () => { const p = document.getElementById('pgPick'); try { p.showPicker(); } catch (e) { document.getElementById('pgBanner').scrollIntoView({ block: 'center' }); p.focus(); } });
+    document.getElementById('pgSet').addEventListener('click', () => open(true));
     document.getElementById('pgSheetDone').addEventListener('click', () => open(false));
-    addEventListener('hashchange', () => setTimeout(() => { if (view.hidden && !sheet.hidden) open(false); }, 0));
+    addEventListener('hashchange', () => setTimeout(() => { if ((view.hidden || location.hash !== '#progplay') && !sheet.hidden) open(false); }, 0));
   })();
   window.pgReady = true;
   if (!document.getElementById('libProg').hidden) pgEnter();
+  if (!document.getElementById('libArp').hidden) renderArp(); // opened straight on Sequences by scale: its key path can be drawn now
 })();
 // ===== The Paths (Bryant, Dec 19): under Scales. Take a scale and give every melody note a chord, up the scale and
 // back down, "laid out exactly the way we have the scales laid out": quarter notes, eighth notes, eighth note triplets
@@ -15666,7 +16215,7 @@ const tpSeq = k => tpSeqBoth(k).map(tpOneHand);
 function tpSeqBoth(k){
   const kk = k == null ? TPA.key : k, up = tpUp(kk), L = tpLH(kk), n = up.length;
   return up.concat(up.slice(0, -1).reverse()).map((st, i) => { const j = i < n ? i : 2 * n - 2 - i, off = st.m - up[0].m;
-    return Object.assign({}, st, { notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b), lh: L.t + off, lhF: L.f[j] != null ? L.f[j] : null }); });
+    return Object.assign({}, st, { names: keyNames(TPA.house, kk), notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b), lh: L.t + off, lhF: L.f[j] != null ? L.f[j] : null }); });
 }
 // One hand only (Bryant, Dec 22). Right hand only: no left-hand note, but the chord keeps the name it has with both
 // hands. Left hand only: the chord is still named over each note, and only the left hand is played, drawn and lit.
@@ -15675,7 +16224,7 @@ function tpOneHand(st){
 }
 const tpMidis = st => st.lhOnly ? [st.lh] : st.notes.concat(st.lh != null ? [st.lh] : []);
 // the left hand's note by name, spelled as the chord's top note is (the same letter)
-const tpLhName = st => chordToneNamer(st.root, st.name, st.notes)(st.m).replace('b', '♭').replace('#', '♯');
+const tpLhName = st => chordToneNamer(st.root, st.name, st.notes, st.names)(st.m).replace('b', '♭').replace('#', '♯');
 // the left hand's octave and fingers for this scale type and key, as on the scale page
 function tpLH(k){
   const t = 36 + k, H = HOUSES[TPA.house];
@@ -15693,14 +16242,14 @@ function tpSym(st){
   if (nm === 'major' && iv.has(9) && !iv.has(10) && !iv.has(11)) q = '6';
   else if (nm === 'major' && iv.has(11)) q = 'maj7';
   else if (nm === 'minor' && iv.has(10)) q = 'm7';
-  const cn = chordToneNamer(st.root, st.name, st.notes);
+  const cn = chordToneNamer(st.root, st.name, st.notes, st.names);
   // the bottom note names the chord as a slash chord when it isn't the root (Bryant, Dec 19): C6 with E at the bottom is C6/E
   // Bryant (Dec 22): "whatever note is the lowest, that is what's going to be on the other half of the slash": the left
   // hand's note counts too, so C over a C is C and D minor over an F is Dm/F
   const fl = x => x.replace('b', '♭').replace('#', '♯'), lo = Math.min(...st.notes, ...(st.lh != null ? [st.lh] : []));
   return fl(cn(60 + st.root)) + q + (((lo - st.root) % 12 + 12) % 12 ? '/' + fl(cn(lo)) : '');
 }
-function tpKeyName(k){ return (typeof PG_MAJ !== 'undefined' ? PG_MAJ : NAMES)[k].replace('b', '♭').replace('#', '♯'); }
+function tpKeyName(k){ return prettyKey(cardKeyName(TPA.house, k)); }
 function tpPer(r){ return CHORD_PER_BEAT[r || TPA.rhythm] || 1; }
 // The chords written out as block chords in the rhythm picked: melody on top, one stem per chord, a beam for each beat
 function tpStaffSVG(seq, per){
@@ -15717,7 +16266,7 @@ function tpStaffSVG(seq, per){
   const nameW = (t, fs) => { try { const g = (tpStaffSVG.cv || (tpStaffSVG.cv = document.createElement('canvas'))).getContext('2d'); g.font = '800 ' + fs + 'px Montserrat,system-ui,sans-serif'; return g.measureText(t).width * 1.06; } catch (e) { return t.length * fs * 0.78; } };
   const cs = seq.map((st, ci) => {
     if (ci && ci % (4 * per) === 0) { bars.push(x - 6); x += 10; held = {}; heldB = {}; }
-    const cn = chordToneNamer(st.root, st.name, st.notes);
+    const cn = chordToneNamer(st.root, st.name, st.notes, st.names);
     const parts = st.notes.map(m => {
       const nm = cn(m), L = LETTERS.indexOf(nm[0]), rest = nm.slice(1), acc = rest.split('#').length - 1 - (rest.split('b').length - 1);
       const dia = (Math.floor((m - acc) / 12) - 1) * 7 + L;
@@ -15889,7 +16438,7 @@ function tpKeys(st, seq){
     const P = tpPal(), c = P[st.role === 'I' ? 0 : 1], f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh') || [];
     rh = own(st);
     // each key spelled as the chord spells it on the staff (C sharp in A major, not D flat)
-    let cn = null; try { cn = chordToneNamer(st.root, st.name, st.notes); } catch (e) {}
+    let cn = null; try { cn = chordToneNamer(st.root, st.name, st.notes, st.names); } catch (e) {}
     const nm = m => { try { return cn ? cn(m) : NAMES[m % 12]; } catch (e) { return NAMES[m % 12]; } };
     if (!solo) st.notes.forEach((m, i) => { tags[m] = [nm(m), SOL[((m - TPA.key) % 12 + 12) % 12], String(f[i] != null ? f[i] : '-')]; colors[m] = c; });
     if (st.lh != null) { lh = [st.lh]; tags[st.lh] = [nm(st.m), SOL[((st.lh - TPA.key) % 12 + 12) % 12], String(st.lhF != null ? st.lhF : '-')]; colors[st.lh] = c; }
@@ -15903,8 +16452,9 @@ function tpKeys(st, seq){
   return sized(keyboardSVG(rh.concat(lh), -1, tags, colors, false, Object.assign({}, BIG_KB, { span: [Math.min(llo, lo0), hi0] })), BIG_KB_PX);
 }
 // a phone's sliding keyboards: bring the keys being played into the middle
-function tpKbScroll(){
-  document.querySelectorAll('#tpKb .tp-kbs').forEach(sc => {
+function tpKbScroll(){ kbScroll('#tpKb .tp-kbs'); }
+function kbScroll(which){
+  document.querySelectorAll(which).forEach(sc => {
     if (sc.scrollWidth <= sc.clientWidth + 2) return;
     const svg = sc.querySelector('svg'); if (!svg) return;
     const on = [...svg.querySelectorAll('rect[data-m]')].filter(r => r.getAttribute('fill') !== '#ffffff' && r.getAttribute('fill') !== '#2a2a2e');
@@ -15924,7 +16474,7 @@ function tpShow(i, seq){
   tpKbScroll();
   if (st) {
     const inv = INV_SHORT[st.inv] || '', f = chordFingers(st.notes.length, Math.max(0, st.inv || 0), 'rh');
-    document.getElementById('tpNow').textContent = tpSym(st) + (st.label ? ' (' + st.label + ')' : '') + (inv ? ', right hand ' + inv : '') + ', ' + chordToneNamer(st.root, st.name, st.notes)(st.m) + ' on top' + (f ? '. Fingers ' + f.join(' ') : '');
+    document.getElementById('tpNow').textContent = tpSym(st) + (st.label ? ' (' + st.label + ')' : '') + (inv ? ', right hand ' + inv : '') + ', ' + chordToneNamer(st.root, st.name, st.notes, st.names)(st.m) + ' on top' + (f ? '. Fingers ' + f.join(' ') : '');
     const box = document.getElementById('tpStaff'), g = box.querySelector('.tpc[data-i="' + i + '"]'), svg = box.querySelector('svg');
     if (g && svg && box.scrollWidth > box.clientWidth + 4) { const sc = svg.getBoundingClientRect().width / Number(svg.dataset.w || 1); box.scrollLeft = Math.max(0, Number(g.dataset.x) * sc - box.clientWidth / 3); }
     if (st.lhOnly) document.getElementById('tpNow').textContent = tpLhName(st) + (st.lhF != null ? ', finger ' + st.lhF : '') + ', the left hand under ' + tpSym(st);
@@ -16086,7 +16636,7 @@ function tpDo(id){
     voiceCount(c0 + 4 * q, q, '', () => TPA.run === r);
     intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(c0 + i * q, i, q); chords.forEach((c, i) => c.notes.forEach(m => tone(m, c0 + (4 + i) * q, q * 0.95))); });
     tpaFeed('Listen and watch: four clicks, then each chord on a click.');
-    chords.forEach((c, i) => r.ui.push(setTimeout(() => { if (TPA.run !== r) return; tpRunKb(c); tpaFeed((i + 1) + ' of ' + chords.length + ': ' + tpSym(c) + ', ' + chordToneNamer(c.root, c.name, c.notes)(c.m) + ' on top. Fingers ' + (chordFingers(c.notes.length, Math.max(0, c.inv || 0), 'rh') || []).join(' ')); }, Math.max(0, (c0 + (4 + i) * q - a.currentTime) * 1000))));
+    chords.forEach((c, i) => r.ui.push(setTimeout(() => { if (TPA.run !== r) return; tpRunKb(c); tpaFeed((i + 1) + ' of ' + chords.length + ': ' + tpSym(c) + ', ' + chordToneNamer(c.root, c.name, c.notes, c.names)(c.m) + ' on top. Fingers ' + (chordFingers(c.notes.length, Math.max(0, c.inv || 0), 'rh') || []).join(' ')); }, Math.max(0, (c0 + (4 + i) * q - a.currentTime) * 1000))));
     r.ui.push(setTimeout(() => { if (TPA.run !== r) return; const d = tpLGet(); d.l[id] = 1; tpLPut(d); if (chordNow === r) stopChordPlayer(); tpaFeed('Done. Now try it in Practice.'); tpLppRender(); }, Math.max(0, (c0 + (4 + chords.length) * q - a.currentTime) * 1000 + 300)));
     return;
   }
@@ -16248,32 +16798,142 @@ function tpEnter(){
   const hm = view.querySelector('.tp-home'); if (hm) hm.hidden = !play;
   if (play) tpaRender(); else { tpaStop(); tpLandRender(); }
 }
-// Leaving the app and coming back: an exercise does not pick up where it was left. The student comes back to that
-// section's overview, where they choose what to practice (Bryant's ask), with every sound stopped. A scale page goes
-// back to the scales list. A glance away of under a second and a half (a notification pulled down) changes nothing.
+// Leaving the app and coming back. Bryant (Dec 23): "I would like to be able to just go get my mail, come back, and then go
+// right back into my phone and still be on the C Lydian scale". Coming back leaves you on the page you were on. (This takes
+// the place of his Dec 13 rule, where coming back opened the section's overview. Moving between sections inside the app
+// still opens the section's levels, his Dec 21 rule.) Nothing plays by itself: every sound stops, a round of questions
+// waits on Resume, and a round played against the clock is dropped with no score. A glance away of under a second and a
+// half (a notification pulled down) changes nothing. The place is also kept on the device, one for each student, for when
+// the phone closes the page while it is away. After 12 hours it is forgotten and the app opens on Home.
 // This runs on the web and in the iPhone app, which reports going to the background as the page being hidden.
-let opaAwayAt = 0;
-function opaAway(){ if (!opaAwayAt) opaAwayAt = Date.now(); }
+const OPA_PLACE_MS = 12 * 3600 * 1000;
+let opaAwayAt = 0, opaAwayP = 0, opaAwayT = 0, opaMicWas = false;
+window.opaHeld = false;
+function opaAway(){
+  opaPlaceSave();
+  if (opaAwayAt) return;
+  opaAwayAt = Date.now(); opaAwayP = performance.now();
+  opaAwayT = setTimeout(opaDropTimed, 1500); // a phone runs this on the way back, before anything else that is overdue
+}
 function opaBack(){
   if (!opaAwayAt) return;
-  const gone = Date.now() - opaAwayAt; opaAwayAt = 0;
-  if (gone >= 1500) opaToOverview();
+  const gone = Date.now() - opaAwayAt; opaAwayAt = 0; clearTimeout(opaAwayT);
+  if (gone < 1500) return;
+  opaHold();
+  if (gone >= OPA_PLACE_MS && !document.documentElement.classList.contains('gated') && !OPA_VIEW) { go('home'); INTRO.shown = false; INTRO.fresh = true; setTimeout(introMaybe, 60); } // the app starts over, intro included
 }
-function opaToOverview(){
-  try { stopAllSound(); } catch (e) {}
-  const h = location.hash.slice(1);
+// what can't be picked up again halfway: anything played in time with the click, or sung or played into the microphone
+function opaDropTimed(){
+  try { if (PA.on) { PA.played = []; paHide(); } } catch (e) {}
+  try { if (LPP.run && LPP.run.kind !== 'wait') lppStop(); } catch (e) {}
+  try { if (FS.run && FS.run.kind !== 'wait') fsStop(); } catch (e) {}
+  try { if (TPA.run) tpRunStop(); } catch (e) {}
+  try { if (TP.on || TP.prep) { tpStop(); tpDraw(); tpFeed('Paused. Press Resume to bring the click back.'); } } catch (e) {}
+  try { if (EAR.on && (EAR.mode === 'sing' || earUseMic())) earHold(); } catch (e) {}
+}
+// Pause everything where it stands, and keep the app silent until the next tap (or a note on a connected keyboard)
+function opaHold(){
+  opaDropTimed();
+  opaMicWas = opaMicWas || !!(LPP.mic && (LPP.run || FS.run || NK.run)); try { lppMicOff(); } catch (e) {}
+  try { tpaStop(); pgStop(); } catch (e) {}
+  try { if (RH.on && RH.target) { rhSoundGen++; rhClickStop(); rhGoBtn(false); const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Paused. Press Resume to bring the click back.'; } } catch (e) {}
+  try { if (CT.on) { ctClickStop(); ctGoBtn(false); const f = document.getElementById('ctFeed'); f.className = 'ng-feed'; f.textContent = 'Paused. Press Resume to bring the click back.'; } } catch (e) {}
+  try { if (NG.on && NG.timed && !NG.paused) { NG.t0 += performance.now() - opaAwayP; ngPause(true); } } catch (e) {}
+  try { earHold(); } catch (e) {}
+  stopAllSound(true);
+  window.opaHeld = true;
+  try { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch (e) {}
+  // a question answered just before leaving brings up the next one a moment later: that one waits too
+  setTimeout(() => { if (window.opaHeld && ((RH.on && RH.clk) || (CT.on && CT.clk))) opaHold(); }, 1600);
+}
+function opaLet(){
+  if (!window.opaHeld) return;
+  window.opaHeld = false; opaCutAll();
+  // the time away isn't practice time
+  const d = performance.now() - opaAwayP;
+  [[NK.run, 't0'], [GM.run, 't0'], [LPP.run, 'tw0'], [NG.on && !NG.paused ? NG : null, 't0']].forEach(([r, k]) => { if (r && r[k]) r[k] += d; });
+  if (opaMicWas) { opaMicWas = false; setTimeout(() => { if (NK.run) nkListen(); else if (LPP.run || FS.run) lppMicOn(); }, 0); }
+}
+['pointerdown', 'touchstart', 'keydown', 'click'].forEach(ev => window.addEventListener(ev, opaLet, { capture: true, passive: true }));
+
+// ----- the place itself -----
+function opaPlaceWho(){ return typeof opaProfile !== 'undefined' && opaProfile ? opaProfile.id : opaUser ? opaUser.id : 'me'; }
+const opaShut = id => { const e = document.getElementById(id); return !e || e.hidden; };
+const opaChecks = (p, ids) => { if (!p) return ids.filter(id => document.getElementById(id).checked); ids.forEach(id => { document.getElementById(id).checked = p.includes(id); }); };
+const OPA_SC_CHK = ['repeatChk', 'allScalesChk', 'modesChk', 'allKeysChk', 'allRhythmsChk'], OPA_TP_CHK = ['tpRepeat', 'tpAllKeys', 'tpAllRhythms'];
+const opaCopy = (o, ks) => { const r = {}; ks.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
+const OPA_NG = ['clef', 'notePat', 'mode', 'ask', 'pick'], OPA_EAR = ['drone', 'count', 'voice', 'scale', 'lscale'], OPA_TPA = ['house', 'key', 'path', 'bpm', 'rhythm'], OPA_PG = ['prog', 'key', 'inv'],
+  OPA_FS = ['hand', 'tab', 'bpm', 'pbpm', 'group', 'part', 'partId', 'mine', 'handMine'];
+function opaPlaceSave(){
   try {
-    if (h === 'practice') { go('library'); return; }
-    if (h === 'notes' && window.ngReady) { ngPanel(false); if (!document.getElementById('ngDrill').hidden) ngShowHome(); }
-    if (h === 'rhythm' && window.rhReady) {
-      rhStop(); tpaStop(); CT.on = false; try { ctClickStop(); } catch (e) {}
-      ['rhDrill', 'ctDrill', 'tpDrill', 'abDrill'].forEach(id => { document.getElementById(id).hidden = true; });
-      rhHome();
-    }
-    if (h === 'ear' && window.earReady && !document.getElementById('earDrill').hidden) earShowHome();
-    if (h === 'progressions' && window.pgReady) { PG.cur = -1; pgRender(); document.getElementById('pgNow').textContent = pgTapHint(); }
+    if (opaPlaceFor === null || opaPlaceFor !== opaPlaceWho() || OPA_VIEW || document.documentElement.classList.contains('gated')) return;
+    const h = location.hash.slice(1), p = { h: h === 'home' ? '' : h, y: Math.round(window.scrollY), t: Date.now(), hands: HANDS.v, mp: MP.sel,
+      s: [scaleSel.value, keySel.value, whatSel.value, bpm, ARP_INV_ALL ? 'all' : ARP_INV], c: opaChecks(null, OPA_SC_CHK) };
+    if (h === 'library' || h === 'arps') p.q = libSearch.value;
+    if (h === 'pathplay') { p.o = opaCopy(TPA, OPA_TPA); p.tc = opaChecks(null, OPA_TP_CHK); }
+    if (h === 'progplay') p.o = opaCopy(PG, OPA_PG);
+    if (h === 'progressions') p.q = document.getElementById('pgSearch').value;
+    if (h === 'notes') { p.o = opaCopy(NG, OPA_NG); if (!opaShut('ngDrill') && NG.lastGo) p.lv = [NG.lastGo[0], NG.level, NG.lastGo[2]]; }
+    if (h === 'ear') { p.o = opaCopy(EAR, OPA_EAR); p.o.key = EAR.mode === 'play' && EAR.key0 != null && !opaShut('earDrill') ? EAR.key0 : EAR.key; if (!opaShut('earDrill')) p.lv = [EAR.mode, EAR.level]; }
+    if (h === 'rhythm') p.lv = !opaShut('rhDrill') ? ['rh', RH.level] : !opaShut('ctDrill') ? ['ct', CT.level] : !opaShut('tpDrill') ? ['tp', TP.level, TP.hands] : !opaShut('abDrill') ? ['ab', AB.lv] : null;
+    if (h === 'first') { p.lv = FS.open ? ['fs', FS.ex, FS.lv] : GM.run && !opaShut('gmGame') ? ['gm', GM.run.G.id, GM.run.lv] : !opaShut('nkGame') ? ['nk', NK.lv, NK.key] : null; if (FS.open) p.o = opaCopy(FS, OPA_FS); }
+    localStorage.setItem('opaPlace:' + opaPlaceWho(), JSON.stringify(p));
   } catch (e) {}
-  window.scrollTo(0, 0);
+}
+// Back to this student's place: once when the app opens and they are signed in, and again when someone else in the family
+// takes over, so nobody lands on a brother's or sister's page.
+let opaPlaceFor = null;
+const opaHash0 = location.hash.slice(1);
+function opaPlaceBack(){
+  if (OPA_VIEW || !(opaUser ? opaProfiles : opaSubActive)) return;
+  const who = opaPlaceWho(), first = opaPlaceFor === null; if (who === opaPlaceFor) return;
+  opaPlaceFor = who;
+  let p = null; try { p = JSON.parse(localStorage.getItem('opaPlace:' + who)); } catch (e) {}
+  const at = location.hash.slice(1), old = !p || !(Date.now() - p.t < OPA_PLACE_MS);
+  if (first) {
+    // an address opened on purpose wins over the saved place, and so does a page already picked while signing in
+    if (!p || at !== opaHash0 || (at && at !== 'home' && at !== p.h)) return;
+    if (old) { if (at && at !== 'home') go('home'); return; }
+  } else {
+    if (FS.open) fsClose();
+    if (window.lastShown) opaSectionLevels(window.lastShown);
+    if (old) { go('home'); return; }
+  }
+  if (!p.h) { if (at && at !== 'home') go('home'); return; }
+  opaAwayP = performance.now();
+  try {
+    if (HOUSES[p.s[0]]) { scaleSel.value = p.s[0]; keySel.value = p.s[1]; }
+    if (ALL_PATS.includes(p.s[2])) whatSel.value = p.s[2];
+    if (p.s[3] >= 40 && p.s[3] <= 200) bpm = p.s[3];
+    ARP_INV_ALL = p.s[4] === 'all'; ARP_INV = ARP_INV_ALL ? 0 : Number(p.s[4]) || 0;
+    opaChecks(p.c, OPA_SC_CHK); setHands(p.hands); MP.sel = p.mp || {};
+    [scaleSel, keySel].forEach(x => x.dispatchEvent(new Event('change'))); syncPicks(); showParams();
+    if (p.h === 'pathplay') { Object.assign(TPA, p.o); opaChecks(p.tc, OPA_TP_CHK); }
+    if (p.h === 'progressions' && p.o) p.h = 'progplay'; // a place kept before Progressions had a front page
+    if (p.h === 'progplay') { Object.assign(PG, p.o); document.getElementById('pgPick').value = String(PG.prog); }
+    if (p.h === 'progressions') document.getElementById('pgSearch').value = p.q || '';
+    if (p.h === 'notes') Object.assign(NG, p.o);
+    if (p.h === 'ear') Object.assign(EAR, p.o);
+    if (p.q && p.h !== 'progressions') libSearch.value = p.q;
+  } catch (e) {}
+  if (at === p.h) { route(); opaPlaceIn(p); return; }
+  addEventListener('hashchange', () => opaPlaceIn(p), { once: true });
+  location.hash = p.h;
+}
+// the page is up: open the level that was open, paused, and scroll to where it was
+function opaPlaceIn(p){
+  const L = p.lv; window.opaHeld = true;
+  try {
+    if (L && p.h === 'notes') ngOpen(L[0], L[1], L[2]);
+    if (L && p.h === 'ear') earOpen(L[0], L[1]);
+    if (L && p.h === 'rhythm') { if (L[0] === 'rh') rhOpen(L[1]); if (L[0] === 'ct') ctOpen(L[1]); if (L[0] === 'tp') { TP.hands = L[2]; tpOpen(L[1]); } if (L[0] === 'ab') abOpen(L[1]); }
+    if (L && L[0] === 'fs') { fsOpen(L[1], L[2]); Object.assign(FS, p.o); fsPop(); }
+    if (L && L[0] === 'gm') gmOpen(L[1], L[2]);
+    if (L && L[0] === 'nk') { NK.key = !!L[2]; nkStart(L[1]); }
+  } catch (e) {}
+  opaAwayP = performance.now(); opaHold();
+  const y = () => { if (window.opaHeld) window.scrollTo(0, p.y || 0); };
+  y(); requestAnimationFrame(y); setTimeout(y, 350); setTimeout(y, 900);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) opaAway(); else opaBack(); });
 addEventListener('pagehide', opaAway);
@@ -16443,7 +17103,7 @@ function opaProfShow(pick){
   if (opaProfile) { document.getElementById('whoBadgeName').textContent = opaProfile.username; document.getElementById('whoBadgeDot').textContent = opaProfile.username.trim().charAt(0); const own = !!(opaUser && opaUser.code); badge.setAttribute('aria-label', 'Practicing as ' + opaProfile.username + (own ? '. My practice' : '. Change profile')); badge.title = 'Practicing as ' + opaProfile.username + (own ? '' : ' · tap to change'); }
   opaWhoPlace(); opaRoomCheck();
   document.documentElement.classList.toggle('gated', !opaUser || show);
-  if (!show) return;
+  if (!show) { opaPlaceBack(); introMaybe(); return; }
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
   document.getElementById('whoName').value = '';
   document.getElementById('whoList').innerHTML = opaProfiles.map(p => '<button type="button" class="opa-who-btn' + (opaProfile && opaProfile.id === p.id ? ' on' : '') + '" data-pid="' + opaEsc(p.id) + '"><span class="opa-who-dot">' + opaEsc(p.username.trim().charAt(0)) + '</span>' + opaEsc(p.username) + '<i>›</i></button>').join('');
@@ -17072,7 +17732,7 @@ function opaGate(){
   const open = (!!opaUser && opaMember === true) || opaSubActive;
   const who = document.getElementById('opaWho'), me = document.getElementById('gateMe');
   g.hidden = open; document.documentElement.classList.toggle('gated', !open || !!(who && !who.hidden));
-  if (open) { me.hidden = true; return; }
+  if (open) { me.hidden = true; introMaybe(); return; }
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
   if (!opaChecked) return;
   const f = document.getElementById('gateFeed');
@@ -17272,7 +17932,7 @@ function subApply(s){
       document.getElementById('acctSubWho').textContent = 'Your One Path Away subscription is active and renews ' + d.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) + ' unless you cancel it. Your progress is saved on this device.';
     }
   }
-  if (was !== opaSubActive) { opaGate(); if (typeof opaMenuBadge === 'function') opaMenuBadge(); }
+  if (was !== opaSubActive) { opaGate(); if (typeof opaMenuBadge === 'function') opaMenuBadge(); opaPlaceBack(); }
 }
 async function subLoad(){
   const st = opaStore(); if (!st) return;
