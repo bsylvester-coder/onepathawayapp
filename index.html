@@ -915,6 +915,14 @@ html.home-still #libView{gap:14px}
 .hm-live:active{transform:scale(.96)}
 .hm-live:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (max-width:380px){.hm-live{gap:6px;padding:4px 10px 4px 9px;font-size:12px}}
+/* while class is on: a red dot and LIVE beside it (Bryant, Dec 23) */
+.on-air{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 7px;border-radius:999px;background:#fff;color:#a8142b;font:800 11px/1 Montserrat,system-ui,sans-serif;letter-spacing:.06em}
+.on-air[hidden]{display:none}
+.on-air i{width:8px;height:8px;border-radius:50%;background:#e3132f;animation:onAir 1.6s ease-in-out infinite}
+@keyframes onAir{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.on-air i{animation:none}}
+.hm-live.on{box-shadow:inset 0 0 0 1.5px #e3132f,0 4px 12px -4px rgba(0,0,0,.6);padding-left:6px}.hm-live.on svg{display:none}
+.rm-on{display:flex;align-items:center;gap:9px;margin:0;font-weight:700}.rm-on[hidden]{display:none}
 /* Bryant (Dec 23): Home as a winding path of piano keys. Each section is a stop on the road, in its own colour. */
 body.home-dark{background:#0f1020}
 body.home-dark::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
@@ -2098,18 +2106,20 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
         </div>
       </div>
     </div>
-    <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><a class="hm-live" id="hmRoom" href="#lesson" hidden><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a></div>
+    <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><a class="hm-live" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a></div>
   </nav>
   <div id="libLesson" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Live session</span><span></span></nav>
     <section class="card path-sec rm-card" id="rmStudent" hidden>
-      <h2>Ready for your lesson?</h2>
+      <p class="rm-on" hidden><span class="on-air"><i></i>LIVE</span>Class is on now</p>
+      <h2>Ready to play?</h2>
       <p>Get your piano ready, and headphones if you have them. Your teacher sees your name and lets you in.</p>
-      <a class="id-main rm-go" id="rmGo" target="_blank" rel="noopener">Go to the lesson room</a>
+      <a class="id-main rm-go" id="rmGo" target="_blank" rel="noopener">Join live session</a>
       <p class="label" id="rmWhere" hidden></p>
       <p class="label" id="rmFeed" role="status" hidden></p>
     </section>
     <section class="card path-sec rm-card" id="rmTeacher" hidden>
+      <p class="rm-on" hidden><span class="on-air"><i></i>LIVE</span>It's class time</p>
       <h2>Your lesson room</h2>
       <a class="id-main rm-go" id="rmOpen" target="_blank" rel="noopener">Open my lesson room</a>
       <h3 class="rm-h">Who can come in</h3>
@@ -16395,10 +16405,25 @@ async function opaRoomRpc(name, a){
   if (name === 'opa_room_on') return { data: true, error: null };
   const r = await opaSb.rpc(name, a); if (r.data && r.data.reason === 'off') r.data.reason = 'preview'; return r;
 }
+// Group class: Mondays and Wednesdays, 7 to 7:45 PM in North Carolina, wherever the student is. off: weeks without class,
+// first and last day. The lesson room keeps the same times in js/classes.js: change both.
+var OPA_CLASS = { days: [1, 3], from: 19 * 60, to: 19 * 60 + 45, off: [['2026-12-23', '2027-01-03']] };
+function opaClassOn(now){
+  const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).forEach(x => { p[x.type] = x.value; });
+  const day = p.year + '-' + p.month + '-' + p.day, at = +p.hour * 60 + +p.minute;
+  return OPA_CLASS.days.includes(new Date(day + 'T12:00:00Z').getUTCDay()) && at >= OPA_CLASS.from && at < OPA_CLASS.to && !OPA_CLASS.off.some(o => day >= o[0] && day <= o[1]);
+}
+// On a preview, ?live in the address shows it as if class were on.
+function opaRoomLive(){
+  const on = opaClassOn(new Date()) || (/^deploy-preview-/.test(location.hostname) && /[?&]live\b/.test(location.search)), a = document.getElementById('hmRoom');
+  a.classList.toggle('on', on); a.querySelector('.on-air').hidden = !on; document.querySelectorAll('.rm-on').forEach(x => { x.hidden = !on; });
+}
+setInterval(opaRoomLive, 15000); document.addEventListener('visibilitychange', opaRoomLive);
 var opaRoomFor = null, opaRoomAt = 0, opaRoomBusy = false;
 function opaRoomWho(){ return !opaUser || !opaProfile ? null : opaUser.code ? { p_session: opaCode.s } : { p_profile: opaProfile.id }; }
 function opaRoomShow(on){ const a = document.getElementById('hmRoom'); if (a.hidden !== !on) a.hidden = !on; }
 function opaRoomCheck(){
+  opaRoomLive();
   const w = opaRoomWho(), pid = opaProfile && opaProfile.id;
   if (opaUser && opaTeacher) opaRoomShow(true);
   else if (!w) { opaRoomFor = null; opaRoomShow(false); }
