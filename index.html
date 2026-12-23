@@ -46,7 +46,7 @@ addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload();
           <label><span class="opa-vh">Code from the email</span><input type="text" id="gateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email"></label>
           <button type="button" class="opa-btn" id="gateVerify">Sign in</button>
         </div>
-        <button type="button" class="opa-link" id="gateScan" hidden>Scan my student code</button>
+        <div class="opa-row-links" id="gateScans" hidden><button type="button" class="opa-link" id="gateScan">Scan student code</button><button type="button" class="opa-link" id="gateScanTeach">Scan teacher code</button></div>
         <a class="opa-link" id="gateBuy" href="plans.html" style="text-align:center;text-decoration:none">Not a student? Get One Path Away</a>
         <button type="button" class="opa-link" id="gateAsk">New to Durham Music Academy? Request access</button>
         <div id="gateAskBox" hidden class="opa-stack">
@@ -96,7 +96,7 @@ addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload();
 <div class="opa-gate opa-scan" id="opaScan" role="dialog" aria-modal="true" aria-labelledby="scanTitle" hidden>
   <div class="opa-gate-card">
     <h1 id="scanTitle">Scan your code</h1>
-    <p class="opa-sub">Hold the QR code from your teacher in front of the camera.</p>
+    <p class="opa-sub" id="scanSub">Hold the QR code from your teacher in front of the camera.</p>
     <div class="opa-scan-box"><video id="scanVideo" playsinline muted></video></div>
     <p class="ng-feed" id="scanFeed" aria-live="polite"></p>
     <button type="button" class="opa-link" id="scanStop">Cancel</button>
@@ -699,6 +699,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .tch-ask-row button{border:0;border-radius:10px;padding:9px 14px;font:600 15px system-ui,sans-serif;cursor:pointer}.tch-ask-row .ok{background:#0071e3;color:#fff}.tch-ask-row .no{background:rgba(127,127,127,.18);color:inherit}
 .tch-tries span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(127,127,127,.14)}
 .tch-code{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#e3f4e8;color:#17663a;font-size:12px;font-weight:700;vertical-align:1px}
+.opa-gate #gateScans{gap:4px 8px}@media(max-width:400px){.opa-gate #gateScans .opa-link{font-size:16px;padding:6px 4px}}
 .opa-scan-box{position:relative;width:100%;aspect-ratio:1;border-radius:20px;overflow:hidden;background:#1d1d1f}.opa-scan-box video{width:100%;height:100%;object-fit:cover;display:block}
 .opa-scan-box::after{content:"";position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:18px;pointer-events:none}
 .qrs{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;overflow:auto;background:rgba(17,20,45,.55);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
@@ -17010,38 +17011,55 @@ function opaSignOut(){
   Promise.race([sb.rpc('opa_code_close', { p_session: opaCode.s }), new Promise(r => setTimeout(r, 4000))]).then(opaCodeForget, opaCodeForget);
 }
 document.getElementById('gateOther').addEventListener('click', opaCodeForget);
-// "Scan my student code" on the sign-in screen, for a computer or tablet where the camera app doesn't read codes. Not inside the
-// iPhone app: that build has no camera permission. Nothing it sees leaves the device; it only looks for a student code.
+// "Scan student code" on the sign-in screen, for a computer or tablet where the camera app doesn't read codes. Not inside the
+// iPhone app: that build has no camera permission. Nothing it sees leaves the device; it only looks for the one kind of code asked for.
+// Bryant (Dec 23): "obviously we have scan student code, but then let's have an option that says scan teacher code." His teacher
+// code holds only the address of the lesson room's teacher page, no passcode, and that page asks for his passcode itself. So this
+// signs no one in and gives no teacher access: it opens that one page, always from the address written here, never from the code.
+const OPA_TEACH_PAGE = 'https://dma-lesson-room.netlify.app/teacher.html';
 function opaLib(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-let opaCam = null;
-function opaScanStop(){ if (opaCam) opaCam.getTracks().forEach(t => t.stop()); opaCam = null; document.getElementById('scanVideo').srcObject = null; document.getElementById('opaScan').hidden = true; }
-async function opaScanOpen(){
+let opaCam = null, opaScanRun = 0;
+function opaScanStop(){ opaScanRun++; if (opaCam) opaCam.getTracks().forEach(t => t.stop()); opaCam = null; document.getElementById('scanVideo').srcObject = null; document.getElementById('opaScan').hidden = true; }
+async function opaScanOpen(teach){
   const box = document.getElementById('opaScan'), v = document.getElementById('scanVideo'), f = document.getElementById('scanFeed');
   const say = (t, c) => { f.className = 'ng-feed' + (c ? ' ' + c : ''); f.textContent = t; };
+  const run = ++opaScanRun; // cancelled, or opened again for the other kind of code, while the camera was starting
+  document.getElementById('scanTitle').textContent = teach ? 'Scan your teacher code' : 'Scan your student code';
+  document.getElementById('scanSub').textContent = teach ? "Hold your teacher QR code in front of the camera. It opens the lesson room's teacher page, where you type your passcode." : 'Hold the QR code from your teacher in front of the camera.';
   box.hidden = false; say('Starting the camera...');
   try {
     if (!window.jsQR) await opaLib('vendor/jsqr-1.4.0.js');
     const cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-    if (box.hidden) { cam.getTracks().forEach(t => t.stop()); return; }
+    if (run !== opaScanRun) { cam.getTracks().forEach(t => t.stop()); return; }
     opaCam = cam; v.srcObject = cam; await v.play();
-  } catch (e) { say(e && e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this site in your browser, or sign in with your email.' : "The camera couldn't start. Sign in with your email instead.", 'no'); return; }
+  } catch (e) {
+    if (run !== opaScanRun) return;
+    const no = e && e.name === 'NotAllowedError';
+    say(teach ? (no ? "The camera is blocked. Allow it for this site in your browser, or scan the code with your phone's camera." : "The camera couldn't start. Scan the code with your phone's camera instead.")
+      : no ? 'The camera is blocked. Allow it for this site in your browser, or sign in with your email.' : "The camera couldn't start. Sign in with your email instead.", 'no'); return;
+  }
   say('Looking for your code...');
   const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
   const look = () => {
-    if (!opaCam) return;
+    if (!opaCam || run !== opaScanRun) return;
     if (v.videoWidth) {
       const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
       cx.drawImage(v, 0, 0, cv.width, cv.height);
       const hit = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height), m = hit && /#s=([A-Za-z0-9_-]{22})$/.exec(hit.data);
-      if (m) { try { sessionStorage.setItem('opaScan', m[1]); } catch (e) {} opaScanStop(); location.reload(); return; }
-      if (hit && hit.data) say("That isn't a One Path Away student code.", 'no');
+      const isTeach = !!hit && hit.data === OPA_TEACH_PAGE;
+      if (m && !teach) { try { sessionStorage.setItem('opaScan', m[1]); } catch (e) {} opaScanStop(); location.reload(); return; }
+      if (isTeach && teach) { opaScanStop(); location.assign(OPA_TEACH_PAGE); return; }
+      if (m) say('This is a student code. Tap Cancel, then tap Scan student code.', 'no');
+      else if (isTeach) say('This is the teacher code. Tap Cancel, then tap Scan teacher code.', 'no');
+      else if (hit && hit.data) say(teach ? "This isn't the teacher code." : "This isn't a One Path Away student code.", 'no');
     }
     setTimeout(look, 160);
   };
   look();
 }
-document.getElementById('gateScan').hidden = OPA_IN_APP || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-document.getElementById('gateScan').addEventListener('click', opaScanOpen);
+document.getElementById('gateScans').hidden = OPA_IN_APP || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+document.getElementById('gateScan').addEventListener('click', () => opaScanOpen(false));
+document.getElementById('gateScanTeach').addEventListener('click', () => opaScanOpen(true));
 document.getElementById('scanStop').addEventListener('click', opaScanStop);
 // Bryant (Dec 17): the app opens to the public. Anyone can make a free account with their email, but only Durham
 // Music Academy students (the member list, checked by the server) get in free; everyone else subscribes in the iPhone app.
