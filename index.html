@@ -857,7 +857,7 @@ body.home-dark .credit{color:rgba(236,236,241,.7)}
 .pl-by{font:600 13px Montserrat,system-ui,sans-serif;color:#9a9aa8}
 .pl-buy{justify-self:end;padding:8px 16px;border-radius:999px;background:#e8a54a;color:#14110b;font:800 15px Montserrat,system-ui,sans-serif;text-decoration:none}
 .pl-how{margin:4px 0 0;color:#b4b4c2;font:600 14px/1.5 Montserrat,system-ui,sans-serif;text-align:center}
-html.opa-app .pl-buy,html.opa-app .pl-how,html.opa-app #gateBuy{display:none}
+html.opa-app .pl-buy,html.opa-app .pl-how,html.opa-app #gateBuy,html.opa-app #hmPlans,html.opa-app #libPlans{display:none!important}
 @media (max-width:420px){.pl-card{padding:18px 16px}.pl-name{font-size:20px}.pl-price{font-size:32px}.pl-badge{font-size:12.5px}.pl-sub{font-size:14px}}
 .hm-row:active{background:rgba(255,255,255,.12)}
  /* Home holds still: it fits one screen, so it never scrolls or bounces */
@@ -7510,6 +7510,8 @@ function route(){
   const libMenu = document.getElementById('libMenu'), home = !practice && (h === '' || h === 'home');
   const libAbout = document.getElementById('libAbout'), about = h === 'about';
   libAbout.hidden = !about;
+  // Inside the iPhone app the Plans page (card prices) never shows: Apple only allows its own in-app purchase there.
+  if (h === 'plans' && document.documentElement.classList.contains('opa-app')) { location.replace('#home'); return; }
   const libPlans = document.getElementById('libPlans'), plans = h === 'plans';
   libPlans.hidden = !plans;
   const libAccount = document.getElementById('libAccount'), account = h === 'account';
