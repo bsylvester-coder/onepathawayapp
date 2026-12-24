@@ -1,4 +1,4 @@
-/* The student portal (portal.html). Each person sees only what the server's portal_me gives for the email they signed in with; this page holds no records of its own. */
+/* The student portal (portal.html). Each person sees only what the server gives for the email they signed in with, or for the one student whose QR code they scanned; this page holds no records of its own. */
 (function () {
   // the booking pages in Carly. The three weekly ones are for current students only, and Bryant approves each booking. Empty until they are set up.
   var LINKS = { portal: 'https://dmaonepathaway.netlify.app/portal.html', app: 'index.html', hub: 'https://hub.durhammusicacademy.com', discovery: 'https://carlyassistant.com/book/bsylvester/consultation-call-with-bryant-sylvester', trial: 'https://carlyassistant.com/book/bsylvester/trial-lesson-with-bryant-sylvester', weekly: { 30: '', 45: '', 60: '' } };
@@ -7,7 +7,18 @@
   var app = document.getElementById('app'), sheet = document.getElementById('sheet'), D = null, desk = null, sets = [], tab = 'lessons', openSet = -1, book = { student: '', minutes: 0 };
   var now = function () { return demo ? demo.now() : Date.now(); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
-  var call = function (name, args) { return demo ? demo.call(name, args) : sb.rpc(name, args || {}).then(function (r) { if (r.error) throw new Error(r.error.message || 'failed'); return r.data; }); };
+  // A scanned QR code signs in one student and nothing else. The server trades the code for a key (the same one, kept in the same place, as in One Path Away),
+  // and the key opens only the portal_code_ functions, which never read payments or invoices. Those calls carry no email sign-in, even when a parent is signed in here too.
+  var pub = !sb ? null : window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'portal-code' } });
+  var code = null, way = '', keep = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} } };
+  var kept = function () { try { var c = JSON.parse(keep.get('opaCode')); return c && typeof c.s === 'string' ? c : null; } catch (e) { return null; } };
+  var answer = function (r) { if (r.error) throw new Error(r.error.message || 'failed'); return r.data; };
+  var call = function (name, args) {
+    if (demo) return demo.call(name, args);
+    if (!code) return sb.rpc(name, args || {}).then(answer);
+    var a = Object.assign({ p_session: code.s }, args); delete a.p_student; // the server knows whose code it is
+    return pub.rpc(name.replace('portal_', 'portal_code_'), a).then(answer);
+  };
   var $ = function (s, r) { return (r || document).querySelector(s); }, all = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
 
   // times show in the reader's own time zone, wherever they are; the teacher's page is always Eastern
@@ -23,20 +34,28 @@
   var student = function (id) { return D.students.filter(function (s) { return s.id === id; })[0] || { name: '' }; };
   var hrs = function () { return D && D.notice_hours || 48; };
   var CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7v5.3l3.4 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var QR = '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M5 5h14v14H5zM29 5h14v14H29zM5 29h14v14H5z"/><path d="M10.5 12h3M34.5 12h3M10.5 36h3M29 30.5h5v5h-5zM38.5 29v4.5M43 38v5h-5M29 41.5h4" stroke-linecap="round"/></svg>';
   var notice = function () { return '<div class="notice">' + CLOCK + '<p>If you need to cancel a lesson, please give at least <b>' + hrs() + ' hours\' notice</b>. Want to keep it? Find a new time instead.</p></div>'; };
   var demoBar = function () { return demo ? '<p class="demo"><b>Preview.</b> Every student, lesson time and payment here is made up, and today is Sunday, January 3.</p>' : ''; };
   var SAY = { taken: 'Someone just took that time. Pick another one.', already_asked: 'You already asked to change this lesson.', too_many: 'Five requests are already waiting. Once those are answered, you can ask for more.', lesson: 'That lesson has changed. Close this and look again.', no_access: "This sign-in can't do that." };
   var why = function (e) { for (var k in SAY) if (String(e && e.message).indexOf(k) >= 0) return SAY[k]; return "That didn't go through. Check your internet connection and try again."; };
 
   // ---------- signing in ----------
+  // three ways in, each with its own address for the website's sign-in page: #scan, #email and #teacher
+  // Bryant, Dec 24: the headline ("... all in one place") is out, on both; the gold name of the page and the rest stay as they were.
   function gate(msg) {
-    D = desk = null; tab = 'lessons';
-    app.innerHTML = demoBar() + '<header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p>Student portal</p><h1>Your lessons, all in one place</h1></header>' +
-      '<p class="lead">See what\'s next, find a new time when life changes, and look back at your payments.</p>' +
-      (demo ? '<div class="who"><h3>Who do you want to try it as?</h3>' + demo.people.map(function (p) { return '<button type="button" data-as="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>'; }).join('') + '</div>' : '') +
-      '<form class="card" id="inForm" novalidate><label class="field" style="margin-top:0">Your email<input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required></label>' +
+    D = desk = null; tab = 'lessons'; code = null;
+    var T = way === 'teacher', S = way === 'scan', top = T ? ['Teacher', 'Answer requests, copy your booking links, and see what each family can open.'] : ['Student portal', S ? 'See what\'s next, find a new time when life changes, and play along with your video lessons.' : 'See what\'s next, find a new time when life changes, and look back at your payments.'];
+    app.innerHTML = demoBar() + '<header class="top"><img src="dma-logo-white-llc.png" width="520" height="392" alt="Durham Music Academy LLC"><h1>' + top[0] + '</h1></header>' +
+      '<p class="lead">' + top[1] + '</p>' +
+      (S ? '<div class="card qr">' + QR + '<h3>Sign in with your QR code</h3><p class="dim">Hold the card from your teacher up to your camera.</p><button class="go" type="button" id="scan">Open the camera</button><p class="say" id="say" role="status">' + esc(msg || '') + '</p></div><p class="or"><button class="plain" type="button" data-way="email">Use my email instead</button></p>' : '') +
+      (demo ? '<div class="who"><h3>Who do you want to try it as?</h3>' + demo.people.filter(function (p) { var c = /^code:/.test(p[0]), t = p[0] === 'bryant@example.com'; return S ? c : T ? t : !c && !t; }).map(function (p) { return '<button type="button" data-as="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>'; }).join('') + '</div>' : '') +
+      (S ? '' : '<form class="card" id="inForm" novalidate><label class="field" style="margin-top:0">Your email<input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required></label>' +
       '<button class="go" id="send">Email me a code</button><div id="codeBox" hidden><label class="field">The code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label><button class="go" type="button" id="enter">Open my portal</button></div>' +
-      '<p class="say" id="say" role="status">' + esc(msg || '') + '</p></form>';
+      '<p class="say" id="say" role="status">' + esc(msg || '') + '</p></form><p class="or">' + (T ? '<button class="plain" type="button" data-way="email">I\'m a student or a parent</button>' : '<button class="soft" type="button" data-way="scan">Scan my student QR code</button><br><button class="plain" type="button" data-way="teacher">I\'m the teacher</button>') + '</p>');
+    all('[data-way]').forEach(function (b) { b.addEventListener('click', function () { way = b.dataset.way; gate(); scrollTo(0, 0); }); });
+    if (demo) all('[data-as^="code:"]').forEach(function (b) { b.addEventListener('click', function () { demo.setMe(b.dataset.as); open().then(function () { scrollTo(0, 0); }); }); });
+    if (S) return $('#scan').addEventListener('click', scan);
     var say = function (t, ok) { $('#say').textContent = t; $('#say').className = 'say' + (ok ? ' ok' : ''); };
     var send = function () {
       var e = $('#email').value.trim().toLowerCase(), b = $('#send'); if (b.disabled) return;
@@ -55,21 +74,73 @@
       var e = $('#email').value.trim().toLowerCase(), c = $('#code').value.replace(/\D/g, ''); if (!c) return say('Type the code from the email.');
       if (demo) { if (c !== '123456') return say('In this preview the code is 123456.'); demo.setMe(e); return go(); }
       say('Checking the code...', true);
-      sb.auth.verifyOtp({ email: e, token: c, type: 'email' }).then(function (r) { if (r.error) say('That code did not work. Only the code in the newest email works.'); else go(); });
+      sb.auth.verifyOtp({ email: e, token: c, type: 'email' }).then(function (r) { if (r.error) return say('That code did not work. Only the code in the newest email works.'); code = null; keep.set('portalWay', 'email'); go(); });
     };
     $('#inForm').addEventListener('submit', function (ev) { ev.preventDefault(); send(); });
     $('#code').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enter(); } });
     $('#enter').addEventListener('click', enter);
     all('[data-as]').forEach(function (b) { b.addEventListener('click', function () { $('#email').value = b.dataset.as; send(); setTimeout(function () { if ($('#code')) { $('#code').value = '123456'; $('#enter').scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 60); }); });
   }
-  function leave() { if (demo) { demo.setMe(null); return gate(); } sb.auth.signOut({ scope: 'local' }).then(function () { gate(); }, function () { gate(); }); }
+  function leave() {
+    var out = function () { gate(); }; way = byCode() ? 'scan' : D && D.teacher ? 'teacher' : '';
+    if (demo) { demo.setMe(null); return out(); }
+    if (code) { var s = code.s; keep.set('opaCode', null); keep.set('portalWay', null); return pub.rpc('opa_code_close', { p_session: s }).then(out, out); } // signs this device out of One Path Away too, as in the app
+    sb.auth.signOut({ scope: 'local' }).then(out, out);
+  }
+  function byCode() { return demo ? /^code:/.test(demo.me() || '') : !!code; }
+  function useEmail() { // from a student's own view to the family's email. The code stays signed in for One Path Away
+    way = 'email'; if (demo) { demo.setMe(null); return gate(); }
+    code = null; keep.set('portalWay', 'email'); start();
+  }
+
+  // ---------- the QR code ----------
+  // Nothing the camera sees leaves this device; it only looks for a One Path Away student code (its address ends in #s= and 22 characters).
+  var cam = null, turn = 0;
+  function camOff() { turn++; if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }
+  function scan() {
+    camOff(); var run = turn;
+    show('<h2 id="sheetT">Scan your student code</h2><p class="dim" style="margin-top:8px">Hold the QR code from your teacher in front of the camera.</p><div class="cam"><video playsinline muted></video></div><p class="say ok" id="camSay" role="status">Starting the camera...</p><div id="camAgain"></div>');
+    var v = $('video', sheet), say = function (t, no) { var e = $('#camSay'); if (e) { e.textContent = t; e.className = 'say' + (no ? '' : ' ok'); } };
+    var stuck = function (t, again) { if (!sheet.open) return; camOff(); $('.cam', sheet).hidden = true; say(t, true); $('#camAgain').innerHTML = '<div class="row">' + (again ? '<button class="soft" id="rescan">Scan again</button>' : '') + '<button class="soft" id="byMail">Use my email</button></div>'; if (again) $('#rescan').addEventListener('click', scan); $('#byMail').addEventListener('click', function () { close(); way = 'email'; gate(); }); };
+    var lib = window.jsQR ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'vendor/jsqr-1.4.0.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    lib.then(function () { return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }).then(function (c) {
+      if (run !== turn) return c.getTracks().forEach(function (t) { t.stop(); });
+      cam = c; v.srcObject = c; return v.play().then(function () {
+        if (run !== turn) return; say('Looking for your code...');
+        var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+        (function look() {
+          if (run !== turn) return;
+          if (v.videoWidth) {
+            var k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cx.drawImage(v, 0, 0, cv.width, cv.height);
+            var hit = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height), m = hit && /#s=([A-Za-z0-9_-]{22})$/.exec(hit.data);
+            if (m) { camOff(); $('.cam', sheet).hidden = true; say('Signing you in...'); return trade(m[1], stuck); }
+            if (hit && hit.data) say("This isn't a One Path Away student code.", true);
+          }
+          setTimeout(look, 160);
+        })();
+      });
+    }).catch(function (e) { if (run === turn) stuck(e && e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this site in your browser, then scan again.' : "The camera couldn't start here. You can use your email instead.", true); });
+  }
+  function trade(c, stuck) {
+    var go = function () { close(); return open().then(function () { scrollTo(0, 0); }); };
+    if (demo) { demo.setMe('code:maya'); return go(); } // the preview sends the code nowhere: any student code opens made-up Maya
+    pub.rpc('opa_code_open', { p_code: c }).then(function (r) {
+      var d = r.data; if (r.error || !d) return stuck("The portal couldn't be reached. Check your internet connection, then scan again.", true);
+      if (!d.ok) return stuck(d.reason === 'wait' ? 'Too many codes were tried from here. Wait 15 minutes, then scan again.' : "This code doesn't work. It may have been replaced or turned off. Ask your teacher for a new one.", d.reason !== 'wait');
+      var old = kept(); if (old) pub.rpc('opa_code_close', { p_session: old.s }).then(function () {}, function () {});
+      code = { s: d.session, id: d.id, u: d.username }; keep.set('opaCode', JSON.stringify(code)); keep.set('portalWay', 'code'); go();
+    }, function () { stuck("The portal couldn't be reached. Check your internet connection, then scan again.", true); });
+  }
 
   function open() {
     // the video lessons come from the server only after sign-in, so their addresses are not in this page
     var watch = function () { return call('portal_watch').then(function (v) { sets = v || []; }, function () { sets = []; }); };
     return call('portal_me').then(function (d) { D = d; return watch(); }).then(function () { return D.teacher ? call('portal_desk').then(function (k) { desk = k; if (!/requests|learn|links|people/.test(tab)) tab = 'requests'; }) : null; }).then(draw, function (e) {
-      if (/sign_in|JWT|permission/i.test(e.message)) return gate();
-      D = null; app.innerHTML = '<p class="lead">Your portal could not open just now.</p><div class="row" style="justify-content:center"><button class="soft" id="again">Try again</button><button class="soft" id="out">Sign out</button></div>';
+      if (code && /sign_in/.test(e.message)) { keep.set('opaCode', null); way = 'scan'; return gate("You're signed out. Scan your student code again. If it doesn't work, ask your teacher for a new one."); }
+      if (!code && /sign_in|JWT|permission/i.test(e.message)) return gate();
+      D = null;
+      if (/not_linked/.test(e.message)) { app.innerHTML = '<div class="card" style="margin-top:12vh"><h3>Your code isn\'t on the portal yet</h3><p class="dim" style="margin-top:8px">Your practice still opens in One Path Away. To see your lessons here, sign in with your email.</p><div class="row"><a class="soft" href="' + LINKS.app + '">Open the app</a><button class="soft" id="mail">Use my email</button></div></div>'; return $('#mail').addEventListener('click', useEmail); }
+      app.innerHTML = '<p class="lead">Your portal could not open just now.</p><div class="row" style="justify-content:center"><button class="soft" id="again">Try again</button><button class="soft" id="out">Sign out</button></div>';
       $('#again').addEventListener('click', open); $('#out').addEventListener('click', leave);
     });
   }
@@ -80,11 +151,11 @@
     if (!T.some(function (t) { return t[0] === tab; })) tab = T[0][0];
     var names = D.students.map(function (s) { return first(s.name); }), who = D.teacher ? 'Bryant' : D.payers.length ? first(D.payers[0].name) : names[0] || '';
     var none = !D.teacher && !D.students.length && !D.payers.length;
-    app.innerHTML = demoBar() + '<header class="hello"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><div><p>Student portal</p><h1>Hi' + (who ? ' ' + esc(who) : '') + '</h1></div></header>' +
+    app.innerHTML = demoBar() + '<header class="hello"><img src="dma-logo-white-llc.png" width="520" height="392" alt="Durham Music Academy LLC"><div><p>Student portal</p><h1>Hi' + (who ? ' ' + esc(who) : '') + '</h1></div></header>' +
       (none ? '<div class="card"><h3>This email isn\'t linked to a student yet</h3><p class="dim" style="margin-top:8px">You signed in with ' + esc(D.email) + '. If you use another email for your lessons, sign out and try that one.</p></div>'
         : '<div class="tabs" role="tablist">' + T.map(function (t) { return '<button role="tab" id="t-' + t[0] + '" aria-controls="panel" aria-selected="' + (t[0] === tab) + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><section id="panel" role="tabpanel" aria-labelledby="t-' + tab + '">' + PAGE[tab]() + '</section>') +
-      '<p class="foot"><span class="dim">' + esc(D.email) + '</span><br><button class="plain" id="out">Sign out</button></p>';
-    $('#out').addEventListener('click', leave);
+      '<p class="foot"><span class="dim">' + (D.code ? 'Signed in with a QR code. Payments and invoices open with your family\'s email.</span><br><button class="plain" id="mail">Sign in with email</button> ' : esc(D.email) + '</span><br>') + '<button class="plain" id="out">Sign out</button></p>';
+    $('#out').addEventListener('click', leave); if (D.code) $('#mail').addEventListener('click', useEmail);
     all('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { tab = b.dataset.tab; draw(); scrollTo(0, 0); $('#t-' + tab).focus({ preventScroll: true }); }); });
     all('[data-do]').forEach(function (b) { b.addEventListener('click', function () { DO[b.dataset.do](b.dataset.id, b); }); });
     var on = $('#panel'); if (on) all('[data-set]', on).forEach(function (b) { b.addEventListener('click', function () { book[b.dataset.set] = b.dataset.set === 'minutes' ? +b.dataset.v : b.dataset.v; draw(); }); });
@@ -142,7 +213,7 @@
       var R = desk.requests, W = R.filter(function (r) { return r.status === 'waiting'; }), O = R.filter(function (r) { return r.status !== 'waiting'; });
       var what = function (r) { return r.kind === 'cancel' ? 'Cancel ' + when(r.was) : r.kind === 'move' ? 'Move to ' + when(r.starts) : 'One more lesson, ' + when(r.starts); };
       return '<h2 class="head" style="margin-top:18px">' + (W.length ? W.length + ' waiting for you' : 'Nothing waiting for you') + '</h2>' + (W.length ? '' : '<p class="dim" style="margin-top:8px">When a student asks to move, cancel or add a lesson, it shows here.</p>') + W.map(function (r) {
-        return '<article class="card"><h3>' + esc(r.student) + '</h3><p class="when">' + esc(what(r)) + '</p><p>' + (r.kind === 'move' ? 'From ' + esc(when(r.was)) + ', ' : '') + r.minutes + ' minutes</p>' + (r.note ? '<p class="dim" style="margin-top:8px">"' + esc(r.note) + '"</p>' : '') + (r.short_notice ? '<span class="tag warn">Less than ' + hrs() + ' hours\' notice</span>' : '') + '<p class="dim" style="margin-top:10px">Asked by ' + esc(r.asked_by) + '</p><div class="row"><button class="soft" data-do="yes" data-id="' + esc(r.id) + '" style="color:#1c1530;background:linear-gradient(#ffdc7c,#f0b645)">Approve</button><button class="soft" data-do="no" data-id="' + esc(r.id) + '">Decline</button></div></article>';
+        return '<article class="card"><h3>' + esc(r.student) + '</h3><p class="when">' + esc(what(r)) + '</p><p>' + (r.kind === 'move' ? 'From ' + esc(when(r.was)) + ', ' : '') + r.minutes + ' minutes</p>' + (r.note ? '<p class="dim" style="margin-top:8px">"' + esc(r.note) + '"</p>' : '') + (r.short_notice ? '<span class="tag warn">Less than ' + hrs() + ' hours\' notice</span>' : '') + '<p class="dim" style="margin-top:10px">' + (r.asked_by === 'QR code' ? "Asked with the student's QR code" : 'Asked by ' + esc(r.asked_by)) + '</p><div class="row"><button class="soft" data-do="yes" data-id="' + esc(r.id) + '" style="color:#1c1530;background:linear-gradient(#ffdc7c,#f0b645)">Approve</button><button class="soft" data-do="no" data-id="' + esc(r.id) + '">Decline</button></div></article>';
       }).join('') + (O.length ? '<h2 class="head">Answered</h2><ul class="list">' + O.slice(0, 20).map(function (r) { return '<li><div class="a"><b>' + esc(r.student) + '</b><span>' + esc(what(r)) + '</span></div><div class="b"><span' + (r.status === 'declined' ? ' class="due"' : '') + '>' + (r.status === 'approved' ? 'Approved' : 'Declined') + '</span></div></li>'; }).join('') + '</ul><p class="dim" style="margin-top:12px">Your Google Calendar doesn\'t change by itself yet. Move or remove the lesson there after you approve.</p>' : '') + '<p class="dim" style="margin-top:20px">Times are Eastern Time.</p>';
     },
     links: function () {
@@ -150,13 +221,13 @@
       return '<h2 class="head" style="margin-top:18px">For current students</h2><ul class="list">' + row('Student portal', 'The one link to send them', LINKS.portal) + [30, 45, 60].map(function (m) { return row(m + ' minutes, weekly', 'You approve each booking', LINKS.weekly[m]); }).join('') + '</ul><h2 class="head">For new students</h2><ul class="list">' + row('Discovery session', '30 minutes, one time', LINKS.discovery) + row('Trial lesson', '30 minutes, one time', LINKS.trial) + '</ul>' + (demo ? '<p class="dim" style="margin-top:14px">The two new student links are your real booking pages. The student portal link works once the portal is live.</p>' : '');
     },
     people: function () {
-      return '<h2 class="head" style="margin-top:18px">Who sees what</h2><p class="dim" style="margin-top:8px">Each email opens only what is listed under it.</p><ul class="list">' + desk.people.map(function (p) { return '<li><div class="a"><b>' + esc(p.email) + '</b><span>Lessons: ' + (p.students.map(esc).join(', ') || 'none') + '</span><span>Invoices and payments: ' + (p.payers.map(esc).join(', ') || 'hidden') + '</span></div></li>'; }).join('') + '</ul>';
+      return '<h2 class="head" style="margin-top:18px">Who sees what</h2><p class="dim" style="margin-top:8px">Each email opens only what is listed under it. A student\'s QR code opens that one student\'s lessons and videos, never payments or invoices.</p><ul class="list">' + desk.people.map(function (p) { return '<li><div class="a"><b>' + esc(p.email) + '</b><span>Lessons: ' + (p.students.map(esc).join(', ') || 'none') + '</span><span>Invoices and payments: ' + (p.payers.map(esc).join(', ') || 'hidden') + '</span></div></li>'; }).join('') + '</ul>';
     }
   };
 
   // ---------- asking ----------
   var close = function () { if (sheet.open) sheet.close(); };
-  sheet.addEventListener('close', function () { if ($('iframe', sheet)) sheet.innerHTML = ''; }); // a closed video stops playing
+  sheet.addEventListener('close', function () { camOff(); if ($('iframe, video', sheet)) sheet.innerHTML = ''; }); // a closed video stops playing, and the camera goes off
   sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
   function show(html) { sheet.innerHTML = '<div class="sheet"><button class="x" aria-label="Close">&times;</button>' + html + '</div>'; $('.x', sheet).addEventListener('click', close); if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
   function times(title, minutes, next) {
@@ -212,7 +283,16 @@
     copy: function (u, b) { var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1800); }, hand = function () { show('<h2 id="sheetT">Copy this link</h2><p style="margin-top:12px;overflow-wrap:anywhere;user-select:all">' + esc(u) + '</p>'); }; if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, hand); else hand(); }
   };
 
-  if (demo) { if (demo.me()) open(); else gate(); }
-  else if (!sb) { app.innerHTML = '<p class="lead">The portal could not load. Check your internet connection, then reload this page.</p>'; }
-  else sb.auth.getSession().then(function (r) { if (r.data && r.data.session) open(); else gate(); }, function () { gate(); });
+  // Which sign-in to open: the one the address asks for, else the one used here last, else the student's code when there is one (it shows the least).
+  function start() {
+    if (demo) { var m = demo.me(), c = byCode(); return m && (!way || (way === 'scan' ? c : way === 'teacher' ? m === 'bryant@example.com' : !c)) ? open() : gate(); }
+    var k = kept();
+    if (k && (way === 'scan' || !way && keep.get('portalWay') !== 'email')) { code = k; return open(); }
+    if (way === 'scan') return gate();
+    code = null; sb.auth.getSession().then(function (r) { if (r.data && r.data.session) open(); else gate(); }, function () { gate(); });
+  }
+  function fromAddress() { var m = /^#(scan|email|teacher)$/.exec(location.hash); if (m) { way = m[1]; history.replaceState(null, '', location.pathname + location.search); } return !!m; }
+  addEventListener('hashchange', function () { if (fromAddress()) start(); });
+  fromAddress();
+  if (!demo && !sb) app.innerHTML = '<p class="lead">The portal could not load. Check your internet connection, then reload this page.</p>'; else start();
 })();

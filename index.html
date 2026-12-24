@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#f5f5f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="One Path Away">
-<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="favicon.ico"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -123,6 +123,7 @@ if (location.origin + '/' === OPA_LIVE && !navigator.standalone && !matchMedia('
 <button type="button" class="opa-who-badge" id="opaWhoBadge" hidden aria-label="Change profile"><span class="opa-who-dot" id="whoBadgeDot"></span><b id="whoBadgeName"></b><svg class="opa-who-chev" width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div id="opaIntro" class="opa-intro" role="dialog" aria-modal="true" aria-label="Intro" tabindex="-1" hidden>
   <video id="introVid" playsinline preload="none" disablepictureinpicture></video>
+  <div class="intro-logo" role="img" aria-label="Durham Music Academy"></div>
   <div class="intro-start" id="introStart">
     <h2>One Path Away</h2>
     <button type="button" id="introGo" aria-label="Play the intro, with sound"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 6.5v15l12-7.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
@@ -1068,6 +1069,14 @@ html.home-still .hm-path{touch-action:pan-x}
 @media (orientation:portrait){.opa-intro video{object-position:50% 0}} /* so its last picture lies right on top of Home */
 .opa-intro.playing video{opacity:1}
 @media (orientation:landscape){.opa-intro.out.out video{opacity:0;transition-duration:.18s}} /* a computer's Home is seldom the video's shape: the last picture goes before Home shows through */
+/* DMA's logo (Bryant, Dec 24): big for the first moment, before the road is long, then small at the bottom left, level with Skip, until the end */
+.intro-logo{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .25s}
+.intro-logo::before,.intro-logo::after{content:"";position:absolute;background:url(brand/dma-logo-header.png) left center/auto 100% no-repeat}
+.intro-logo::before{left:50%;top:64%;width:418px;height:110px;transform:translate(-50%,-50%);transition:opacity .35s}
+.intro-logo::after{left:max(26px,env(safe-area-inset-left,0px));bottom:max(15px,calc(env(safe-area-inset-bottom,0px) - 3px));width:190px;height:50px;opacity:0;transition:opacity .6s .25s}
+.opa-intro.playing .intro-logo,.opa-intro.lg .intro-logo::after{opacity:1}
+.opa-intro.lg .intro-logo::before{opacity:0}
+@media (max-width:699px),(max-height:500px){.intro-logo::before{width:275px;height:73px}.intro-logo::after{left:max(18px,env(safe-area-inset-left,0px));bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 6px));width:125px;height:33px}}
 .intro-start{position:relative;display:grid;justify-items:center;gap:30px;padding:24px;text-align:center;transition:opacity .25s}
 .opa-intro.playing .intro-start{opacity:0;pointer-events:none}
 .intro-start h2{font:600 40px/1.05 "Cormorant Garamond",Georgia,serif;color:#fff}
@@ -8392,6 +8401,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) v.pause(); else if (v.paused) introTap();
 });
 document.getElementById('introVid').addEventListener('ended', () => { introClose(); });
+document.getElementById('introVid').addEventListener('timeupdate', e => { document.getElementById('opaIntro').classList.toggle('lg', e.target.currentTime > .6); }); // the logo goes small, to the bottom left
 // no video at all: the title stays up for a moment, then Home
 document.getElementById('introVid').addEventListener('error', () => { if (INTRO.on && document.getElementById('introVid').getAttribute('src')) { introState('auto'); setTimeout(introClose, 1800); } });
 document.addEventListener('keydown', e => {
