@@ -942,7 +942,16 @@ body.home-dark::before{content:"";position:fixed;inset:0;z-index:-1;pointer-even
   radial-gradient(90% 55% at 0% 100%,#26266a 0%,rgba(38,38,106,0) 70%),radial-gradient(80% 50% at 100% 0%,#33264f 0%,rgba(51,38,79,0) 70%),#0f1020}
 .hm:has(.hm-path){max-width:none}
 .hm-row:not(.hm-stop){width:100%;max-width:640px;margin:0 auto;box-sizing:border-box}
-.hm-path{position:relative;width:100%;min-width:0}
+.hm-walk{position:relative}
+.hm-path{position:relative;width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-padding-inline:70px;-webkit-user-select:none;user-select:none}
+.hm-path::-webkit-scrollbar{display:none}
+html.home-still .hm-path{touch-action:pan-x}
+.hm-path.drag,.hm-path.drag *{cursor:grabbing!important}
+/* a button at each side, for a mouse */
+.hm-far{display:none;position:absolute;z-index:2;top:50%;width:54px;height:54px;margin-top:-27px;padding:0;place-items:center;border:0;border-radius:50%;cursor:pointer;color:#ffe39a;background:rgba(29,28,51,.88);box-shadow:inset 0 0 0 1.5px rgba(217,180,106,.75),0 6px 20px -6px #000}
+#hmPrev{left:16px}#hmNext{right:16px}
+.hm-far svg{width:26px;height:26px}.hm-far:hover{background:#34305a}
+@media (hover:hover) and (pointer:fine){.hm-far:not([hidden]){display:grid}}
 .hm-road{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .hr-glow{fill:none;stroke-width:15;opacity:.13}
 .hr-rail{fill:none;stroke-width:2.6}
@@ -953,12 +962,14 @@ body.home-dark::before{content:"";position:fixed;inset:0;z-index:-1;pointer-even
 .hr-k.new .hr-w{fill:#fffdf4}
 .hm-stop{position:absolute;display:grid;box-sizing:border-box;min-height:0;padding:0;gap:0;border-radius:24px;background:none;box-shadow:none;column-gap:14px;align-items:center;transition:transform .15s,opacity .3s}
 .hm-stop:active{background:none}
-.hm-stop[data-side="r"]{grid-template:"ic txt" 100%/auto minmax(0,1fr)}
-.hm-stop[data-side="l"]{grid-template:"txt ic" 100%/minmax(0,1fr) auto;text-align:right}
+.hm-row.hm-stop{padding:0;gap:0}
 .hm-stop[data-side="b"]{grid-template:"ic" auto "txt" auto/minmax(0,1fr);justify-items:center;text-align:center}
+.hm-stop[data-side="t"]{grid-template:"txt" var(--txt,70px) "ic" auto/minmax(0,1fr);row-gap:12px;justify-items:center;text-align:center}
+.hm-stop[data-side="t"] .hm-txt{align-self:end}
 .hm-txt{grid-area:txt;display:grid;min-width:0}
 .hm-stop .hm-lab{font-size:17px;line-height:1.18;color:#fff;text-shadow:0 1px 10px #0f1020,0 0 4px #0f1020}
-.hm-stop[data-side="b"] .hm-lab{margin-top:18px;font-size:15.5px}
+.hm-stop[data-side="b"] .hm-lab{margin-top:20px}.hm-stop .hm-lab{font-size:16px}.hm-stop :is(.hm-lab,.hm-why){text-wrap:balance}
+.low .hm-stop .hm-lab{font-size:13.5px}.low .hm-stop[data-side="b"] .hm-lab{margin-top:16px}.low .hm-why{margin-top:2px;font-size:12.5px}
 .hm-why{margin-top:4px;font:500 14px/1.3 Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.78);text-shadow:0 1px 8px #0f1020,0 0 3px #0f1020}
 /* the stars hang on the stop's lower rim, like a medal */
 .hm-stop .hm-gems{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);gap:0;z-index:1}
@@ -1017,6 +1028,7 @@ body.home-dark::before{content:"";position:fixed;inset:0;z-index:-1;pointer-even
 .opa-intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s}
 @media (orientation:portrait){.opa-intro video{object-position:50% 0}} /* so its last picture lies right on top of Home */
 .opa-intro.playing video{opacity:1}
+@media (orientation:landscape){.opa-intro.out.out video{opacity:0;transition-duration:.18s}} /* a computer's Home is seldom the video's shape: the last picture goes before Home shows through */
 .intro-start{position:relative;display:grid;justify-items:center;gap:30px;padding:24px;text-align:center;transition:opacity .25s}
 .opa-intro.playing .intro-start{opacity:0;pointer-events:none}
 .intro-start h2{font:600 40px/1.05 "Cormorant Garamond",Georgia,serif;color:#fff}
@@ -2182,6 +2194,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <h1 class="lib-title">One Path Away</h1>
   </header>
   <nav id="libMenu" class="hm" aria-label="Sections" hidden>
+    <div class="hm-walk" id="hmWalk">
     <div class="hm-path" id="hmPath">
       <svg class="hm-road" id="hmRoad" aria-hidden="true"></svg>
       <a class="hm-row hm-stop" href="#discovery" style="--c:#62b8f0"><span class="hm-ic" style="color:#62b8f0"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="7" width="22" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9.5 7v9M14 7v9M18.5 7v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="hm-txt"><span class="hm-lab">Discovery Mode</span><span class="hm-why">Press any key and listen</span></span></a>
@@ -2204,6 +2217,9 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
         </div>
       </div>
       <p class="he-more" id="heMore"><a id="hmTeach" href="#teacher" aria-label="Students' practice" hidden>Students</a><a id="hmPlans" href="#plans" aria-label="Plans and pricing">Plans</a></p>
+    </div>
+    <button type="button" class="hm-far" id="hmPrev" tabindex="-1" aria-hidden="true" title="Back along the path" hidden><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M17.5 6 9.5 14l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="hm-far" id="hmNext" tabindex="-1" aria-hidden="true" title="Further along the path"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10.5 6l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><a class="hm-live" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a></div>
   </nav>
@@ -8008,42 +8024,35 @@ function route(){
   window.scrollTo(0, 0);
   phoneFit(shown);
 }
-// Bryant (Dec 23): Home is "literally a path that unfolds", not a big list. A road of piano keys winds down the page and
-// every section is a stop on it, each in its own colour, and the road changes colour from one stop to the next. The road is
-// drawn from the stops' places, so it fits any screen: a phone gets one winding road, wider screens get a road in rows.
+// Bryant (Dec 23): Home is "literally a path that unfolds", not a big list. A road of piano keys with every section a stop on
+// it, each in its own colour, and the road changes colour from one stop to the next. Later that night: "move everything to
+// where it moves horizontally instead of vertically", and "stretch out the path a little bit more". So the road runs from left
+// to right, in waves as tall as the screen has room for, and Home moves sideways along it: a swipe, the mouse wheel, a drag,
+// the arrow buttons or the arrow keys. The words of a stop up high sit over it, those of a stop down low sit under it.
 const HR_BLACK = [1, 1, 0, 1, 1, 1, 0]; // which white keys have a black key after them, C to B
 function hrRGB(c){ const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 function hrMix(a, b, t){ return a.map((v, i) => v + (b[i] - v) * t); }
 function hrCSS(a){ return 'rgb(' + a.map(v => Math.round(v)).join(',') + ')'; }
-// where each stop sits for a page this wide: x, y, the way the road runs there (dx, dy) and the side its words go on
-function hrPlaces(n, W){
-  const P = [];
-  if (W < 700) {
-    const med = W < 350 ? 64 : 74, H = W < 350 ? 144 : 150, r = med / 2, edge = Math.max(r + 14, W * .16);
-    for (let i = 0; i < n; i++) P.push({ x: i % 2 ? W - edge : edge, y: 88 + i * H, dx: 0, dy: 1, side: i % 2 ? 'l' : 'r' });
-    const last = P[n - 1];
-    return { P, med, road: W < 350 ? 26 : 29, k: H * .74, start: { x: W / 2, y: 0, dx: 0, dy: 1 }, end: { x: W / 2, y: last.y + 112, dx: 0, dy: 1 }, box: { x: W / 2, y: last.y + 100, w: Math.min(272, W - 24) }, height: last.y + 262, wide: false };
-  }
-  const four = W >= 960, rows = four ? [4, 3, 3] : [3, 2, 3, 2], H = 212, med = 88;
-  const at = { 4: [.12, .363, .607, .85], 3: four ? [.22, .5, .78] : [.2, .5, .8], 2: [.3, .7] };
-  // the last row stops short, to leave room for the keyboard the road runs into
-  const tail = four ? [.14, .36, .58] : [.56, .82];
-  let i = 0;
-  rows.forEach((c, r) => {
-    const back = r % 2;
-    for (let j = 0; j < c && i < n; j++, i++) { const f = (r === rows.length - 1 ? tail : at[c])[back ? c - 1 - j : j]; P.push({ x: f * W, y: 76 + r * H + (j % 2 ? 16 : -8), dx: back ? -1 : 1, dy: 0, side: 'b' }); }
-  });
-  const last = P[n - 1], dir = last.dx, bw = 239, bx = last.x + dir * Math.max(250, Math.min(300, (dir > 0 ? W - last.x : last.x) * .5));
-  return { P, med, road: 38, k: 105, turn: four ? Math.min(178, W * .175) : W * .28, start: { x: -40, y: P[0].y + 26, dx: 1, dy: 0 }, end: { x: bx - dir * (bw / 2 - 12), y: last.y - 6, dx: dir, dy: 0 }, box: { x: bx, y: last.y - 70, w: bw }, lastTurn: four ? 0 : 8, height: last.y + 142, wide: true };
+// where each stop sits on a screen this wide with this much height for the path: x, y and the side its words go on
+function hrPlaces(n, W, H){
+  const mid = (a, x, b) => Math.max(a, Math.min(b, x)), small = W < 700, low = H < 330;
+  const med = low ? 56 : W < 350 ? 66 : small ? 74 : H > 640 ? 96 : 86, r = med / 2, txt = low ? 54 : 70, up = 12, dn = low ? 16 : 20;
+  const x0 = small ? 100 : 150, bw = 239, gap = 132, tail = small ? 22 : 80;
+  // on a screen wide enough for all of it the stops spread out to fill it
+  const D = Math.max(small ? mid(128, W * .4, 170) : mid(186, W * .21, 340), Math.min(420, (W - x0 - gap - bw - tail) / (n - 1)));
+  const A = mid(44, H - txt * 2 - up - dn - med - 34, small ? 205 : Math.min(330, D * .95)), all = txt * 2 + up + dn + med + A;
+  const top = Math.max(4, (H - all) * .45) + txt + up + r, V = [.05, 1, 0, .93, .08, 1, .02, .95, .06, 1], P = [];
+  for (let i = 0; i < n; i++) P.push({ x: x0 + i * D, y: top + V[i % V.length] * A, side: i % 2 ? 'b' : 't', w: i === n - 1 ? 2 * gap - 24 : i ? Math.min(236, 2 * D - 18) : 2 * Math.min(D, x0) - 16 });
+  const last = P[n - 1], ex = last.x + gap, ey = Math.max(80, Math.min(H - 122, top + A * .5));
+  return { P, med, D, road: small ? 29 : 36, txt, start: { x: -40, y: P[0].y + A * .4 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.max(W, Math.ceil(ex + bw + tail)), height: Math.max(H, Math.ceil(all + 8)) };
 }
 // the middle of the road as points a couple of pixels apart, with the distance along it and where each stop falls
 function hrLine(L){
   const A = [L.start, ...L.P, L.end], pts = [], at = [];
   let s = 0, px = null, py = null;
   for (let i = 0; i < A.length - 1; i++) {
-    const a = A[i], b = A[i + 1], turn = L.wide && a.dx * b.dx < 0, far = Math.hypot(b.x - a.x, b.y - a.y);
-    const k = turn ? (i === L.lastTurn ? L.turn * .72 : L.turn) : L.wide ? Math.min(L.k, far * .42) : Math.min(L.k, Math.abs(b.y - a.y) * .74), N = Math.max(8, Math.ceil(far / 2));
-    const x1 = a.x + a.dx * k, y1 = a.y + a.dy * k, x2 = b.x - b.dx * k, y2 = b.y - b.dy * k;
+    const a = A[i], b = A[i + 1], k = (b.x - a.x) * .6, N = Math.max(8, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
+    const x1 = a.x + k, y1 = a.y, x2 = b.x - k, y2 = b.y;
     for (let j = i ? 1 : 0; j <= N; j++) {
       const t = j / N, u = 1 - t, x = u * u * u * a.x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * b.x, y = u * u * u * a.y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * b.y;
       if (px !== null) s += Math.hypot(x - px, y - py);
@@ -8053,8 +8062,8 @@ function hrLine(L){
   }
   return { pts, len: s, at: at.slice(0, -1) };
 }
-function hrBuild(colors, W){
-  const L = hrPlaces(colors.length, W), R = hrLine(L), rgb = colors.map(hrRGB), key = L.road * .5, n = Math.round(R.len / key), step = R.len / n;
+function hrBuild(colors, W, H){
+  const L = hrPlaces(colors.length, W, H), R = hrLine(L), rgb = colors.map(hrRGB), key = L.road * .5, n = Math.round(R.len / key), step = R.len / n;
   let q = 0;
   const pos = s => { s = Math.max(0, Math.min(R.len, s)); while (q > 0 && R.pts[q].s > s) q--; while (q < R.pts.length - 2 && R.pts[q + 1].s < s) q++;
     const a = R.pts[q], b = R.pts[q + 1], t = (s - a.s) / ((b.s - a.s) || 1), l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, nx: -(b.y - a.y) / l, ny: (b.x - a.x) / l }; };
@@ -8070,12 +8079,12 @@ function hrBuild(colors, W){
       '<path class="hr-rail" d="M' + p(E0, ga) + 'L' + p(M, (ga + gb) / 2) + 'L' + p(E1, gb) + 'M' + p(E0, -ga) + 'L' + p(M, -(ga + gb) / 2) + 'L' + p(E1, -gb) + '" stroke="' + hrCSS(c) + '"/>';
     if (i && HR_BLACK[(i - 1) % 7]) { const C = pos(a - step * .3), D = pos(a + step * .3); k += '<path class="hr-b" d="M' + p(C, ha) + 'L' + p(D, ha) + 'L' + p(D, -ha * .12) + 'L' + p(C, -ha * .12) + 'Z"/>'; }
     if (i < 8) k = '<g opacity="' + ((i + 1) / 9).toFixed(2) + '">' + k + '</g>'; // the road comes out of the dark
-    keys.push({ svg: k, y: M.y, s: m });
+    keys.push({ svg: k, x: M.x, s: m });
   }
   return { L, R, keys, stopKey: R.at.map(s => Math.min(n - 1, Math.floor(s / step))) };
 }
 // Lay the road out for this screen and put each stop on it.
-const HR = { w: 0, keys: null, stops: [], shown: 0, target: 0, raf: 0, done: false, data: null };
+const HR = { w: 0, h: 0, x: 0, to: null, move: 0, keys: null, stops: [], shown: 0, target: 0, raf: 0, done: false, data: null };
 // A Home key rings on for a moment while its page opens. It has an output of its own, because opening a page cuts off
 // everything on the shared one (after a quarter of a second, which was too short to hear that this is a piano).
 function homeNote(m){
@@ -8094,26 +8103,36 @@ function hrMarks(){
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); for (const s in HR_SEC) if (HR_SEC[s].test(k)) been.add(s); } } catch (e) {}
   document.querySelectorAll('#hmPath .hm-stop').forEach(a => { const s = a.hash.slice(1); a.classList.toggle('been', been.has(s)); a.classList.toggle('here', s === o.last); });
 }
+// how much height the path may take, so that Home fits the screen and only moves sideways
+function hrRoom(box){
+  const html = document.documentElement, was = html.classList.contains('home-still'); html.classList.add('home-still');
+  const h = innerHeight - box.getBoundingClientRect().top - (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) - 1;
+  if (!was) html.classList.remove('home-still');
+  return Math.floor(h);
+}
 function hrLayout(){
-  const box = document.getElementById('hmPath'), svg = document.getElementById('hmRoad'), W = box.clientWidth;
-  if (!W) return;
+  const box = document.getElementById('hmPath'), walk = document.getElementById('hmWalk'), svg = document.getElementById('hmRoad'), W = document.documentElement.clientWidth;
+  if (!walk.offsetParent && !walk.clientWidth) return;
+  walk.style.marginLeft = '0'; walk.style.marginLeft = -walk.getBoundingClientRect().left + 'px'; walk.style.width = W + 'px'; // from edge to edge of the screen
   hrMarks(); hrEnd();
-  if (W === HR.w) return;
-  HR.w = W;
-  const stops = [...box.querySelectorAll('.hm-stop')], B = hrBuild(stops.map(a => a.style.getPropertyValue('--c').trim()), W), L = B.L, end = document.getElementById('hmEnd');
-  box.style.height = L.height + 'px'; box.style.setProperty('--med', L.med + 'px');
-  svg.setAttribute('width', W); svg.setAttribute('height', L.height);
+  const H = hrRoom(box);
+  if (W === HR.w && Math.abs(H - HR.h) < 24) { box.scrollLeft = HR.x; hrArrows(); return; }
+  const stops = [...box.querySelectorAll('.hm-stop')], was = HR.data && HR.w ? (HR.x + HR.w / 2 - HR.data.L.P[0].x) / HR.data.L.D : null;
+  HR.w = W; HR.h = H;
+  const B = hrBuild(stops.map(a => a.style.getPropertyValue('--c').trim()), W, H), L = B.L, end = document.getElementById('hmEnd');
+  box.style.height = L.height + 'px'; box.style.setProperty('--med', L.med + 'px'); box.style.setProperty('--txt', L.txt + 'px'); box.classList.toggle('low', L.med < 60);
+  svg.setAttribute('width', L.width); svg.setAttribute('height', L.height);
   svg.innerHTML = B.keys.map(k => '<g class="hr-k">' + k.svg + '</g>').join('');
-  stops.forEach((a, i) => { const p = L.P[i], r = L.med / 2, st = a.style; a.dataset.side = p.side;
-    if (p.side === 'b') { const w = Math.min(216, W * .27); st.left = p.x - w / 2 + 'px'; st.top = p.y - r + 'px'; st.width = w + 'px'; st.height = ''; }
-    else { st.top = p.y - 54 + 'px'; st.height = '108px'; st.left = p.side === 'r' ? p.x - r + 'px' : '0'; st.width = (p.side === 'r' ? W - p.x + r : p.x + r) + 'px'; } });
+  stops.forEach((a, i) => { const p = L.P[i], r = L.med / 2, st = a.style; a.dataset.side = p.side; st.left = p.x - p.w / 2 + 'px'; st.width = p.w + 'px'; st.top = (p.side === 't' ? p.y - r - 12 - L.txt : p.y - r) + 'px'; });
   end.style.top = L.box.y + 'px';
   HR.data = B; HR.keys = [...svg.children]; HR.stops = stops; hrEnd();
+  if (was !== null && HR.x > 4) HR.x = Math.max(0, L.P[0].x + was * L.D - W / 2); // the phone was turned: the same stop stays in the middle
+  box.scrollLeft = HR.x; HR.x = box.scrollLeft; hrArrows();
   if (HR.done || matchMedia('(prefers-reduced-motion:reduce)').matches) { HR.done = true; box.classList.remove('unfold'); return; }
   HR.shown = 0; stops.forEach(a => a.classList.remove('on')); end.classList.remove('on'); box.classList.add('unfold');
   hrUnfold();
 }
-// The road unfolds key by key as far as you can see, and goes on unfolding while you scroll. It does this once each time
+// The road unfolds key by key as far as you can see, and goes on unfolding while you move along it. It does this once each time
 // the app is opened, and waits until the sign-in screen (and the intro) are out of the way.
 function hrUnfold(){
   if (HR.done || !HR.keys || HR.raf) return;
@@ -8125,9 +8144,9 @@ function hrUnfold(){
     HR.raf = 0;
     if (html.classList.contains('intro-on')) return; // it starts again when the intro closes
     if (document.getElementById('libMenu').hidden) { hrShowAll(); return; }
-    const seen = innerHeight - box.getBoundingClientRect().top - 40, K = HR.data.keys, was = Math.floor(HR.shown);
-    let to = K.length; if (!HR.data.L.wide) { to = 0; while (to < K.length && K[to].y < seen) to++; }
-    HR.shown = Math.min(Math.max(to, was), HR.shown + Math.max(0, now - last) / 1000 * (K.length > 150 ? 95 : 70)); last = now;
+    const seen = box.scrollLeft + box.clientWidth + 30, K = HR.data.keys, was = Math.floor(HR.shown);
+    let to = 0; while (to < K.length && K[to].x < seen) to++;
+    HR.shown = Math.min(Math.max(to, was), HR.shown + Math.max(0, now - last) / 1000 * 110); last = now;
     const n = Math.floor(HR.shown);
     for (let i = was; i < n; i++) { const g = HR.keys[i]; g.classList.add('on', 'new'); setTimeout(() => g.classList.remove('new'), 130); HR.data.stopKey.forEach((k, j) => { if (k === i) HR.stops[j].classList.add('on'); }); }
     if (n >= K.length) { document.getElementById('hmEnd').classList.add('on'); HR.done = true; setTimeout(() => box.classList.remove('unfold'), 1200); return; }
@@ -8136,7 +8155,56 @@ function hrUnfold(){
   HR.raf = requestAnimationFrame(run);
 }
 function hrShowAll(){ HR.done = true; document.getElementById('hmPath').classList.remove('unfold'); }
-addEventListener('scroll', () => { if (!HR.done) hrUnfold(); }, { passive: true });
+function hrStart(){ HR.x = 0; HR.to = null; document.getElementById('hmPath').scrollLeft = 0; } // back to where the path begins
+// Moving along the path. Fingers swipe it. For a mouse there are the wheel, a drag and a button at each side; for a keyboard
+// the arrow keys, Home and End.
+function hrGlide(x){
+  const box = document.getElementById('hmPath'), max = box.scrollWidth - box.clientWidth; HR.to = Math.max(0, Math.min(max, x));
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { box.scrollLeft = HR.to; HR.to = null; return; }
+  if (HR.move) return;
+  let last = performance.now(), at = box.scrollLeft;
+  const run = now => {
+    HR.move = 0; if (HR.to === null) return;
+    at += (HR.to - at) * (1 - Math.exp(-Math.min(150, now - last) / 85)); last = now;
+    if (Math.abs(HR.to - at) < .8) { box.scrollLeft = HR.to; HR.to = null; return; }
+    box.scrollLeft = at; HR.move = requestAnimationFrame(run);
+  };
+  HR.move = requestAnimationFrame(run);
+}
+function hrStep(d){ const box = document.getElementById('hmPath'); hrGlide((HR.to === null ? box.scrollLeft : HR.to) + d * Math.max(HR.data.L.D, Math.floor(box.clientWidth * .7 / HR.data.L.D) * HR.data.L.D)); }
+function hrArrows(){
+  const box = document.getElementById('hmPath'), max = box.scrollWidth - box.clientWidth;
+  document.getElementById('hmPrev').hidden = box.scrollLeft < 12; document.getElementById('hmNext').hidden = box.scrollLeft > max - 12;
+}
+(() => {
+  const box = document.getElementById('hmPath'); let d = null, drew = false;
+  box.addEventListener('scroll', () => { if (document.getElementById('libMenu').hidden) return; HR.x = box.scrollLeft; hrArrows(); if (!HR.done) hrUnfold(); }, { passive: true });
+  box.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { HR.to = null; return; } // a trackpad going sideways already does it
+    const dy = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? box.clientWidth : 1), at = HR.to === null ? box.scrollLeft : HR.to, max = box.scrollWidth - box.clientWidth;
+    if ((dy < 0 && at <= 0) || (dy > 0 && at >= max - 1)) return;
+    e.preventDefault(); hrGlide(at + dy * 1.4);
+  }, { passive: false });
+  box.addEventListener('touchstart', () => { HR.to = null; }, { passive: true });
+  box.addEventListener('dragstart', e => e.preventDefault());
+  box.addEventListener('pointerdown', e => { drew = false; if (e.pointerType !== 'mouse' || e.button) return; HR.to = null; d = { x: e.clientX, at: box.scrollLeft, v: 0, px: e.clientX, t: performance.now() }; });
+  addEventListener('pointermove', e => {
+    if (!d) return; if (!(e.buttons & 1)) { d = null; box.classList.remove('drag'); return; }
+    if (!drew && Math.abs(e.clientX - d.x) < 6) return;
+    drew = true; box.classList.add('drag'); box.scrollLeft = d.at + d.x - e.clientX;
+    const now = performance.now(); d.v = d.v * .6 + (d.px - e.clientX) / Math.max(1, now - d.t) * .4; d.px = e.clientX; d.t = now;
+  });
+  addEventListener('pointerup', () => { if (!d) return; if (drew && performance.now() - d.t < 80 && Math.abs(d.v) > .15) hrGlide(box.scrollLeft + d.v * 260); d = null; box.classList.remove('drag'); });
+  box.addEventListener('click', e => { if (drew) { drew = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true); // the end of a drag isn't a tap on a stop
+  document.getElementById('hmPrev').addEventListener('click', () => hrStep(-1));
+  document.getElementById('hmNext').addEventListener('click', () => hrStep(1));
+  addEventListener('keydown', e => {
+    const html = document.documentElement; if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.getElementById('libMenu').hidden || html.classList.contains('gated') || html.classList.contains('intro-on') || !HR.data) return;
+    if (e.target.closest && e.target.closest('input,select,textarea,[contenteditable],[role=dialog]')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); hrGlide((HR.to === null ? box.scrollLeft : HR.to) + (e.key === 'ArrowRight' ? 1 : -1) * HR.data.L.D); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); hrGlide(e.key === 'Home' ? 0 : 1e6); }
+  });
+})();
 new MutationObserver(() => { if (!HR.done) hrUnfold(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 // The end of the road (Bryant, Dec 23: "figure out a creative way to deal with the bottom of the page"): the road of keys runs
 // into a small keyboard, and the pages that used to be lines of text are its upright white keys. Each one plays, then opens.
@@ -8149,9 +8217,8 @@ function hrEnd(){
   keys.forEach((a, i, all) => a.classList.toggle('bk', i < all.length - 1)); // F, G, A, B: a black key between every two
   end.style.width = w + 'px';
   if (!L) return;
-  const x = !L.wide ? L.box.x - w / 2 : L.end.dx > 0 ? L.end.x - 12 : L.end.x + 12 - w; // it stays where the road runs into it
-  end.style.left = x + 'px'; more.style.left = x + w / 2 + 'px'; more.style.top = L.box.y + 156 + 'px';
-  document.getElementById('hmPath').style.height = L.height + (!L.wide && hrSeen('#heMore a').length ? 34 : 0) + 'px';
+  const x = L.end.x - 12; // it stays where the road runs into it
+  end.style.left = x + 'px'; more.style.left = x + w / 2 + 'px'; more.style.top = L.box.y + 152 + 'px';
 }
 hrEnd();
 ['hmEnd', 'heMore'].forEach(id => new MutationObserver(hrEnd).observe(document.getElementById(id), { attributes: true, attributeFilter: ['hidden'], subtree: true }));
@@ -8197,7 +8264,7 @@ addEventListener('pageshow', e => { if (e.persisted) try { sessionStorage.remove
 function introAgain(){ INTRO.shown = false; INTRO.fresh = true; } // someone is about to enter the app anew
 function introLoad(){
   const v = document.getElementById('introVid'); if (v.getAttribute('src')) return;
-  v.src = innerHeight > innerWidth ? 'intro/intro-phone.mp4?v=11' : 'intro/intro-wide.mp4?v=11'; v.preload = 'auto'; v.load();
+  v.src = innerHeight > innerWidth ? 'intro/intro-phone.mp4?v=12' : 'intro/intro-wide.mp4?v=12'; v.preload = 'auto'; v.load();
 }
 function introState(c){ const box = document.getElementById('opaIntro'); box.classList.remove('auto', 'playing', 'quiet'); if (c) box.classList.add(...c.split(' ')); }
 function introTap(){ introState(''); document.getElementById('introGo').focus({ preventScroll: true }); } // the play button, waiting for a tap
@@ -8232,6 +8299,7 @@ function introClose(){
   INTRO.on = false; clearInterval(INTRO.wait);
   if (v.ended) hrShowAll(); // it already showed the road unrolling
   if (!home) go('home'); // from any page, a link to a live lesson and About's "Watch the intro" too
+  hrStart(); // the path begins at its first stop
   v.pause(); window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
   INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out'); introState(''); v.removeAttribute('src'); v.load(); }, 650);
 }
@@ -8273,7 +8341,7 @@ document.getElementById('opaIntro').addEventListener('click', e => {
   if (!INTRO.on || !(box.classList.contains('quiet') || (box.classList.contains('auto') && v.muted)) || e.target.closest('#introSkip')) return;
   v.muted = false; v.currentTime = 0; introState('playing'); const p = v.play(); if (p && p.catch) p.catch(() => {});
 });
-document.getElementById('introSkip').addEventListener('click', () => { if (INTRO.hold) { INTRO.shown = true; introHold(false); go('home'); } else introClose(); });
+document.getElementById('introSkip').addEventListener('click', () => { if (INTRO.hold) { INTRO.shown = true; introHold(false); hrStart(); go('home'); } else introClose(); });
 document.addEventListener('visibilitychange', introMaybe); // opened in the background: it waits until they look
 // leaving the app in the middle: it waits, and coming back shows the tap button again, which goes on from the same place
 document.addEventListener('visibilitychange', () => {
@@ -8349,7 +8417,7 @@ function renderMenu(){
     g.innerHTML = [0, 1, 2].map(i => '<svg viewBox="0 0 24 24" class="' + (i < n ? 'on' : '') + '" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z" stroke-linejoin="round"/></svg>').join('');
   });
 }
-addEventListener('touchmove', e => { if (document.documentElement.classList.contains('home-still')) e.preventDefault(); }, { passive: false });
+addEventListener('touchmove', e => { if (document.documentElement.classList.contains('home-still') && !(e.target.closest && e.target.closest('#hmPath'))) e.preventDefault(); }, { passive: false });
 // Home holds still only when all of it fits on the screen. With a phone turned sideways it doesn't, so it scrolls (Bryant).
 // Bryant (Dec 21): Home "adjusting and readjusting" while scrolled. On a phone, scrolling shows and hides the browser's
 // bars, which fires a resize on every swipe; each one pinned the page (losing the scroll spot) to measure it and let it
@@ -8363,7 +8431,7 @@ function homeFit(){
   if (document.body.scrollHeight > innerHeight + 2) { html.classList.remove('home-still'); if (!was && y) window.scrollTo(0, y); }
   homeW = innerWidth;
 }
-addEventListener('resize', () => { hrLayout(); if (innerWidth !== homeW) requestAnimationFrame(homeFit); });
+addEventListener('resize', () => { if (!document.getElementById('libMenu').hidden) hrLayout(); if (innerWidth !== homeW) requestAnimationFrame(homeFit); });
 addEventListener('orientationchange', () => setTimeout(homeFit, 300));
 function phoneFit(shown){
   requestAnimationFrame(() => {
