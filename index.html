@@ -8559,7 +8559,7 @@ function renderMenu(){
     g.innerHTML = [0, 1, 2].map(i => '<svg viewBox="0 0 24 24" class="' + (i < n ? 'on' : '') + '" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z" stroke-linejoin="round"/></svg>').join('');
   });
 }
-addEventListener('touchmove', e => { if (document.documentElement.classList.contains('home-still') && !(e.target.closest && e.target.closest('#hmPath'))) e.preventDefault(); }, { passive: false });
+addEventListener('touchmove', e => { if (document.documentElement.classList.contains('home-still') && !(e.target.closest && e.target.closest('#hmPath,.opa-gate'))) e.preventDefault(); }, { passive: false }); // the sign-in page lies over Home and has to scroll (Dec 24)
 // Home holds still only when all of it fits on the screen. With a phone turned sideways it doesn't, so it scrolls (Bryant).
 // Bryant (Dec 21): Home "adjusting and readjusting" while scrolled. On a phone, scrolling shows and hides the browser's
 // bars, which fires a resize on every swipe; each one pinned the page (losing the scroll spot) to measure it and let it
@@ -18254,7 +18254,16 @@ function opaGate(){
   }
   me.hidden = true; document.getElementById('gateIntro').hidden = false;
   document.getElementById('gateForm').hidden = false; document.getElementById('gateRetry').hidden = true;
+  gateGames();
   if (f.textContent === 'Checking your sign-in...') { f.className = 'ng-feed'; f.textContent = ''; }
+}
+// Bryant (Dec 24): a carousel of the games at the bottom of the sign-in page. It loads after the form is up, on the web only
+// (the iPhone app keeps the look Apple is reviewing)
+var gateGamesOn = false;
+function gateGames(){
+  if (gateGamesOn || OPA_IN_APP) return; gateGamesOn = true;
+  const add = () => { const s = document.createElement('script'); s.src = 'games-row.js?v=1'; document.head.append(s); };
+  if (document.readyState === 'complete') add(); else addEventListener('load', add, { once: true });
 }
 // the server answers the same for any email, so this has to help the one who gets no code: a student, a new buyer, or a plan that ran out
 function OPA_CODE_SENT(email){ return 'If ' + email + ' has access, a code is on its way. Type it below. No code? Students, use your Hub email. If you bought a plan, use the email you paid with. If your plan ended, tap See the plans.'; }
