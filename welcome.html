@@ -15,11 +15,11 @@
   /* the road: from one edge of the screen to the other, with a stop for each step */
   .walk{position:relative;width:100%;height:186px;margin-top:14px;overflow:hidden;list-style:none;padding:0}
   .walk svg.road{position:absolute;left:0;top:0;overflow:visible}
-  .walk .k{transition:opacity .22s}.walk.go .k:not(.on){opacity:0}
+  .walk .k{transition:opacity .22s}.walk.unroll .k:not(.on){opacity:0}
   .stop{position:absolute;width:124px;margin-left:-62px;display:grid;justify-items:center;transition:opacity .4s}
-  .walk.go .stop:not(.on){opacity:0}
+  .walk.unroll .stop:not(.on){opacity:0}
   .dot{position:relative;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;color:var(--c);background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--c) 34%,#2a2b44),#15162a 72%);box-shadow:0 0 0 3px var(--c),0 0 0 7px #0f1020,0 0 26px 4px color-mix(in srgb,var(--c) 42%,transparent);transition:transform .5s cubic-bezier(.2,1.7,.4,1)}
-  .walk.go .stop:not(.on) .dot{transform:scale(.3)}
+  .walk.unroll .stop:not(.on) .dot{transform:scale(.3)}
   .dot svg{width:40px;height:40px}
   .done .dot{color:#14152a;background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 62%,color-mix(in srgb,var(--c) 78%,#14152a))}
   .next .dot::after{content:"";position:absolute;inset:-11px;border-radius:50%;border:2.5px solid #ffe39a;animation:here 2.4s ease-in-out infinite}
@@ -98,14 +98,14 @@
   addEventListener('resize', draw);
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   // the road unrolls key by key and lights each stop as it gets there, once
-  walk.classList.add('go'); var t0 = 0, W = last;
+  walk.classList.add('unroll'); var t0 = 0, W = last;
   function roll(t) {
     if (!t0) t0 = t; var x = (t - t0) / 1100 * (W + 60), ks = walk.querySelectorAll('.k'), i;
     for (i = 0; i < ks.length; i++) if (i / ks.length * W < x) ks[i].classList.add('on');
     stops.forEach(function (s) { if (parseFloat(s.style.left) < x) s.classList.add('on'); });
-    if (x < W + 60) requestAnimationFrame(roll); else setTimeout(function () { walk.classList.remove('go'); }, 600);
+    if (x < W + 60) requestAnimationFrame(roll); else setTimeout(function () { walk.classList.remove('unroll'); }, 600);
   }
   requestAnimationFrame(roll);
-  setTimeout(function () { walk.classList.remove('go'); }, 3000); // whatever happens, the steps show
+  setTimeout(function () { walk.classList.remove('unroll'); }, 3000); // whatever happens, the steps show
 })();
 </script></body></html>
