@@ -5,11 +5,14 @@
 @media (orientation:portrait){.opa-intro video{object-position:50% 0}} /* so its last picture lies right on top of Home */
 .opa-intro.playing video{opacity:1}
 @media (orientation:landscape){.opa-intro.out.out video{opacity:0;transition-duration:.18s}} /* a computer's Home is seldom the video's shape: the last picture goes before Home shows through */
-/* DMA's logo (Bryant, Dec 24): big for the first moment, before the road is long, then down in the left corner, level with Skip, until the end */
-.intro-logo{position:absolute;left:50%;top:64%;width:190px;height:50.3px;background:url(brand/dma-logo-header.png) left center/auto 100% no-repeat;transform:translate(-50%,-50%) scale(2.2);opacity:0;pointer-events:none;transition:opacity .25s}
-.opa-intro.playing .intro-logo{opacity:1}
-.opa-intro.lg .intro-logo{left:max(26px,env(safe-area-inset-left,0px));top:calc(100% - max(70px,calc(env(safe-area-inset-bottom,0px) + 52px)));transform:none;transition:left .8s ease-in-out,top .8s ease-in-out,transform .8s ease-in-out,opacity .25s}
-@media (max-width:699px),(max-height:500px){.intro-logo{width:125px;height:33px}.opa-intro.lg .intro-logo{left:max(18px,env(safe-area-inset-left,0px));top:calc(100% - max(57px,calc(env(safe-area-inset-bottom,0px) + 39px)))}}
+/* DMA's logo (Bryant, Dec 24): big for the first moment, before the road is long, then small at the bottom left, level with Skip, until the end */
+.intro-logo{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .25s}
+.intro-logo::before,.intro-logo::after{content:"";position:absolute;background:url(brand/dma-logo-header.png) left center/auto 100% no-repeat}
+.intro-logo::before{left:50%;top:64%;width:418px;height:110px;transform:translate(-50%,-50%);transition:opacity .35s}
+.intro-logo::after{left:max(26px,env(safe-area-inset-left,0px));bottom:max(15px,calc(env(safe-area-inset-bottom,0px) - 3px));width:190px;height:50px;opacity:0;transition:opacity .6s .25s}
+.opa-intro.playing .intro-logo,.opa-intro.lg .intro-logo::after{opacity:1}
+.opa-intro.lg .intro-logo::before{opacity:0}
+@media (max-width:699px),(max-height:500px){.intro-logo::before{width:275px;height:73px}.intro-logo::after{left:max(18px,env(safe-area-inset-left,0px));bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 6px));width:125px;height:33px}}
 .intro-start{position:relative;display:grid;justify-items:center;gap:30px;padding:24px;text-align:center;transition:opacity .25s}
 .opa-intro.playing .intro-start{opacity:0;pointer-events:none}
 .intro-start h2{font:600 40px/1.05 "Cormorant Garamond",Georgia,serif;color:#fff}
