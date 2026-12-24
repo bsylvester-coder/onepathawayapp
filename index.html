@@ -8176,47 +8176,60 @@ document.getElementById('hmPath').addEventListener('click', e => {
 // the play button waits for a tap. Skip is always there. When it ends, or is skipped, Home is there. Bryant (Dec 23): "After
 // the intro video is played, it should go right to the home page", so an opening with the intro doesn't go back to the page
 // they left last time (opaPlaceBack). Coming back to an app that is still open plays no intro and stays on that page.
-const INTRO = { on: false, t: null, wait: null, shown: false, fresh: introFresh() };
-// Opened just now, and not a page the browser reloaded, or closed by itself to save memory, while they were away.
-// An address that points at one page of the app opens that page and nothing else.
+// Bryant (Dec 23, night): make sure it "is always the first step before entering the app". So it also plays when the page is
+// reloaded, when the address has a section in it, after signing out and in again, for the next student in the family, and
+// with less motion turned on (there it waits for a tap). A video that won't play never keeps anyone out. His steps, always:
+// "the intro video should come up first, and then the path ... then you click join to get into the classroom".
+const INTRO = { on: false, t: null, wait: null, hold: null, shown: false, fresh: introFresh() };
+// Opened just now. The one opening without an intro is a page the phone or browser closed by itself, to save memory, while they
+// were away: they never left the app, so it comes back where it was. A page someone closes, leaves or reloads says so on its
+// way out (pagehide); one that is closed for them doesn't get to.
 function introFresh(){
-  if (!['', '#', '#home'].includes(location.hash) && !/^#s=/.test(location.hash)) return false;
-  let was = false, how = ''; try { was = sessionStorage.getItem('opaIntroShown') === '1'; } catch (e) {}
+  let was = false, left = false, how = '';
+  try { const o = sessionStorage; was = o.getItem('opaIntroShown') === '1'; left = o.getItem('opaLeft') === '1'; o.removeItem('opaLeft'); if (o.getItem('opaNoIntro')) { o.removeItem('opaNoIntro'); return false; } } catch (e) {}
   try { how = performance.getEntriesByType('navigation')[0].type; } catch (e) {}
-  return !(was && (how !== 'navigate' || document.wasDiscarded));
+  return !was || left || (how === 'navigate' && !document.wasDiscarded);
 }
+addEventListener('pagehide', () => { try { sessionStorage.setItem('opaLeft', '1'); } catch (e) {} });
+addEventListener('pageshow', e => { if (e.persisted) try { sessionStorage.removeItem('opaLeft'); } catch (x) {} });
+function introAgain(){ INTRO.shown = false; INTRO.fresh = true; } // someone is about to enter the app anew
 function introLoad(){
   const v = document.getElementById('introVid'); if (v.getAttribute('src')) return;
   v.src = innerHeight > innerWidth ? 'intro/intro-phone.mp4?v=11' : 'intro/intro-wide.mp4?v=11'; v.preload = 'auto'; v.load();
 }
 function introState(c){ const box = document.getElementById('opaIntro'); box.classList.remove('auto', 'playing', 'quiet'); if (c) box.classList.add(...c.split(' ')); }
-function introTap(){ clearTimeout(INTRO.wait); introState(''); document.getElementById('introGo').focus({ preventScroll: true }); } // the play button, waiting for a tap
-function introOpen(){
+function introTap(){ introState(''); document.getElementById('introGo').focus({ preventScroll: true }); } // the play button, waiting for a tap
+function introOpen(own){
   const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'); if (INTRO.on) return;
+  clearTimeout(INTRO.hold); INTRO.hold = null;
   INTRO.on = INTRO.shown = true; clearTimeout(INTRO.t); try { sessionStorage.setItem('opaIntroShown', '1'); } catch (e) {}
   if (box.classList.contains('out')) v.removeAttribute('src'); // opened again while the last one was still fading
   try { stopAllSound(); } catch (e) {}
   introLoad(); introState('auto');
   box.classList.remove('out'); box.hidden = false; document.documentElement.classList.add('intro-on');
   box.focus({ preventScroll: true });
-  introPlay(false);
-  // nothing has come after a while (a poor connection): they get the app instead of waiting for a video
-  INTRO.wait = setTimeout(() => { if (INTRO.on && v.currentTime === 0 && !box.classList.contains('playing')) introClose(); }, 8000);
+  if (own === true && matchMedia('(prefers-reduced-motion:reduce)').matches) introTap(); else introPlay(false);
+  // nothing comes, or it stops halfway (a poor connection): after 8 seconds they get the app instead of waiting for a video
+  let at = v.currentTime, still = 0; clearInterval(INTRO.wait);
+  INTRO.wait = setInterval(() => {
+    if (document.hidden || v.currentTime !== at || !(box.classList.contains('playing') || box.classList.contains('auto'))) { at = v.currentTime; still = 0; return; }
+    if (++still >= 8) introClose();
+  }, 1000);
 }
 function introPlay(quiet){
   const v = document.getElementById('introVid'); v.muted = quiet;
-  const p = v.play(), ok = () => { if (INTRO.on && !v.paused) { clearTimeout(INTRO.wait); introState(quiet ? 'playing quiet' : 'playing'); } };
+  const p = v.play(), ok = () => { if (INTRO.on && !v.paused) { introState(quiet ? 'playing quiet' : 'playing'); } };
   if (!p || !p.then) { ok(); return; }
   p.then(ok, e => {
     if (!INTRO.on || !document.getElementById('opaIntro').classList.contains('auto')) return;
-    if (e && e.name === 'NotAllowedError' && !quiet) introPlay(true); else introTap();
+    if (e && e.name === 'NotAllowedError' && !quiet) introPlay(true); else if (!v.error) introTap();
   });
 }
 function introClose(){
   const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'), home = !document.getElementById('libMenu').hidden; if (!INTRO.on) return;
-  INTRO.on = false; clearTimeout(INTRO.wait);
+  INTRO.on = false; clearInterval(INTRO.wait);
   if (v.ended) hrShowAll(); // it already showed the road unrolling
-  if (!home) go('home'); // watched from the About page: it ends on Home too
+  if (!home) go('home'); // from any page, a link to a live lesson and About's "Watch the intro" too
   v.pause(); window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
   INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out'); introState(''); v.removeAttribute('src'); v.load(); }, 650);
 }
@@ -8226,11 +8239,25 @@ function introIn(){
   if (typeof opaUser === 'undefined' || !document.getElementById('opaGate').hidden || !document.getElementById('opaWho').hidden) return false;
   return !opaUser || opaProfiles !== null; // no opaUser with the gate open: a subscriber in the iPhone app, who has no username
 }
-function introDue(){ return !INTRO.shown && INTRO.fresh && !matchMedia('(prefers-reduced-motion:reduce)').matches; } // this opening has the intro, now or in a moment
+function introDue(){ return !INTRO.shown && INTRO.fresh; } // this opening has the intro in a moment
+function introFirst(){ return INTRO.on || introDue(); } // on now, or in a moment (INTRO itself can't be seen from opaPlaceBack, further down)
 function introMaybe(){
-  if (INTRO.on || !introDue() || document.hidden) return;
-  if (document.documentElement.classList.contains('gated') || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) || !introIn()) return;
-  introOpen();
+  if (INTRO.on || !introDue()) return;
+  const gated = document.documentElement.classList.contains('gated');
+  if (gated || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW)) { introHold(false); return; }
+  if (!introIn()) { if (typeof opaUser !== 'undefined' && opaUser && document.getElementById('opaGate').hidden) introHold(true); return; }
+  if (!document.hidden) introOpen(true);
+}
+// Signed in, but the usernames are still loading: the intro's title covers the app, so nobody is inside before it. Then the
+// username screen or the intro takes over. After 8 seconds of nothing they get in without it.
+function introHold(on){
+  const box = document.getElementById('opaIntro'), html = document.documentElement; if (on === !!INTRO.hold) return;
+  clearTimeout(INTRO.hold); INTRO.hold = null;
+  if (on) {
+    const late = () => { if (document.hidden || introIn()) INTRO.hold = setTimeout(late, 1000); else { INTRO.shown = true; introHold(false); } };
+    INTRO.hold = setTimeout(late, 8000); clearTimeout(INTRO.t); introState('auto'); box.classList.remove('out');
+  }
+  box.hidden = !on; html.classList.toggle('intro-on', on);
 }
 // someone signed in on this device before: fetch the video while their sign-in is checked, so it starts at once
 try { if (introDue() && Object.keys(localStorage).some(k => k === 'opaCode' || /^sb-.+-auth-token$/.test(k))) introLoad(); } catch (e) {}
@@ -8244,7 +8271,7 @@ document.getElementById('opaIntro').addEventListener('click', e => {
   if (!INTRO.on || !(box.classList.contains('quiet') || (box.classList.contains('auto') && v.muted)) || e.target.closest('#introSkip')) return;
   v.muted = false; v.currentTime = 0; introState('playing'); const p = v.play(); if (p && p.catch) p.catch(() => {});
 });
-document.getElementById('introSkip').addEventListener('click', introClose);
+document.getElementById('introSkip').addEventListener('click', () => { if (INTRO.hold) { INTRO.shown = true; introHold(false); go('home'); } else introClose(); });
 document.addEventListener('visibilitychange', introMaybe); // opened in the background: it waits until they look
 // leaving the app in the middle: it waits, and coming back shows the tap button again, which goes on from the same place
 document.addEventListener('visibilitychange', () => {
@@ -8253,7 +8280,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) v.pause(); else if (v.paused) introTap();
 });
 document.getElementById('introVid').addEventListener('ended', () => { introClose(); });
-document.getElementById('introVid').addEventListener('error', () => { if (INTRO.on && document.getElementById('introVid').getAttribute('src')) introClose(); });
+// no video at all: the title stays up for a moment, then Home
+document.getElementById('introVid').addEventListener('error', () => { if (INTRO.on && document.getElementById('introVid').getAttribute('src')) { introState('auto'); setTimeout(introClose, 1800); } });
 document.addEventListener('keydown', e => {
   if (!INTRO.on) return;
   if (e.key === 'Escape') introClose();
@@ -16852,7 +16880,7 @@ function opaBack(){
   const gone = Date.now() - opaAwayAt; opaAwayAt = 0; clearTimeout(opaAwayT);
   if (gone < 1500) return;
   opaHold();
-  if (gone >= OPA_PLACE_MS && !document.documentElement.classList.contains('gated') && !OPA_VIEW) { go('home'); INTRO.shown = false; INTRO.fresh = true; setTimeout(introMaybe, 60); } // the app starts over, intro included
+  if (gone >= OPA_PLACE_MS && !document.documentElement.classList.contains('gated') && !OPA_VIEW) { go('home'); introAgain(); setTimeout(introMaybe, 60); } // the app starts over, intro included
 }
 // what can't be picked up again halfway: anything played in time with the click, or sung or played into the microphone
 function opaDropTimed(){
@@ -16922,7 +16950,8 @@ function opaPlaceBack(){
   opaPlaceFor = who;
   let p = null; try { p = JSON.parse(localStorage.getItem('opaPlace:' + who)); } catch (e) {}
   const at = location.hash.slice(1), old = !p || !(Date.now() - p.t < OPA_PLACE_MS);
-  if (first && (INTRO.on || introDue())) return; // the intro plays, and Home comes after it
+  if (!first) introAgain(); // the next student in the family
+  if (first && introFirst()) return; // the intro plays, and Home comes after it
   if (first) {
     // an address opened on purpose wins over the saved place, and so does a page already picked while signing in
     if (!p || at !== opaHash0 || (at && at !== 'home' && at !== p.h)) return;
@@ -17108,7 +17137,7 @@ var opaTeacher = false, opaTeachChecked = null;
 function opaSignedIn(){
   const tl = document.getElementById('hmTeach');
   opaMemberCheck();
-  if (!opaUser) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaProfShow(); return; }
+  if (!opaUser) { if (opaPlaceFor !== null) introAgain(); opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaProfShow(); return; }
   document.getElementById('hmPlans').hidden = !!opaUser.code;
   if (opaUser.code) { opaProfile = { id: opaCode.id, username: opaCode.u }; opaProfiles = [opaProfile]; opaProfShow(); }
   else if (!opaProfiles) opaProfLoad();
@@ -17343,7 +17372,7 @@ async function opaOpenAs(key){
   location.hash = '#';
   try { renderMenu(); } catch (e) {}
 }
-function opaViewExit(){ opaViewRestore(); location.hash = '#teacher'; location.reload(); }
+function opaViewExit(){ try { sessionStorage.setItem('opaNoIntro', '1'); } catch (e) {} opaViewRestore(); location.hash = '#teacher'; location.reload(); }
 // Bryant (Dec 15): his view of every student: each activity, how many times, every score, and when they practiced.
 // The database lets only the teacher's account read other students' rows, so nobody else can see this.
 function opaWhen(t){ const d = new Date(t); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
