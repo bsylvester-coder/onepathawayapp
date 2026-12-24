@@ -107,7 +107,7 @@ function check(){
     M.d = d.ok ? d : null; keep(); draw(); popMaybe();
   });
 }
-// Messages start switched off (Bryant, Dec 24): a student sees them once the teacher switches them on, or has written to them.
+// Messages are on for every student (Bryant, Dec 24: "On for everyone") until the teacher switches one off. Then only what's already there shows.
 const canTalk = () => TALK_HERE && !!M.d && (M.d.messages_on || !!M.d.talked);
 function draw(){
   const d = M.d, l = d && d.list, talk = canTalk();
@@ -226,7 +226,7 @@ async function deskCheck(){
 function groups(){ const by = {}; (D.all || []).forEach(x => { const k = x.learner || x.profile, g = by[k] || (by[k] = { ...x, profiles: [] }); g.profiles.push(x.profile); }); return Object.values(by); }
 const kid = pid => (OPA_T || []).find(s => s.pids.includes(pid));
 async function names(){ if (!D.names) { const r = await sb().from('opa_profiles').select('id,email,username'); if (r.error) return {}; D.names = {}; r.data.forEach(p => { D.names[p.id] = p; }); } return D.names; }
-const onNow = () => { const n = groups().filter(g => g.messages_on).length; return mk('p', 'mi-soft', (n ? n + (n === 1 ? ' student' : ' students') + ' can write to you.' : 'No student can write to you yet.') + ' To switch it on, open a student on the Students page, tap Messages, and tick "can write to me". For a child, get a parent\'s yes first.'); };
+const onNow = () => { const n = groups().filter(g => !g.messages_on).length; return mk('p', 'mi-soft', 'Every student who takes lessons can write to you' + (n ? ', except the ' + n + ' you switched off' : '') + '. To switch one off, open the student on the Students page, tap Messages, and untick "can write to me".'); };
 async function inbox(){
   const nm = await names(); if (at() !== 'messages' || !opaTeacher) return;
   const L = groups().filter(g => g.last).sort((a, b) => (b.unread > 0) - (a.unread > 0) || b.last.at.localeCompare(a.last.at)), key = JSON.stringify([L.map(g => [g.last, g.unread]), groups().filter(g => g.messages_on).length]); if (page.dataset.key === key && page.querySelector('.mi-in')) return; page.dataset.key = key;
@@ -269,7 +269,7 @@ async function desk(pids, name, tab, given){
   function talkTab(){
     chat = talk({ me: 'teacher', label: 'Write to ' + name, hint: 'Your answer', empty: 'No messages yet.', load: () => ask('opa_teach_one', { p_profile: pid, p_seen: true }), send: x => ask('opa_teach_reply', { p_profile: pid, p_body: x }) });
     const sw = mk('input'); sw.type = 'checkbox'; sw.checked = one.messages_on; sw.addEventListener('change', async () => { const r = await ask('opa_teach_messages', { p_profile: pid, p_on: sw.checked }); if (r.fail || !r.ok) sw.checked = !sw.checked; else one.messages_on = sw.checked; });
-    body.append(...chat.els, mk('label', 'mi-sw', sw, name + ' can write to me'), mk('p', 'mi-soft', "Off to start. For a child, get a parent's yes first."), mk('p', 'mi-soft', 'Who can read this: you, and whoever signs in with ' + (one.readers || []).join(' or ') + (one.code ? ", or with the student's QR code" : '') + '.'));
+    body.append(...chat.els, mk('label', 'mi-sw', sw, name + ' can write to me'), mk('p', 'mi-soft', 'Who can read this: you, and whoever signs in with ' + (one.readers || []).join(' or ') + (one.code ? ", or with the student's QR code" : '') + '.'));
   }
   function listTab(){
     if (given) { ed = blank(); add(given); given = null; dirty = true; } else if (!ed && one.draft) ed = start(one.draft);
