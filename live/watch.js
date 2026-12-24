@@ -2,7 +2,7 @@
 // the page is redrawn inside a frame where no script can run and nothing can be pressed. The changes come from the
 // student's device through the lesson call, handed over by the lesson room page around this one.
 (() => {
-const HOME = /^https:\/\/(lessons\.durhammusicacademy\.com|dma-lesson-room\.netlify\.app)$/, ok = o => o === location.origin || HOME.test(o);
+const HOME = /^https:\/\/dma-lesson-room\.netlify\.app$/, ok = o => o === location.origin || HOME.test(o);
 const fit = document.getElementById('fit'), page = document.getElementById('page'), note = document.getElementById('note');
 let D = null, map = new Map, num = new WeakMap, parts = new Map, epoch = 0, want = 0, W = 390, H = 844, home = '', stuck = 0;
 const up = (k, more) => { if (parent !== window && home) parent.postMessage({ opa: 1, k, ...more }, home); };
