@@ -2370,7 +2370,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Discovery Mode</span><span></span></nav>
     <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-staff" id="nameStaff" aria-hidden="true"></div><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
-    <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
+    <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
     <div class="ng-row kb-size-row" role="group" aria-label="Black key names"><span class="field-label">Black keys</span><button type="button" class="ng-chip" data-acc="sharp">Sharps ♯</button><button type="button" class="ng-chip" data-acc="flat">Flats ♭</button></div>
     <div class="id-actions"><button type="button" id="discSoundBtn" class="id-plain" aria-pressed="true">Piano sound: On</button><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in yet. Plug it in by USB and it connects on its own (an Android phone needs a USB-C or OTG adapter). Or turn on Bluetooth on your keyboard and pick it from the list.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
@@ -8807,12 +8807,14 @@ function discStaffSVG(notes){
   return '<svg viewBox="0 ' + yMin + ' ' + W + ' ' + (yMax - yMin) + '" role="img" aria-label="The notes being played, on a grand staff">' + out + '</svg>';
 }
 const KB_SIZES = { std: [36, 84], c7: [36, 96], full: [21, 108] };
-let kbSize = (() => { try { const v = localStorage.getItem('discKb'); return KB_SIZES[v] ? v : 'std'; } catch (e) { return 'std'; } })();
+// Bryant (Dec 24): "make the default is full 88. And then you can modify to a smaller board if needed". A size picked from now
+// on is remembered (discKb2); one picked before that day isn't, so everybody starts on the full piano once.
+let kbSize = (() => { try { const v = localStorage.getItem('discKb2'); return KB_SIZES[v] ? v : 'full'; } catch (e) { return 'full'; } })();
 function kbSizeChips(){ document.querySelectorAll('[data-kbsize]').forEach(b => b.classList.toggle('on', b.dataset.kbsize === kbSize)); }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-kbsize]');
   if (!b) return;
-  kbSize = b.dataset.kbsize; try { localStorage.setItem('discKb', kbSize); } catch (er) {}
+  kbSize = b.dataset.kbsize; try { localStorage.setItem('discKb2', kbSize); } catch (er) {}
   kbSizeChips(); renderIdent();
   const kb = document.getElementById('midiKb'); kb.scrollLeft = (kb.scrollWidth - kb.clientWidth) / 2;
 });
@@ -8874,7 +8876,7 @@ let kbResizeQ = 0;
 addEventListener('resize', () => { if (kbResizeQ) return; kbResizeQ = requestAnimationFrame(() => { kbResizeQ = 0; const k = document.getElementById('midiKb'); if (k && k.offsetParent) renderIdent(); }); });
 function drawKb(held, bass){
   // Bryant: the Discovery keyboard kept changing size (it grew when a note was played outside C3 to C5). It now stays
-  // the size picked under it: C2 to C6 (standard), C2 to C7 or the full 88 keys, keys the same width on every screen,
+  // the size picked under it: the full 88 keys (standard since Dec 24), C2 to C7 or C2 to C6, keys the same width on every screen,
   // scrolling sideways where it doesn't fit. Notes played outside the range are still named, just not drawn.
   // Dec 15: on his computer the Full 88 keys ran past the page (it scrolled) and the smaller sizes sat at the left with
   // an empty gap. Now every size fills the width, keeping a 28 px minimum key and scrolling only on a phone, and on a
