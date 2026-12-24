@@ -42,11 +42,12 @@
 
   // ---------- signing in ----------
   // three ways in, each with its own address for the website's sign-in page: #scan, #email and #teacher
+  // Bryant, Dec 24: the headline ("... all in one place") is out, on both; the gold name of the page and the rest stay as they were.
   function gate(msg) {
     D = desk = null; tab = 'lessons'; code = null;
-    var T = way === 'teacher', S = way === 'scan', top = T ? ['Teacher', 'Your students, all in one place', 'Answer requests, copy your booking links, and see what each family can open.'] : ['Student portal', 'Your lessons, all in one place', S ? 'See what\'s next, find a new time when life changes, and play along with your video lessons.' : 'See what\'s next, find a new time when life changes, and look back at your payments.'];
-    app.innerHTML = demoBar() + '<header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p>' + top[0] + '</p><h1>' + top[1] + '</h1></header>' +
-      '<p class="lead">' + top[2] + '</p>' +
+    var T = way === 'teacher', S = way === 'scan', top = T ? ['Teacher', 'Answer requests, copy your booking links, and see what each family can open.'] : ['Student portal', S ? 'See what\'s next, find a new time when life changes, and play along with your video lessons.' : 'See what\'s next, find a new time when life changes, and look back at your payments.'];
+    app.innerHTML = demoBar() + '<header class="top"><img src="dma-logo-white-llc.png" width="520" height="392" alt="Durham Music Academy LLC"><h1>' + top[0] + '</h1></header>' +
+      '<p class="lead">' + top[1] + '</p>' +
       (S ? '<div class="card qr">' + QR + '<h3>Sign in with your QR code</h3><p class="dim">Hold the card from your teacher up to your camera.</p><button class="go" type="button" id="scan">Open the camera</button><p class="say" id="say" role="status">' + esc(msg || '') + '</p></div><p class="or"><button class="plain" type="button" data-way="email">Use my email instead</button></p>' : '') +
       (demo ? '<div class="who"><h3>Who do you want to try it as?</h3>' + demo.people.filter(function (p) { var c = /^code:/.test(p[0]), t = p[0] === 'bryant@example.com'; return S ? c : T ? t : !c && !t; }).map(function (p) { return '<button type="button" data-as="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>'; }).join('') + '</div>' : '') +
       (S ? '' : '<form class="card" id="inForm" novalidate><label class="field" style="margin-top:0">Your email<input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required></label>' +
@@ -150,7 +151,7 @@
     if (!T.some(function (t) { return t[0] === tab; })) tab = T[0][0];
     var names = D.students.map(function (s) { return first(s.name); }), who = D.teacher ? 'Bryant' : D.payers.length ? first(D.payers[0].name) : names[0] || '';
     var none = !D.teacher && !D.students.length && !D.payers.length;
-    app.innerHTML = demoBar() + '<header class="hello"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><div><p>Student portal</p><h1>Hi' + (who ? ' ' + esc(who) : '') + '</h1></div></header>' +
+    app.innerHTML = demoBar() + '<header class="hello"><img src="dma-logo-white-llc.png" width="520" height="392" alt="Durham Music Academy LLC"><div><p>Student portal</p><h1>Hi' + (who ? ' ' + esc(who) : '') + '</h1></div></header>' +
       (none ? '<div class="card"><h3>This email isn\'t linked to a student yet</h3><p class="dim" style="margin-top:8px">You signed in with ' + esc(D.email) + '. If you use another email for your lessons, sign out and try that one.</p></div>'
         : '<div class="tabs" role="tablist">' + T.map(function (t) { return '<button role="tab" id="t-' + t[0] + '" aria-controls="panel" aria-selected="' + (t[0] === tab) + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><section id="panel" role="tabpanel" aria-labelledby="t-' + tab + '">' + PAGE[tab]() + '</section>') +
       '<p class="foot"><span class="dim">' + (D.code ? 'Signed in with a QR code. Payments and invoices open with your family\'s email.</span><br><button class="plain" id="mail">Sign in with email</button> ' : esc(D.email) + '</span><br>') + '<button class="plain" id="out">Sign out</button></p>';
