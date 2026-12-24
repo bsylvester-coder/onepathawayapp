@@ -1,0 +1,197 @@
+/* The student portal (portal.html). Each person sees only what the server's portal_me gives for the email they signed in with; this page holds no records of its own. */
+(function () {
+  // the booking pages in Carly. The three weekly ones are for current students only, and Bryant approves each booking. Empty until they are set up.
+  var LINKS = { portal: 'https://dmaonepathaway.netlify.app/portal.html', discovery: 'https://carlyassistant.com/book/bsylvester/consultation-call-with-bryant-sylvester', trial: 'https://carlyassistant.com/book/bsylvester/trial-lesson-with-bryant-sylvester', weekly: { 30: '', 45: '', 60: '' } };
+  var DB = { url: 'https://uatwdodpvxfxutzzkkfz.supabase.co', key: 'sb_publishable_C4Tdvf2VBGBrRZ43LLHiIw_ZhtEJUzI' }; // the publishable key is meant to be public, as in index.html
+  var demo = window.PORTAL_DEMO, sb = demo || !window.supabase ? null : window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  var app = document.getElementById('app'), sheet = document.getElementById('sheet'), D = null, desk = null, tab = 'lessons', book = { student: '', minutes: 0 };
+  var now = function () { return demo ? demo.now() : Date.now(); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var call = function (name, args) { return demo ? demo.call(name, args) : sb.rpc(name, args || {}).then(function (r) { if (r.error) throw new Error(r.error.message || 'failed'); return r.data; }); };
+  var $ = function (s, r) { return (r || document).querySelector(s); }, all = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+
+  // times show in the reader's own time zone, wherever they are; the teacher's page is always Eastern
+  var HOME = 'America/New_York', here = Intl.DateTimeFormat().resolvedOptions().timeZone || HOME;
+  var zone = function () { return D && D.teacher ? HOME : here; };
+  var fmt = function (t, o) { return new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: zone() }, o)).format(new Date(t)); };
+  var day = function (t) { return fmt(t, { weekday: 'long', month: 'long', day: 'numeric' }); }, time = function (t) { return fmt(t, { hour: 'numeric', minute: '2-digit' }); };
+  var when = function (t) { return day(t) + ', ' + time(t); };
+  var zoneName = function () { try { return new Intl.DateTimeFormat('en-US', { timeZone: zone(), timeZoneName: 'longGeneric' }).formatToParts(new Date()).filter(function (p) { return p.type === 'timeZoneName'; })[0].value; } catch (e) { return zone().replace(/_/g, ' '); } };
+  var date = function (d) { var p = String(d).split('-'); return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(Date.UTC(+p[0], p[1] - 1, +p[2]))); };
+  var money = function (n) { return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n); };
+  var first = function (n) { return String(n || '').split(' ')[0]; };
+  var student = function (id) { return D.students.filter(function (s) { return s.id === id; })[0] || { name: '' }; };
+  var hrs = function () { return D && D.notice_hours || 48; };
+  var CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7v5.3l3.4 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var notice = function () { return '<div class="notice">' + CLOCK + '<p>If you need to cancel a lesson, please give at least <b>' + hrs() + ' hours\' notice</b>. Want to keep it? Find a new time instead.</p></div>'; };
+  var demoBar = function () { return demo ? '<p class="demo"><b>Preview.</b> Every name, lesson and payment here is made up, and today is Sunday, January 3.</p>' : ''; };
+  var SAY = { taken: 'Someone just took that time. Pick another one.', already_asked: 'You already asked to change this lesson.', too_many: 'Five requests are already waiting. Once those are answered, you can ask for more.', lesson: 'That lesson has changed. Close this and look again.', no_access: "This sign-in can't do that." };
+  var why = function (e) { for (var k in SAY) if (String(e && e.message).indexOf(k) >= 0) return SAY[k]; return "That didn't go through. Check your internet connection and try again."; };
+
+  // ---------- signing in ----------
+  function gate(msg) {
+    D = desk = null; tab = 'lessons';
+    app.innerHTML = demoBar() + '<header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p>Student portal</p><h1>Your lessons, all in one place</h1></header>' +
+      '<p class="lead">See what\'s next, find a new time when life changes, and look back at your payments.</p>' +
+      (demo ? '<div class="who"><h3>Who do you want to try it as?</h3>' + demo.people.map(function (p) { return '<button type="button" data-as="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>'; }).join('') + '</div>' : '') +
+      '<form class="card" id="inForm" novalidate><label class="field" style="margin-top:0">Your email<input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required></label>' +
+      '<button class="go" id="send">Email me a code</button><div id="codeBox" hidden><label class="field">The code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label><button class="go" type="button" id="enter">Open my portal</button></div>' +
+      '<p class="say" id="say" role="status">' + esc(msg || '') + '</p></form>';
+    var say = function (t, ok) { $('#say').textContent = t; $('#say').className = 'say' + (ok ? ' ok' : ''); };
+    var send = function () {
+      var e = $('#email').value.trim().toLowerCase(), b = $('#send'); if (b.disabled) return;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return say('Type your whole email address.');
+      if (!demo && !sb) return say('Sign-in could not load. Check your internet connection and try again.');
+      b.disabled = true; say('Sending...', true);
+      (demo ? Promise.resolve({ data: { ok: true } }) : sb.functions.invoke('portal-code', { body: { email: e } })).catch(function () { return {}; }).then(function (r) {
+        if (!r.data || !r.data.ok) { b.disabled = false; return say('The code could not be sent just now. Try again in a minute.'); }
+        $('#codeBox').hidden = false; $('#code').focus();
+        say(demo ? 'Preview: no email is sent. The code is 123456.' : 'If ' + e + ' is on your student account, a code is on its way. Type it above.', true);
+        var left = 60, t = setInterval(function () { if (!document.contains(b)) return clearInterval(t); left--; b.textContent = left > 0 ? 'Send again in ' + left : 'Email me a new code'; if (left <= 0) { clearInterval(t); b.disabled = false; } }, 1000);
+      });
+    };
+    var go = function () { return open().then(function () { scrollTo(0, 0); }); };
+    var enter = function () {
+      var e = $('#email').value.trim().toLowerCase(), c = $('#code').value.replace(/\D/g, ''); if (!c) return say('Type the code from the email.');
+      if (demo) { if (c !== '123456') return say('In this preview the code is 123456.'); demo.setMe(e); return go(); }
+      say('Checking the code...', true);
+      sb.auth.verifyOtp({ email: e, token: c, type: 'email' }).then(function (r) { if (r.error) say('That code did not work. Only the code in the newest email works.'); else go(); });
+    };
+    $('#inForm').addEventListener('submit', function (ev) { ev.preventDefault(); send(); });
+    $('#code').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enter(); } });
+    $('#enter').addEventListener('click', enter);
+    all('[data-as]').forEach(function (b) { b.addEventListener('click', function () { $('#email').value = b.dataset.as; send(); setTimeout(function () { if ($('#code')) { $('#code').value = '123456'; $('#enter').scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 60); }); });
+  }
+  function leave() { if (demo) { demo.setMe(null); return gate(); } sb.auth.signOut({ scope: 'local' }).then(function () { gate(); }, function () { gate(); }); }
+
+  function open() {
+    return call('portal_me').then(function (d) { D = d; return d.teacher ? call('portal_desk').then(function (k) { desk = k; if (!/requests|links|people/.test(tab)) tab = 'requests'; }) : null; }).then(draw, function (e) {
+      if (/sign_in|JWT|permission/i.test(e.message)) return gate();
+      D = null; app.innerHTML = '<p class="lead">Your portal could not open just now.</p><div class="row" style="justify-content:center"><button class="soft" id="again">Try again</button><button class="soft" id="out">Sign out</button></div>';
+      $('#again').addEventListener('click', open); $('#out').addEventListener('click', leave);
+    });
+  }
+
+  // ---------- the page ----------
+  function draw() {
+    var T = D.teacher ? [['requests', 'Requests'], ['links', 'Links'], ['people', 'Access']] : [['lessons', 'Lessons'], ['book', 'Book']].concat(D.payers.length ? [['money', 'Payments']] : []);
+    if (!T.some(function (t) { return t[0] === tab; })) tab = T[0][0];
+    var names = D.students.map(function (s) { return first(s.name); }), who = D.teacher ? 'Bryant' : D.payers.length ? first(D.payers[0].name) : names[0] || '';
+    var none = !D.teacher && !D.students.length && !D.payers.length;
+    app.innerHTML = demoBar() + '<header class="hello"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><div><p>Student portal</p><h1>Hi' + (who ? ' ' + esc(who) : '') + '</h1></div></header>' +
+      (none ? '<div class="card"><h3>This email isn\'t linked to a student yet</h3><p class="dim" style="margin-top:8px">You signed in with ' + esc(D.email) + '. If you use another email for your lessons, sign out and try that one.</p></div>'
+        : '<div class="tabs" role="tablist">' + T.map(function (t) { return '<button role="tab" id="t-' + t[0] + '" aria-controls="panel" aria-selected="' + (t[0] === tab) + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><section id="panel" role="tabpanel" aria-labelledby="t-' + tab + '">' + PAGE[tab]() + '</section>') +
+      '<p class="foot"><span class="dim">' + esc(D.email) + '</span><br><button class="plain" id="out">Sign out</button></p>';
+    $('#out').addEventListener('click', leave);
+    all('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { tab = b.dataset.tab; draw(); scrollTo(0, 0); $('#t-' + tab).focus({ preventScroll: true }); }); });
+    all('[data-do]').forEach(function (b) { b.addEventListener('click', function () { DO[b.dataset.do](b.dataset.id, b); }); });
+    var on = $('#panel'); if (on) all('[data-set]', on).forEach(function (b) { b.addEventListener('click', function () { book[b.dataset.set] = b.dataset.set === 'minutes' ? +b.dataset.v : b.dataset.v; draw(); }); });
+  }
+  var asked = function (id) { return D.requests.filter(function (r) { return r.lesson === id; })[0]; };
+  var tagFor = function (r) {
+    if (!r) return '';
+    if (r.status === 'waiting') return '<span class="tag">' + (r.kind === 'cancel' ? 'You asked to cancel. Waiting for an answer' : 'You asked for ' + esc(when(r.starts)) + '. Waiting for an answer') + '</span>';
+    if (r.status === 'approved') return '<span class="tag good">' + (r.kind === 'cancel' ? 'Canceled' : 'Moved to ' + esc(when(r.starts))) + '</span>';
+    return '<span class="tag no">' + (r.kind === 'cancel' ? 'Not canceled' : "That time didn't work out") + '. This lesson stays as it is</span>';
+  };
+  var acts = function (l) {
+    var r = asked(l.id);
+    if (r && r.status === 'waiting') return '<div class="row"><button class="soft" data-do="take" data-id="' + esc(r.id) + '">Take back my request</button></div>';
+    if (r && r.status === 'approved') return '';
+    return '<div class="row"><button class="soft" data-do="move" data-id="' + esc(l.id) + '">Find a new time</button><button class="soft" data-do="cancel" data-id="' + esc(l.id) + '">Cancel lesson</button></div>';
+  };
+  var mins = function (l) { return Math.round((new Date(l.ends) - new Date(l.starts)) / 6e4); };
+  var PAGE = {
+    lessons: function () {
+      var many = D.students.length > 1, L = D.lessons, extra = D.requests.filter(function (r) { return r.kind === 'new'; });
+      return notice() + (L.length ? '<h2 class="head">Coming up</h2>' + L.slice(0, 12).map(function (l) {
+        return '<article class="card">' + (many ? '<h3>' + esc(student(l.student).name) + '</h3>' : '') + '<p class="when">' + esc(day(l.starts)) + '</p><p>' + esc(time(l.starts)) + ', ' + mins(l) + ' minutes</p>' + tagFor(asked(l.id)) + acts(l) + '</article>';
+      }).join('') : '<div class="card"><h3>No lessons on the calendar yet</h3><p class="dim" style="margin-top:8px">Open Book to pick a time.</p></div>') +
+        (extra.length ? '<h2 class="head">Lessons you asked for</h2>' + extra.map(function (r) { return '<article class="card">' + (many ? '<h3>' + esc(student(r.student).name) + '</h3>' : '') + '<p class="when">' + esc(day(r.starts)) + '</p><p>' + esc(time(r.starts)) + ', ' + r.minutes + ' minutes</p>' + (r.status === 'waiting' ? '<span class="tag">Waiting for an answer</span><div class="row"><button class="soft" data-do="take" data-id="' + esc(r.id) + '">Take back my request</button></div>' : r.status === 'approved' ? '<span class="tag good">Booked</span>' : '<span class="tag no">That time didn\'t work out</span>') + '</article>'; }).join('') : '') +
+        '<p class="dim" style="margin-top:20px">Times are in your time zone, ' + esc(zoneName()) + '.</p>';
+    },
+    book: function () {
+      if (!D.students.length) return '<div class="card"><h3>No student is linked to this email</h3></div>';
+      if (!D.students.some(function (s) { return s.id === book.student; })) { book.student = D.students[0].id; book.minutes = 0; }
+      if (!book.minutes) book.minutes = student(book.student).minutes;
+      var pick = function (key, list) { return '<div class="pick" role="group">' + list.map(function (v) { return '<button type="button" data-set="' + key + '" data-v="' + esc(v[0]) + '" aria-pressed="' + (String(book[key]) === String(v[0])) + '">' + esc(v[1]) + '</button>'; }).join('') + '</div>'; };
+      return '<h2 class="head" style="margin-top:18px">One more lesson</h2><div class="card">' + (D.students.length > 1 ? '<h3>For</h3>' + pick('student', D.students.map(function (s) { return [s.id, first(s.name)]; })) + '<h3 style="margin-top:18px">How long</h3>' : '<h3>How long</h3>') + pick('minutes', [[30, '30 minutes'], [45, '45 minutes'], [60, '60 minutes']]) + '<button class="go" data-do="more">See open times</button></div>' +
+        '<h2 class="head">A weekly time of your own</h2><p class="dim" style="margin-top:8px">The same day and time each week, so your playing keeps moving.</p><ul class="list">' + [30, 45, 60].map(function (m) { var u = LINKS.weekly[m]; return '<li><div class="a"><b>' + m + ' minutes a week</b></div>' + (u ? '<a class="soft" href="' + u + '" target="_blank" rel="noopener">Pick a time</a>' : '<span class="dim">Opening soon</span>') + '</li>'; }).join('') + '</ul>' + notice();
+    },
+    money: function () {
+      var owe = D.invoices.reduce(function (n, i) { return n + Math.round(i.left * 100); }, 0) / 100, open = D.invoices.filter(function (i) { return +i.left > 0; }), many = D.payers.length > 1, name = function (id) { return many ? esc(D.payers.filter(function (p) { return p.id === id; })[0].name) + ', ' : ''; };
+      var today = new Intl.DateTimeFormat('en-CA', { timeZone: HOME }).format(new Date(now()));
+      return '<div class="card" style="margin-top:12px"><div class="total"><h3>' + (owe ? 'Left to pay' : 'All paid up') + '</h3><strong>' + money(owe) + '</strong></div>' + (open.length === 1 && open[0].due ? '<p class="dim">Invoice ' + esc(open[0].number) + (open[0].due < today ? ' was due ' : ' is due ') + date(open[0].due) + '</p>' : '') + '</div>' +
+        '<h2 class="head">Your invoices</h2>' + (D.invoices.length ? '<ul class="list">' + D.invoices.map(function (i) { var l = +i.left; return '<li><div class="a"><b>' + (i.number ? 'Invoice ' + esc(i.number) : 'Invoice') + '</b><span>' + name(i.payer) + date(i.issued) + '</span></div><div class="b">' + money(i.total) + '<span' + (l > 0 ? ' class="due"' : '') + '>' + (l <= 0 ? 'Paid' : l < +i.total ? money(l) + ' left' : i.due ? (i.due < today ? 'Was due ' : 'Due ') + date(i.due).replace(/, \d+$/, '') : 'To pay') + '</span></div></li>'; }).join('') + '</ul>' : '<p class="dim" style="margin-top:10px">No invoices yet.</p>') +
+        '<h2 class="head">Payments you\'ve made</h2>' + (D.payments.length ? '<ul class="list">' + D.payments.map(function (p) { return '<li><div class="a"><b>' + date(p.paid_on) + '</b>' + (many ? '<span>' + name(p.payer).slice(0, -2) + '</span>' : '') + '</div><div class="b">' + (p.refund ? '-' : '') + money(p.total) + '<span>' + (p.refund ? 'Refunded' : 'Received') + '</span></div></li>'; }).join('') + '</ul>' : '<p class="dim" style="margin-top:10px">No payments yet.</p>') +
+        (D.copied_at ? '<p class="dim" style="margin-top:20px">Up to date as of ' + esc(when(D.copied_at)) + '. A payment you just made can take a day to show.</p>' : '');
+    },
+    requests: function () {
+      var R = desk.requests, W = R.filter(function (r) { return r.status === 'waiting'; }), O = R.filter(function (r) { return r.status !== 'waiting'; });
+      var what = function (r) { return r.kind === 'cancel' ? 'Cancel ' + when(r.was) : r.kind === 'move' ? 'Move to ' + when(r.starts) : 'One more lesson, ' + when(r.starts); };
+      return '<h2 class="head" style="margin-top:18px">' + (W.length ? W.length + ' waiting for you' : 'Nothing waiting for you') + '</h2>' + (W.length ? '' : '<p class="dim" style="margin-top:8px">When a student asks to move, cancel or add a lesson, it shows here.</p>') + W.map(function (r) {
+        return '<article class="card"><h3>' + esc(r.student) + '</h3><p class="when">' + esc(what(r)) + '</p><p>' + (r.kind === 'move' ? 'From ' + esc(when(r.was)) + ', ' : '') + r.minutes + ' minutes</p>' + (r.note ? '<p class="dim" style="margin-top:8px">"' + esc(r.note) + '"</p>' : '') + (r.short_notice ? '<span class="tag warn">Less than ' + hrs() + ' hours\' notice</span>' : '') + '<p class="dim" style="margin-top:10px">Asked by ' + esc(r.asked_by) + '</p><div class="row"><button class="soft" data-do="yes" data-id="' + esc(r.id) + '" style="color:#1c1530;background:linear-gradient(#ffdc7c,#f0b645)">Approve</button><button class="soft" data-do="no" data-id="' + esc(r.id) + '">Decline</button></div></article>';
+      }).join('') + (O.length ? '<h2 class="head">Answered</h2><ul class="list">' + O.slice(0, 20).map(function (r) { return '<li><div class="a"><b>' + esc(r.student) + '</b><span>' + esc(what(r)) + '</span></div><div class="b"><span' + (r.status === 'declined' ? ' class="due"' : '') + '>' + (r.status === 'approved' ? 'Approved' : 'Declined') + '</span></div></li>'; }).join('') + '</ul><p class="dim" style="margin-top:12px">Your Google Calendar doesn\'t change by itself yet. Move or remove the lesson there after you approve.</p>' : '') + '<p class="dim" style="margin-top:20px">Times are Eastern Time.</p>';
+    },
+    links: function () {
+      var row = function (n, s, u) { return '<li><div class="a"><b>' + n + '</b><span>' + s + '</span></div>' + (u ? '<button class="soft" data-do="copy" data-id="' + esc(u) + '">Copy</button>' : '<span class="dim">From January 1</span>') + '</li>'; };
+      return '<h2 class="head" style="margin-top:18px">For current students</h2><ul class="list">' + row('Student portal', 'The one link to send them', LINKS.portal) + [30, 45, 60].map(function (m) { return row(m + ' minutes, weekly', 'You approve each booking', LINKS.weekly[m]); }).join('') + '</ul><h2 class="head">For new students</h2><ul class="list">' + row('Discovery session', '30 minutes, one time', LINKS.discovery) + row('Trial lesson', '30 minutes, one time', LINKS.trial) + '</ul>' + (demo ? '<p class="dim" style="margin-top:14px">The two new student links are your real booking pages. The student portal link works once the portal is live.</p>' : '');
+    },
+    people: function () {
+      return '<h2 class="head" style="margin-top:18px">Who sees what</h2><p class="dim" style="margin-top:8px">Each email opens only what is listed under it.</p><ul class="list">' + desk.people.map(function (p) { return '<li><div class="a"><b>' + esc(p.email) + '</b><span>Lessons: ' + (p.students.map(esc).join(', ') || 'none') + '</span><span>Invoices and payments: ' + (p.payers.map(esc).join(', ') || 'hidden') + '</span></div></li>'; }).join('') + '</ul>';
+    }
+  };
+
+  // ---------- asking ----------
+  var close = function () { if (sheet.open) sheet.close(); };
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
+  function show(html) { sheet.innerHTML = '<div class="sheet"><button class="x" aria-label="Close">&times;</button>' + html + '</div>'; $('.x', sheet).addEventListener('click', close); if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+  function times(title, minutes, next) {
+    show('<h2 id="sheetT">' + title + '</h2><p class="dim" style="margin-top:14px">Looking for open times...</p>');
+    call('portal_open_times', { p_minutes: minutes }).then(function (list) {
+      if (!sheet.open) return;
+      if (!list.length) return show('<h2 id="sheetT">' + title + '</h2><p style="margin-top:14px">Every time in the next four weeks is taken. Look again in a few days.</p>');
+      var by = [], last = ''; list.forEach(function (t) { var k = day(t); if (k !== last) by.push([k, []]); last = k; by[by.length - 1][1].push(t); });
+      var cur = 0;
+      show('<h2 id="sheetT">' + title + '</h2><p class="dim" style="margin-top:8px">' + minutes + ' minutes. Times are in your time zone, ' + esc(zoneName()) + '.</p><div class="days" role="group" aria-label="Day">' + by.map(function (d, i) { var t = d[1][0]; return '<button type="button" data-d="' + i + '" aria-label="' + esc(d[0]) + '">' + fmt(t, { weekday: 'short' }) + '<b>' + fmt(t, { day: 'numeric' }) + '</b>' + fmt(t, { month: 'short' }) + '</button>'; }).join('') + '</div><h3 id="dayT" style="margin-top:12px"></h3><div class="times"></div>');
+      var paint = function () { all('.days button', sheet).forEach(function (b, i) { b.setAttribute('aria-pressed', i === cur); }); $('#dayT').textContent = by[cur][0]; $('.times', sheet).innerHTML = by[cur][1].map(function (t) { return '<button type="button" data-t="' + esc(t) + '">' + esc(time(t)) + '</button>'; }).join(''); all('[data-t]', sheet).forEach(function (b) { b.addEventListener('click', function () { next(b.dataset.t); }); }); };
+      all('.days button', sheet).forEach(function (b) { b.addEventListener('click', function () { cur = +b.dataset.d; paint(); }); }); paint();
+    }, function (e) { show('<h2 id="sheetT">' + title + '</h2><p style="margin-top:14px">' + esc(why(e)) + '</p>'); });
+  }
+  function confirm(o) {
+    show('<h2 id="sheetT">' + o.title + '</h2><div class="swap">' + o.rows.map(function (r) { return '<div><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '</div>' + (o.late ? '<div class="notice">' + CLOCK + '<p>This lesson starts in less than ' + hrs() + ' hours. Cancellations are asked for at least ' + hrs() + ' hours ahead, so please ask sooner next time if you can. You can still send this one.</p></div>' : '') +
+      '<label class="field">Anything to add? (you can leave this empty)<textarea id="note" maxlength="300"></textarea></label><button class="go" id="ask">' + o.send + '</button><p class="say" id="askSay" role="status"></p><p class="dim">' + o.after + '</p>' + (o.back ? '<div class="row"><button class="plain" id="back">' + o.back[0] + '</button></div>' : ''));
+    if (o.back) $('#back').addEventListener('click', o.back[1]);
+    $('#ask').addEventListener('click', function () {
+      var b = $('#ask'); b.disabled = true;
+      call('portal_ask', Object.assign({ p_note: $('#note').value.trim() || null }, o.args)).then(function () { return open(); }).then(function () {
+        show('<h2 id="sheetT">Your request is in</h2><p style="margin-top:12px">' + o.after + ' The answer shows here in your portal.</p><button class="go" id="ok">Done</button>'); $('#ok').addEventListener('click', close);
+      }, function (e) { b.disabled = false; $('#askSay').textContent = why(e); });
+    });
+  }
+  var lesson = function (id) { return D.lessons.filter(function (l) { return l.id === id; })[0]; };
+  var late = function (l) { return new Date(l.starts) - now() < hrs() * 36e5; };
+  var whose = function (id) { return D.students.length > 1 ? esc(first(student(id).name)) + "'s lesson" : 'your lesson'; };
+  function decide(id, b, yes) { b.disabled = true; call('portal_decide', { p_id: id, p_yes: yes }).then(open, function (e) { b.disabled = false; alertBar(why(e)); }); }
+  function alertBar(t) { show('<h2 id="sheetT">One moment</h2><p style="margin-top:12px">' + esc(t) + '</p>'); }
+  var DO = {
+    move: function (id) {
+      var l = lesson(id), again = function () { times('Find a new time for ' + whose(l.student), mins(l), function (t) {
+        confirm({ title: 'Move ' + whose(l.student), rows: [['From', when(l.starts)], ['To', when(t)]], send: 'Ask for this time', after: 'Bryant confirms each change. Until then, your lesson stays where it is.', args: { p_kind: 'move', p_student: l.student, p_lesson: l.id, p_starts: t }, back: ['Pick a different time', again] });
+      }); }; again();
+    },
+    cancel: function (id) { var l = lesson(id); confirm({ title: 'Cancel ' + whose(l.student), rows: [['Lesson', when(l.starts)]], late: late(l), send: 'Ask to cancel', after: 'Bryant confirms each cancellation.', args: { p_kind: 'cancel', p_student: l.student, p_lesson: l.id }, back: ['Find a new time instead', function () { DO.move(id); }] }); },
+    more: function () {
+      var s = student(book.student), m = book.minutes, again = function () { times('Open times' + (D.students.length > 1 ? ' for ' + esc(first(s.name)) : ''), m, function (t) {
+        confirm({ title: 'One more lesson', rows: (D.students.length > 1 ? [['For', s.name]] : []).concat([['When', when(t)], ['How long', m + ' minutes']]), send: 'Ask for this time', after: 'Bryant confirms each lesson.', args: { p_kind: 'new', p_student: s.id, p_starts: t, p_minutes: m }, back: ['Pick a different time', again] });
+      }); }; again();
+    },
+    take: function (id, b) { b.disabled = true; call('portal_withdraw', { p_id: id }).then(open, function (e) { b.disabled = false; alertBar(why(e)); }); },
+    yes: function (id, b) { decide(id, b, true); }, no: function (id, b) { decide(id, b, false); },
+    copy: function (u, b) { var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1800); }, hand = function () { show('<h2 id="sheetT">Copy this link</h2><p style="margin-top:12px;overflow-wrap:anywhere;user-select:all">' + esc(u) + '</p>'); }; if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, hand); else hand(); }
+  };
+
+  if (demo) { if (demo.me()) open(); else gate(); }
+  else if (!sb) { app.innerHTML = '<p class="lead">The portal could not load. Check your internet connection, then reload this page.</p>'; }
+  else sb.auth.getSession().then(function (r) { if (r.data && r.data.session) open(); else gate(); }, function () { gate(); });
+})();
