@@ -2303,14 +2303,6 @@ body.hl-on::before{background:
 .hl-far{display:none;position:absolute;z-index:2;top:var(--fy,50px);width:46px;height:46px;margin-top:-23px;padding:0;place-items:center;border:0;border-radius:50%;cursor:pointer;color:#ffe39a;background:rgba(29,28,51,.9);box-shadow:inset 0 0 0 1.5px rgba(255,227,154,.55),0 6px 18px -6px rgba(0,0,0,.8)}
 .hl-far[data-d="-1"]{left:14px}.hl-far[data-d="1"]{right:14px}.hl-far svg{width:22px;height:22px}.hl-far:hover{background:#34305a}
 @media (hover:hover) and (pointer:fine){.hl-far:not([hidden]){display:grid}}
-/* First Steps: the note and finger pickers sit in the middle, over the road they change */
-.hl-page.hl-open .hl-pick{justify-content:center;margin:0 0 -14px}
-.hl-page.hl-open .hl-pick .field-label{min-width:0}
-/* Path of Chords: tap the name for the key of C, or a stop for that key */
-.hl-name{display:grid;justify-items:center;gap:5px;padding:4px 18px;border:0;border-radius:18px;background:none;box-shadow:none;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.hl-name:active{transform:scale(.98)}.hl-name:focus-visible{outline:3px solid var(--c);outline-offset:2px}
-.hl-name em{font:600 13px/1.2 Montserrat,system-ui,sans-serif;font-style:normal;color:color-mix(in srgb,var(--c) 55%,#fff)}
-.hl-name .ldots{margin:3px 0 0;gap:5px}.hl-name .ldots i{width:12px;height:12px;border-color:color-mix(in srgb,var(--c) 70%,#fff)}.hl-name .ldots i.on{background:color-mix(in srgb,var(--c) 70%,#fff)}
 @media (max-width:400px){.hl-hero h2{font-size:42px}}
 @media (prefers-reduced-motion:reduce){.hl-stop.lv-next .lv-dot::after{animation:none;opacity:1}.hl-stop :is(.lv-dot,.hl-dot){transition:none}}
 </style>
@@ -2724,9 +2716,9 @@ body.hl-on::before{background:
     <!-- Bryant (Dec 17): song videos from the Durham Music Academy Hub. A small tile each; tapping one opens the
          video on its own page, so the list stays short as more videos come in. Add a video in FS_VIDEOS. -->
     <div id="fsVids"></div>
-    <div class="fs-pick hl-pick"><span class="field-label">Your note</span><div class="stepper"><button type="button" id="fsNoteDown" aria-label="Lower note">&larr;</button><span id="fsNote">C</span><button type="button" id="fsNoteUp" aria-label="Higher note">&rarr;</button></div></div>
+    <div class="fs-pick"><span class="field-label">Your note</span><div class="stepper"><button type="button" id="fsNoteDown" aria-label="Lower note">&larr;</button><span id="fsNote">C</span><button type="button" id="fsNoteUp" aria-label="Higher note">&rarr;</button></div></div>
     <div id="fsLevels"></div>
-    <div class="ng-row fs-pairs hl-pick"><span class="field-label">Interval fingers</span><button type="button" class="ng-chip" data-fspair="0">1 and 2</button><button type="button" class="ng-chip" data-fspair="1">2 and 3</button><button type="button" class="ng-chip" data-fspair="2">3 and 4</button><button type="button" class="ng-chip" data-fspair="3">4 and 5</button></div>
+    <div class="ng-row fs-pairs"><span class="field-label">Interval fingers</span><button type="button" class="ng-chip" data-fspair="0">1 and 2</button><button type="button" class="ng-chip" data-fspair="1">2 and 3</button><button type="button" class="ng-chip" data-fspair="2">3 and 4</button><button type="button" class="ng-chip" data-fspair="3">4 and 5</button></div>
     <div id="fsLevels2"></div>
     <div class="lpp-shade" id="fsShade" hidden></div>
     <div class="lpp-body fs-pop" id="fsBody" hidden role="dialog" aria-modal="true" aria-labelledby="fsName">
@@ -12756,7 +12748,7 @@ const FS_VIDEOS = [{ id: 'engine', t: 'Engine Engine', src: 'https://app.members
 // a video with a lesson (a song in FS_SONGS with the same vid) shows the lesson's steps on its row and a button under the video
 const fsVidSong = id => FS_SONGS.findIndex(S => S.vid === id);
 function fsVidsRender(){ const el = document.getElementById('fsVids'); if (!el) return; const d = fsGet();
-  el.innerHTML = hlCard('Song videos', 'Watch it, then learn it step by step.', '#ff8f70', FS_VIDEOS.map((v, i) => { const si = fsVidSong(v.id), tot = si >= 0 ? fsHands(si).length * 3 : 9; let n = 0; if (si >= 0) fsHands(si).forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, si, 'song', h, st)) n++; })); return lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, n ? n + ' of ' + tot + ' steps' : '', n / tot); }).join('')); hlDraw(el); }
+  el.innerHTML = lvCard('Song videos', 'Watch it, then learn it step by step.', '#e0763c', FS_VIDEOS.map((v, i) => { const si = fsVidSong(v.id), tot = si >= 0 ? fsHands(si).length * 3 : 9; let n = 0; if (si >= 0) fsHands(si).forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, si, 'song', h, st)) n++; })); return lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, n ? n + ' of ' + tot + ' steps' : '', n / tot); }).join('')); }
 function fsVidOpen(id){ const v = FS_VIDEOS.find(x => x.id === id); if (!v) return; document.getElementById('fsVTitle').textContent = v.t; document.getElementById('fsVFrame').src = v.src; const si = fsVidSong(id), b = document.getElementById('fsVLesson'); b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : ''; const pg = document.getElementById('fsVPage'); pg.hidden = false; pg.scrollTop = 0; }
 // leaving the page unloads the video, so it stops playing
 function fsVidClose(){ const p = document.getElementById('fsVPage'); if (!p || p.hidden) return; p.hidden = true; document.getElementById('fsVFrame').src = 'about:blank'; }
@@ -12878,19 +12870,20 @@ function fsFirstOpen(d, lv, ex){
   return [hands[hands.length - 1], 'play'];
 }
 // ----- the page: the note and the level road -----
+// Bryant (Dec 24): the games stay on the road of piano keys; everything under them, and the scales on The Path of Chords,
+// keep their original cards, each name with its own path underneath, as on Arpeggios and Progressions.
 function fsRender(){
   fsVidsRender();
   const host = fsEl('fsLevels'); if (!host) return;
   fsEl('fsNote').textContent = fsName(FS.pc);
   document.querySelectorAll('[data-fspair]').forEach(b => b.classList.toggle('on', Number(b.dataset.fspair) === FS.pair));
-  const d = fsGet(), card = (ex, title, sub, color) => hlCard(title, sub, color, FS_LEVELS.map((L, i) => { const n = fsStars(d, i, ex); return lvRow('data-fslv="' + ex + ':' + i + '"', i, fsTitle(L), fsShort(L), n ? n + ' of 3 stars' : '', [0, 0.34, 0.67, 1][n]); }).join(''));
+  const d = fsGet(), card = (ex, title, sub, color) => lvCard(title, sub, color, FS_LEVELS.map((L, i) => { const n = fsStars(d, i, ex); return lvRow('data-fslv="' + ex + ':' + i + '"', i, fsTitle(L), fsShort(L), n ? n + ' of 3 stars' : '', [0, 0.34, 0.67, 1][n]); }).join(''));
   const [a, b] = FS_PAIRS[FS.pair];
-  host.innerHTML = card('one', 'The One Note Exercise', 'One note, five fingers, four rhythms.', '#7fd98c');
+  host.innerHTML = card('one', 'The One Note Exercise', 'One note, five fingers, four rhythms.', '#3fa36b');
   const sh = fsEl('fsSongs');
-  if (sh) sh.innerHTML = hlCard('Black Key Songs', 'Right hand, left hand, then both.', '#b39cf4',
+  if (sh) sh.innerHTML = lvCard('Black Key Songs', 'Right hand, left hand, then both.', '#7b5bd6',
     fsSongOrder().map((S, i) => { const tot = fsHands(S.ix).length * 3; let n = 0; fsHands(S.ix).forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, S.ix, 'song', h, st)) n++; })); return lvRow('data-fssong="' + S.ix + '"', i, S.t, S.t, n ? n + ' of ' + tot + ' steps' : '', n / tot); }).join(''));
-  fsEl('fsLevels2').innerHTML = card('int', 'The Interval Exercise: fingers ' + a + ' and ' + b, 'Every interval up from ' + fsName(FS.pc) + (FS.pair === 0 ? ' to the octave' : ' to a perfect fifth') + '.', '#62b8f0');
-  ['fsSongs', 'fsLevels', 'fsLevels2'].forEach(id => hlDraw(fsEl(id)));
+  fsEl('fsLevels2').innerHTML = card('int', 'The Interval Exercise: fingers ' + a + ' and ' + b, 'Every interval up from ' + fsName(FS.pc) + (FS.pair === 0 ? ' to the octave' : ' to a perfect fifth') + '.', '#2f6fd6');
 }
 // ----- the pop-up for one level -----
 function fsSetPart(el){ const pr = el.dataset.fspart; FS.part = pr ? pr.split('-').map(Number) : null; FS.partId = el.dataset.fspid || ''; FS.mine = null; FS.handMine = false; }
@@ -13326,9 +13319,8 @@ function nkName(pc, names){ return names === 'flat' ? NK_FLAT[pc] : names === 'b
 function nkRender(){
   const host = nkEl('nkLevels'); if (!host) return;
   const d = nkGet();
-  host.innerHTML = hlCard('Name the Key', 'A key lights up. Tap its name.', '#f07fb0',
+  host.innerHTML = lvCard('Name the Key', 'A key lights up. Tap its name.', '#d9628f',
     NK_LEVELS.map((L, i) => lvRow('data-nklv="' + i + '"', i, L.t, L.t, d[i] ? 'Best ' + d[i] + '%' : '', d[i] ? d[i] / 100 : 0)).join(''));
-  hlDraw(host);
   if (!NK.run) nkEl('nkGame').hidden = true;
 }
 function nkStart(lv){
@@ -17163,18 +17155,21 @@ function tpKeyStars(i, pc){
 function tpLandRender(){
   const box = document.getElementById('tpLand'), L = window.tpLib;
   if (!L) { box.innerHTML = ''; return; }
-  const { libParts, libKey, keySig, kpTag, libPathColor, dotsFor } = L;
+  const { libParts, libKey, keySig, kpTag, libPathColor, cardHTML } = L;
+  if (typeof kpRoad !== 'function' || !KP_ORDER) { box.innerHTML = ''; return; }
   const at = n => HOUSES.findIndex(h => h.name === n), aeol = at('Aeolian (natural minor)');
   const head = [[at('Ionian (Major)')], [at('Dorian')], [at('Phrygian')], [at('Lydian')], [at('Mixolydian')], [aeol, { t: 'Aeolian', k: 'Mode' }], [at('Locrian')],
     [aeol, { t: 'Natural minor', k: 'Minor' }], [at('Harmonic minor')], [at('Melodic minor')], [at('Major pentatonic')], [at('Minor pentatonic')]];
   const order = head.concat(tpHouses().map(i => [i]).filter(([i]) => !head.some(([j]) => j === i)));
-  box.innerHTML = '<div class="hl-list">' + order.map(([i, name]) => {
-    const h = HOUSES[i], p = name || libParts(h.name), col = hlBright(libPathColor(i));
-    return '<section class="hl-sec" style="--c:' + col + ';--kc:' + col + '"><button type="button" class="hl-name" data-tptype="' + i + '" aria-label="Open ' + tpEsc(p.t) + ' path"><em>' + tpEsc(p.k) + '</em><span class="hl-head"><h3>' + tpEsc(p.t) + '</h3></span><span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span></button>' +
-      hlTrack(KP_FOURTHS.map((pc, j) => { const st = tpKeyStars(i, pc);
-        return '<button type="button" class="hl-stop' + (st.includes('class="on"') ? ' got' : '') + '" data-tptype="' + i + '" data-tpkey="' + pc + '" aria-label="' + tpEsc(libKey(i, pc) + ' ' + p.t + ' path') + '"><span class="hl-dot"><span>' + libKey(i, pc).replace(/(♭|♯)/, '<small>$1</small>') + '</span></span>' + st + '<span class="hl-cap"><i>' + kpTag(j + 1, keySig(i, pc)) + '</i></span></button>'; }).join(''), 'kp') + '</section>';
-  }).join('') + '</div>';
-  hlDraw(box);
+  const R = kpRoad();
+  box.innerHTML = order.map(([i, name]) => {
+    const h = HOUSES[i], p = name || libParts(h.name);
+    return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' +
+      cardHTML(h, i, name).replace('data-type=', 'data-tptype=').replace(/12 keys · \d+ notes/, (h.name === 'Ionian (Major)' ? '3 paths' : '1 path') + ' · 12 keys') +
+      '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_FOURTHS.map((pc, j) =>
+        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-tptype="' + i + '" data-tpkey="' + pc + '" aria-label="' + tpEsc(libKey(i, pc) + ' ' + p.t + ' path') + '">' + tpKeyStars(i, pc) + libKey(i, pc).replace(/(♭|♯)/, '<small>$1</small>') +
+        '<i>' + kpTag(j + 1, keySig(i, pc)) + '</i></button>').join('') + '</div></div></section>';
+  }).join('');
 }
 function tpEnter(){
   try { pianoLoad(); } catch (e) {}
