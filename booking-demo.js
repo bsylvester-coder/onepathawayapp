@@ -1,6 +1,7 @@
 /* Made-up people for previews of the scheduling pages. Nothing here is real: no real name, email, lesson or calendar time, and nothing is sent.
    It answers the same calls as the "booking" function and by the same rules, kept in this browser only so the three pages see each other's requests. The live pages never use it. */
-window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (function () {
+// ?real=1 on a preview talks to the real server part instead, for Bryant's own test
+window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && !/[?&]real=1/.test(location.search) ? (function () {
   var M = 6e4, H = 36e5, D = 864e5, KEY = 'bookingDemo2', HOME = 'America/New_York', mem = null, now = function () { return Date.now(); };
   var STUDENTS = { maya: ['Maya Rivers', 30], theo: ['Theo Rivers', 45], sam: ['Sam Okoro', 60] }, MINE = ['maya', 'theo'];
   var HOURS = [[9, 20], [9, 19], [9, 20], [9, 19], [9, 17], [9, 15], null], OPENS = '2027-01-03'; // Sunday first, Eastern Time; closed until then

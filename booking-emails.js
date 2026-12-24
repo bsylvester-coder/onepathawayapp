@@ -1,5 +1,5 @@
 /* The words of every email the scheduling pages send. The server part (the "booking" function) sends from an exact copy of this file; previews show them in try-emails.html.
-   Bryant's rules: greet by name, a regular serif font in a large size, about the student and what they gain, a discovery call finds out if they're a good fit for the program, never "free" and never "book", his signature at the bottom. */
+   Bryant's rules: greet by name, a regular serif font in a large size, about the student and what they gain, a Discovery Call finds out if they're a good fit for the program, never "free" and never "book", his signature at the bottom. */
 (function (root) {
   var HOME = 'America/New_York';
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
@@ -17,14 +17,14 @@
     var P = [], subject = '', sign = true, p = function (t) { P.push(['p', t]); }, big = function (a, b) { P.push(['big', a, b]); }, btn = function (t, u) { if (u) P.push(['btn', t, u]); }, link = function (a, t, u) { if (u) P.push(['link', a, t, u]); };
     var hi = 'Hi ' + first(d.name) + ',';
     if (kind === 'call_set' || kind === 'call_moved') {
-      subject = (kind === 'call_set' ? 'Your discovery call is set: ' : 'Your new discovery call time: ') + on + ' at ' + at;
-      p(hi); p(kind === 'call_set' ? 'Your discovery call is set.' : 'Your discovery call has a new time.'); big(on + ', ' + at, zn + ', ' + min); btn('Join on Zoom', d.zoom);
+      subject = (kind === 'call_set' ? 'Your Discovery Call is set: ' : 'Your new Discovery Call time: ') + on + ' at ' + at;
+      p(hi); p(kind === 'call_set' ? 'Your Discovery Call is set.' : 'Your Discovery Call has a new time.'); big(on + ', ' + at, zn + ', ' + min); btn('Join on Zoom', d.zoom);
       p('This is where you find out where ' + kid[0] + ' can go, and whether ' + kid[1] + ' a good fit for the program. Have a song in mind that ' + kid[2] + ' love to play.'); link('Need a different time?', 'Change or cancel your call', d.change);
     } else if (kind === 'call_day' || kind === 'call_hour') {
-      subject = kind === 'call_day' ? 'Tomorrow at ' + at + ': your discovery call' : 'At ' + at + ' today: your discovery call';
-      p(hi); p(kind === 'call_day' ? 'Your discovery call is tomorrow.' : 'Your discovery call is coming up.'); big(on + ', ' + at, zn + ', ' + min); btn('Join on Zoom', d.zoom); p('Need a different time? Use the link in your confirmation email.');
+      subject = kind === 'call_day' ? 'Tomorrow at ' + at + ': your Discovery Call' : 'At ' + at + ' today: your Discovery Call';
+      p(hi); p(kind === 'call_day' ? 'Your Discovery Call is tomorrow.' : 'Your Discovery Call is coming up.'); big(on + ', ' + at, zn + ', ' + min); btn('Join on Zoom', d.zoom); p('Need a different time? Use the link in your confirmation email.');
     } else if (kind === 'call_off') {
-      subject = 'Your discovery call on ' + on + ' is canceled'; p(hi); p('Your discovery call on ' + on + ' at ' + at + ' is canceled.'); link('Want another time?', 'Schedule a discovery call', d.page);
+      subject = 'Your Discovery Call on ' + on + ' is canceled'; p(hi); p('Your Discovery Call on ' + on + ' at ' + at + ' is canceled.'); link('Want another time?', 'Schedule a Discovery Call', d.page);
     } else if (kind === 'weekly_yes') {
       subject = 'Your weekly lesson: ' + wd + 's at ' + at; p(hi); p((d.student ? first(d.student) + "'s weekly lesson is set." : 'Your weekly lesson is set.')); big(wd + 's at ' + at, zn + ', ' + min); p('The first one is ' + on + '.' + (d.skip && d.skip.length ? ' There is no lesson on ' + d.skip.map(function (t) { return fmt(t, z, { month: 'long', day: 'numeric' }); }).join(', ') + '.' : ''));
       p('The same time each week keeps your playing moving. If you need to cancel a lesson, please give at least 48 hours\' notice.'); btn('Open your student portal', d.page);
@@ -34,7 +34,7 @@
       sign = false;
       if (kind === 'to_bryant_weekly') { subject = d.student + ' asked for a weekly lesson'; p(d.student + ' asked for ' + d.minutes + ' minutes every ' + fmt(d.starts, HOME, { weekday: 'long' }) + ' at ' + time(d.starts) + ' Eastern, starting ' + day(d.starts) + '.'); if (d.wish) p('They wrote: "' + d.wish + '"'); btn('Approve or turn down', d.page); }
       else {
-        subject = (kind === 'to_bryant_call' ? 'New discovery call: ' : kind === 'to_bryant_moved' ? 'Discovery call moved: ' : 'Discovery call canceled: ') + d.name + ', ' + mine; big(d.name, mine);
+        subject = (kind === 'to_bryant_call' ? 'New Discovery Call: ' : kind === 'to_bryant_moved' ? 'Discovery Call moved: ' : 'Discovery Call canceled: ') + d.name + ', ' + mine; big(d.name, mine);
         if (kind !== 'to_bryant_off') p([WHO[d.who], LEVEL[d.level], d.email, d.phone].filter(Boolean).join('\n') + (d.wish ? '\n"' + d.wish + '"' : ''));
         p(kind === 'to_bryant_off' ? 'It is off your Google Calendar.' : 'It is on your Google Calendar.'); btn('See all your requests', d.page);
       }
@@ -53,6 +53,6 @@
   root.bookingIcs = function (d) {
     var t = function (x) { return new Date(x).toISOString().replace(/[-:]|\.\d{3}/g, ''); }, f = function (s) { return String(s).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n'); };
     return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Durham Music Academy//Schedule//EN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + d.id + '@durhammusicacademy.com', 'SEQUENCE:' + (d.seq || 0), 'DTSTAMP:' + t(d.now || Date.now()), 'DTSTART:' + t(d.starts), 'DTEND:' + t(+new Date(d.starts) + (d.minutes || 30) * 6e4),
-      'SUMMARY:' + f('Discovery call, Durham Music Academy'), 'DESCRIPTION:' + f(d.zoom ? 'Join on Zoom: ' + d.zoom : 'The Zoom link is in your confirmation email.'), 'LOCATION:Zoom', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+      'SUMMARY:' + f('Discovery Call, Durham Music Academy'), 'DESCRIPTION:' + f(d.zoom ? 'Join on Zoom: ' + d.zoom : 'The Zoom link is in your confirmation email.'), 'LOCATION:Zoom', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
   };
 })(typeof window !== 'undefined' ? window : globalThis);
