@@ -8,9 +8,9 @@
    Stripe brings a buyer back to welcome.html?plan=..., with &free=1 after a free week starts, and its notice lets them in within seconds. */
 window.OPA_PAY = {
   plans: {
-    monthly: { name: 'Monthly', price: '$47', every: 'every month', free: '', link: 'https://buy.stripe.com/8x2dR93pu2lpbgGfRbak000' },
-    '6months': { name: '6 months', price: '$187', every: 'every 6 months', free: '', link: 'https://buy.stripe.com/7sY00j5xC7FJ98ycEZak001' },
-    yearly: { name: 'Yearly', price: '$317', every: 'every year', free: '', link: 'https://buy.stripe.com/5kQbJ13pu4tx70qawRak002' }
+    monthly: { name: 'Monthly', price: '$47', every: 'every month', free: 'https://buy.stripe.com/00w4gzd04d03doOcEZak003', link: 'https://buy.stripe.com/8x2dR93pu2lpbgGfRbak000' },
+    '6months': { name: '6 months', price: '$187', every: 'every 6 months', free: 'https://buy.stripe.com/cNiaEX2lq6BFfwW0Whak004', link: 'https://buy.stripe.com/7sY00j5xC7FJ98ycEZak001' },
+    yearly: { name: 'Yearly', price: '$317', every: 'every year', free: 'https://buy.stripe.com/fZu9AT7FKbVZ0C234pak005', link: 'https://buy.stripe.com/5kQbJ13pu4tx70qawRak002' }
   },
   days: 7,
   manage: 'https://billing.stripe.com/p/login/8x2dR93pu2lpbgGfRbak000',
