@@ -1771,6 +1771,10 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .fs-vpage .navbar{position:relative;top:auto}.fs-vlesson{justify-self:center;max-width:900px;width:100%}.fs-vlesson[hidden]{display:none}.fs-watch{margin-top:6px;display:inline-flex}
 .fs-vplay{position:relative;width:100%;max-width:900px;margin:0 auto;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.fs-vplay video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0e101f}.fs-vplay p{position:absolute;inset:0;margin:0;display:grid;place-content:center;text-align:center;padding:20px;color:#fff;background:rgba(14,16,31,.92);font:600 17px/1.4 Montserrat,system-ui,sans-serif}.fs-vplay p[hidden]{display:none}
 .fs-watchlist{margin-bottom:26px}
+.sc-watch{display:flex;align-items:center;gap:16px;width:100%;margin:0;padding:10px;border:0;border-radius:22px;background:var(--card,#1b1d2b);color:var(--fg);text-align:left;cursor:pointer;font-family:Montserrat,system-ui,sans-serif;box-shadow:0 14px 28px -22px var(--g1,#000)}
+.sc-watch[hidden]{display:none}.sc-watch img{flex:none;width:144px;height:81px;border-radius:14px;object-fit:cover;background:#0e101f}
+.sc-watch b{display:block;font-size:18px;font-weight:800}.sc-watch small{display:block;margin-top:4px;font-size:14px;font-weight:600;color:var(--muted)}
+.sc-watch:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .fs-vpage #fsVNote{width:100%;max-width:900px;margin:0 auto}.fs-vpage #fsVNote b{font-size:20px;color:#fff}
 .fs-stars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 /* the step path in the First Steps pop-up (Bryant, Dec 16: Learn, Practice, Play was confusing): one row per hand,
@@ -2984,6 +2988,9 @@ body.hl-on::before{background:
     <p style="font-family:'Cormorant Garamond',Georgia,serif;font-size:46px;line-height:1.05;font-weight:600;letter-spacing:-.005em;color:var(--accent);margin:0">One Path Away</p>
   </header>
   <div class="lbanner" id="pracBanner"></div>
+  <!-- the scale's own video lesson (Bryant, Dec 24: put his Membership.io videos in the app where they apply); only the
+       scales listed in SC_VIDEOS show it -->
+  <button type="button" class="sc-watch" id="scWatch" hidden><img id="scWatchImg" alt="" width="144" height="81"><span><b>Watch the lesson</b><small id="scWatchLen"></small></span></button>
 
   <section class="card" id="adjustCard">
     <div class="group-title">Key and scale</div>
@@ -12763,6 +12770,12 @@ const FS_LESSONS = [
 // Song videos (Bryant, Dec 17)
 const FS_VIDEOS = [{ id: 'engine', t: 'Engine Engine', d: '5:12', f: 'engine-a' }];
 const FS_WATCH = FS_LESSONS.concat(FS_VIDEOS);
+// Scale videos: h and k are the scale and the key (0 is C) whose page shows the video
+const SC_VIDEOS = [{ id: 'c-melodic-minor', h: 'Melodic minor', k: 0, t: 'C melodic minor', d: '2:30', f: 'c-melodic-minor-a' }];
+function scWatchPaint(){ const v = SC_VIDEOS.find(x => x.h === HOUSES[Number(scaleSel.value)].name && x.k === Number(keySel.value)), b = document.getElementById('scWatch');
+  b.hidden = !v; if (!v) return; b.dataset.fsvid = v.id; b.setAttribute('aria-label', 'Watch the ' + v.t + ' lesson, ' + v.d);
+  document.getElementById('scWatchImg').src = 'lessons/' + v.f + '.jpg'; document.getElementById('scWatchLen').textContent = v.d; }
+scaleSel.addEventListener('change', scWatchPaint); keySel.addEventListener('change', scWatchPaint); scWatchPaint();
 // the videos sit on a road like every other First Steps card (Bryant: "it needs to flow with the rest of the page")
 // a video with a lesson (a song in FS_SONGS with the same vid) shows the lesson's steps on its row and a button under the video
 const fsVidSong = id => FS_SONGS.findIndex(S => S.vid === id);
@@ -12788,9 +12801,10 @@ async function fsVidKey(){
 }
 function fsVidSay(t){ const e = document.getElementById('fsVMsg'); e.textContent = t; e.hidden = !t; }
 async function fsVidOpen(id){
-  const i = FS_WATCH.findIndex(x => x.id === id), v = FS_WATCH[i]; if (!v) return;
-  const $ = x => document.getElementById(x), vid = $('fsVPlay'), si = fsVidSong(id), b = $('fsVLesson'), nx = $('fsVNext'), next = FS_WATCH[i + 1], me = fsVNow = id + ':' + Date.now();
-  $('fsVTitle').textContent = v.n ? 'Lesson ' + v.n : v.t; $('fsVNote').innerHTML = v.n ? '<b>' + v.t + '</b>' : 'Watch it, then learn it: the hands take turns, a new hand on every word.';
+  const i = FS_WATCH.findIndex(x => x.id === id), sc = SC_VIDEOS.find(x => x.id === id), v = FS_WATCH[i] || sc; if (!v) return;
+  const $ = x => document.getElementById(x), vid = $('fsVPlay'), si = fsVidSong(id), b = $('fsVLesson'), nx = $('fsVNext'), next = sc ? null : FS_WATCH[i + 1], me = fsVNow = id + ':' + Date.now();
+  $('fsVBack').lastChild.data = sc ? 'Back to the scale' : 'First Steps';
+  $('fsVTitle').textContent = sc ? '' : v.n ? 'Lesson ' + v.n : v.t; $('fsVNote').innerHTML = sc ? '<b>' + v.t + '</b>' : v.n ? '<b>' + v.t + '</b>' : 'Watch it, then learn it: the hands take turns, a new hand on every word.';
   b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : '';
   nx.hidden = !next; nx.dataset.fsvid = next ? next.id : ''; nx.textContent = next ? 'Next: ' + (next.n ? next.n + ' ' : '') + next.t : '';
   vid.pause(); vid.removeAttribute('src'); vid.poster = 'lessons/' + v.f + '.jpg'; vid.load(); vid.setAttribute('aria-label', (v.n ? 'Lesson ' + v.n + ', ' : '') + v.t); fsVidSay('');
