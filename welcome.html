@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0f1020">
 <title>Welcome to One Path Away</title>
-<!-- Stripe brings a buyer here after they pay for the monthly plan. On a preview, ?try stops first: practice, or open the real Stripe page, which charges real money.
+<!-- Stripe brings a buyer here after they pay, with ?plan=6months or ?plan=yearly (nothing means monthly). On a preview, ?try stops first: practice, or open the real Stripe page, which charges real money.
      Bryant (Dec 24): "improve design page". It has Home's night sky and road of piano keys, and the three stops are the buyer's own steps. -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
@@ -40,10 +40,10 @@
 </style><script src="pay.js"></script></head>
 <body><main>
 <div id="try" hidden><header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p>One Path Away</p><h1>Payment goes here</h1></header><div class="in">
-  <p class="note">This is a preview, and nothing is charged on this page. On the live app, Monthly goes straight to Stripe.</p>
-  <a class="go" href="welcome.html">Practice: go on as if I paid</a>
-  <p class="real" id="realNote" hidden><b>The real Stripe page takes real money:</b> $47 right away, then $47 every month until canceled.</p>
-  <a class="alt" id="realGo" hidden>Open the real Stripe page</a>
+  <p class="note">This is a preview, and nothing is charged on this page. On the live app, the plan goes straight to Stripe.</p>
+  <a class="go" id="tryGo" href="welcome.html">Practice: go on as if I paid</a>
+  <p class="real"><b>The real Stripe page takes real money:</b> <span id="realNote">$47 right away, then $47 every month</span> until canceled.</p>
+  <a class="alt" id="realGo" href="plans.html">Open the real Stripe page</a>
   <p class="fine"><a href="plans.html">Back to the plans</a></p>
 </div></div>
 <div id="paid">
@@ -57,17 +57,21 @@
     <p class="say">Sign in with the email you just paid with. We'll send a code to it, and you're in.</p>
     <a class="go" id="go" href="/">Sign in to One Path Away</a>
     <ul class="facts">
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4.500V9h4.500M4 13a8 8 0 0 0 14.3 4L20 15M20 19.500V15h-4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Your plan renews at $47 every month.</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4 10h16M8.5 3.500v4M15.5 3.500v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>To cancel, open My practice in the app. You keep the month you paid for.</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4.500V9h4.500M4 13a8 8 0 0 0 14.3 4L20 15M20 19.500V15h-4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="renews">Your plan renews at $47 every month.</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4 10h16M8.5 3.500v4M15.5 3.500v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>To cancel, open My practice in the app. You keep the time you paid for.</span></li>
       <!-- APPLE: until Apple accepts the iPhone app (Bryant, Dec 24). Then put back: Works on iPhone, iPad, Android and any computer. -->
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M2.5 19h19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Works on any computer.</span></li>
     </ul>
   </div>
 </div>
 </main><script>
-  var tr = OPA_PAY.preview && /[?&]try\b/.test(location.search);
+  var tr = OPA_PAY.preview && /[?&]try\b/.test(location.search), key = (/[?&]plan=(\w+)/.exec(location.search) || [])[1] || 'monthly', plan = OPA_PAY.plan(key);
+  document.getElementById('renews').textContent = 'Your plan renews at ' + plan.price + ' ' + plan.every + '.';
   document.getElementById('try').hidden = !tr; document.getElementById('paid').hidden = tr;
-  if (tr && OPA_PAY.monthly) { var g = document.getElementById('realGo'); g.href = OPA_PAY.link(OPA_PAY.monthly); g.hidden = document.getElementById('realNote').hidden = false; }
+  if (tr) {
+    document.getElementById('tryGo').href = 'welcome.html?plan=' + encodeURIComponent(key); document.getElementById('realGo').href = OPA_PAY.link(plan.link);
+    document.getElementById('realNote').textContent = plan.price + ' right away, then ' + plan.price + ' ' + plan.every;
+  }
   if (!tr) try { sessionStorage.setItem('opaPaid', '1'); } catch (e) {}
 </script><script>
 /* The road is drawn for the width of the screen, the same way Home draws its own (hrBuild in index.html). Only a picture: signing in doesn't need it. */

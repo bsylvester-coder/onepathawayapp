@@ -2,16 +2,16 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0f1020">
 <title>One Path Away Plans</title>
-<!-- Bryant: 6 months and Yearly through his QuickBooks payment links (Dec 20, 2026), paid once; Monthly through Stripe (Dec 23, pay.js), renews by itself.
-     QuickBooks: once the payment shows there, the buyer's email is added to the member list (opa_add_paid_member), hourly from 9 AM to 10 PM Eastern.
-     Stripe: its notice adds them within seconds, and they come back to welcome.html. Either way they sign in with the email they paid with. -->
+<!-- Bryant (Dec 24, 2026): all three plans go through Stripe and renew by themselves (pay.js). Stripe's notice adds the buyer within seconds, and Stripe
+     brings them back to welcome.html. They sign in with the email they paid with. -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="buyer.css">
 <style>
   main{max-width:640px;margin:0 auto;padding:max(28px,5vh,env(safe-area-inset-top,0px)) 20px max(56px,env(safe-area-inset-bottom,0px));display:grid;gap:16px}
   .lede{margin:-2px 0 0;text-align:center;color:#d6d6e4;text-wrap:balance}
-  a.card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:22px;border-radius:26px;background:linear-gradient(120deg,rgba(255,255,255,.095),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 14px 30px -20px #000;color:inherit;text-decoration:none;transition:transform .15s,background .15s}
+  a.card{display:grid;gap:14px;padding:20px 22px 17px;border-radius:26px;background:linear-gradient(120deg,rgba(255,255,255,.095),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 14px 30px -20px #000;color:inherit;text-decoration:none;transition:transform .15s,background .15s}
+  .line{display:flex;align-items:center;justify-content:space-between;gap:14px}
   a.card:active{transform:scale(.985)}
   @media (hover:hover){a.card:hover{background:linear-gradient(120deg,rgba(255,255,255,.14),rgba(255,255,255,.08))}}
   a.card.hi{box-shadow:inset 0 0 0 2px #f5c542,0 0 40px -10px rgba(245,197,66,.55)}
@@ -22,14 +22,12 @@
   .buy{padding:10px 17px;border-radius:999px;background:linear-gradient(#ffdc7c,#f0b645);color:#1c1530;font-weight:700;font-size:15px;white-space:nowrap}
   ol{margin:8px 0 0;padding-left:22px;color:#d9d9e6}li{margin:7px 0}
   .in{margin:0;text-align:center;color:#d6d6e4}.in a,.fine a,ol a{color:#ffe39a;font-weight:600;text-underline-offset:3px}
-  .next{padding:20px;border-radius:22px;background:#17302b;box-shadow:inset 0 0 0 2px #7fd98c;display:grid;gap:10px}
-  .next b{font-size:19px}.next p{margin:0;color:#e0f0ea}.next a{justify-self:start;padding:12px 22px;border-radius:999px;background:#7fd98c;color:#0d1c15;font-weight:700;text-decoration:none}
   .how{padding:18px 20px;border-radius:24px;background:linear-gradient(120deg,rgba(255,255,255,.085),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
   .how>b{font-weight:700;font-size:18px;color:#fff}.how p{margin:8px 0 0;color:#d9d9e6}
-  .terms{margin:-6px 6px 2px;color:#d0d0de;font-size:15px}
+  .terms{padding-top:13px;border-top:1px solid rgba(255,255,255,.12);color:#dcdcea;font-size:15px;line-height:1.4}
   .real{margin:0;font-weight:600}
   .fine{margin:4px 0 0;color:#a9a9ba;font-size:14px;text-align:center}
-  @media (max-width:400px){a.card{padding:19px 17px}.price{font-size:36px}.name{font-size:20px}}
+  @media (max-width:400px){a.card{padding:18px 17px 15px}.price{font-size:36px}.name{font-size:20px}}
 </style><script src="pay.js"></script></head>
 <body><main>
 <!-- his logo first, in the same place on every page a buyer passes through -->
@@ -37,28 +35,24 @@
 <p class="lede">Scales, chords, rhythm, note reading and ear training from Durham Music Academy.</p>
 <p class="in">Already have a plan, or a Durham Music Academy student? <a href="/">Sign in</a></p>
 <p class="real" id="real" role="note" hidden></p>
-<section class="next" id="next" hidden aria-live="polite">
-  <b>Finished paying? Here's what happens next.</b>
-  <p>We add your email within the hour, from 9 AM to 10 PM Eastern. If you pay later than that, you're in soon after 9 the next morning.</p>
-  <p>Then sign in with <b style="font-size:inherit">the email you paid with</b>. We'll send a code to it.</p>
-  <a href="/">Sign in</a>
-</section>
-<a class="card" id="monthly" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-ff76f02f69ca489fbddfe552d9451ea8400a10a4abcc42fda8b0d350beed739a88df7d029872476cb8405a06914e1da5-0?locale=EN_US" target="_blank" rel="noopener">
-  <span class="left"><span class="row"><b class="name">Monthly</b></span><span class="sub" id="monthlySub">1 month, paid once</span></span>
-  <span class="right"><span class="price">$47 <small>USD</small></span><span class="buy">Choose Plan</span></span></a>
-<p class="terms" id="terms" hidden></p>
-<a class="card hi" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-eaf8b1b28d984644a0c922f5e84b38cbc66483867c42442ab4cad47e48e66f5cb55a8065a0604ecfb2bc1ca3dc69056b-0?locale=EN_US" target="_blank" rel="noopener">
-  <span class="left"><span class="row"><b class="name">6 months</b><span class="badge">save 34%</span></span><span class="sub">$31/mo, paid once</span></span>
-  <span class="right"><span class="price">$187 <small>USD</small></span><span class="buy">Choose Plan</span></span></a>
-<a class="card" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-b2182025ed694ccd95ab0746f15376da32ecf7ff688246608f76a6ef82e971f5d82dc2d766b24b0789fdb244da457bda-0?locale=EN_US" target="_blank" rel="noopener">
-  <span class="left"><span class="row"><b class="name">Yearly</b><span class="badge">save 44%</span></span><span class="sub">$26/mo, paid once</span></span>
-  <span class="right"><span class="price">$317 <small>USD</small></span><span class="buy">Choose Plan</span></span></a>
+<a class="card" data-plan="monthly" href="https://buy.stripe.com/8x2dR93pu2lpbgGfRbak000">
+  <span class="line"><span class="left"><span class="row"><b class="name">Monthly</b></span><span class="sub">Renews every month</span></span>
+  <span class="right"><span class="price">$47 <small>USD</small></span><span class="buy">Choose Plan</span></span></span>
+  <span class="terms" data-terms="monthly">$47 today, then $47 every month until you cancel in My practice.</span></a>
+<a class="card hi" data-plan="6months" href="https://buy.stripe.com/7sY00j5xC7FJ98ycEZak001">
+  <span class="line"><span class="left"><span class="row"><b class="name">6 months</b><span class="badge">save 34%</span></span><span class="sub">$31/mo, renews every 6 months</span></span>
+  <span class="right"><span class="price">$187 <small>USD</small></span><span class="buy">Choose Plan</span></span></span>
+  <span class="terms" data-terms="6months">$187 today, then $187 every 6 months until you cancel in My practice.</span></a>
+<a class="card" data-plan="yearly" href="https://buy.stripe.com/5kQbJ13pu4tx70qawRak002">
+  <span class="line"><span class="left"><span class="row"><b class="name">Yearly</b><span class="badge">save 44%</span></span><span class="sub">$26/mo, renews every year</span></span>
+  <span class="right"><span class="price">$317 <small>USD</small></span><span class="buy">Choose Plan</span></span></span>
+  <span class="terms" data-terms="yearly">$317 today, then $317 every year until you cancel in My practice.</span></a>
 <section class="how">
   <b>How it works</b>
   <ol>
     <li>Choose your plan and pay. Use an email you can open, because it's how you sign in.</li>
-    <li id="wait">We add your email within the hour, from 9 AM to 10 PM Eastern.</li>
-    <li>Open <a href="/">One Path Away</a>, type that email, then type the code we send to it.</li>
+    <li>You can sign in right away. Open <a href="/">One Path Away</a>, type that email, then type the code we send to it.</li>
+    <li>Your plan renews by itself. Cancel any time in My practice, and you keep the time you paid for.</li>
   </ol>
   <!-- APPLE: until Apple accepts the iPhone app (Bryant, Dec 24). Then put back: Works on iPhone, iPad, Android and any computer. -->
   <p>Works on any computer.</p>
@@ -66,13 +60,5 @@
 <p class="fine">Durham Music Academy LLC · <a href="privacy.html">Privacy policy</a></p>
 </main><script>
   if (OPA_PAY.real) { var rl = document.getElementById('real'); rl.textContent = OPA_PAY.real; rl.hidden = false; }
-  if (OPA_PAY.wire(document.getElementById('monthly'))) {
-    document.getElementById('monthlySub').textContent = 'Renews every month';
-    var t = document.getElementById('terms'); t.textContent = 'Monthly: ' + OPA_PAY.terms; t.hidden = false;
-    document.getElementById('wait').textContent = 'Monthly: you can sign in right away. 6 months or Yearly: we add your email within the hour, from 9 AM to 10 PM Eastern.';
-  }
-  // QuickBooks' page opens beside this one and doesn't come back here, so this page says what happens next
-  document.querySelectorAll('a.card[target]').forEach(function (a) { a.addEventListener('click', function () {
-    var n = document.getElementById('next'); n.hidden = false; setTimeout(function () { n.scrollIntoView({ block: 'center' }); }, 300);
-  }); });
+  OPA_PAY.wire(document);
 </script></body></html>
