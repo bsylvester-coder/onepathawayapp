@@ -6,6 +6,8 @@
 <meta name="description" content="Piano scales, chords and fingering practice from Durham Music Academy, with a Discovery Mode that names what you play.">
 <meta name="theme-color" content="#f5f5f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="One Path Away">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -22,11 +24,12 @@ var OPA_NO_KB = !OPA_IN_APP && !navigator.requestMIDIAccess && !navigator.blueto
 var OPA_APP_URL = '';</script>
 <script>/* Bryant (Dec 22): "students can just scan a QR code that I give them, and that will be their sign in." The code's
    address ends in #s= and a long random value. It's taken off the address bar before anything else runs, so it isn't left
-   in the browser's history or in a link someone copies, and it waits in this tab until the server has answered. */
-var opaScanCode = null;
+   in the browser's history or in a link someone copies, and it waits in this tab until the server has answered.
+   #h= is the same value on the icon a student put on their Home Screen (opaKeep): it opens without showing how to do that again. */
+var opaScanCode = null, opaFromIcon = false;
 function opaScanGrab(){
-  var m = /^#s=(.*)$/.exec(location.hash); if (!m) return false;
-  opaScanCode = m[1].slice(0, 40);
+  var m = /^#([sh])=(.*)$/.exec(location.hash); if (!m) return false;
+  opaScanCode = m[2].slice(0, 40); opaFromIcon = m[1] === 'h';
   try { sessionStorage.setItem('opaScan', opaScanCode); } catch (e) {}
   history.replaceState(null, '', location.pathname + location.search);
   return true;
@@ -711,6 +714,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .qrs-pic{width:min(240px,70vw);margin:0 auto;border:1px solid #e3e3e8;border-radius:14px;overflow:hidden;background:#fff}.qrs-pic svg{display:block;width:100%;height:auto}
 .qrs-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qrs-card button{all:unset;box-sizing:border-box;cursor:pointer;min-height:46px;padding:10px 12px;border-radius:12px;background:#f0f1f5;color:#1f2a5a;font-weight:700;text-align:center}
 .qrs-card button.main{background:#1f2a5a;color:#fff}.qrs-card button.red{color:#c0101c}.qrs-card button:disabled{opacity:.5}.qrs-card button:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
+.qrs.over{z-index:10001}.qrs-card.keep img{display:block;margin:0 auto;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.18)}.qrs-card.keep ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;text-align:left;counter-reset:k}.qrs-card.keep li{counter-increment:k;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;font-size:16px}.qrs-card.keep li::before{content:counter(k);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1f2a5a;color:#fff;font-weight:700;font-size:14px}.qrs-card.keep button:last-child{background:none;font-weight:600;min-height:44px}
 .qrs-card button.on{background:#dfe5f7;box-shadow:inset 0 0 0 2px #1f2a5a}
 #opaPrint{display:none}
 @media print{html.opa-printing body>*:not(#opaPrint){display:none!important}html.opa-printing #opaPrint{display:block;color:#000;background:#fff;text-align:center;font-family:Georgia,"Times New Roman",serif;padding-top:20mm}html.opa-printing #opaPrint svg{width:55mm;height:55mm}html.opa-printing #opaPrint h1{font:600 26pt Georgia,serif;margin:0 0 6mm}html.opa-printing #opaPrint p{font-size:13pt;margin:4mm 0 0}}
@@ -17143,6 +17147,7 @@ async function opaCodeStart(){
     if (scan && kept) opaSb.rpc('opa_code_close', { p_session: kept.s }).then(() => {}, () => {});
     opaCode = { s: scan ? d.session : kept.s, id: d.id, u: d.username };
     try { localStorage.setItem('opaCode', JSON.stringify(opaCode)); } catch (e) {}
+    if (scan) await opaKeep(scan, d.username);
     opaScanDone(); opaCodeBusy = false; gateFeed(''); opaUserNow(); return;
   }
   if (!scan) try { localStorage.removeItem('opaCode'); } catch (e) {}
@@ -17156,6 +17161,27 @@ async function opaCodeStart(){
     gateFeed(msg, 'no'); const b = document.getElementById('gateRetry'); b.textContent = 'Go back to the app'; b.hidden = false; return;
   }
   opaCodeBusy = false; opaUserNow(); gateFeed(msg + ' You can also sign in with your email.', 'no');
+}
+// Bryant (Dec 24): the codes "need to be accessible... if they need to download it onto their phone so they'll have easy access to
+// get into their accounts." A phone can't scan its own screen, so Bryant sends the code as a link (Send link on his sheet). One tap
+// opens the app signed in, and this shows how to keep it as an icon. An icon on an iPhone or iPad doesn't share Safari's
+// sign-in, so it has to carry the code itself: the code is back in the address only while this is on the screen.
+function opaKeep(code, name){
+  if (OPA_IN_APP || opaFromIcon || navigator.standalone || !(OPA_IOS || OPA_ANDROID)) return;
+  try { if (localStorage.getItem('opaKeepOff')) return; } catch (e) {}
+  const w = document.createElement('div'), share = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="vertical-align:-4px"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 11H5v10h14V11h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  w.className = 'qrs over'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'keepT');
+  w.innerHTML = '<div class="qrs-card keep"><img src="icon-180.png" width="76" height="76" alt=""><h3 id="keepT">You\'re in, ' + opaEsc(name) + '</h3><p>Put One Path Away on your Home Screen and you\'re one tap from your practice, already signed in.</p><ol>' +
+    (OPA_IOS ? '<li><span>Tap <b>Share</b> ' + share + '. If you don\'t see it, tap <b>•••</b> first.</span></li><li><span>Scroll down and tap <b>Add to Home Screen</b>.</span></li><li><span>Tap <b>Add</b>.</span></li>'
+      : '<li><span>Tap the <b>⋮</b> menu at the top of Chrome.</span></li><li><span>Tap <b>Add to Home screen</b>.</span></li><li><span>Tap <b>Add</b>.</span></li>') +
+    '</ol><button type="button" class="main" data-k="go">Start practicing</button><button type="button" data-k="off">Don\'t show this again</button></div>';
+  document.body.appendChild(w); history.replaceState(null, '', location.pathname + location.search + '#h=' + code);
+  w.querySelector('.main').focus({ preventScroll: true });
+  return new Promise(done => w.addEventListener('click', e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    if (b.dataset.k === 'off') try { localStorage.setItem('opaKeepOff', '1'); } catch (x) {}
+    history.replaceState(null, '', location.pathname + location.search); w.remove(); done();
+  }));
 }
 function opaCodeForget(){ opaScanDone(); try { localStorage.removeItem('opaCode'); } catch (e) {} location.reload(); }
 function opaSignOut(){
@@ -17633,8 +17659,9 @@ async function opaQrSheet(key){
         (live ? '' : '<div class="qrs-row"><button type="button" data-q="print-addr"' + (here ? '' : ' class="on"') + '>For printing</button><button type="button" data-q="here"' + (here ? ' class="on"' : '') + '>Try it on this preview</button></div>') +
         '<p>' + (here ? 'This one opens the preview, for testing only. Print and Save picture use the one for the live app.' : 'Scan it with a phone or tablet camera. It opens One Path Away signed in as ' + nm + '.') + '</p>' +
         '<p>' + (info && info.last_used ? 'Last used ' + opaWhen(info.last_used) + '. Signed in on ' + info.devices + (info.devices === 1 ? ' device.' : ' devices.') : 'Not used yet.') + '</p>' +
+        '<button type="button" class="main" data-q="send"' + off + '>' + (navigator.share && (OPA_IOS || OPA_ANDROID) ? 'Send link' : 'Copy link') + '</button><p style="font-size:13px">For a student with one phone: they tap the link and they\'re signed in, with nothing to scan.</p>' +
         '<div class="qrs-row"><button type="button" class="main" data-q="print"' + off + '>Print</button><button type="button" class="main" data-q="save"' + off + '>Save picture</button><button type="button" data-q="new"' + off + '>Replace code</button><button type="button" class="red" data-q="off"' + off + '>Turn off</button></div>' +
-        '<p style="font-size:13px">Anyone holding this code can practice as ' + nm + ' and see ' + nm + "'s scores, and nothing else. If it's lost, tap Replace code.</p>"
+        '<p style="font-size:13px">Anyone holding this code or its link can practice as ' + nm + ' and see ' + nm + "'s scores, and nothing else. If it's lost, tap Replace code.</p>"
       : busy ? '<p>One moment...</p>' : '<p>' + (info && !info.active ? 'The code is turned off.' : 'No code yet.') + '</p><button type="button" class="main" data-q="make">Make a new code</button>') +
       (note ? '<p' + (bad ? ' class="no"' : '') + ' role="status">' + opaEsc(note) + '</p>' : '') + '<button type="button" data-q="close">Close</button></div>';
   };
@@ -17652,6 +17679,7 @@ async function opaQrSheet(key){
     else if (q === 'make') call('opa_code_make', made);
     else if (q === 'new') { if (confirm('Replace the code for ' + s.name + '? The printed one stops working, and every device it signed in is signed out.')) call('opa_code_make', d => { made(d); note = 'New code made. The old one no longer works.'; }); }
     else if (q === 'off') { if (confirm('Turn off the code for ' + s.name + '? It stops working, and every device it signed in is signed out.')) call('opa_code_off', () => { code = null; info = { profile_id: pid, active: false }; s.code = info; opaTeacherTag(s); }); }
+    else if (q === 'send') opaQrSend(s.name, url(false)).then(t => { if (t) { note = t; bad = false; draw(); } });
     else if (q === 'print') opaQrPrint(s.name, opaQrSvg(url(false)));
     else if (q === 'save') opaQrSave(s.name, url(false));
   });
@@ -17661,6 +17689,13 @@ async function opaQrSheet(key){
 function opaTeacherTag(s){
   const b = [...document.querySelectorAll('#tchList [data-tch]')].find(x => x.dataset.tch === s.key), t = b && b.querySelector('.tch-code'); if (!b) return;
   if (s.code && s.code.active) { if (!t) b.querySelector('b').insertAdjacentHTML('beforeend', '<span class="tch-code">QR code on</span>'); } else if (t) t.remove();
+}
+// the student's code as a link: his phone's own share list (Messages, Mail), or copied on a computer. He picks who gets it.
+// Bryant (Dec 24): the message should say what the link does. No name in it, so it reads right on a parent's phone too.
+const OPA_SEND_MSG = "Here's your One Path Away link. Tap it and you're signed in, no password needed. It also shows you how to add it to your Home Screen.";
+async function opaQrSend(name, url){
+  if (navigator.share && (OPA_IOS || OPA_ANDROID)) try { await navigator.share({ text: OPA_SEND_MSG + '\n' + url }); return ''; } catch (e) { if (e && e.name === 'AbortError') return ''; }
+  try { await navigator.clipboard.writeText(OPA_SEND_MSG + '\n' + url); return 'Message and link copied. Paste it into a text or email to ' + name + ' or a parent only.'; } catch (e) { return "The link couldn't be copied here. Use Save picture."; }
 }
 function opaQrPrint(name, svg){
   let p = document.getElementById('opaPrint'); if (!p) { p = document.createElement('div'); p.id = 'opaPrint'; document.body.appendChild(p); }
