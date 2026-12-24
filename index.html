@@ -16,6 +16,8 @@
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <!-- Dec 21: the sign-in library is kept with the app (one fixed version), so the app no longer waits on an outside site to open -->
 <script src="vendor/supabase-2.120.1.js" defer></script>
+<script>/* An assignment from the lesson room (#list=...): taken out of the address at once and kept for the teacher's Students page, see mine.js */try{if(/^#list=/.test(location.hash)){sessionStorage.setItem('opaList',location.hash.slice(6,40000));sessionStorage.setItem('opaNoIntro','1');history.replaceState(null,'',location.pathname+location.search+'#teacher')}}catch(e){}</script>
+<script src="mine.js" defer></script>
 <script src="pay.js"></script>
 <script>/* Inside the One Path Away iPhone app only: load the bridge that lets the page hear MIDI keyboards through the app */if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('opa-app');if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&!window.__opaMidiBridge)document.write('<script src="capacitor-midi-bridge.js"><\/script>');</script>
 <script>/* Bryant (Dec 20): iPhone/iPad Safari can't reach a keyboard; these tell the page where it is */
@@ -2314,6 +2316,7 @@ body.hl-on::before{background:
     <h1 class="lib-title">One Path Away</h1>
   </header>
   <nav id="libMenu" class="hm" aria-label="Sections" hidden>
+    <div class="mi-home" id="hmMine" hidden></div>
     <div class="hm-walk" id="hmWalk">
     <div class="hm-path" id="hmPath">
       <svg class="hm-road" id="hmRoad" aria-hidden="true"></svg>
@@ -2343,6 +2346,7 @@ body.hl-on::before{background:
     </div>
     <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><a class="hm-live" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a></div>
   </nav>
+  <div id="libMine" style="display:grid;gap:18px" hidden></div>
   <div id="libLesson" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Live session</span><span></span></nav>
     <section class="card path-sec rm-card" id="rmStudent" hidden>
@@ -2401,7 +2405,7 @@ body.hl-on::before{background:
       <button type="button" class="acct-del-link" id="acctDelBtn">Delete my account</button>
       <div class="acct-del" id="acctDelBox" hidden>
         <h3>Delete your account?</h3>
-        <p id="acctDelWhat">This deletes your sign-in, every practice score and every username saved under this email, for everyone in your family who uses it. It can't be undone.</p>
+        <p id="acctDelWhat">This deletes your sign-in, every practice score, practice list, message and username saved under this email, for everyone in your family who uses it. It can't be undone.</p>
         <p>Your lessons and enrollment with Durham Music Academy aren't affected. If you sign in again later, you'll start with no saved scores.</p>
         <div class="acct-del-row"><button type="button" class="id-plain" id="acctDelNo">Keep my account</button><button type="button" class="acct-del-yes" id="acctDelYes">Delete everything</button></div>
         <p class="ng-feed" id="acctDelFeed" aria-live="polite"></p>
@@ -8112,6 +8116,8 @@ function route(){
   libAccount.hidden = !account;
   const libLesson = document.getElementById('libLesson'), lesson = h === 'lesson';
   libLesson.hidden = !lesson;
+  const libMine = document.getElementById('libMine'), mine = h === 'mylist' || h === 'messages'; // what to practice before the next lesson, and messages (mine.js)
+  libMine.hidden = !mine;
   const libTeacher = document.getElementById('libTeacher'), teacher = h === 'teacher';
   libTeacher.hidden = !teacher;
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home); document.documentElement.classList.toggle('home-still', home);
@@ -8129,6 +8135,7 @@ function route(){
   else if (home) { libHome.hidden = true; libType.hidden = true; renderMenu(); }
   else if (about || plans) { libHome.hidden = true; libType.hidden = true; }
   else if (account) { libHome.hidden = true; libType.hidden = true; if (typeof opaAcctRender === 'function') { opaClient(); opaAcctRender(); } }
+  else if (mine) { libHome.hidden = true; libType.hidden = true; }
   else if (lesson) { libHome.hidden = true; libType.hidden = true; if (typeof opaRoomPage === 'function') opaRoomPage(); }
   else if (teacher) { libHome.hidden = true; libType.hidden = true; if (typeof opaTeacherRender === 'function') opaTeacherRender(); }
   else if (ident) { libHome.hidden = true; libType.hidden = true; }
@@ -8142,13 +8149,14 @@ function route(){
   else if (first) { libHome.hidden = true; libType.hidden = true; if (window.fsReady) fsRender(); if (window.nkReady) nkRender(); if (window.gmReady) gmHome(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { const was = libArps; libArps = h === 'arps'; if (was !== libArps) libSearch.value = ''; libHome.hidden = false; libType.hidden = true; renderHome(); }
-  const shown = practice ? pracView : home ? libMenu : about ? libAbout : plans ? libPlans : account ? libAccount : lesson ? libLesson : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : tpaths ? libTP : first ? libFirst : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : home ? libMenu : about ? libAbout : plans ? libPlans : account ? libAccount : lesson ? libLesson : mine ? libMine : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : tpaths ? libTP : first ? libFirst : (libType.hidden ? libHome : libType);
   // Leaving a section stops every sound in it: the scale player, chord players, drums, metronome, drones and the microphone
   if (window.lastShown && window.lastShown !== shown) { stopAllSound(); if (ear && window.earReady) earEnter(); if (rhythm && window.rhReady) rhEnter(); }
   window.lastShown = shown;
   shown.classList.remove('vin'); void shown.offsetWidth; shown.classList.add('vin');
   window.scrollTo(0, 0);
   phoneFit(shown);
+  if (window.opaMine) opaMine.route(h);
 }
 // Bryant (Dec 23): Home is "literally a path that unfolds", not a big list. A road of piano keys with every section a stop on
 // it, each in its own colour, and the road changes colour from one stop to the next. Later that night: "move everything to
@@ -8423,7 +8431,7 @@ function introPlay(quiet){
 }
 function introClose(){
   const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'), home = !document.getElementById('libMenu').hidden; if (!INTRO.on) return;
-  INTRO.on = false; clearInterval(INTRO.wait);
+  INTRO.on = false; clearInterval(INTRO.wait); if (window.opaMine) opaMine.opened(); // what to practice before the next lesson comes up on Home
   if (v.ended) hrShowAll(); // it already showed the road unrolling
   if (!home) go('home'); // from any page, a link to a live lesson and About's "Watch the intro" too
   hrStart(); // the path begins at its first stop
@@ -8468,7 +8476,7 @@ document.getElementById('opaIntro').addEventListener('click', e => {
   if (!INTRO.on || !(box.classList.contains('quiet') || (box.classList.contains('auto') && v.muted)) || e.target.closest('#introSkip')) return;
   v.muted = false; v.currentTime = 0; introState('playing'); const p = v.play(); if (p && p.catch) p.catch(() => {});
 });
-document.getElementById('introSkip').addEventListener('click', () => { if (INTRO.hold) { INTRO.shown = true; introHold(false); hrStart(); go('home'); } else introClose(); });
+document.getElementById('introSkip').addEventListener('click', () => { if (INTRO.hold) { INTRO.shown = true; introHold(false); hrStart(); go('home'); if (window.opaMine) opaMine.opened(); } else introClose(); });
 document.addEventListener('visibilitychange', introMaybe); // opened in the background: it waits until they look
 // leaving the app in the middle: it waits, and coming back shows the tap button again, which goes on from the same place
 document.addEventListener('visibilitychange', () => {
@@ -17649,7 +17657,7 @@ var opaRoomFor = null, opaRoomAt = 0, opaRoomBusy = false;
 function opaRoomWho(){ return !opaUser || !opaProfile ? null : opaUser.code ? { p_session: opaCode.s } : { p_profile: opaProfile.id }; }
 function opaRoomShow(on){ ['hmRoom', 'heRoom'].forEach(id => { const a = document.getElementById(id); if (a.hidden !== !on) a.hidden = !on; }); } // the button in Home's top corner and the key at the end of the path
 function opaRoomCheck(){
-  opaRoomLive();
+  opaRoomLive(); if (window.opaMine) opaMine.check();
   const w = opaRoomWho(), pid = opaProfile && opaProfile.id;
   if (opaUser && opaTeacher) opaRoomShow(true);
   else if (!w) { opaRoomFor = null; opaRoomShow(false); }
@@ -17860,7 +17868,7 @@ async function opaTeacherRender(){
   });
   const active = OPA_T.filter(s => s.rows.length).length;
   sum.textContent = OPA_T.length + ' students and family accounts. ' + active + ' have finished at least one round. ' + res.data.length + ' rounds saved in all. Tap a student to see everything, or to make their QR sign-in code.';
-  opaTeacherList();
+  opaTeacherList(); if (window.opaMine) opaMine.students();
 }
 // Access requests from the sign-in screen. Approve adds the email to the member list and the student's username;
 // only the teacher's account can do either (opa_access_decide checks on the server).
@@ -17893,6 +17901,7 @@ function opaTeacherList(){
     const signed = s.last ? 'last signed in ' + opaWhen(s.last) : 'not signed in yet';
     return '<div class="tch-st"><button type="button" data-tch="' + opaEsc(s.key) + '"><b>' + opaEsc(s.name || s.email) + (s.code && s.code.active ? '<span class="tch-code">QR code on</span>' : '') + '</b><span>' + s.rows.length + ' ' + (s.rows.length === 1 ? 'round' : 'rounds') + '</span><small>' + (s.name ? opaEsc(s.emails.join(' & ')) + ' · ' : '') + lastR + ' · ' + signed + '</small></button><div class="tch-body" hidden></div></div>';
   }).join('') || '<p class="label">No student matches that.</p>';
+  if (window.opaMine) opaMine.tags();
 }
 function opaTeacherOpen(email, body){
   const s = OPA_T && OPA_T.find(x => x.key === email); if (!s) return;
@@ -17910,7 +17919,7 @@ function opaTeacherOpen(email, body){
       rs.map(r => '<span>' + r.score + (r.out_of ? '/' + r.out_of : '') + ' · ' + opaWhen(r.created_at) + '</span>').join('') + '</div></div>';
   });
   // Bryant (Dec 20): he couldn't open a student who had no saved rounds yet, so the button is always there now
-  h = '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tch-vas" data-openas="' + opaEsc(s.key) + '">Open the app as this student</button><button type="button" class="tch-vas" style="background:#e8eaf3;color:#1f2a5a" data-vas="' + opaEsc(s.key) + '">Scores and stars</button>' + (s.pids.length ? '<button type="button" class="tch-vas" style="background:#e8eaf3;color:#1f2a5a" data-qr="' + opaEsc(s.key) + '">QR sign-in code</button>' : '') + '</div>' + h;
+  h = '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (s.pids.length && window.opaMine ? opaMine.buttons(s.key) : '') + '<button type="button" class="tch-vas" data-openas="' + opaEsc(s.key) + '">Open the app as this student</button><button type="button" class="tch-vas" style="background:#e8eaf3;color:#1f2a5a" data-vas="' + opaEsc(s.key) + '">Scores and stars</button>' + (s.pids.length ? '<button type="button" class="tch-vas" style="background:#e8eaf3;color:#1f2a5a" data-qr="' + opaEsc(s.key) + '">QR sign-in code</button>' : '') + '</div>' + h;
   body.innerHTML = h; body.hidden = false;
 }
 // Bryant (Dec 22): his sheet for one student's QR code: make it, see it, print it, save the picture, replace it, turn it off.
