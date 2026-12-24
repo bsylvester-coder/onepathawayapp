@@ -39,6 +39,8 @@ addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload();
   <div class="opa-gate-card">
     <img class="opa-dma" src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC">
     <h1 id="gateTitle">One Path Away App</h1>
+    <!-- Bryant (Dec 24): short, bold lines about what the player gets. They take turns. -->
+    <p class="opa-lines" id="gateLines"><span>Fun music games that keep you playing</span></p>
     <p class="opa-sub" id="gateIntro">Ready to play? Sign in and pick up where you left off.<br>Taking lessons? Use your Durham Music Academy Hub email.<br>Have a plan? Use the email you paid with.</p>
     <div id="gateForm" hidden>
       <div class="opa-stack">
@@ -702,7 +704,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .tch-ask-row button{border:0;border-radius:10px;padding:9px 14px;font:600 15px system-ui,sans-serif;cursor:pointer}.tch-ask-row .ok{background:#0071e3;color:#fff}.tch-ask-row .no{background:rgba(127,127,127,.18);color:inherit}
 .tch-tries span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(127,127,127,.14)}
 .tch-code{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#e3f4e8;color:#17663a;font-size:12px;font-weight:700;vertical-align:1px}
-.opa-gate #gateScans{gap:4px 8px}@media(max-width:400px){.opa-gate #gateScans .opa-link{font-size:16px;padding:6px 4px}}
+.opa-gate .opa-lines{margin:4px 0 8px;min-height:2.36em;display:grid;place-items:center;text-align:center;text-wrap:balance;font-weight:800;font-size:25px;line-height:1.18;letter-spacing:-.01em;color:#fff}.opa-gate .opa-lines[hidden]{display:none}.opa-gate .opa-lines span{transition:opacity .45s}.opa-gate #gateScans{gap:4px 8px}@media(max-width:400px){.opa-gate #gateScans .opa-link{font-size:16px;padding:6px 4px}}
 .opa-scan-box{position:relative;width:100%;aspect-ratio:1;border-radius:20px;overflow:hidden;background:#1d1d1f}.opa-scan-box video{width:100%;height:100%;object-fit:cover;display:block}
 .opa-scan-box::after{content:"";position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:18px;pointer-events:none}
 .qrs{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;overflow:auto;background:rgba(17,20,45,.55);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
@@ -17983,6 +17985,20 @@ function opaGate(){
 // the server answers the same for any email, so this has to help the one who gets no code: a student, a new buyer, or a plan that ran out
 function OPA_CODE_SENT(email){ return 'If ' + email + ' has access, a code is on its way. Type it below. No code? Students, use your Hub email. If you bought a plan, use the email you paid with. If your plan ended, tap See the plans.'; }
 // back from paying (welcome.html)
+/* the bold lines take turns while the sign-in screen shows; still for anyone who asked for less motion; gone once somebody is signed in or has just paid */
+(function(){
+  const box = document.getElementById('gateLines'), t = box && box.firstElementChild; if (!t) return;
+  const L = ['Fun music games that keep you playing', 'Track your progress, reach your next level', 'Play any place, any time', 'From first note to advanced, something for every pianist'];
+  let i = 0;
+  const show = function(){ let paid = false; try { paid = !!sessionStorage.getItem('opaPaid'); } catch (e) {} box.hidden = paid || !document.getElementById('gateMe').hidden; };
+  show(); new MutationObserver(show).observe(document.getElementById('gateMe'), { attributes: true, attributeFilter: ['hidden'] });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const iv = setInterval(function(){
+    if (!box.isConnected) { clearInterval(iv); return; }
+    if (box.hidden || !box.offsetParent || document.hidden) return;
+    t.style.opacity = 0; setTimeout(function(){ i = (i + 1) % L.length; t.textContent = L[i]; t.style.opacity = 1; }, 450);
+  }, 4500);
+})();
 try { if (!OPA_IN_APP && sessionStorage.getItem('opaPaid')) { document.getElementById('gateIntro').textContent = 'Thank you! Type the email you just paid with, and we\'ll send you a code.'; const pe = OPA_PAY.email(); if (pe) document.getElementById('gateEmail').value = pe; } } catch (e) {}
 function gateFeed(t, cls){ const f = document.getElementById('gateFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
 function gateFail(){
