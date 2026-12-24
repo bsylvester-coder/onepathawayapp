@@ -1767,7 +1767,9 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 /* Bryant (Dec 17): the top bar covered the top of the video. On the video page the bar stays in place above the
    video instead of floating over it when the page scrolls */
 .fs-vpage .navbar{position:relative;top:auto}.fs-vlesson{justify-self:center;max-width:900px;width:100%}.fs-vlesson[hidden]{display:none}.fs-watch{margin-top:6px;display:inline-flex}
-.fs-vplay{position:relative;width:100%;max-width:900px;margin:0 auto;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.fs-vplay iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.fs-vplay{position:relative;width:100%;max-width:900px;margin:0 auto;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.fs-vplay video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0e101f}.fs-vplay p{position:absolute;inset:0;margin:0;display:grid;place-content:center;text-align:center;padding:20px;color:#fff;background:rgba(14,16,31,.92);font:600 17px/1.4 Montserrat,system-ui,sans-serif}.fs-vplay p[hidden]{display:none}
+.fs-watchlist{margin-bottom:26px}
+.fs-vpage #fsVNote{width:100%;max-width:900px;margin:0 auto}.fs-vpage #fsVNote b{font-size:20px;color:#fff}
 .fs-stars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 /* the step path in the First Steps pop-up (Bryant, Dec 16: Learn, Practice, Play was confusing): one row per hand,
    three steps each, done steps ticked, the step you're on ringed, and one plain line saying what to do now */
@@ -2713,8 +2715,8 @@ body.hl-on::before{background:
       <div class="nk-done" id="nkDone" hidden></div>
     </section>
     <div id="fsSongs"></div>
-    <!-- Bryant (Dec 17): song videos from the Durham Music Academy Hub. A small tile each; tapping one opens the
-         video on its own page, so the list stays short as more videos come in. Add a video in FS_VIDEOS. -->
+    <!-- Bryant (Dec 17 and 24): video lessons and song videos. Tapping one opens it on its own page, so the list stays
+         short as more come in. Add one in FS_LESSONS or FS_VIDEOS. -->
     <div id="fsVids"></div>
     <div class="fs-pick"><span class="field-label">Your note</span><div class="stepper"><button type="button" id="fsNoteDown" aria-label="Lower note">&larr;</button><span id="fsNote">C</span><button type="button" id="fsNoteUp" aria-label="Higher note">&rarr;</button></div></div>
     <div id="fsLevels"></div>
@@ -12742,16 +12744,57 @@ const fsSongOrder = () => FS_SONGS.map((S, ix) => Object.assign({ ix }, S)).sort
 const fsHandNm = (lv, h) => h === 'both' && fsSong(lv).both ? fsSong(lv).both : FS_HAND_NM[h];
 const fsSongKeys = lv => fsSong(lv).nm.join(' ');
 const fsSongFing = (lv, h) => { const g = fsSong(lv); return h === 'lh' ? g.fl.join(' ') : h === 'both' ? g.fr.join(' ') + ' · ' + g.fl.join(' ') : g.fr.join(' '); };
-// Song videos (Bryant, Dec 17): each opens on its own page. src is the video's embed address from the Hub.
-const FS_VIDEOS = [{ id: 'engine', t: 'Engine Engine', src: 'https://app.membership.io/file/w2Va5ZmRqM/embed' }];
+// Video lessons: his One Finger Tip Away playlist, edited with big words on the screen (Bryant, Dec 24: "ADD THIS VIDEOS
+// UNDER FIRST STEPS"). The sixth, Engine Engine Number 9, is the song video below, so it shows once. Each opens on its own
+// page and loads nothing before that. f names the locked file in /lessons; a new edit gets a new name (1-1-b), because
+// devices keep the old one. netlify/edge-functions/lesson.js unlocks it with the key the server gives after sign-in.
+const FS_LESSONS = [
+  { id: 'l1', n: '1.1', t: 'Feet, seat and fingertips', d: '1:29', f: '1-1-a' }, { id: 'l2', n: '1.2', t: 'Finding your fingertips', d: '1:43', f: '1-2-a' },
+  { id: 'l3', n: '1.3', t: 'The one note exercise', d: '2:41', f: '1-3-a' }, { id: 'l4', n: '1.4', t: 'Breath and the chromatic scale', d: '3:25', f: '1-4-a' },
+  { id: 'l5', n: '1.5', t: 'Playing with the drums', d: '4:20', f: '1-5-a' }];
+// Song videos (Bryant, Dec 17)
+const FS_VIDEOS = [{ id: 'engine', t: 'Engine Engine', d: '5:12', f: 'engine-a' }];
+const FS_WATCH = FS_LESSONS.concat(FS_VIDEOS);
 // the videos sit on a road like every other First Steps card (Bryant: "it needs to flow with the rest of the page")
 // a video with a lesson (a song in FS_SONGS with the same vid) shows the lesson's steps on its row and a button under the video
 const fsVidSong = id => FS_SONGS.findIndex(S => S.vid === id);
 function fsVidsRender(){ const el = document.getElementById('fsVids'); if (!el) return; const d = fsGet();
-  el.innerHTML = lvCard('Song videos', 'Watch it, then learn it step by step.', '#e0763c', FS_VIDEOS.map((v, i) => { const si = fsVidSong(v.id), tot = si >= 0 ? fsHands(si).length * 3 : 9; let n = 0; if (si >= 0) fsHands(si).forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, si, 'song', h, st)) n++; })); return lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, n ? n + ' of ' + tot + ' steps' : '', n / tot); }).join('')); }
-function fsVidOpen(id){ const v = FS_VIDEOS.find(x => x.id === id); if (!v) return; document.getElementById('fsVTitle').textContent = v.t; document.getElementById('fsVFrame').src = v.src; const si = fsVidSong(id), b = document.getElementById('fsVLesson'); b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : ''; const pg = document.getElementById('fsVPage'); pg.hidden = false; pg.scrollTop = 0; }
+  // a lesson to watch has no levels or stars: its number and how long it is take their place
+  const lessons = FS_LESSONS.map((v, i) => lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, v.d, 0).replace(/aria-label="[^"]*"/g, 'aria-label="Lesson ' + v.n + ', ' + v.t + ', ' + v.d + '"').replace('lv-node todo', 'lv-node').replace(/<span class="lv-stars"[\s\S]*?<\/svg><\/span>/, '').replace('<b>Level ' + (i + 1) + '</b>', '<b>Lesson ' + v.n + '</b>')).join('');
+  el.innerHTML = '<div class="fs-watchlist">' + lvCard('One Finger Tip Away', 'Placement, precision and posture. Watch, then try it.', '#3d8bd4', lessons) + '</div>' +
+    lvCard('Song videos', 'Watch it, then learn it step by step.', '#e0763c', FS_VIDEOS.map((v, i) => { const si = fsVidSong(v.id), tot = si >= 0 ? fsHands(si).length * 3 : 9; let n = 0; if (si >= 0) fsHands(si).forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, si, 'song', h, st)) n++; })); return lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, n ? n + ' of ' + tot + ' steps' : '', n / tot); }).join('')); }
+// The key to the videos comes from the server, only for someone who is signed in, and goes to the video's own address in a
+// cookie. opa_lesson_key answers every member; until it is installed, the student portal's lesson list stands in for it.
+let fsVKey = null, fsVNow = '';
+async function fsVidKey(){
+  if (fsVKey) return fsVKey;
+  const sb = opaClient(); if (!sb || !opaUser) return null;
+  const ask = (fn, a) => sb.rpc(fn, a).then(r => r.error ? null : r.data, () => null), code = opaUser.code ? { p_session: opaCode.s } : null;
+  let k = await ask('opa_lesson_key', code || {});
+  if (!/^[0-9a-f]{64}$/.test(k || '')) {
+    const sets = await (code ? ask('portal_code_watch', code) : ask('portal_watch')), set = Array.isArray(sets) && sets.find(x => x.title === 'One Finger Tip Away');
+    if (!set || !window.crypto || !crypto.subtle) return null;
+    k = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('opa-lessons-1|' + set.videos.map(v => v.file).join(','))))].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return fsVKey = k;
+}
+function fsVidSay(t){ const e = document.getElementById('fsVMsg'); e.textContent = t; e.hidden = !t; }
+async function fsVidOpen(id){
+  const i = FS_WATCH.findIndex(x => x.id === id), v = FS_WATCH[i]; if (!v) return;
+  const $ = x => document.getElementById(x), vid = $('fsVPlay'), si = fsVidSong(id), b = $('fsVLesson'), nx = $('fsVNext'), next = FS_WATCH[i + 1], me = fsVNow = id + ':' + Date.now();
+  $('fsVTitle').textContent = v.n ? 'Lesson ' + v.n : v.t; $('fsVNote').innerHTML = v.n ? '<b>' + v.t + '</b>' : 'Watch it, then learn it: the hands take turns, a new hand on every word.';
+  b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : '';
+  nx.hidden = !next; nx.dataset.fsvid = next ? next.id : ''; nx.textContent = next ? 'Next: ' + (next.n ? next.n + ' ' : '') + next.t : '';
+  vid.pause(); vid.removeAttribute('src'); vid.poster = 'lessons/' + v.f + '.jpg'; vid.load(); vid.setAttribute('aria-label', (v.n ? 'Lesson ' + v.n + ', ' : '') + v.t); fsVidSay('');
+  const pg = $('fsVPage'); pg.hidden = false; pg.scrollTop = 0;
+  const k = await fsVidKey(); if (fsVNow !== me) return;
+  if (!k) return fsVidSay(opaUser ? 'This lesson didn’t load. Check your connection, go back and tap it again.' : 'Sign in to watch this lesson.');
+  document.cookie = 'lk=' + k + '; path=/lessons/play; max-age=43200; samesite=strict' + (location.protocol === 'https:' ? '; secure' : '');
+  vid.src = 'lessons/play/' + v.f + '.mp4'; const p = vid.play(); if (p) p.catch(() => {}); // a browser that wants a tap first shows its own play button
+}
 // leaving the page unloads the video, so it stops playing
-function fsVidClose(){ const p = document.getElementById('fsVPage'); if (!p || p.hidden) return; p.hidden = true; document.getElementById('fsVFrame').src = 'about:blank'; }
+function fsVidClose(){ const p = document.getElementById('fsVPage'); if (!p || p.hidden) return; p.hidden = true; fsVNow = ''; const v = document.getElementById('fsVPlay'); v.pause(); v.removeAttribute('src'); v.removeAttribute('poster'); v.load(); }
+document.addEventListener('error', e => { if (e.target.id === 'fsVPlay' && e.target.getAttribute('src')) { fsVKey = null; fsVidSay('This lesson didn’t load. Check your connection, go back and tap it again.'); } }, true);
 document.addEventListener('click', e => { const t = e.target.closest('[data-fsvid]'); if (t) { if (t.closest('#fsBody')) fsStop(true); fsVidOpen(t.dataset.fsvid); return; } if (e.target.closest('#fsVBack')) fsVidClose(); const ls = e.target.closest('#fsVLesson'); if (ls) { const si = Number(ls.dataset.fsvsong); fsVidClose(); fsOpen('song', si); } });
 window.addEventListener('hashchange', fsVidClose);
 const FS_BK = [66, 68, 70], FS_BK_NM = ['F♯', 'G♯', 'A♯'], FS_HANDS = ['rh', 'lh', 'both'], FS_HAND_NM = { rh: 'Right hand', lh: 'Left hand', both: 'Both hands' };
@@ -18534,8 +18577,9 @@ addEventListener('load', opaStartOnce);
 
 <div class="fs-vpage" id="fsVPage" hidden role="dialog" aria-modal="true" aria-labelledby="fsVTitle">
   <nav class="navbar"><button type="button" class="nav-back" id="fsVBack"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>First Steps</button><span class="nav-title" id="fsVTitle"></span><span></span></nav>
-  <div class="fs-vplay"><iframe id="fsVFrame" title="Song video" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-  <p class="label" id="fsVNote">Watch it, then learn it: right hand, left hand, then the hands take turns.</p>
+  <div class="fs-vplay"><video id="fsVPlay" controls playsinline preload="none" controlslist="nodownload"></video><p id="fsVMsg" role="status" hidden></p></div>
+  <p class="label" id="fsVNote"></p>
   <button type="button" class="id-main fs-vlesson" id="fsVLesson" hidden></button>
+  <button type="button" class="id-main fs-vlesson" id="fsVNext" hidden></button>
 </div>
 </body></html>
