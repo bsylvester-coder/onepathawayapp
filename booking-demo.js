@@ -26,7 +26,7 @@ window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && 
   var clear = function (b, t, m) { return !b.some(function (x) { return x[0] < t + m * M && x[1] > t; }); };
   var free = function (v, mins, notice, days, but, need) { var s = start(), b = busy(v, but), out = []; for (var i = 0; i < days; i++) { var h = HOURS[wd(s, i)]; if (!h) continue; for (var x = h[0]; x + mins / 60 <= h[1]; x += .5) { var t = at(s, i, x); if (t < now() + notice * H) continue; if (need ? weeks(t, need).every(function (y) { return clear(b, y, mins); }) : clear(b, t, mins)) out.push(iso(t)); } } return out; };
   var weekFree = function (v, mins) { var seen = {}; return free(v, mins, 48, 10, null, 8).filter(function (t) { var k = new Intl.DateTimeFormat('en-US', { timeZone: HOME, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(t)); if (seen[k]) return false; return seen[k] = true; }); };
-  var pub = function (c) { return { id: c.id, token: c.token, name: c.name, email: c.email, starts: c.starts, status: c.status }; };
+  var pub = function (c) { return { id: c.id, token: c.token, name: c.name, email: c.email, starts: c.starts, status: c.status, join: 'discovery-call.html#' + c.id + '.' + c.token }; };
   var one = function (v, tok) { return v.calls.filter(function (c) { return c.token === tok; })[0] || fail('gone'); };
   var calls = {
     times: function (v) { return free(v, 30, 24, 21); },
@@ -34,6 +34,7 @@ window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && 
     look: function (v, a) { return pub(one(v, a.token)); },
     cancel: function (v, a) { var c = one(v, a.token); if (c.status !== 'set') fail('gone'); c.status = 'off'; return true; },
     move: function (v, a) { var c = one(v, a.token); if (c.status !== 'set') fail('gone'); if (free(v, 30, 24, 21, c.id).indexOf(a.starts) < 0) fail('taken'); c.starts = a.starts; c.zone = a.zone; return pub(c); },
+    room: function (v, a) { var k = String(a.key || '').split('.'), c = v.calls.filter(function (x) { return a.key ? x.id === k[0] && x.token === k[1] : x.email === String(a.email).toLowerCase() && x.status === 'set'; })[0] || fail(a.key ? 'gone' : 'early'), t = Date.parse(c.starts) - now(), open = c.status === 'set' && t < 15 * M && t > -60 * M; if (a.go) fail('early'); return { call: pub(c), open: open }; },
     me: function (v) { return { students: MINE.map(function (k) { return { id: k, name: STUDENTS[k][0], minutes: STUDENTS[k][1] }; }), asked: v.weekly.filter(function (r) { return MINE.indexOf(r.student) >= 0 && r.status !== 'back'; }).reverse() }; },
     week_times: function (v, a) { return weekFree(v, a.minutes); },
     week_ask: function (v, a) { if (MINE.indexOf(a.student) < 0) fail('no_access'); if (v.weekly.some(function (r) { return r.student === a.student && r.status === 'waiting'; })) fail('asked'); if (weekFree(v, a.minutes).indexOf(a.starts) < 0) fail('taken'); v.weekly.push({ id: id(), student: a.student, minutes: a.minutes, first: a.starts, note: a.note, status: 'waiting', asked_by: 'dana@example.com' }); return true; },
@@ -42,7 +43,7 @@ window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && 
     decide: function (v, a) { var r = v.weekly.filter(function (x) { return x.id === a.id && x.status === 'waiting'; })[0] || fail('gone'), b, hit; if (a.yes) { b = busy(v, r.id); hit = weeks(r.first, 8).filter(function (t) { return !clear(b, t, r.minutes); }).map(iso); if (hit.length && !a.skip) return { clash: hit }; } r.status = a.yes ? 'approved' : 'declined'; return {}; },
     call_off: function (v, a) { v.calls.forEach(function (c) { if (c.id === a.id) c.status = 'off'; }); return true; }
   };
-  var TABS = [['schedule', 'New student', 'schedule.html'], ['weekly', 'Current student', 'weekly.html'], ['requests', 'Your side', 'requests.html'], ['emails', 'Emails', 'try-emails.html']];
+  var TABS = [['schedule', 'New student', 'schedule.html'], ['join', 'Join link', 'discovery-call.html#c1.made-up-jordan'], ['weekly', 'Current student', 'weekly.html'], ['requests', 'Your side', 'requests.html'], ['emails', 'Emails', 'try-emails.html']];
   return {
     now: now, load: load, students: STUDENTS, zone: function () { return new URLSearchParams(location.search).get('zone'); }, // ?zone=Africa/Lagos tries the page as someone there
     bar: function (page) { return '<div class="demo"><p><b>Preview.</b> Every name and lesson here is made up, and no email goes out. Try it as:</p><nav aria-label="Preview">' + TABS.map(function (t) { return '<a href="' + t[2] + '"' + (t[0] === page ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('') + '<button type="button" id="fresh">Start over</button></nav></div>'; },

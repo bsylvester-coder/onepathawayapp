@@ -9,25 +9,25 @@
   var first = function (n) { return String(n || '').trim().split(/\s+/)[0] || 'there'; };
   var WHO = { me: 'For themselves', child: 'For their child', other: 'For someone else' }, LEVEL = { fresh: 'Brand new', some: 'Some experience', far: 'Advanced' };
 
-  // d: name, starts, zone, minutes, zoom, change, who, level, wish, email, phone, student, weekly, skip, page
+  // d: name, starts, zone, minutes, join, change, who, level, wish, email, phone, student, weekly, skip, page
   root.bookingEmail = function (kind, d) {
-    var z = d.zone || HOME, on = d.starts && day(d.starts, z), at = d.starts && time(d.starts, z), min = (d.minutes || 30) + ' minutes on Zoom', zn = d.starts && zoneName(z, d.starts);
+    var z = d.zone || HOME, on = d.starts && day(d.starts, z), at = d.starts && time(d.starts, z), min = (d.minutes || 30) + ' minutes', zn = d.starts && zoneName(z, d.starts);
     var mine = d.starts && day(d.starts) + ', ' + time(d.starts) + ' Eastern', wd = d.starts && fmt(d.starts, z, { weekday: 'long' });
     var kid = d.who === 'child' ? ["your child's playing", 'your child is', 'your child would'] : d.who === 'other' ? ["the student's playing", 'the student is', 'they would'] : ['your playing', "you're", 'you would'];
     var P = [], subject = '', sign = true, p = function (t) { P.push(['p', t]); }, big = function (a, b) { P.push(['big', a, b]); }, btn = function (t, u) { if (u) P.push(['btn', t, u]); }, link = function (a, t, u) { if (u) P.push(['link', a, t, u]); };
     var hi = 'Hi ' + first(d.name) + ',';
     if (kind === 'call_set' || kind === 'call_moved') {
       subject = (kind === 'call_set' ? 'Your Discovery Call is set: ' : 'Your new Discovery Call time: ') + on + ' at ' + at;
-      p(hi); p(kind === 'call_set' ? 'Your Discovery Call is set.' : 'Your Discovery Call has a new time.'); big(on + ', ' + at, zn + ', ' + min); btn('Join on Zoom', d.zoom);
+      p(hi); p(kind === 'call_set' ? 'Your Discovery Call is set.' : 'Your Discovery Call has a new time.'); big(on + ', ' + at, zn + ', ' + min); btn('Join your Discovery Call', d.join); p('We meet online. The button opens in your web browser, 15 minutes before your call, and there is nothing to install.');
       p('This is where you find out where ' + kid[0] + ' can go, and whether ' + kid[1] + ' a good fit for the program. Have a song in mind that ' + kid[2] + ' love to play.'); link('Need a different time?', 'Change or cancel your call', d.change);
     } else if (kind === 'call_day' || kind === 'call_hour') {
       subject = kind === 'call_day' ? 'Tomorrow at ' + at + ': your Discovery Call' : 'At ' + at + ' today: your Discovery Call';
-      p(hi); p(kind === 'call_day' ? 'Your Discovery Call is tomorrow.' : 'Your Discovery Call is coming up.'); big(on + ', ' + at, zn + ', ' + min); btn('Join on Zoom', d.zoom); p('Need a different time? Use the link in your confirmation email.');
+      p(hi); p(kind === 'call_day' ? 'Your Discovery Call is tomorrow.' : 'Your Discovery Call is coming up.'); big(on + ', ' + at, zn + ', ' + min); btn('Join your Discovery Call', d.join); p('The button opens 15 minutes before your call. Need a different time? Use the link in your confirmation email.');
     } else if (kind === 'call_off') {
       subject = 'Your Discovery Call on ' + on + ' is canceled'; p(hi); p('Your Discovery Call on ' + on + ' at ' + at + ' is canceled.'); link('Want another time?', 'Schedule a Discovery Call', d.page);
     } else if (kind === 'weekly_yes') {
       subject = 'Your weekly lesson: ' + wd + 's at ' + at; p(hi); p((d.student ? first(d.student) + "'s weekly lesson is set." : 'Your weekly lesson is set.')); big(wd + 's at ' + at, zn + ', ' + min); p('The first one is ' + on + '.' + (d.skip && d.skip.length ? ' There is no lesson on ' + d.skip.map(function (t) { return fmt(t, z, { month: 'long', day: 'numeric' }); }).join(', ') + '.' : ''));
-      p('The same time each week keeps your playing moving. If you need to cancel a lesson, please give at least 48 hours\' notice.'); btn('Open your student portal', d.page);
+      p('The same time each week keeps your playing moving. If you need to cancel a lesson, please give at least 48 hours\' notice.'); p('We meet in the lesson room: open One Path Away and tap Join live session.'); btn('Open your student portal', d.page);
     } else if (kind === 'weekly_no') {
       subject = 'Pick another weekly time'; p(hi); p(wd + 's at ' + at + ' can\'t be your weekly time. There are more open times in your student portal.'); btn('Pick another time', d.page);
     } else { // the ones that come to Bryant
@@ -53,6 +53,6 @@
   root.bookingIcs = function (d) {
     var t = function (x) { return new Date(x).toISOString().replace(/[-:]|\.\d{3}/g, ''); }, f = function (s) { return String(s).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n'); };
     return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Durham Music Academy//Schedule//EN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + d.id + '@durhammusicacademy.com', 'SEQUENCE:' + (d.seq || 0), 'DTSTAMP:' + t(d.now || Date.now()), 'DTSTART:' + t(d.starts), 'DTEND:' + t(+new Date(d.starts) + (d.minutes || 30) * 6e4),
-      'SUMMARY:' + f('Discovery Call, Durham Music Academy'), 'DESCRIPTION:' + f(d.zoom ? 'Join on Zoom: ' + d.zoom : 'The Zoom link is in your confirmation email.'), 'LOCATION:Zoom', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+      'SUMMARY:' + f('Discovery Call, Durham Music Academy'), 'DESCRIPTION:' + f(d.join ? 'Join your Discovery Call: ' + d.join : 'The link to join is in your confirmation email.'), 'LOCATION:' + f(d.join || 'Online'), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
   };
 })(typeof window !== 'undefined' ? window : globalThis);

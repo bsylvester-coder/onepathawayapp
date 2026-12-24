@@ -14,7 +14,7 @@
       return fetch(DB.url + '/functions/v1/booking', { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ do: name }, args)) });
     }).then(function (r) { return r.json(); }).then(function (r) { if (!r || r.error) throw new Error(r && r.error || 'failed'); return r.data; });
   }
-  var SAY = { taken: 'Someone just took that time. Pick another one.', already: 'There is already a Discovery Call for this email. The link in your confirmation email lets you change it.', full: 'So many calls came in today that scheduling is paused. Please try again tomorrow.', email: 'Type your whole email address.', name: 'Type your name.', who: 'Choose who the lessons are for.', level: 'Choose where you are at the piano.', calendar: "The calendar can't be reached just now. Please try again in a few minutes.", gone: 'This call was already changed or canceled.', asked: 'You already have a weekly time waiting for an answer.', no_access: "This sign-in can't do that.", sign_in: 'Sign in to your student portal first.' };
+  var SAY = { taken: 'Someone just took that time. Pick another one.', already: 'There is already a Discovery Call for this email. The link in your confirmation email lets you change it.', full: 'So many calls came in today that scheduling is paused. Please try again tomorrow.', email: 'Type your whole email address.', name: 'Type your name.', who: 'Choose who the lessons are for.', level: 'Choose where you are at the piano.', calendar: "The calendar can't be reached just now. Please try again in a few minutes.", gone: 'This call was already changed or canceled.', asked: 'You already have a weekly time waiting for an answer.', no_access: "This sign-in can't do that.", sign_in: 'Sign in to your student portal first.', early: 'Your room opens 15 minutes before your call. The time is in your confirmation email.', soon: 'Your room opens 15 minutes before your call.', wait: 'That was a lot of tries. Wait 10 minutes, then try again.' };
   var why = function (e) { var m = String(e && e.message); return SAY[m] || "That didn't go through. Check your internet connection and try again."; };
 
   // ---------- time, always in the reader's own time zone (Bryant's side: Eastern) ----------
@@ -63,7 +63,7 @@
   var TICK = '<svg class="tick" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3"/><path d="M19 33.5l9 9 17-20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function callTimes(o) {
     o = o || {};
-    put(top(o.change ? 'Discovery Call' : '', o.change ? 'Pick a new time' : 'Schedule a Discovery Call') + (o.change ? '<p class="lead">Now: ' + esc(when(o.change.starts)) + '</p>' : '<p class="lead">' + LEAD + '</p><ul class="facts"><li>30 minutes</li><li>On Zoom</li></ul>') + '<p class="say" id="say" role="status" style="text-align:center">' + esc(o.say || '') + '</p><div id="cal"><p class="lead">Finding open times...</p></div>' + (o.change ? '<div class="row mid"><button class="plain" id="back">Keep my time</button></div>' : ''));
+    put(top(o.change ? 'Discovery Call' : '', o.change ? 'Pick a new time' : 'Schedule a Discovery Call') + (o.change ? '<p class="lead">Now: ' + esc(when(o.change.starts)) + '</p>' : '<p class="lead">' + LEAD + '</p><ul class="facts"><li>30 minutes</li><li>Online, nothing to install</li></ul>') + '<p class="say" id="say" role="status" style="text-align:center">' + esc(o.say || '') + '</p><div id="cal"><p class="lead">Finding open times...</p></div>' + (o.change ? '<div class="row mid"><button class="plain" id="back">Keep my time</button></div>' : ''));
     if (o.change) $('#back').addEventListener('click', function () { manage(o.token); });
     call('times').then(function (l) { calendar($('#cal'), l, function (t) { if (o.change) moveTo(o, t); else details(t); }); }, function (e) { $('#cal').innerHTML = '<div class="row mid"><button class="soft" id="again">Try again</button></div>'; $('#say').textContent = why(e); $('#again').addEventListener('click', function () { callTimes(o); }); });
   }
@@ -87,8 +87,8 @@
     });
   }
   function done(r, h) {
-    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Durham Music Academy//Schedule//EN', 'BEGIN:VEVENT', 'UID:' + r.id + '@durhammusicacademy.com', 'DTSTAMP:' + cal(now()), 'DTSTART:' + cal(r.starts), 'DTEND:' + cal(+new Date(r.starts) + 18e5), 'SUMMARY:Discovery Call\\, Durham Music Academy', 'DESCRIPTION:The Zoom link is in your confirmation email.', 'LOCATION:Zoom', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
-    put('<div class="done">' + TICK + '<h2 tabindex="-1">' + h + '</h2><p class="when">' + esc(day(r.starts)) + '</p><p>' + esc(time(r.starts)) + ', ' + esc(zoneName()) + '</p><p class="lead">' + (r.mailed === false ? 'The confirmation email could not be sent, so keep this page open or save the link below.' : 'Your Zoom link is on its way to ' + esc(r.email) + '.') + '</p><div class="row mid"><a class="soft yes" id="ics" download="discovery-call.ics" href="data:text/calendar;charset=utf-8,' + encodeURIComponent(ics) + '">Add to my calendar</a><a class="soft" id="chg" href="#change=' + esc(r.token) + '">Change or cancel</a></div></div>', true);
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Durham Music Academy//Schedule//EN', 'BEGIN:VEVENT', 'UID:' + r.id + '@durhammusicacademy.com', 'DTSTAMP:' + cal(now()), 'DTSTART:' + cal(r.starts), 'DTEND:' + cal(+new Date(r.starts) + 18e5), 'SUMMARY:Discovery Call\\, Durham Music Academy', 'DESCRIPTION:Join your Discovery Call: ' + r.join, 'LOCATION:' + r.join, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    put('<div class="done">' + TICK + '<h2 tabindex="-1">' + h + '</h2><p class="when">' + esc(day(r.starts)) + '</p><p>' + esc(time(r.starts)) + ', ' + esc(zoneName()) + '</p><p class="lead">' + (r.mailed === false ? 'The confirmation email could not be sent, so keep this page open or save the link below.' : 'Your link to join is on its way to ' + esc(r.email) + '.') + '</p><div class="row mid"><a class="soft yes" id="ics" download="discovery-call.ics" href="data:text/calendar;charset=utf-8,' + encodeURIComponent(ics) + '">Add to my calendar</a><a class="soft" href="' + esc(r.join) + '">See my join link</a><a class="soft" id="chg" href="#change=' + esc(r.token) + '">Change or cancel</a></div></div>', true);
     history.replaceState(null, '', location.pathname + location.search); land();
   }
   var cal = function (t) { return new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ''); };
@@ -96,7 +96,7 @@
     put('<p class="lead">Finding your call...</p>', true);
     call('look', { token: token }).then(function (c) {
       var over = c.status !== 'set' || new Date(c.starts) < now();
-      put(top('Discovery Call', 'Hi ' + esc(first(c.name))) + '<div class="card" style="text-align:center"><p class="when">' + esc(day(c.starts)) + '</p><p>' + esc(time(c.starts)) + ', ' + esc(zoneName()) + '</p>' + (over ? '<span class="tag no">' + (c.status !== 'set' ? 'Canceled' : 'This time has passed') + '</span><div class="row mid"><button class="soft yes" id="new">Schedule a new call</button></div>' : '<div class="row mid"><button class="soft yes" id="mv">Pick a new time</button><button class="soft" id="cx">Cancel my call</button></div><p class="say" id="say" role="alert"></p>') + '</div>', true); land();
+      put(top('Discovery Call', 'Hi ' + esc(first(c.name))) + '<div class="card" style="text-align:center"><p class="when">' + esc(day(c.starts)) + '</p><p>' + esc(time(c.starts)) + ', ' + esc(zoneName()) + '</p>' + (over ? '<span class="tag no">' + (c.status !== 'set' ? 'Canceled' : 'This time has passed') + '</span><div class="row mid"><button class="soft yes" id="new">Schedule a new call</button></div>' : '<div class="row mid"><a class="soft yes" href="' + esc(c.join) + '">Join your call</a><button class="soft" id="mv">Pick a new time</button><button class="soft" id="cx">Cancel my call</button></div><p class="say" id="say" role="alert"></p>') + '</div>', true); land();
       if (over) return $('#new').addEventListener('click', function () { history.replaceState(null, '', location.pathname + location.search); callTimes(); land(); });
       $('#mv').addEventListener('click', function () { callTimes({ change: c, token: token }); land(); });
       $('#cx').addEventListener('click', function () { var b = $('#cx'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Yes, cancel it'; return; } b.disabled = true; call('cancel', { token: token }).then(function () { manage(token); }, function (e) { b.disabled = false; $('#say').textContent = why(e); }); });
@@ -106,6 +106,25 @@
     put(top('Discovery Call', 'Move your call?') + '<div class="card"><p class="dim">From</p><p class="when">' + esc(when(o.change.starts)) + '</p><p class="dim" style="margin-top:14px">To</p><p class="when">' + esc(when(t)) + '</p><button class="go" id="ok">Move my call</button><p class="say" id="say" role="alert"></p><div class="row mid" style="margin-top:0"><button class="plain" id="no">Pick a different time</button></div></div>', true); land();
     $('#no').addEventListener('click', function () { callTimes(o); land(); });
     $('#ok').addEventListener('click', function () { var b = $('#ok'); b.disabled = true; call('move', { token: o.token, starts: t, zone: zone }).then(function (r) { done(r, 'Your call has a new time'); }, function (e) { if (e.message === 'taken') { callTimes(Object.assign({}, o, { say: why(e) })); return land(); } b.disabled = false; $('#say').textContent = why(e); }); });
+  }
+
+  // ---------- the Discovery Call link: into Bryant's own lesson room, no account needed. He lets each person in ----------
+  function join(say) {
+    var key = (/^#([\w-]+\.[\w-]+)$/.exec(location.hash) || [])[1], T = 'Your Discovery Call';
+    var enter = function (b, a) { b.disabled = true; b.textContent = 'One moment...'; call('room', Object.assign({ go: true }, a)).then(function (r) {
+      if (r.ticket) { location.href = 'https://dma-lesson-room.netlify.app/#t=' + r.ticket; return; } b.disabled = false; b.textContent = 'Join my call'; $('#say').textContent = SAY.early;
+    }, function (e) { b.disabled = false; b.textContent = 'Join my call'; $('#say').textContent = why(e); }); };
+    if (!key) {
+      put(top('', T) + '<p class="lead">Type the email you scheduled with.</p><form id="f" novalidate><label class="field">Your email<input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254"></label><button class="go" id="in">Join my call</button><p class="say" id="say" role="alert">' + esc(say || '') + '</p></form><div class="row mid"><a class="plain" href="schedule.html">Schedule a Discovery Call</a></div>', true);
+      return $('#f').addEventListener('submit', function (ev) { ev.preventDefault(); var m = $('#email').value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) { $('#say').textContent = SAY.email; return $('#email').focus(); } enter($('#in'), { email: m }); });
+    }
+    put('<p class="lead">Finding your call...</p>', true);
+    call('room', { key: key }).then(function (r) {
+      var c = r.call, off = c.status !== 'set', over = !off && !r.open && +new Date(c.starts) < now();
+      put(top(T, 'Hi ' + esc(first(c.name))) + '<div class="card" style="text-align:center"><p class="when">' + esc(day(c.starts)) + '</p><p>' + esc(time(c.starts)) + ', ' + esc(zoneName()) + '</p>' + (off || over ? '<span class="tag no">' + (off ? 'Canceled' : 'This time has passed') + '</span><div class="row mid"><a class="soft yes" href="schedule.html">Schedule a new call</a></div>' : '<button class="go" id="in"' + (r.open ? '' : ' disabled') + '>Join my call</button><p class="say" id="say" role="alert"></p><p class="dim">' + (r.open ? 'Bryant lets you in. Your web browser will ask to use your camera and microphone.' : SAY.soon) + '</p>') + '</div>', true); land();
+      if (off || over) return; $('#in').addEventListener('click', function () { enter($('#in'), { key: key }); });
+      if (!r.open) { var left = +new Date(c.starts) - 9e5 - now(); if (left < 864e5) setTimeout(join, Math.max(left, 0) + 3e3); }
+    }, function (e) { if (e.message === 'gone') { history.replaceState(null, '', location.pathname + location.search); return join('That link doesn\'t open a call. Type your email instead.'); } put(top('', T) + '<p class="lead">' + esc(why(e)) + '</p><div class="row mid"><button class="soft yes" id="again">Try again</button></div>', true); $('#again').addEventListener('click', function () { join(); }); });
   }
 
   // ---------- current students: ask for a weekly time ----------
@@ -163,7 +182,7 @@
     }, function (e) { if (/sign_in|no_access/.test(e.message)) return gate('Requests'); put(top('', 'Requests') + '<p class="lead">' + esc(why(e)) + '</p><div class="row mid"><button class="soft" id="again">Try again</button></div>', true); $('#again').addEventListener('click', function () { requests(); }); });
   }
 
-  var START = { schedule: function () { var m = /^#change=([\w-]{8,80})$/.exec(location.hash); if (m) manage(m[1]); else callTimes(); }, weekly: function () { weekly(); }, requests: function () { requests(); } };
-  addEventListener('hashchange', function () { if (PAGE === 'schedule' && /^#change=/.test(location.hash)) START.schedule(); });
+  var START = { schedule: function () { var m = /^#change=([\w-]{8,80})$/.exec(location.hash); if (m) manage(m[1]); else callTimes(); }, weekly: function () { weekly(); }, requests: function () { requests(); }, join: function () { join(); } };
+  addEventListener('hashchange', function () { if (PAGE === 'join' || (PAGE === 'schedule' && /^#change=/.test(location.hash))) START[PAGE](); });
   START[PAGE]();
 })();
