@@ -17691,9 +17691,11 @@ function opaTeacherTag(s){
   if (s.code && s.code.active) { if (!t) b.querySelector('b').insertAdjacentHTML('beforeend', '<span class="tch-code">QR code on</span>'); } else if (t) t.remove();
 }
 // the student's code as a link: his phone's own share list (Messages, Mail), or copied on a computer. He picks who gets it.
+// Bryant (Dec 24): the message should say what the link does. No name in it, so it reads right on a parent's phone too.
+const OPA_SEND_MSG = "Here's your One Path Away link. Tap it and you're signed in, no password needed. It also shows you how to add it to your Home Screen.";
 async function opaQrSend(name, url){
-  if (navigator.share && (OPA_IOS || OPA_ANDROID)) try { await navigator.share({ text: 'Tap to open One Path Away, already signed in.', url }); return ''; } catch (e) { if (e && e.name === 'AbortError') return ''; }
-  try { await navigator.clipboard.writeText(url); return 'Link copied. Paste it into a message to ' + name + ' only.'; } catch (e) { return "The link couldn't be copied here. Use Save picture."; }
+  if (navigator.share && (OPA_IOS || OPA_ANDROID)) try { await navigator.share({ text: OPA_SEND_MSG + '\n' + url }); return ''; } catch (e) { if (e && e.name === 'AbortError') return ''; }
+  try { await navigator.clipboard.writeText(OPA_SEND_MSG + '\n' + url); return 'Message and link copied. Paste it into a text or email to ' + name + ' or a parent only.'; } catch (e) { return "The link couldn't be copied here. Use Save picture."; }
 }
 function opaQrPrint(name, svg){
   let p = document.getElementById('opaPrint'); if (!p) { p = document.createElement('div'); p.id = 'opaPrint'; document.body.appendChild(p); }
