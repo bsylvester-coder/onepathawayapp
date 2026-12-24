@@ -42,11 +42,11 @@
 
   // ---------- signing in ----------
   // three ways in, each with its own address for the website's sign-in page: #scan, #email and #teacher
+  // Bryant, Dec 24: no headline or sentence here, "it should just say Durham Music Academy and then say student". The name is part of the logo picture.
   function gate(msg) {
     D = desk = null; tab = 'lessons'; code = null;
-    var T = way === 'teacher', S = way === 'scan', top = T ? ['Teacher', 'Your students, all in one place', 'Answer requests, copy your booking links, and see what each family can open.'] : ['Student portal', 'Your lessons, all in one place', S ? 'See what\'s next, find a new time when life changes, and play along with your video lessons.' : 'See what\'s next, find a new time when life changes, and look back at your payments.'];
-    app.innerHTML = demoBar() + '<header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p>' + top[0] + '</p><h1>' + top[1] + '</h1></header>' +
-      '<p class="lead">' + top[2] + '</p>' +
+    var T = way === 'teacher', S = way === 'scan';
+    app.innerHTML = demoBar() + '<header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><h1>' + (T ? 'Teacher' : 'Student') + '</h1></header>' +
       (S ? '<div class="card qr">' + QR + '<h3>Sign in with your QR code</h3><p class="dim">Hold the card from your teacher up to your camera.</p><button class="go" type="button" id="scan">Open the camera</button><p class="say" id="say" role="status">' + esc(msg || '') + '</p></div><p class="or"><button class="plain" type="button" data-way="email">Use my email instead</button></p>' : '') +
       (demo ? '<div class="who"><h3>Who do you want to try it as?</h3>' + demo.people.filter(function (p) { var c = /^code:/.test(p[0]), t = p[0] === 'bryant@example.com'; return S ? c : T ? t : !c && !t; }).map(function (p) { return '<button type="button" data-as="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>'; }).join('') + '</div>' : '') +
       (S ? '' : '<form class="card" id="inForm" novalidate><label class="field" style="margin-top:0">Your email<input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required></label>' +
