@@ -16,8 +16,10 @@ window.OPA_PAY = {
   P.preview = /^deploy-preview-|^localhost$/.test(location.hostname);
   P.real = P.preview ? 'Preview only: these plans take real money now. Each one leads to the real Stripe page.' : '';
   P.plan = function (key) { return Object.prototype.hasOwnProperty.call(P.plans, key) ? P.plans[key] : P.plans.monthly; };
+  // Stripe adds sales tax from the buyer's billing address (Bryant, Dec 24, 2026), and some places have none, so a page never gives a total
+  P.renews = function (key) { var p = P.plan(key); return p.price + ' plus tax ' + p.every; };
   // what is charged, how often, and how to stop it: shown with every plan's button
-  P.terms = function (key) { var p = P.plan(key); return p.price + ' today, then ' + p.price + ' ' + p.every + ' until you cancel in My practice.'; };
+  P.terms = function (key) { var p = P.plan(key); return p.price + ' plus tax today, then the same ' + p.every + ' until you cancel in My practice.'; };
   // the email they typed or signed in with goes along, so they pay with the one they sign in with
   P.email = function (e) { try { if (e) sessionStorage.setItem('opaPayEmail', e); return sessionStorage.getItem('opaPayEmail') || ''; } catch (x) { return e || ''; } };
   P.link = function (base) { var e = P.email(); return base + (e ? (base.indexOf('?') < 0 ? '?' : '&') + 'prefilled_email=' + encodeURIComponent(e) : ''); };

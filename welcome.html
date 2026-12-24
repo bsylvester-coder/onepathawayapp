@@ -42,7 +42,7 @@
 <div id="try" hidden><header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p>One Path Away</p><h1>Payment goes here</h1></header><div class="in">
   <p class="note">This is a preview, and nothing is charged on this page. On the live app, the plan goes straight to Stripe.</p>
   <a class="go" id="tryGo" href="welcome.html">Practice: go on as if I paid</a>
-  <p class="real"><b>The real Stripe page takes real money:</b> <span id="realNote">$47 right away, then $47 every month</span> until canceled.</p>
+  <p class="real"><b>The real Stripe page takes real money:</b> <span id="realNote">$47 plus tax right away, then the same every month</span> until canceled.</p>
   <a class="alt" id="realGo" href="plans.html">Open the real Stripe page</a>
   <p class="fine"><a href="plans.html">Back to the plans</a></p>
 </div></div>
@@ -57,7 +57,7 @@
     <p class="say">Sign in with the email you just paid with. We'll send a code to it, and you're in.</p>
     <a class="go" id="go" href="/">Sign in to One Path Away</a>
     <ul class="facts">
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4.500V9h4.500M4 13a8 8 0 0 0 14.3 4L20 15M20 19.500V15h-4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="renews">Your plan renews at $47 every month.</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4.500V9h4.500M4 13a8 8 0 0 0 14.3 4L20 15M20 19.500V15h-4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="renews">Your plan renews at $47 plus tax every month.</span></li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4 10h16M8.5 3.500v4M15.5 3.500v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>To cancel, open My practice in the app. You keep the time you paid for.</span></li>
       <!-- APPLE: until Apple accepts the iPhone app (Bryant, Dec 24). Then put back: Works on iPhone, iPad, Android and any computer. -->
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M2.5 19h19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Works on any computer.</span></li>
@@ -66,11 +66,11 @@
 </div>
 </main><script>
   var tr = OPA_PAY.preview && /[?&]try\b/.test(location.search), key = (/[?&]plan=(\w+)/.exec(location.search) || [])[1] || 'monthly', plan = OPA_PAY.plan(key);
-  document.getElementById('renews').textContent = 'Your plan renews at ' + plan.price + ' ' + plan.every + '.';
+  document.getElementById('renews').textContent = 'Your plan renews at ' + OPA_PAY.renews(key) + '.';
   document.getElementById('try').hidden = !tr; document.getElementById('paid').hidden = tr;
   if (tr) {
     document.getElementById('tryGo').href = 'welcome.html?plan=' + encodeURIComponent(key); document.getElementById('realGo').href = OPA_PAY.link(plan.link);
-    document.getElementById('realNote').textContent = plan.price + ' right away, then ' + plan.price + ' ' + plan.every;
+    document.getElementById('realNote').textContent = plan.price + ' plus tax right away, then the same ' + plan.every;
   }
   if (!tr) try { sessionStorage.setItem('opaPaid', '1'); } catch (e) {}
 </script><script>

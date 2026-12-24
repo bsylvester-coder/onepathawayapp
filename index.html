@@ -2318,9 +2318,9 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <section class="pl">
       <h2 class="pl-h">Choose your plan</h2>
       <p class="pl-have" id="plHave" hidden></p>
-      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Monthly</b></div><span class="pl-sub">Renews every month</span></div><div class="pl-right"><span class="pl-price">$47 <small>USD</small></span><a class="pl-buy" data-plan="monthly" href="plans.html">Choose Plan</a></div><p class="pl-terms" data-terms="monthly"></p></div>
-      <div class="pl-card pl-hi"><div class="pl-left"><div class="pl-top"><b class="pl-name">6 months</b><span class="pl-badge">save 34%</span></div><span class="pl-sub">$31/mo, renews every 6 months</span></div><div class="pl-right"><span class="pl-price">$187 <small>USD</small></span><a class="pl-buy" data-plan="6months" href="plans.html">Choose Plan</a></div><p class="pl-terms" data-terms="6months"></p></div>
-      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Yearly</b><span class="pl-badge">save 44%</span></div><span class="pl-sub">$26/mo, renews every year</span></div><div class="pl-right"><span class="pl-price">$317 <small>USD</small></span><a class="pl-buy" data-plan="yearly" href="plans.html">Choose Plan</a></div><p class="pl-terms" data-terms="yearly"></p></div>
+      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Monthly</b></div><span class="pl-sub">Renews every month</span></div><div class="pl-right"><span class="pl-price">$47 <small>USD + tax</small></span><a class="pl-buy" data-plan="monthly" href="plans.html">Choose Plan</a></div><p class="pl-terms" data-terms="monthly"></p></div>
+      <div class="pl-card pl-hi"><div class="pl-left"><div class="pl-top"><b class="pl-name">6 months</b><span class="pl-badge">save 34%</span></div><span class="pl-sub">$31/mo, renews every 6 months</span></div><div class="pl-right"><span class="pl-price">$187 <small>USD + tax</small></span><a class="pl-buy" data-plan="6months" href="plans.html">Choose Plan</a></div><p class="pl-terms" data-terms="6months"></p></div>
+      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Yearly</b><span class="pl-badge">save 44%</span></div><span class="pl-sub">$26/mo, renews every year</span></div><div class="pl-right"><span class="pl-price">$317 <small>USD + tax</small></span><a class="pl-buy" data-plan="yearly" href="plans.html">Choose Plan</a></div><p class="pl-terms" data-terms="yearly"></p></div>
           <p class="pl-how" id="plHow">Pay with the email you sign in with here, and you're in within seconds. Cancel any time, and you keep the time you paid for. Works on any computer.</p><!-- APPLE: until Apple accepts the iPhone app (Bryant, Dec 24). Then put back: Works on iPhone, iPad, Android and any computer. -->
     </section>
   </div>
@@ -17297,7 +17297,7 @@ function opaPlanShow(){
   // renews_on is the Stripe plan's own day. Someone who also paid QuickBooks once can have time left after it.
   const day = opaPlanDay(p.paid_through), next = opaPlanDay(p.renews_on || p.paid_through), pay = OPA_PAY.plan(p.plan), named = pay.name.replace('months', 'month') + ' plan', left = Math.ceil((new Date(p.paid_through + 'T23:59:59') - Date.now()) / 864e5);
   document.getElementById('acctPlanTop').textContent = named;
-  document.getElementById('acctPlanSub').textContent = p.late ? "Your last payment didn't go through. Update your card to keep your plan." : p.renews ? 'Renews ' + next + ' at ' + pay.price + '.' : p.active === false || left < 0 ? 'Ended ' + day + '.' : 'Yours until ' + day + (p.stripe ? ". It's canceled and won't renew." : ". It doesn't renew by itself.");
+  document.getElementById('acctPlanSub').textContent = p.late ? "Your last payment didn't go through. Update your card to keep your plan." : p.renews ? 'Renews ' + next + ' at ' + pay.price + ' plus tax.' : p.active === false || left < 0 ? 'Ended ' + day + '.' : 'Yours until ' + day + (p.stripe ? ". It's canceled and won't renew." : ". It doesn't renew by itself.");
   go.hidden = OPA_IN_APP;
   if (p.stripe) { go.textContent = p.late ? 'Update my card' : p.renews ? 'Change card or cancel' : 'Manage my plan'; go.href = OPA_PAY.manage + '?prefilled_email=' + encodeURIComponent(opaUser.email); go.target = '_blank'; }
   else { go.textContent = 'See the plans'; go.href = '#plans'; go.target = ''; if (left <= 14) hp.textContent = left < 0 ? 'Your plan has ended' : 'Plan ends ' + new Date(p.paid_through + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
@@ -18096,7 +18096,7 @@ function acctDelShow(on){
   document.getElementById('acctDelBtn').hidden = on;
   document.getElementById('acctDelFeed').textContent = '';
   document.getElementById('acctDelYes').disabled = false;
-  if (on && opaUser) document.getElementById('acctDelWhat').textContent = (opaPlan && opaPlan.stripe && opaPlan.renews ? "This doesn't stop your plan. It still renews at " + OPA_PAY.plan(opaPlan.plan).price + ' ' + OPA_PAY.plan(opaPlan.plan).every + ', so cancel it first. ' : '') + 'This deletes your sign-in, every practice score and every username saved under ' + opaUser.email + ', for everyone in your family who uses it. It can\'t be undone.';
+  if (on && opaUser) document.getElementById('acctDelWhat').textContent = (opaPlan && opaPlan.stripe && opaPlan.renews ? "This doesn't stop your plan. It still renews at " + OPA_PAY.renews(opaPlan.plan) + ', so cancel it first. ' : '') + 'This deletes your sign-in, every practice score and every username saved under ' + opaUser.email + ', for everyone in your family who uses it. It can\'t be undone.';
   if (on && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 document.getElementById('acctDelBtn').addEventListener('click', () => acctDelShow(true));
