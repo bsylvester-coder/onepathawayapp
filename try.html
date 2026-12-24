@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Try it: practice list and messages</title>
+<!-- PREVIEW ONLY, comes out before going live (with try-mine.js and its line in index.html) -->
+<style>
+@font-face{font-family:Montserrat;src:local("Montserrat")}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#0e0e1a;color:#fff;font:500 15px/1.4 Montserrat,system-ui,sans-serif}
+header{padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}h1{margin:0;font:700 19px/1.2 Montserrat,system-ui,sans-serif}header p{margin:0;color:#c9c9d6;flex:1 1 320px}
+button{min-height:44px;padding:9px 16px;border:0;border-radius:999px;background:#2c2b45;color:#fff;font:700 14.5px/1.2 Montserrat,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;padding:0 14px 14px}section{display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}h2{margin:0;font:700 16px/1.2 Montserrat,system-ui,sans-serif}iframe{flex:1;width:100%;min-height:0;border:0;border-radius:20px;background:#12121f}
+nav{display:none}.now{background:#ffd24d;color:#1b1f4b}
+@media (max-width:900px){header{padding:8px 12px}header h1{flex:1;font-size:17px}header p{font-size:13.5px;flex-basis:100%;order:3}nav{display:flex;gap:8px;padding:0 10px 8px}nav button{flex:1}main{display:block;padding:0;position:relative}section{position:absolute;inset:0;visibility:hidden}section.on{visibility:visible}.bar{padding:0 10px}.bar h2{display:none}.bar{justify-content:flex-end}iframe{border-radius:0}}
+</style></head><body>
+<header><h1>Try it: practice list and messages</h1><p>Maya, Theo and Lee are made up. Nothing here reaches a real student, and starting over clears it.</p><button id="over" type="button">Start over</button></header>
+<nav><button type="button" data-side="student" class="now">Maya's phone</button><button type="button" data-side="teacher">You, the teacher</button></nav>
+<main>
+<section id="student" class="on"><div class="bar"><h2>What Maya sees</h2><button type="button" id="again">Open the app again</button></div><iframe name="opaTry-student" title="What Maya sees" allow="autoplay"></iframe></section>
+<section id="teacher"><div class="bar"><h2>What you see</h2><button type="button" id="copy">Copy made-up lesson notes</button></div><iframe name="opaTry-teacher" title="What you see" allow="autoplay;clipboard-read"></iframe></section>
+</main>
+<script>
+const $ = s => document.querySelector(s), day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const person = (n, username) => ({ id: '00000000-0000-4000-8000-00000000000' + n, user: 'try-' + n, username, email: username.toLowerCase() + '@example.com' });
+function fresh(){
+  const L = {}, blank = () => ({ on: true, list: null, draft: null, messages: [] });
+  window.tryStore = { n: 10, profiles: [person(0, 'Teacher'), person(1, 'maya'), person(2, 'theo'), person(3, 'lee')], of: id => L[id] || (L[id] = blank()),
+    changed: side => setTimeout(() => { const w = document.querySelector('iframe[name=opaTry-' + side + ']').contentWindow; if (w && w.tryAgain) w.tryAgain(); }, 300) };
+  const at = new Date(Date.now() - 36e5).toISOString(), m = tryStore.of(tryStore.profiles[1].id), t = tryStore.of(tryStore.profiles[2].id);
+  m.list = { id: 'list1', note: 'Your left hand sounded so relaxed today. Keep that!', due: day(7), shared_at: at, done: [], items: [{ id: 'a1', text: 'C major scale, both hands, 80 BPM', go: 'library' }, { id: 'a2', text: 'Note Reading levels 3 and 4, until you get 100%', go: 'notes' }, { id: 'a3', text: 'Play the Canon progression in C', go: 'progressions' }] };
+  t.messages.push({ id: 1, mine: false, body: 'I played the whole song without stopping!', at, seen: false });
+  // one after the other: the two share the note that skips the intro
+  const one = $('iframe[name=opaTry-student]'), two = $('iframe[name=opaTry-teacher]'); two.src = 'about:blank'; one.onload = () => { one.onload = null; two.src = '/?try=' + Date.now() + '#home'; }; one.src = '/?try=' + Date.now() + '#home';
+}
+$('#over').onclick = fresh; $('#again').onclick = () => { $('iframe[name=opaTry-student]').src = '/?try=' + Date.now() + '#home'; };
+$('#copy').onclick = async e => { const b = e.target, t = 'Assignment\nF major scale, both hands\nRhythm level 5\nEar Training: play it back, 10 minutes a day\n\nNotes\nWorked on relaxed wrists.'; try { await navigator.clipboard.writeText(t); b.textContent = 'Copied. Paste it in a practice list'; } catch (x) { b.textContent = "Couldn't copy here. Type a line instead"; } setTimeout(() => { b.textContent = 'Copy made-up lesson notes'; }, 4000); };
+document.querySelectorAll('[data-side]').forEach(b => { b.onclick = () => { document.querySelectorAll('[data-side]').forEach(x => x.classList.toggle('now', x === b)); document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.side)); }; });
+fresh();
+</script></body></html>
