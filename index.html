@@ -17347,6 +17347,7 @@ function opaRoomPage(){
   te.hidden = !(opaUser && opaTeacher); st.hidden = !opaUser || opaTeacher;
   if (!te.hidden) { document.getElementById('rmOpen').href = OPA_ROOM + 'teacher.html'; if (!was || !opaRoomKids.length) opaRoomList(); return; }
   if (st.hidden) return;
+  opaLiveLoad();
   const wh = document.getElementById('rmWhere'); wh.hidden = !OPA_IN_APP; wh.textContent = OPA_IOS ? 'It opens in Safari, where your camera works.' : 'It opens in your browser, where your camera works.';
   opaRoomTicket();
 }
@@ -17361,7 +17362,10 @@ async function opaRoomTicket(fresh){
   if (!r.data.ok) { opaRoomSay('rmFeed', r.data.reason === 'wait' ? 'That was a lot of tries. Wait 10 minutes, then try again.' : "Live sessions aren't turned on for " + opaProfile.username + ' yet. Ask your teacher.'); return; }
   opaRoomSay('rmFeed', ''); opaRoomAt = Date.now(); go.href = OPA_ROOM + '#t=' + r.data.ticket;
 }
-document.getElementById('rmGo').addEventListener('click', e => { if (!e.currentTarget.href) { e.preventDefault(); return; } setTimeout(() => opaRoomTicket(true), 1500); }); // each ticket works once
+// The room opens on top of the app (live/live.js), so a student can go back into the app without leaving the lesson, and
+// the teacher can see what they tap. The iPhone app has no camera, so there it still opens the browser.
+function opaLiveLoad(){ if (OPA_IN_APP || document.getElementById('opaLiveJs')) return; const s = document.createElement('script'); s.id = 'opaLiveJs'; s.src = 'live/live.js'; s.onerror = () => s.remove(); document.head.appendChild(s); }
+document.getElementById('rmGo').addEventListener('click', e => { const a = e.currentTarget; if (!a.href) { e.preventDefault(); return; } if (window.opaLive) { e.preventDefault(); opaLive.open(a.href); } setTimeout(() => opaRoomTicket(true), 1500); }); // each ticket works once
 function opaRoomAgain(){ if (document.visibilityState !== 'visible' || !opaUser) return; opaRoomFor = null; opaRoomCheck(); }
 document.addEventListener('visibilitychange', opaRoomAgain);
 setInterval(() => { if (location.hash === '#lesson' && document.visibilityState === 'visible' && opaUser && !opaTeacher) opaRoomTicket(); }, 60000);
