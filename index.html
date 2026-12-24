@@ -11,6 +11,7 @@
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <!-- Dec 21: the sign-in library is kept with the app (one fixed version), so the app no longer waits on an outside site to open -->
 <script src="vendor/supabase-2.120.1.js" defer></script>
+<script src="pay.js"></script>
 <script>/* Inside the One Path Away iPhone app only: load the bridge that lets the page hear MIDI keyboards through the app */if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('opa-app');if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&!window.__opaMidiBridge)document.write('<script src="capacitor-midi-bridge.js"><\/script>');</script>
 <script>/* Bryant (Dec 20): iPhone/iPad Safari can't reach a keyboard; these tell the page where it is */
 var OPA_IN_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -37,7 +38,7 @@ addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload();
 <div class="opa-gate" id="opaGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="opa-gate-card">
     <h1 id="gateTitle">One Path Away App</h1>
-    <p class="opa-sub" id="gateIntro">Use the same email you use for the Durham Music Academy Hub.</p>
+    <p class="opa-sub" id="gateIntro">Students: use your Durham Music Academy Hub email.<br>Have a plan? Use the email you paid with.</p>
     <div id="gateForm" hidden>
       <div class="opa-stack">
         <label><span class="opa-vh">Email</span><input type="email" id="gateEmail" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email"></label>
@@ -47,8 +48,8 @@ addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload();
           <button type="button" class="opa-btn" id="gateVerify">Sign in</button>
         </div>
         <div class="opa-row-links" id="gateScans" hidden><button type="button" class="opa-link" id="gateScan">Scan student code</button><button type="button" class="opa-link" id="gateScanTeach">Scan teacher code</button></div>
-        <a class="opa-link" id="gateBuy" href="plans.html" style="text-align:center;text-decoration:none">Not a student? Get One Path Away</a>
-        <button type="button" class="opa-link" id="gateAsk">New to Durham Music Academy? Request access</button>
+        <a class="opa-btn opa-btn-2" id="gateBuy" href="plans.html" style="display:grid;place-items:center;text-decoration:none">New here? See the plans</a>
+        <button type="button" class="opa-link" id="gateAsk">Taking lessons with us? Request access</button>
         <div id="gateAskBox" hidden class="opa-stack">
           <p class="opa-sub" style="margin:0">Type the email above and the student's name. Once your request is approved, sign in with that email.</p>
           <label><span class="opa-vh">Student's first and last name</span><input type="text" id="askName" maxlength="60" autocomplete="name" placeholder="Student's first and last name"></label>
@@ -687,7 +688,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .ear-slot small{display:block;font-size:14px;font-weight:700;margin-top:3px}
 .ear-slot.now{box-shadow:0 0 0 3px #4fb286}
 .ear-slot.ok{background:linear-gradient(120deg,#1f8a5b,#43c08a);color:#fff}
-.acct-card{display:grid;gap:12px}.acct-del-link{background:none;border:0;padding:4px 0;font:600 14px var(--sys,system-ui);color:#d33a3a;justify-self:center;cursor:pointer}.acct-del{display:grid;gap:10px;padding:16px;border-radius:16px;border:1px solid rgba(211,58,58,.45);background:rgba(211,58,58,.07)}.acct-del h3{margin:0;font-size:18px}.acct-del p{margin:0;line-height:1.4}.acct-del-row{display:flex;gap:10px;flex-wrap:wrap}.acct-del-row button{flex:1 1 140px;padding:12px 16px;border-radius:14px;font:700 15px var(--sys,system-ui);cursor:pointer}.acct-del-yes{background:#d33a3a;color:#fff;border:0}.acct-del-yes:disabled{opacity:.55}.acct-field{display:grid;gap:6px}.acct-field input{font:600 17px var(--sys,system-ui);padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.06);color:inherit}
+.acct-card{display:grid;gap:12px}.acct-plan{display:grid;gap:4px;padding:14px 16px;border-radius:16px;border:1px solid rgba(53,122,102,.45)}.acct-plan b{font-size:16px}.acct-plan a{justify-self:start;margin-top:6px;padding:9px 16px;border-radius:999px;background:#e8a54a;color:#14110b;font-weight:800;text-decoration:none}.acct-del-link{background:none;border:0;padding:4px 0;font:600 14px var(--sys,system-ui);color:#d33a3a;justify-self:center;cursor:pointer}.acct-del{display:grid;gap:10px;padding:16px;border-radius:16px;border:1px solid rgba(211,58,58,.45);background:rgba(211,58,58,.07)}.acct-del h3{margin:0;font-size:18px}.acct-del p{margin:0;line-height:1.4}.acct-del-row{display:flex;gap:10px;flex-wrap:wrap}.acct-del-row button{flex:1 1 140px;padding:12px 16px;border-radius:14px;font:700 15px var(--sys,system-ui);cursor:pointer}.acct-del-yes{background:#d33a3a;color:#fff;border:0}.acct-del-yes:disabled{opacity:.55}.acct-field{display:grid;gap:6px}.acct-field input{font:600 17px var(--sys,system-ui);padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.06);color:inherit}
 .acct-list{display:grid;gap:8px}.acct-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}.acct-row small{grid-column:1/-1;opacity:.7}
 .tch-list{display:grid;gap:10px}.tch-st{border-radius:14px;background:rgba(127,127,127,.08);overflow:hidden}
 .tch-st>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:12px 14px;cursor:pointer}
@@ -2258,6 +2259,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <section class="card path-sec acct-card" id="acctIn" hidden>
       <h2 id="acctHello">Your practice</h2>
       <p class="label" style="margin:0" id="acctWho"></p>
+      <div class="acct-plan" id="acctPlan" hidden><b id="acctPlanTop"></b><span id="acctPlanSub"></span><a id="acctPlanGo" target="_blank" rel="noopener" hidden></a></div>
       <div class="acct-list" id="acctList"></div>
       <button type="button" class="id-plain" id="acctOutBtn">Sign out</button>
       <button type="button" class="acct-del-link" id="acctDelBtn">Delete my account</button>
@@ -2276,10 +2278,10 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Plans</span><span></span></nav>
     <section class="pl">
       <h2 class="pl-h">Choose your plan</h2>
-      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Monthly</b></div><span class="pl-sub">Billed every month</span></div><div class="pl-right"><span class="pl-price">$47 <small>USD</small></span><a class="pl-buy" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-ff76f02f69ca489fbddfe552d9451ea8400a10a4abcc42fda8b0d350beed739a88df7d029872476cb8405a06914e1da5-0?locale=EN_US" target="_blank" rel="noopener">Choose Plan</a></div></div>
-      <div class="pl-card pl-hi"><div class="pl-left"><div class="pl-top"><b class="pl-name">6 months</b><span class="pl-badge">save 34%</span></div><span class="pl-sub">$31/mo</span></div><div class="pl-right"><span class="pl-price">$187 <small>USD</small></span><a class="pl-buy" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-eaf8b1b28d984644a0c922f5e84b38cbc66483867c42442ab4cad47e48e66f5cb55a8065a0604ecfb2bc1ca3dc69056b-0?locale=EN_US" target="_blank" rel="noopener">Choose Plan</a></div></div>
-      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Yearly</b><span class="pl-badge">save 44%</span></div><span class="pl-sub">$26/mo</span></div><div class="pl-right"><span class="pl-price">$317 <small>USD</small></span><a class="pl-buy" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-b2182025ed694ccd95ab0746f15376da32ecf7ff688246608f76a6ef82e971f5d82dc2d766b24b0789fdb244da457bda-0?locale=EN_US" target="_blank" rel="noopener">Choose Plan</a></div></div>
-          <p class="pl-how" id="plHow">Choose your plan. We add your email within the hour, then you sign in with it. Works on iPhone, iPad, Android and any computer.</p>
+      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Monthly</b></div><span class="pl-sub" id="plMonthlySub">1 month, paid once</span></div><div class="pl-right"><span class="pl-price">$47 <small>USD</small></span><a class="pl-buy" id="plMonthly" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-ff76f02f69ca489fbddfe552d9451ea8400a10a4abcc42fda8b0d350beed739a88df7d029872476cb8405a06914e1da5-0?locale=EN_US" target="_blank" rel="noopener">Choose Plan</a></div></div>
+      <div class="pl-card pl-hi"><div class="pl-left"><div class="pl-top"><b class="pl-name">6 months</b><span class="pl-badge">save 34%</span></div><span class="pl-sub">$31/mo, paid once</span></div><div class="pl-right"><span class="pl-price">$187 <small>USD</small></span><a class="pl-buy" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-eaf8b1b28d984644a0c922f5e84b38cbc66483867c42442ab4cad47e48e66f5cb55a8065a0604ecfb2bc1ca3dc69056b-0?locale=EN_US" target="_blank" rel="noopener">Choose Plan</a></div></div>
+      <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Yearly</b><span class="pl-badge">save 44%</span></div><span class="pl-sub">$26/mo, paid once</span></div><div class="pl-right"><span class="pl-price">$317 <small>USD</small></span><a class="pl-buy" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-b2182025ed694ccd95ab0746f15376da32ecf7ff688246608f76a6ef82e971f5d82dc2d766b24b0789fdb244da457bda-0?locale=EN_US" target="_blank" rel="noopener">Choose Plan</a></div></div>
+          <p class="pl-how" id="plHow">Pay with the email you sign in with here. We add 6 months and Yearly within the hour, from 9 AM to 10 PM Eastern. Works on iPhone, iPad, Android and any computer.</p>
     </section>
   </div>
   <div id="libAbout" style="display:grid;gap:18px" hidden>
@@ -7962,7 +7964,7 @@ function route(){
   libAbout.hidden = !about;
   // Inside the iPhone app the Plans page (card prices) never shows: Apple only allows its own in-app purchase there.
   if (h === 'plans' && document.documentElement.classList.contains('opa-app')) { location.replace('#home'); return; }
-  const libPlans = document.getElementById('libPlans'), plans = h === 'plans';
+  const libPlans = document.getElementById('libPlans'), plans = h === 'plans'; if (plans && !OPA_IN_APP && typeof opaUser !== 'undefined' && opaUser) OPA_PAY.email(opaUser.email);
   libPlans.hidden = !plans;
   const libAccount = document.getElementById('libAccount'), account = h === 'account';
   libAccount.hidden = !account;
@@ -17136,11 +17138,12 @@ var opaTeacher = false, opaTeachChecked = null;
 function opaSignedIn(){
   const tl = document.getElementById('hmTeach');
   opaMemberCheck();
-  if (!opaUser) { if (opaPlaceFor !== null) introAgain(); opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaProfShow(); return; }
+  if (!opaUser) { if (opaPlaceFor !== null) introAgain(); opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaPlan = opaPlanFor = opaPlanAsk = null; opaPlanShow(); opaProfShow(); return; }
   document.getElementById('hmPlans').hidden = !!opaUser.code;
   if (opaUser.code) { opaProfile = { id: opaCode.id, username: opaCode.u }; opaProfiles = [opaProfile]; opaProfShow(); }
   else if (!opaProfiles) opaProfLoad();
   setTimeout(() => { try { if (opaUser && window.kbAuto) window.kbAuto(); } catch (e) {} }, 400);
+  try { sessionStorage.removeItem('opaPaid'); } catch (e) {}
   setTimeout(opaPendFlush, 1500); setTimeout(opaProgSync, 5000);
   if (opaUser.code) { opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; return; } // one student only, never the teacher's page
   const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -17160,16 +17163,50 @@ function opaSignedIn(){
 var opaProfile = null, opaProfiles = null, opaProfLoading = false;
 function opaProfKey(){ return 'opaProfile:' + (opaUser ? opaUser.id : ''); }
 function opaProfLoad(){
-  if (opaProfLoading || !opaUser) return; opaProfLoading = true;
+  if (opaProfLoading || !opaUser) return; opaProfLoading = true; const uid = opaUser.id;
   opaSb.from('opa_profiles').select('id,username,created_at').eq('email', String(opaUser.email || '').toLowerCase()).order('created_at', { ascending: true }).then(r => {
-    opaProfLoading = false;
-    opaProfiles = r.error || !Array.isArray(r.data) ? [] : r.data.filter(p => p && p.id && p.username);
+    const list = r.error || !Array.isArray(r.data) ? [] : r.data.filter(p => p && p.id && p.username);
     let saved = null; try { saved = localStorage.getItem(opaProfKey()); } catch (e) {}
-    opaProfile = opaProfiles.find(p => p.id === saved) || null;
-    // Bryant (Dec 16): each student types the username he gave them, once per device; after that this device goes
-    // straight in. A family he hasn't given a username yet goes in under its sign-in, so nobody is stuck.
-    opaProfShow(opaProfiles.length > 0 && !opaProfile);
+    const kept = list.find(p => p.id === saved) || null;
+    // Someone who bought a plan has one username, made from their name, and nobody gave it to them to type (Dec 23):
+    // they go straight in under it. Students still type theirs.
+    const own = kept || list.length !== 1 ? Promise.resolve(null) : opaPlanLoad();
+    own.then(pl => {
+      opaProfLoading = false;
+      if (!opaUser || opaUser.id !== uid) { if (opaUser && !opaUser.code) opaProfLoad(); return; }
+      opaProfiles = list; opaProfile = kept || (pl && pl.buyer ? list[0] : null);
+      if (!kept && opaProfile) { try { localStorage.setItem(opaProfKey(), opaProfile.id); } catch (e) {} opaAcctRender(); }
+      // Bryant (Dec 16): each student types the username he gave them, once per device; after that this device goes
+      // straight in. A family he hasn't given a username yet goes in under its sign-in, so nobody is stuck.
+      opaProfShow(opaProfiles.length > 0 && !opaProfile);
+    });
   });
+}
+// The signed-in person's own plan, from the server: { buyer, active, plan, paid_through, stripe, renews, late }. Students without one get { buyer: false }.
+var opaPlan = null, opaPlanFor = null, opaPlanAsk = null;
+function opaPlanLoad(fresh){
+  if (!opaUser || opaUser.code) return Promise.resolve(null);
+  if (!fresh && opaPlanFor === opaUser.id && opaPlanAsk) return opaPlanAsk;
+  const uid = opaPlanFor = opaUser.id; opaPlan = null;
+  const slow = new Promise(r => setTimeout(() => r(null), 5000));
+  return opaPlanAsk = Promise.race([slow, opaSb.rpc('opa_my_plan').then(r => r.error ? null : r.data, () => null)]).then(p => {
+    if (!opaUser || opaUser.id !== uid) return null;
+    if (!p) opaPlanAsk = null; // no answer: ask again next time
+    opaPlan = p; opaPlanShow(); return p;
+  });
+}
+function opaPlanDay(d){ return new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }); }
+// My practice says when the plan renews or ends; Home's Plans link says so in the last two weeks of one that doesn't renew
+function opaPlanShow(){
+  const p = opaPlan, box = document.getElementById('acctPlan'), go = document.getElementById('acctPlanGo'), hp = document.getElementById('hmPlans');
+  const on = !!(p && p.plan && p.paid_through && opaUser && !opaUser.code); box.hidden = !on; hp.textContent = 'Plans';
+  if (!on) return;
+  const day = opaPlanDay(p.paid_through), name = { monthly: 'Monthly', '6months': '6 months', yearly: 'Yearly' }[p.plan] || 'One Path Away', left = Math.ceil((new Date(p.paid_through + 'T23:59:59') - Date.now()) / 864e5);
+  document.getElementById('acctPlanTop').textContent = name + ' plan';
+  document.getElementById('acctPlanSub').textContent = p.late ? "This month's payment didn't go through. Update your card to keep your plan." : p.renews ? 'Renews ' + day + ' at $47.' : p.active === false || left < 0 ? 'Ended ' + day + '.' : 'Yours until ' + day + (p.stripe ? ". It's canceled and won't renew." : ". It doesn't renew by itself.");
+  go.hidden = OPA_IN_APP || (p.stripe && !OPA_PAY.manage && !OPA_PAY.preview);
+  if (p.stripe) { go.textContent = p.late ? 'Update my card' : p.renews ? 'Change card or cancel' : 'Manage my plan'; go.href = OPA_PAY.manage ? OPA_PAY.manage + '?prefilled_email=' + encodeURIComponent(opaUser.email) : '#account'; go.target = OPA_PAY.manage ? '_blank' : ''; }
+  else { go.textContent = 'Add more time'; go.href = '#plans'; go.target = ''; if (left <= 14) hp.textContent = left < 0 ? 'Your plan has ended' : 'Plan ends ' + new Date(p.paid_through + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
 }
 function opaProfShow(pick){
   const who = document.getElementById('opaWho'), badge = document.getElementById('opaWhoBadge');
@@ -17778,6 +17815,7 @@ function opaAcctRender(){
   if (!opaUser) return;
   document.getElementById('acctDelBtn').hidden = !!opaUser.code;
   document.getElementById('acctWho').textContent = opaUser.code ? 'Signed in with a student code. Every round you finish is saved here.' : (opaProfile ? 'Practicing as ' + opaProfile.username + ', signed in as ' : 'Signed in as ') + opaUser.email + '. Every round you finish is saved here.';
+  opaPlanShow(); opaPlanLoad();
   document.getElementById('acctHello').textContent = opaProfile ? opaProfile.username + "'s practice" : 'Your practice';
   const list = document.getElementById('acctList');
   list.textContent = 'Loading your scores...';
@@ -17816,15 +17854,32 @@ function opaGate(){
     if (opaMember === null) { me.hidden = true; gateFeed('Checking your sign-in...'); return; }
     if (f.textContent === 'Checking your sign-in...') gateFeed('');
     me.hidden = false; document.getElementById('gateIntro').hidden = true;
-    document.getElementById('gateMeWho').textContent = "You're signed in as " + opaUser.email + '. ' + (opaInApp() ? 'Subscribe below to start practicing.' : 'To practice here, get a plan at the link below, then sign in again with this email.');
+    const was = opaPlan && opaPlan.buyer && opaPlan.paid_through ? opaPlanDay(opaPlan.paid_through) : '';
+    document.getElementById('gateMeWho').textContent = "You're signed in as " + opaUser.email + '. ' + (opaInApp() ? 'Subscribe below to start practicing.'
+      : was ? 'Your plan ended ' + was + '. Choose a plan to pick up where you left off. Your stars and scores are still here.' : 'Choose a plan to start practicing.');
+    if (!opaInApp()) { OPA_PAY.email(opaUser.email); if (!opaPlan) opaPlanLoad().then(p => { if (p && opaUser && opaMember === false) opaGate(); }); }
     let bl = document.getElementById('gateMeBuy');
-    if (!bl && !opaInApp()) { bl = document.createElement('a'); bl.id = 'gateMeBuy'; bl.className = 'opa-btn'; bl.href = 'plans.html'; bl.textContent = 'Get One Path Away'; bl.style.textAlign = 'center'; bl.style.textDecoration = 'none'; document.getElementById('gateMeWho').after(bl); }
+    if (!bl && !opaInApp()) { bl = document.createElement('a'); bl.id = 'gateMeBuy'; bl.className = 'opa-btn'; bl.href = 'plans.html'; bl.textContent = 'Choose Plan'; bl.style.display = 'grid'; bl.style.placeItems = 'center'; bl.style.textDecoration = 'none'; document.getElementById('gateMeWho').after(bl);
+      // paid a minute ago: look again without signing out and in
+      const ag = document.createElement('button'); ag.type = 'button'; ag.className = 'opa-link'; ag.id = 'gateMeAgain'; ag.textContent = 'I already paid. Check again';
+      ag.addEventListener('click', async () => {
+        if (!opaUser) return; const uid = opaUser.id; ag.disabled = true; gateFeed('Checking your plan...');
+        let r; try { r = await opaSb.rpc('opa_is_member'); } catch (e) { r = { error: e }; }
+        ag.disabled = false; if (!opaUser || opaUser.id !== uid) return;
+        if (!r.error && r.data === true) { gateFeed(''); opaMember = true; opaProfiles = null; opaPlanLoad(true); opaProfLoad(); opaGate(); return; }
+        gateFeed(r.error ? "Your plan couldn't be checked just now. Try again in a minute." : "Your payment isn't here yet. Monthly takes about a minute. 6 months and Yearly are added within the hour, from 9 AM to 10 PM Eastern. Paid with another email? Sign out, then sign in with that one.", r.error ? 'no' : '');
+      });
+      bl.after(ag); }
     return;
   }
   me.hidden = true; document.getElementById('gateIntro').hidden = false;
   document.getElementById('gateForm').hidden = false; document.getElementById('gateRetry').hidden = true;
   if (f.textContent === 'Checking your sign-in...') { f.className = 'ng-feed'; f.textContent = ''; }
 }
+// the server answers the same for any email, so this has to help the one who gets no code: a student, a new buyer, or a plan that ran out
+function OPA_CODE_SENT(email){ return 'If ' + email + ' has access, a code is on its way. Type it below. No code? Students, use your Hub email. If you bought a plan, use the email you paid with. If your plan ended, tap See the plans.'; }
+// back from paying for the monthly plan (welcome.html)
+try { if (!OPA_IN_APP && sessionStorage.getItem('opaPaid')) { document.getElementById('gateIntro').textContent = 'Thank you! Type the email you just paid with, and we\'ll send you a code.'; const pe = OPA_PAY.email(); if (pe) document.getElementById('gateEmail').value = pe; } } catch (e) {}
 function gateFeed(t, cls){ const f = document.getElementById('gateFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
 function gateFail(){
   if (opaUser) return;
@@ -17832,6 +17887,8 @@ function gateFail(){
   gateFeed('Sign-in could not load. Check your internet connection, then try again.', 'no');
 }
 document.getElementById('gateRetry').addEventListener('click', () => location.reload());
+// Monthly renews through Stripe (Bryant, Dec 23); until its link is in pay.js the live page keeps the one-time link
+if (OPA_PAY.wire(document.getElementById('plMonthly'))) { document.getElementById('plMonthlySub').textContent = 'Renews every month'; const h = document.getElementById('plHow'); h.textContent = 'Monthly: ' + OPA_PAY.terms + ' ' + h.textContent; }
 // Bryant (Dec 15): two taps on "Email me a code" sent two codes, and the second one cancels the first, so the code he
 // typed from the first email "did not work". The button now sends one code and waits a minute before it can send another.
 function codeCooldown(btn, label){
@@ -17843,7 +17900,7 @@ document.getElementById('gateSend').addEventListener('click', async () => {
   const btn = document.getElementById('gateSend'); if (btn.disabled) return;
   const sb = opaClient(), email = document.getElementById('gateEmail').value.trim().toLowerCase();
   if (!sb) { gateFail(); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { gateFeed('Type the email you use for the Durham Music Academy Hub.', 'no'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { gateFeed('Type your whole email address.', 'no'); return; }
   if (email === OPA_REVIEW_EMAIL) { document.getElementById('gateCodeBox').hidden = false; gateFeed('Type the review code.', 'ok'); document.getElementById('gateCode').focus(); return; }
   gateFeed('Sending...'); btn.disabled = true;
   if (opaInApp()) {
@@ -17861,7 +17918,7 @@ document.getElementById('gateSend').addEventListener('click', async () => {
   if (r.error || !r.data || !r.data.ok) { btn.disabled = false; gateFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
   codeCooldown(btn, 'Email me a code');
   document.getElementById('gateCodeBox').hidden = false;
-  gateFeed('If ' + email + ' is on the Durham Music Academy member list, a code is on its way. Type it below. No email? Use the one you use for the Durham Music Academy Hub.', 'ok');
+  OPA_PAY.email(email); gateFeed(OPA_CODE_SENT(email), 'ok');
   document.getElementById('gateCode').focus();
 });
 // App Review: Apple's reviewers can't read a code from email, so one review account (and only that one) signs in
@@ -17900,7 +17957,7 @@ document.getElementById('acctSend').addEventListener('click', async () => {
   const btn = document.getElementById('acctSend'); if (btn.disabled) return;
   const sb = opaClient(), email = document.getElementById('acctEmail').value.trim().toLowerCase();
   if (!sb) { opaFeed('Sign-in could not load. Check your internet connection and try again.', 'no'); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { opaFeed('Type the email you use for the Durham Music Academy Hub.', 'no'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { opaFeed('Type your whole email address.', 'no'); return; }
   opaFeed('Sending...');
   // the server checks the member list and sends the code only to a member; it answers the same either way,
   // so nobody can use this box to find out who is a member
@@ -17919,7 +17976,7 @@ document.getElementById('acctSend').addEventListener('click', async () => {
   if (r.error || !r.data || !r.data.ok) { btn.disabled = false; opaFeed('The code could not be sent just now. Try again in a minute.', 'no'); return; }
   codeCooldown(btn, 'Email me a code');
   document.getElementById('acctCodeBox').hidden = false;
-  opaFeed('If ' + email + ' is on the Durham Music Academy member list, a code is on its way. Type it below. No email? Use the one you use for the Durham Music Academy Hub.', 'ok');
+  opaFeed(OPA_CODE_SENT(email), 'ok');
   document.getElementById('acctCode').focus();
 });
 document.getElementById('acctVerify').addEventListener('click', async () => {
@@ -17936,7 +17993,7 @@ function acctDelShow(on){
   document.getElementById('acctDelBtn').hidden = on;
   document.getElementById('acctDelFeed').textContent = '';
   document.getElementById('acctDelYes').disabled = false;
-  if (on && opaUser) document.getElementById('acctDelWhat').textContent = 'This deletes your sign-in, every practice score and every username saved under ' + opaUser.email + ', for everyone in your family who uses it. It can\'t be undone.';
+  if (on && opaUser) document.getElementById('acctDelWhat').textContent = (opaPlan && opaPlan.stripe && opaPlan.renews ? "This doesn't stop your $47 a month: tap Change card or cancel first. " : '') + 'This deletes your sign-in, every practice score and every username saved under ' + opaUser.email + ', for everyone in your family who uses it. It can\'t be undone.';
   if (on && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 document.getElementById('acctDelBtn').addEventListener('click', () => acctDelShow(true));
@@ -18074,6 +18131,7 @@ function opaStart(){
 // says so and offers Try again or signing in fresh, instead of waiting forever.
 function opaGateSlow(){
   const g = document.getElementById('opaGate'); if (!g || g.hidden) return;
+  if (opaChecked && (!opaUser || opaMember !== null)) return; // the check is done and the screen is waiting for them, not the other way around
   const f = document.getElementById('gateFeed'); if (f && f.textContent && f.textContent !== 'Checking your sign-in...') return;
   gateFeed('This is taking longer than it should. Check your internet connection, then tap Try again.', 'no');
   const r = document.getElementById('gateRetry'); if (r) r.hidden = false;

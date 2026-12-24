@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Welcome to One Path Away</title>
+<!-- Stripe brings a buyer here after they pay for the monthly plan. On a preview, ?try shows a practice step where Stripe's page will be. -->
+<style>
+  [hidden]{display:none!important}
+  body{margin:0;background:#0b0b10;color:#ececf1;font:17px/1.5 Montserrat,-apple-system,system-ui,sans-serif}
+  main{max-width:480px;margin:0 auto;padding:56px 20px 60px;display:grid;gap:18px;text-align:center}
+  h1{margin:0;font:800 30px/1.2 Montserrat,-apple-system,system-ui,sans-serif}p{margin:0;color:#d6d6e0}
+  .go{display:block;box-sizing:border-box;width:100%;padding:15px;border-radius:14px;background:#e8a54a;color:#14110b;font:800 18px Montserrat,-apple-system,system-ui,sans-serif;text-decoration:none}
+  .note{padding:18px;border-radius:18px;background:#121218;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14)}
+  .fine{color:#a0a0ae;font-size:15px}.fine a{color:#9fd8c6}
+</style><script src="pay.js"></script></head>
+<body><main>
+<div id="try" hidden style="display:grid;gap:18px">
+  <h1>Payment goes here</h1>
+  <p class="note">This is a preview. On the live app, Stripe's payment page opens here: <b>$47 today, then $47 every month until canceled.</b> Nothing is charged now.</p>
+  <a class="go" href="welcome.html">Go on as if I paid</a>
+  <p class="fine"><a href="plans.html">Back to the plans</a></p>
+</div>
+<div id="paid" style="display:grid;gap:18px">
+  <h1>Thank you, you're all set</h1>
+  <p>Sign in with the email you just paid with. We'll send a code to it, and you're in.</p>
+  <a class="go" id="go" href="/">Sign in to One Path Away</a>
+  <p class="fine">Your plan renews at $47 every month. To cancel, open My practice in the app. You keep the month you paid for.</p>
+  <p class="fine">Works on iPhone, iPad, Android and any computer.</p>
+</div>
+</main><script>
+  var tr = OPA_PAY.preview && /[?&]try\b/.test(location.search);
+  document.getElementById('try').hidden = !tr; document.getElementById('paid').hidden = tr;
+  if (!tr) try { sessionStorage.setItem('opaPaid', '1'); } catch (e) {}
+</script></body></html>

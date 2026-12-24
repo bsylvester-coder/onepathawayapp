@@ -2,9 +2,9 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One Path Away Plans</title>
-<!-- Bryant (Dec 20, 2026): offer One Path Away plans through his QuickBooks payment links (no Stripe).
-     QuickBooks emails the receipt. Once the payment shows in QuickBooks, the buyer's email is added to the member list
-     (opa_add_paid_member) and they sign in at the app with that email. -->
+<!-- Bryant: 6 months and Yearly through his QuickBooks payment links (Dec 20, 2026), paid once; Monthly through Stripe (Dec 23, pay.js), renews by itself.
+     QuickBooks: once the payment shows there, the buyer's email is added to the member list (opa_add_paid_member), hourly from 9 AM to 10 PM Eastern.
+     Stripe: its notice adds them within seconds, and they come back to welcome.html. Either way they sign in with the email they paid with. -->
 <style>
   body{margin:0;background:#0b0b10;color:#ececf1;font:16px/1.5 Montserrat,-apple-system,system-ui,sans-serif}
   main{max-width:620px;margin:0 auto;padding:40px 20px 60px;display:grid;gap:16px}
@@ -18,28 +18,51 @@
   .price{font:800 38px/1 Montserrat,-apple-system,system-ui,sans-serif;color:#e8a54a;white-space:nowrap}.price small{font-size:17px;color:#a6a6b4}
   .buy{padding:9px 16px;border-radius:999px;background:#e8a54a;color:#14110b;font-weight:800;font-size:15px}
   ol{margin:6px 0 0;padding-left:22px;color:#d6d6e0}li{margin:6px 0}
+  [hidden]{display:none!important}
+  .in{margin:0;text-align:center;color:#d6d6e0}.in a{color:#9fd8c6;font-weight:700}
+  .next{padding:20px;border-radius:22px;background:#13231f;box-shadow:inset 0 0 0 2px #6fd6b8;display:grid;gap:10px}
+  .next b{font-size:19px}.next p{margin:0;color:#dfeee9}.next a{justify-self:start;padding:11px 20px;border-radius:999px;background:#6fd6b8;color:#08130f;font-weight:800;text-decoration:none}
+  .terms{margin:-6px 6px 2px;color:#c9c9d6;font-size:15px}
   .fine{color:#8e8e9c;font-size:14px;text-align:center}.fine a{color:#9fd8c6}
-</style></head>
+</style><script src="pay.js"></script></head>
 <body><main>
 <h1>Choose your plan</h1>
 <p class="lede">Scales, chords, rhythm, note reading and ear training from Durham Music Academy.</p>
-<a class="card" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-ff76f02f69ca489fbddfe552d9451ea8400a10a4abcc42fda8b0d350beed739a88df7d029872476cb8405a06914e1da5-0?locale=EN_US" target="_blank" rel="noopener">
-  <span class="left"><span class="top"><b class="name">Monthly</b></span><span class="sub">1 month of access</span></span>
+<p class="in">Already have a plan, or a Durham Music Academy student? <a href="/">Sign in</a></p>
+<section class="next" id="next" hidden aria-live="polite">
+  <b>Finished paying? Here's what happens next.</b>
+  <p>We add your email within the hour, from 9 AM to 10 PM Eastern. If you pay later than that, you're in soon after 9 the next morning.</p>
+  <p>Then sign in with <b style="font-size:inherit">the email you paid with</b>. We'll send a code to it.</p>
+  <a href="/">Sign in</a>
+</section>
+<a class="card" id="monthly" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-ff76f02f69ca489fbddfe552d9451ea8400a10a4abcc42fda8b0d350beed739a88df7d029872476cb8405a06914e1da5-0?locale=EN_US" target="_blank" rel="noopener">
+  <span class="left"><span class="top"><b class="name">Monthly</b></span><span class="sub" id="monthlySub">1 month, paid once</span></span>
   <span class="right"><span class="price">$47 <small>USD</small></span><span class="buy">Choose Plan</span></span></a>
+<p class="terms" id="terms" hidden></p>
 <a class="card hi" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-eaf8b1b28d984644a0c922f5e84b38cbc66483867c42442ab4cad47e48e66f5cb55a8065a0604ecfb2bc1ca3dc69056b-0?locale=EN_US" target="_blank" rel="noopener">
-  <span class="left"><span class="top"><b class="name">6 months</b><span class="badge">save 34%</span></span><span class="sub">$31/mo</span></span>
+  <span class="left"><span class="top"><b class="name">6 months</b><span class="badge">save 34%</span></span><span class="sub">$31/mo, paid once</span></span>
   <span class="right"><span class="price">$187 <small>USD</small></span><span class="buy">Choose Plan</span></span></a>
 <a class="card" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-b2182025ed694ccd95ab0746f15376da32ecf7ff688246608f76a6ef82e971f5d82dc2d766b24b0789fdb244da457bda-0?locale=EN_US" target="_blank" rel="noopener">
-  <span class="left"><span class="top"><b class="name">Yearly</b><span class="badge">save 44%</span></span><span class="sub">$26/mo</span></span>
+  <span class="left"><span class="top"><b class="name">Yearly</b><span class="badge">save 44%</span></span><span class="sub">$26/mo, paid once</span></span>
   <span class="right"><span class="price">$317 <small>USD</small></span><span class="buy">Choose Plan</span></span></a>
 <section>
   <b>How it works</b>
   <ol>
-    <li>Choose your plan.</li>
-    <li>We add your email to One Path Away, usually within the hour.</li>
-    <li>Sign in to <a href="/" style="color:#9fd8c6">One Path Away</a> with the email you paid with.</li>
+    <li>Choose your plan and pay. Use an email you can open, because it's how you sign in.</li>
+    <li id="wait">We add your email within the hour, from 9 AM to 10 PM Eastern.</li>
+    <li>Open <a href="/" style="color:#9fd8c6">One Path Away</a>, type that email, then type the code we send to it.</li>
   </ol>
   <p style="margin:8px 0 0;color:#d6d6e0">Works on iPhone, iPad, Android and any computer.</p>
 </section>
 <p class="fine">Durham Music Academy LLC · <a href="privacy.html">Privacy policy</a></p>
-</main></body></html>
+</main><script>
+  if (OPA_PAY.wire(document.getElementById('monthly'))) {
+    document.getElementById('monthlySub').textContent = 'Renews every month';
+    var t = document.getElementById('terms'); t.textContent = 'Monthly: ' + OPA_PAY.terms; t.hidden = false;
+    document.getElementById('wait').textContent = 'Monthly: you can sign in right away. 6 months or Yearly: we add your email within the hour, from 9 AM to 10 PM Eastern.';
+  }
+  // QuickBooks' page opens beside this one and doesn't come back here, so this page says what happens next
+  document.querySelectorAll('a.card[target]').forEach(function (a) { a.addEventListener('click', function () {
+    var n = document.getElementById('next'); n.hidden = false; setTimeout(function () { n.scrollIntoView({ block: 'center' }); }, 300);
+  }); });
+</script></body></html>
