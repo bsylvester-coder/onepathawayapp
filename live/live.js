@@ -16,10 +16,10 @@ const CSS = `.ol{position:fixed;z-index:12000;display:flex;flex-direction:column
 .ol button{flex:none;min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:700 14px Montserrat,system-ui,sans-serif;box-shadow:none;cursor:pointer}
 .ol button.ol-go{background:linear-gradient(120deg,#4a55a8,#6a5dd0)}.ol.small button{padding:0 10px;background:none}.ol [hidden]{display:none!important}
 .ol-eye{display:flex;align-items:center;gap:9px;margin:0;padding:8px 12px;min-height:44px;cursor:pointer;background:#1d1c33;font-size:13px}.ol-eye input{flex:none;width:20px;height:20px;margin:0;accent-color:#62c27e}
-.ol-rec{display:flex;align-items:center;gap:8px;padding:0 14px 10px;font-size:13px}.ol-rec::before{content:'';width:10px;height:10px;border-radius:50%;background:#ff6b6b}
+.ol-rec{display:flex;align-items:center;gap:8px;padding:0 14px 10px;font-size:13px}.ol-rec::before{content:'';width:10px;height:10px;border-radius:50%;background:#ff6b6b}.ol-rec.w::before{background:#5fbf8a}
 .ol-help{padding:20px;display:grid;gap:14px;justify-items:center;text-align:center}.ol-help a{color:#c9bdff}
 .ol-say{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12001;max-width:min(92vw,440px);padding:12px 18px;border-radius:18px;background:#f5f2ff;color:#1b1f4b;font:600 15px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 34px -12px #000}`;
-let box = null, frame, title, bApp, bBack, bHide, bOut, eye, eyeBox, eyeText, help, recLine, mode = 'full', state = 'out', share = true, seen = false, rec = false, ready = 0, sayAt = 0;
+let box = null, frame, title, bApp, bBack, bHide, bOut, eye, eyeBox, eyeText, help, recLine, mode = 'full', state = 'out', share = true, seen = false, rec = false, wr = false, ready = 0, sayAt = 0;
 const post = (k, more) => frame && frame.contentWindow && frame.contentWindow.postMessage({ opa: 1, k, ...more }, ROOM);
 function say(t){ document.querySelector('.ol-say')?.remove(); const e = mk('div', 'ol-say', t); e.setAttribute('role', 'status'); document.body.append(e); clearTimeout(sayAt); sayAt = setTimeout(() => e.remove(), 5000); }
 function size(v){
@@ -33,7 +33,8 @@ function words(){
   const s = mode !== 'full';
   title.textContent = mode === 'bare' && state === 'in' ? (share ? 'Teacher sees this' : 'Only you see this') : s ? (state === 'in' ? 'Live' : 'Waiting') : 'One Path Away';
   bApp.hidden = s || state === 'out'; bBack.hidden = !s; bHide.hidden = !s; bHide.textContent = mode === 'bare' ? 'Show' : 'Hide'; bOut.hidden = s || state !== 'out';
-  recLine.hidden = !(mode === 'bare' && state === 'in' && rec); // with the picture put away, the recording still shows
+  recLine.hidden = !(mode === 'bare' && state === 'in' && (rec || wr)); // with the picture put away, the recording and the transcript still show
+  recLine.textContent = rec ? wr ? 'Recording, transcript on' : 'Recording' : 'Transcript on'; recLine.classList.toggle('w', !rec);
   eyeBox.hidden = mode !== 'small' || state !== 'in'; eyeText.textContent = !share ? 'Only you see the app' : seen ? 'Teacher sees your app' : 'Teacher can see your app';
 }
 // The small window can be moved by its bar, and always stays on the screen
@@ -57,15 +58,15 @@ function open(url){
   frame = mk('iframe'); frame.title = 'Lesson room'; frame.allow = 'camera; microphone; midi; autoplay; display-capture; fullscreen; screen-wake-lock; speaker-selection; clipboard-write'; frame.src = url;
   help = mk('div', 'ol-help'); help.hidden = true; const p = mk('p', '', "The lesson room didn't open here."), a = mk('a', '', 'Open it in its own tab'); a.target = '_blank'; a.rel = 'noopener'; a.href = '#lesson'; help.append(p, a);
   a.addEventListener('click', e => { const g = document.getElementById('rmGo'); if (g && g.href) a.href = g.href; else e.preventDefault(); setTimeout(close, 300); });
-  box.append(bar, recLine, eyeBox, help, frame); document.body.append(box); state = 'out'; seen = rec = false; size('full');
+  box.append(bar, recLine, eyeBox, help, frame); document.body.append(box); state = 'out'; seen = rec = wr = false; size('full');
   ready = setTimeout(() => { help.hidden = false; }, 12000);
 }
 function close(){ if (!box) return; mirror.stop(); clearTimeout(ready); box.remove(); box = frame = null; }
 addEventListener('message', e => {
   const d = e.data; if (!frame || e.source !== frame.contentWindow || e.origin !== ROOM || !d || d.opa !== 1) return;
   if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share }); }
-  else if (d.k === 'state') { state = ['in', 'wait'].includes(d.v) ? d.v : 'out'; if (state === 'out') { rec = false; mirror.stop(); if (mode !== 'full') size('full'); } words(); }
-  else if (d.k === 'rec') { rec = !!d.on; words(); }
+  else if (d.k === 'state') { state = ['in', 'wait'].includes(d.v) ? d.v : 'out'; if (state === 'out') { rec = wr = false; mirror.stop(); if (mode !== 'full') size('full'); } words(); }
+  else if (d.k === 'rec') { rec = !!d.on; wr = !!d.w; words(); }
   else if (d.k === 'big') size('full');
   else if (d.k === 'say') say(String(d.x || '').slice(0, 200));
   else if (d.k === 'watch') { seen = !!d.on && share; if (seen) mirror.start(); else mirror.stop(); words(); }
