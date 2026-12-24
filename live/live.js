@@ -14,7 +14,7 @@ const CSS = `.ol{position:fixed;z-index:12000;display:flex;flex-direction:column
 .ol-bar{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 8px 4px 14px;touch-action:none;-webkit-user-select:none;user-select:none}
 .ol.small .ol-bar{cursor:grab;padding:2px 4px 2px 12px;gap:2px}.ol-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ol button{flex:none;min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:700 14px Montserrat,system-ui,sans-serif;box-shadow:none;cursor:pointer}
-.ol button.ol-go{background:linear-gradient(120deg,#4a55a8,#6a5dd0)}.ol.small button{padding:0 10px;background:none}.ol [hidden]{display:none!important}
+.ol button.ol-go{background:linear-gradient(120deg,#4a55a8,#6a5dd0)}.ol.small button{padding:0 7px;background:none}.ol [hidden]{display:none!important}
 .ol-eye{display:flex;align-items:center;gap:9px;margin:0;padding:8px 12px;min-height:44px;cursor:pointer;background:#1d1c33;font-size:13px}.ol-eye input{flex:none;width:20px;height:20px;margin:0;accent-color:#62c27e}
 .ol-rec{display:flex;align-items:center;gap:8px;padding:0 14px 10px;font-size:13px}.ol-rec::before{content:'';width:10px;height:10px;border-radius:50%;background:#ff6b6b}.ol-rec.w::before{background:#5fbf8a}
 .ol-help{padding:20px;display:grid;gap:14px;justify-items:center;text-align:center}.ol-help a{color:#c9bdff}
