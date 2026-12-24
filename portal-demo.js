@@ -7,7 +7,7 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
   var at = function (day, h, m) { return Date.UTC(2027, 0, day, h + 5, m || 0); }; // January, Eastern Time
   var iso = function (t) { return new Date(t).toISOString(); };
   var students = { maya: ['Maya Rivers', 30], theo: ['Theo Rivers', 45], sam: ['Sam Okoro', 60] };
-  var sees = { 'dana@example.com': [['maya', 'theo'], ['rivers']], 'theo@example.com': [['theo'], []], 'sam@example.com': [['sam'], ['okoro']], 'bryant@example.com': [[], []] };
+  var sees = { 'dana@example.com': [['maya', 'theo'], ['rivers']], 'theo@example.com': [['theo'], []], 'sam@example.com': [['sam'], ['okoro']], 'bryant@example.com': [[], []], 'code:maya': [['maya'], []] };
   var payers = { rivers: 'Dana Rivers', okoro: 'Sam Okoro' };
   var lessons = [], busy = [];
   for (var w = 0; w < 5; w++) {
@@ -43,7 +43,7 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
   var calls = {
     portal_me: function () {
       var s = mine(0), p = mine(1), has = function (a, k) { return function (x) { return a.indexOf(x[k]) >= 0; }; };
-      return { email: me(), teacher: me() === 'bryant@example.com', notice_hours: 48, copied_at: iso(NOW - 2 * H),
+      return { code: me() === 'code:maya', email: me(), teacher: me() === 'bryant@example.com', notice_hours: 48, copied_at: iso(NOW - 2 * H),
         students: s.map(function (k) { return { id: k, name: students[k][0], minutes: students[k][1] }; }),
         lessons: lessons.filter(has(s, 'student')).sort(function (a, b) { return a.starts - b.starts; }).map(function (l) { return { id: l.id, student: l.student, starts: iso(l.starts), ends: iso(l.ends) }; }),
         requests: load().filter(has(s, 'student')).filter(function (r) { return r.status !== 'withdrawn'; }).reverse(),
@@ -57,7 +57,7 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
       if (l && all.some(function (r) { return r.lesson === l.id && r.status === 'waiting'; })) fail('already_asked');
       if (all.filter(function (r) { return r.student === a.p_student && r.status === 'waiting'; }).length >= 5) fail('too_many');
       if (a.p_kind !== 'cancel' && free(mins).indexOf(a.p_starts) < 0) fail('taken');
-      all.push({ id: 'R' + all.length, kind: a.p_kind, student: a.p_student, lesson: l ? l.id : null, was: l ? iso(l.starts) : null, starts: a.p_starts || null, minutes: mins, note: a.p_note || null, status: 'waiting', short_notice: !!l && l.starts < NOW + 48 * H, asked_by: me(), asked_at: iso(NOW + all.length * 6e4) });
+      all.push({ id: 'R' + all.length, kind: a.p_kind, student: a.p_student, lesson: l ? l.id : null, was: l ? iso(l.starts) : null, starts: a.p_starts || null, minutes: mins, note: a.p_note || null, status: 'waiting', short_notice: !!l && l.starts < NOW + 48 * H, asked_by: /^code:/.test(me()) ? 'QR code' : me(), asked_at: iso(NOW + all.length * 6e4) });
       save(all); return { id: 'R' + (all.length - 1) };
     },
     portal_withdraw: function (a) { var all = load(), r = all.filter(function (x) { return x.id === a.p_id && x.status === 'waiting' && mine(0).indexOf(x.student) >= 0; })[0]; if (r) { r.status = 'withdrawn'; save(all); } return !!r; },
@@ -70,7 +70,7 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
   };
   return {
     now: function () { return NOW; }, me: me, setMe: setMe, zone: ZONE,
-    people: [['dana@example.com', 'Dana, a parent', 'Two children, and the one who pays'], ['theo@example.com', 'Theo, a student', 'A child\'s own sign-in. Lessons only, no payments'], ['sam@example.com', 'Sam, an adult student', 'Pays for their own lessons'], ['bryant@example.com', 'Bryant, the teacher', 'Requests to approve, and all the booking links']],
+    people: [['dana@example.com', 'Dana, a parent', 'Two children, and the one who pays'], ['theo@example.com', 'Theo, a student', 'A child\'s own sign-in. Lessons only, no payments'], ['sam@example.com', 'Sam, an adult student', 'Pays for their own lessons'], ['code:maya', 'Maya, a student', 'Signed in with a QR code. Lessons, new times and videos, no payments'], ['bryant@example.com', 'Bryant, the teacher', 'Requests to approve, and all the booking links']],
     call: function (name, a) { return new Promise(function (ok, no) { setTimeout(function () { try { ok(JSON.parse(JSON.stringify(calls[name](a || {})))); } catch (e) { no(e); } }, 120); }); }
   };
 })() : null;
