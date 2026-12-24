@@ -1689,7 +1689,7 @@ html.psheet-open #practiceView,html.psheet-open #libProg,html.psheet-open #libAr
   .navbar .nav-title{max-width:none;min-width:0}
   .navbar.has-home .nav-back .nb-t{display:none}
   .navbar.has-home .nav-back{padding:8px 8px}
-  .navbar.has-home > .opa-who-badge b{display:none}
+  .navbar.has-home > .opa-who-badge b,#libFirst:has(#nkGame:not([hidden])) > .navbar > .opa-who-badge b{display:none}
   .navbar.has-home > .opa-who-badge{padding:0 6px 0 4px}
 }
 /* the 100% celebration (Dec 16) */
@@ -2250,6 +2250,13 @@ body.hl-on::before{background:
 .hl-page.hl-open>.navbar>*{pointer-events:auto}
 .hl-page.hl-open>.navbar .nav-title{visibility:hidden}
 .hl-page.hl-open>.navbar .nav-back{background:rgba(29,28,51,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 4px 12px -4px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:999px;color:#fff;height:44px;min-height:0;box-sizing:border-box;padding:0 17px 0 13px;font-size:16px;line-height:1}
+/* Name the Key opens further down this same page, so its bar is the solid one, with the level's name in it (it used to sit
+   under the bar, where All levels and the house covered it). All levels does what the panel's own Stop did. */
+.hl-page.hl-open:has(#nkGame:not([hidden]))>.navbar{background:rgba(28,28,38,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding-inline:8px;pointer-events:auto}
+.hl-page.hl-open:has(#nkGame:not([hidden]))>.navbar .nav-title{visibility:visible;white-space:normal;text-align:center;line-height:1.2;text-wrap:balance}
+.hl-page.hl-open:has(#nkGame:not([hidden]))>.navbar .nav-back{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--tint);padding:0 8px}
+#nkGame .nk-top{display:none}
+#nkGame{scroll-margin-top:calc(max(8px,env(safe-area-inset-top,0px)) + 68px)}
 .hl-bleed{width:var(--hlw,100vw);margin-inline:calc(50% - var(--hlw,100vw)/2)}
 .hl-hero .hl-bleed{position:relative;height:var(--hh,150px)}
 .hl-hero .hl-ic{position:absolute;left:50%;top:var(--hy,60px);width:88px;height:88px;margin:-44px 0 0 -44px;border-radius:50%;display:grid;place-items:center;color:var(--c);
@@ -9491,6 +9498,7 @@ function navDrillSync(){
     }
     const open = list.find(([d]) => { const el = document.getElementById(d); return el && !el.hidden; });
     const home = nav.querySelector('.nav-home');
+    if (sec === 'libFirst') { const nt = nav.querySelector('.nav-title'), t = open && open[0] === 'nkGame' ? document.getElementById('nkTitle').textContent : 'First Steps'; if (nt.textContent !== t) nt.textContent = t; }
     if (open) {
       if (back.dataset.drillBack !== open[1]) { back.dataset.drillBack = open[1]; const sv = back.querySelector('svg'); back.innerHTML = (sv ? sv.outerHTML : '&larr;') + '<span class="nb-t">' + (open[2] || 'All levels') + '</span>'; back.setAttribute('aria-label', open[2] || 'All levels'); }
       if (home) home.hidden = false; 
