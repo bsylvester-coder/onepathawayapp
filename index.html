@@ -3,9 +3,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>One Path Away</title>
-<meta name="description" content="Piano scales, chords and fingering practice from Durham Music Academy, with a Discovery Mode that names what you play.">
+<meta name="description" content="Move your piano playing to the next level: scales, chords, rhythm, note reading and ear training at your own pace, for any age, anywhere.">
+<!-- Bryant (Dec 24): "I want to personalize those links". What a texted link shows: his academy logo ("just use the Dma logo"). The picture's address must be whole, and the first address always works. -->
+<meta property="og:type" content="website"><meta property="og:site_name" content="Durham Music Academy"><meta property="og:title" content="One Path Away"><meta property="og:description" content="Move your piano playing to the next level.">
+<meta property="og:image" content="https://dmaonepathaway.netlify.app/link-app.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Durham Music Academy LLC logo"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f5f5f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="One Path Away">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="favicon.ico"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -22,24 +27,34 @@ var OPA_NO_KB = !OPA_IN_APP && !navigator.requestMIDIAccess && !navigator.blueto
 var OPA_APP_URL = '';</script>
 <script>/* Bryant (Dec 22): "students can just scan a QR code that I give them, and that will be their sign in." The code's
    address ends in #s= and a long random value. It's taken off the address bar before anything else runs, so it isn't left
-   in the browser's history or in a link someone copies, and it waits in this tab until the server has answered. */
-var opaScanCode = null;
+   in the browser's history or in a link someone copies, and it waits in this tab until the server has answered.
+   #h= is the same value on the icon a student put on their Home Screen (opaKeep): it opens without showing how to do that again. */
+var opaScanCode = null, opaFromIcon = false;
 function opaScanGrab(){
-  var m = /^#s=(.*)$/.exec(location.hash); if (!m) return false;
-  opaScanCode = m[1].slice(0, 40);
+  var m = /^#([sh])=(.*)$/.exec(location.hash); if (!m) return false;
+  opaScanCode = m[2].slice(0, 40); opaFromIcon = m[1] === 'h';
   try { sessionStorage.setItem('opaScan', opaScanCode); } catch (e) {}
   history.replaceState(null, '', location.pathname + location.search);
   return true;
 }
 if (!opaScanGrab()) { try { opaScanCode = sessionStorage.getItem('opaScan'); } catch (e) {} }
 /* scanned into a tab where the app is already open: start over with the new code */
-addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload(); });</script>
+addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload(); });
+/* Bryant (Dec 24): the app's own address. The first address, dmaonepathaway.netlify.app, stays open for good: printed codes, old links, icons
+   and the iPhone app use it. A browser keeps stars apart for each address, so the first time a browser opens the new one,
+   move.html fetches the stars it kept at the first one. Not from a Home Screen icon: that one can't leave its own address. */
+var OPA_LIVE = 'https://app.durhammusicacademy.com/', OPA_FIRST = 'https://dmaonepathaway.netlify.app/', OPA_MOVING = false;
+if (location.origin + '/' === OPA_LIVE && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches) try {
+  if (!localStorage.getItem('opaMoved')) { localStorage.setItem('opaMoved', '1'); sessionStorage.setItem('opaMoveTo', location.pathname + location.search + location.hash); OPA_MOVING = true; location.replace('/move.html'); }
+} catch (e) {}</script>
 </head><body>
 <div class="opa-gate" id="opaGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="opa-gate-card">
     <img class="opa-dma" src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC">
     <h1 id="gateTitle">One Path Away App</h1>
-    <p class="opa-sub" id="gateIntro">Students: use your Durham Music Academy Hub email.<br>Have a plan? Use the email you paid with.</p>
+    <!-- Bryant (Dec 24): short, bold lines about what the player gets. They take turns. -->
+    <p class="opa-lines" id="gateLines"><span>Fun music games that keep you playing</span></p>
+    <p class="opa-sub" id="gateIntro">Ready to play? Sign in and pick up where you left off.<br>Taking lessons? Use your Durham Music Academy Hub email.<br>Have a plan? Use the email you paid with.</p>
     <div id="gateForm" hidden>
       <div class="opa-stack">
         <label><span class="opa-vh">Email</span><input type="email" id="gateEmail" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email"></label>
@@ -68,8 +83,8 @@ addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload();
       <div class="opa-row-links"><button type="button" class="opa-link" id="gateMeOut">Sign out</button><button type="button" class="opa-link" id="gateMeDel">Delete my account</button></div>
     </div>
     <div id="gateSub" class="opa-subs" hidden>
-      <p class="opa-or"><span>Not a Durham Music Academy student?</span></p>
-      <p class="opa-sub opa-sub-lead">Subscribe to use every scale, chord, rhythm and ear training game.</p>
+      <p class="opa-or"><span>New here? You're welcome, wherever you are</span></p>
+      <p class="opa-sub opa-sub-lead">Subscribe and move your playing forward with every scale, chord, rhythm and ear training game.</p>
       <div class="opa-stack" id="gateSubList"></div>
       <p class="ng-feed" id="gateSubFeed" aria-live="polite"></p>
       <button type="button" class="opa-link" id="gateRestore">Restore Purchases</button>
@@ -108,6 +123,7 @@ addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload();
 <button type="button" class="opa-who-badge" id="opaWhoBadge" hidden aria-label="Change profile"><span class="opa-who-dot" id="whoBadgeDot"></span><b id="whoBadgeName"></b><svg class="opa-who-chev" width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div id="opaIntro" class="opa-intro" role="dialog" aria-modal="true" aria-label="Intro" tabindex="-1" hidden>
   <video id="introVid" playsinline preload="none" disablepictureinpicture></video>
+  <div class="intro-logo" role="img" aria-label="Durham Music Academy"></div>
   <div class="intro-start" id="introStart">
     <h2>One Path Away</h2>
     <button type="button" id="introGo" aria-label="Play the intro, with sound"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 6.5v15l12-7.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
@@ -702,7 +718,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .tch-ask-row button{border:0;border-radius:10px;padding:9px 14px;font:600 15px system-ui,sans-serif;cursor:pointer}.tch-ask-row .ok{background:#0071e3;color:#fff}.tch-ask-row .no{background:rgba(127,127,127,.18);color:inherit}
 .tch-tries span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(127,127,127,.14)}
 .tch-code{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#e3f4e8;color:#17663a;font-size:12px;font-weight:700;vertical-align:1px}
-.opa-gate #gateScans{gap:4px 8px}@media(max-width:400px){.opa-gate #gateScans .opa-link{font-size:16px;padding:6px 4px}}
+.opa-gate .opa-lines{margin:4px 0 8px;min-height:2.36em;display:grid;place-items:center;text-align:center;text-wrap:balance;font-weight:800;font-size:25px;line-height:1.18;letter-spacing:-.01em;color:#fff}.opa-gate .opa-lines[hidden]{display:none}.opa-gate .opa-lines span{transition:opacity .45s}.opa-gate #gateScans{gap:4px 8px}@media(max-width:400px){.opa-gate #gateScans .opa-link{font-size:16px;padding:6px 4px}}
 .opa-scan-box{position:relative;width:100%;aspect-ratio:1;border-radius:20px;overflow:hidden;background:#1d1d1f}.opa-scan-box video{width:100%;height:100%;object-fit:cover;display:block}
 .opa-scan-box::after{content:"";position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:18px;pointer-events:none}
 .qrs{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;overflow:auto;background:rgba(17,20,45,.55);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
@@ -711,6 +727,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .qrs-pic{width:min(240px,70vw);margin:0 auto;border:1px solid #e3e3e8;border-radius:14px;overflow:hidden;background:#fff}.qrs-pic svg{display:block;width:100%;height:auto}
 .qrs-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qrs-card button{all:unset;box-sizing:border-box;cursor:pointer;min-height:46px;padding:10px 12px;border-radius:12px;background:#f0f1f5;color:#1f2a5a;font-weight:700;text-align:center}
 .qrs-card button.main{background:#1f2a5a;color:#fff}.qrs-card button.red{color:#c0101c}.qrs-card button:disabled{opacity:.5}.qrs-card button:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
+.qrs.over{z-index:10001}.qrs-card.keep img{display:block;margin:0 auto;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.18)}.qrs-card.keep ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;text-align:left;counter-reset:k}.qrs-card.keep li{counter-increment:k;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;font-size:16px}.qrs-card.keep li::before{content:counter(k);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1f2a5a;color:#fff;font-weight:700;font-size:14px}.qrs-card.keep button:last-child{background:none;font-weight:600;min-height:44px}
 .qrs-card button.on{background:#dfe5f7;box-shadow:inset 0 0 0 2px #1f2a5a}
 #opaPrint{display:none}
 @media print{html.opa-printing body>*:not(#opaPrint){display:none!important}html.opa-printing #opaPrint{display:block;color:#000;background:#fff;text-align:center;font-family:Georgia,"Times New Roman",serif;padding-top:20mm}html.opa-printing #opaPrint svg{width:55mm;height:55mm}html.opa-printing #opaPrint h1{font:600 26pt Georgia,serif;margin:0 0 6mm}html.opa-printing #opaPrint p{font-size:13pt;margin:4mm 0 0}}
@@ -1052,6 +1069,14 @@ html.home-still .hm-path{touch-action:pan-x}
 @media (orientation:portrait){.opa-intro video{object-position:50% 0}} /* so its last picture lies right on top of Home */
 .opa-intro.playing video{opacity:1}
 @media (orientation:landscape){.opa-intro.out.out video{opacity:0;transition-duration:.18s}} /* a computer's Home is seldom the video's shape: the last picture goes before Home shows through */
+/* DMA's logo (Bryant, Dec 24): big for the first moment, before the road is long, then small at the bottom left, level with Skip, until the end */
+.intro-logo{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .25s}
+.intro-logo::before,.intro-logo::after{content:"";position:absolute;background:url(brand/dma-logo-header.png) left center/auto 100% no-repeat}
+.intro-logo::before{left:50%;top:64%;width:496px;height:110px;transform:translate(-50%,-50%);transition:opacity .35s}
+.intro-logo::after{left:max(26px,env(safe-area-inset-left,0px));bottom:max(15px,calc(env(safe-area-inset-bottom,0px) - 3px));width:225px;height:50px;opacity:0;transition:opacity .6s .25s}
+.opa-intro.playing .intro-logo,.opa-intro.lg .intro-logo::after{opacity:1}
+.opa-intro.lg .intro-logo::before{opacity:0}
+@media (max-width:699px),(max-height:500px){.intro-logo::before{width:298px;height:66px}.intro-logo::after{left:max(18px,env(safe-area-inset-left,0px));bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 6px));width:149px;height:33px}}
 .intro-start{position:relative;display:grid;justify-items:center;gap:30px;padding:24px;text-align:center;transition:opacity .25s}
 .opa-intro.playing .intro-start{opacity:0;pointer-events:none}
 .intro-start h2{font:600 40px/1.05 "Cormorant Garamond",Georgia,serif;color:#fff}
@@ -2210,6 +2235,84 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 @media (max-width:360px){.gm-tile{width:46px;height:54px;font-size:23px}.gm-tray{gap:6px}#gmGame .qbar-n{font-size:17px}.gm-lvs button{width:32px;height:32px}.gm-pos{gap:5px}.gm-pos button{min-width:42px}.gm-nt{min-width:44px}.gm-nt svg{width:52px;height:73px}.gm-dots{gap:1px}.gm-dots i{width:18px;height:18px}}
 @media (prefers-reduced-motion:reduce){.gm-ring,.gm-tile.hint,.gm-slot.ok,.gm-slot.no{animation:none}}
 .gm-bar.no{animation:gmShake .32s;box-shadow:0 0 0 3px #e05656}
+/* Bryant (Dec 24): "do a refresh of the First Steps page so that it looks more like the home page", and Ear Training, Rhythm
+   and the Path of Chords the same way, only "like when you open it up". So these four open the way Home looks: the same night
+   sky, the section's own stop on the road of piano keys, and each exercise as a road of keys with its levels as round stops.
+   The pages inside (the exercises, the games, the chord player) are as they were. "hl" is for Home's look. */
+body.hl-on::before{background:
+  radial-gradient(1.2px 1.2px at 12% 18%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 31% 7%,rgba(255,255,255,.4),transparent),radial-gradient(1.4px 1.4px at 68% 12%,rgba(255,244,214,.55),transparent),radial-gradient(1px 1px at 86% 31%,rgba(255,255,255,.4),transparent),radial-gradient(1.2px 1.2px at 47% 38%,rgba(255,255,255,.32),transparent),radial-gradient(1px 1px at 8% 55%,rgba(255,255,255,.38),transparent),radial-gradient(1.4px 1.4px at 93% 64%,rgba(255,244,214,.42),transparent),radial-gradient(1px 1px at 58% 71%,rgba(255,255,255,.32),transparent),radial-gradient(1.2px 1.2px at 22% 83%,rgba(255,255,255,.36),transparent),radial-gradient(1px 1px at 76% 90%,rgba(255,255,255,.36),transparent),
+  radial-gradient(90% 55% at 0% 100%,#26266a 0%,rgba(38,38,106,0) 70%),radial-gradient(80% 50% at 100% 0%,#33264f 0%,rgba(51,38,79,0) 70%),#0f1020}
+.hl-hero{display:none}
+.hl-page.hl-open>.hl-hero{display:grid;justify-items:center;text-align:center;position:relative;margin-top:-64px;pointer-events:none}
+.hl-page.hl-open{gap:26px!important;grid-template-columns:minmax(0,1fr)}
+.hl-page.hl-open>*{min-width:0}
+.hl-page.hl-open>.navbar{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding-inline:0;pointer-events:none}
+.hl-page.hl-open>.navbar>*{pointer-events:auto}
+.hl-page.hl-open>.navbar .nav-title{visibility:hidden}
+.hl-page.hl-open>.navbar .nav-back{background:rgba(29,28,51,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 4px 12px -4px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:999px;color:#fff;height:44px;min-height:0;box-sizing:border-box;padding:0 17px 0 13px;font-size:16px;line-height:1}
+.hl-bleed{width:var(--hlw,100vw);margin-inline:calc(50% - var(--hlw,100vw)/2)}
+.hl-hero .hl-bleed{position:relative;height:var(--hh,150px)}
+.hl-hero .hl-ic{position:absolute;left:50%;top:var(--hy,60px);width:88px;height:88px;margin:-44px 0 0 -44px;border-radius:50%;display:grid;place-items:center;color:var(--c);
+  background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--c) 34%,#2a2b44),#15162a 72%);box-shadow:0 0 0 3px var(--c),0 0 0 7px #0f1020,0 0 32px 6px color-mix(in srgb,var(--c) 45%,transparent)}
+.hl-hero .hl-ic>svg{width:46px;height:46px}
+.hl-hero .hm-gems{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);gap:0}
+.hl-hero .hm-gems svg{width:27px;height:27px;margin:0 -1px;fill:#565a78;stroke:#0f1020;stroke-width:2.6;paint-order:stroke;filter:none}
+.hl-hero .hm-gems svg:nth-child(2){transform:translateY(5px)}.hl-hero .hm-gems svg.on{fill:#ffd24d;filter:drop-shadow(0 0 4px rgba(255,205,80,.7))}
+.hl-hero h2{margin:-14px 0 0;font:600 46px/1.05 'Cormorant Garamond',Georgia,serif;letter-spacing:-.005em;color:#fff;text-wrap:balance}
+.hl-hero p{margin:6px 0 0;font:500 16px/1.35 Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.78)}
+.hl-page.hl-open>.lib-count{display:none}
+/* one exercise: its name and a short line, then its road */
+.hl-list{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.hl-sec{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+.hl-head{display:grid;justify-items:center;gap:4px;max-width:560px}
+.hl-head h3{margin:0;font:700 19px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#fff;text-wrap:balance}
+.hl-head p{margin:0;font:500 15px/1.35 Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.78);text-wrap:balance}
+.hl-head label{margin-top:8px;display:flex;align-items:center;gap:10px;font:600 14px Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.78)}
+.hl-head select{min-width:0;max-width:240px;font:600 16px Montserrat,system-ui,sans-serif;color:#fff;padding:9px 14px;border:0;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 60%,transparent)}
+.hl-head select option{background:#1d1c33;color:#fff}
+.hl-walk{position:relative;margin-top:-6px}
+.hl-path{position:relative;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-user-select:none;user-select:none}
+.hl-path::-webkit-scrollbar{display:none}
+.hl-path.drag,.hl-path.drag *{cursor:grabbing!important}
+.hl-in{position:relative}
+.hl-road{position:absolute;left:0;top:0;pointer-events:none;fill:none}
+.hl-road .g{opacity:.13}.hl-road .b{fill:#0c0d18}.hl-road .s{stroke:#0f1020;stroke-width:1.5}
+.hl-stop{position:absolute;box-sizing:border-box;width:var(--w,108px);margin:calc(var(--m)/-2) 0 0 calc(var(--w,108px)/-2);padding:0;border:0;border-radius:24px;background:none;box-shadow:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:#fff;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hl-stop:active{transform:none;background:none}
+.hl-stop :is(.lv-dot,.hl-dot){position:relative;flex:none;margin:0;width:var(--m);height:var(--m);border-radius:50%;display:grid;place-content:center;place-items:center;font:800 24px/1 Montserrat,system-ui,sans-serif;letter-spacing:-.02em;color:color-mix(in srgb,var(--c) 62%,#fff);
+  background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--c) 34%,#2a2b44),#15162a 72%);box-shadow:0 0 0 2.5px var(--c),0 0 0 6px #0f1020,0 0 20px 3px color-mix(in srgb,var(--c) 38%,transparent);transition:transform .18s}
+.hl-stop .hl-dot small{font-size:.62em}.hl-stop .hl-dot>span{display:flex;align-items:center;gap:1px}
+@media (hover:hover){.hl-stop:hover :is(.lv-dot,.hl-dot){transform:scale(1.07)}}
+.hl-stop:active :is(.lv-dot,.hl-dot){transform:scale(.93)}
+.hl-stop:focus-visible{outline:none}.hl-stop:focus-visible :is(.lv-dot,.hl-dot){box-shadow:0 0 0 3px var(--c),0 0 0 7px #fff}
+/* a stop with a star is filled in, and the next one to do breathes in gold, the same as Home */
+.hl-stop.got :is(.lv-dot,.hl-dot){color:#14152a;background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 62%,color-mix(in srgb,var(--c) 78%,#14152a))}
+.hl-stop.lv-next .lv-dot::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2.5px solid #ffe39a;animation:hmHere 2.4s ease-in-out infinite}
+.hl-stop :is(.lv-stars,.kp-stars){position:relative;left:auto;bottom:auto;transform:none;flex:none;z-index:1;margin:-13px 0 0;display:flex;justify-content:center;gap:0}
+.hl-stop :is(.lv-stars,.kp-stars) svg{width:19px;height:19px;margin:0 -1px;fill:#565a78;stroke:#0f1020;stroke-width:3;paint-order:stroke}
+.hl-stop .kp-stars svg{stroke-width:6}
+.hl-stop :is(.lv-stars,.kp-stars) svg:nth-child(2){width:19px;height:19px;margin:0 -1px;transform:translateY(4px)}
+.hl-stop :is(.lv-stars,.kp-stars) svg.on{fill:#ffd24d;filter:drop-shadow(0 0 4px rgba(255,205,80,.7))}
+.hl-stop :is(.lv-cap,.hl-cap){margin:8px 0 0;width:100%;display:grid;gap:2px;text-align:center;font:500 12.5px/1.25 Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.82);text-shadow:0 1px 8px #0f1020,0 0 3px #0f1020}
+.hl-stop .lv-cap span{-webkit-line-clamp:3;text-wrap:balance}
+.hl-stop .lv-cap small{font:700 12px/1.25 Montserrat,system-ui,sans-serif;color:#ffd98a}
+.hl-stop .hl-cap b{font:600 13px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#fff;text-wrap:balance}
+.hl-stop .hl-dot>svg{width:66%;height:auto;color:var(--c)}
+.hl-stop .gm-pips{justify-content:center;gap:4px;margin-top:5px}.hl-stop .gm-pips i{width:7px;height:7px}
+.hl-stop i{font-style:normal}.hl-stop .kp-tag{text-shadow:none}
+.hl-far{display:none;position:absolute;z-index:2;top:var(--fy,50px);width:46px;height:46px;margin-top:-23px;padding:0;place-items:center;border:0;border-radius:50%;cursor:pointer;color:#ffe39a;background:rgba(29,28,51,.9);box-shadow:inset 0 0 0 1.5px rgba(255,227,154,.55),0 6px 18px -6px rgba(0,0,0,.8)}
+.hl-far[data-d="-1"]{left:14px}.hl-far[data-d="1"]{right:14px}.hl-far svg{width:22px;height:22px}.hl-far:hover{background:#34305a}
+@media (hover:hover) and (pointer:fine){.hl-far:not([hidden]){display:grid}}
+/* First Steps: the note and finger pickers sit in the middle, over the road they change */
+.hl-page.hl-open .hl-pick{justify-content:center;margin:0 0 -14px}
+.hl-page.hl-open .hl-pick .field-label{min-width:0}
+/* Path of Chords: tap the name for the key of C, or a stop for that key */
+.hl-name{display:grid;justify-items:center;gap:5px;padding:4px 18px;border:0;border-radius:18px;background:none;box-shadow:none;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hl-name:active{transform:scale(.98)}.hl-name:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.hl-name em{font:600 13px/1.2 Montserrat,system-ui,sans-serif;font-style:normal;color:color-mix(in srgb,var(--c) 55%,#fff)}
+.hl-name .ldots{margin:3px 0 0;gap:5px}.hl-name .ldots i{width:12px;height:12px;border-color:color-mix(in srgb,var(--c) 70%,#fff)}.hl-name .ldots i.on{background:color-mix(in srgb,var(--c) 70%,#fff)}
+@media (max-width:400px){.hl-hero h2{font-size:42px}}
+@media (prefers-reduced-motion:reduce){.hl-stop.lv-next .lv-dot::after{animation:none;opacity:1}.hl-stop :is(.lv-dot,.hl-dot){transition:none}}
 </style>
 
 <main id="libView" hidden>
@@ -2281,7 +2384,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">My practice</span><span></span></nav>
     <section class="card path-sec acct-card" id="acctOut">
       <h2>Sign in to save your scores</h2>
-      <p class="label" style="margin:0">Use the same email you use for the Durham Music Academy Hub. We'll email you a sign-in code, so there's no password to remember.</p>
+      <p class="label" style="margin:0">Keep your stars and see how far you've come. Use your Durham Music Academy Hub email, or the one you paid with. We'll email you a sign-in code, so there's no password to remember.</p>
       <label class="acct-field"><span class="field-label">Email</span><input type="email" id="acctEmail" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
       <button type="button" class="id-main" id="acctSend">Email me a code</button>
       <div id="acctCodeBox" hidden>
@@ -2321,14 +2424,15 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Monthly</b></div><span class="pl-sub">Renews every month</span></div><div class="pl-right"><span class="pl-price">$47 <small>USD + tax</small></span><a class="pl-buy" data-plan="monthly" href="plans.html">Choose Plan</a></div><p class="pl-terms" data-terms="monthly"></p></div>
       <div class="pl-card pl-hi"><div class="pl-left"><div class="pl-top"><b class="pl-name">6 months</b><span class="pl-badge">save 34%</span></div><span class="pl-sub">$31/mo, renews every 6 months</span></div><div class="pl-right"><span class="pl-price">$187 <small>USD + tax</small></span><a class="pl-buy" data-plan="6months" href="plans.html">Choose Plan</a></div><p class="pl-terms" data-terms="6months"></p></div>
       <div class="pl-card"><div class="pl-left"><div class="pl-top"><b class="pl-name">Yearly</b><span class="pl-badge">save 44%</span></div><span class="pl-sub">$26/mo, renews every year</span></div><div class="pl-right"><span class="pl-price">$317 <small>USD + tax</small></span><a class="pl-buy" data-plan="yearly" href="plans.html">Choose Plan</a></div><p class="pl-terms" data-terms="yearly"></p></div>
-          <p class="pl-how" id="plHow">Pay with the email you sign in with here, and you're in within seconds. Cancel any time, and you keep the time you paid for. Works on any computer.</p><!-- APPLE: until Apple accepts the iPhone app (Bryant, Dec 24). Then put back: Works on iPhone, iPad, Android and any computer. -->
+          <p class="pl-how" id="plHow">Pay with the email you sign in with here, and you're in within seconds. Cancel any time, and you keep the time you paid for. Play by touch on your phone, or on any computer. To connect your digital piano, use Chrome or Edge on a computer.</p><!-- APPLE: until Apple accepts the iPhone app (Bryant, Dec 24). Then put back: Works on iPhone, iPad, Android and any computer. -->
     </section>
   </div>
   <div id="libAbout" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">About</span><span></span></nav>
     <section class="card about">
       <h2>One Path Away</h2>
-      <p>Scales, chords, note reading and ear training from Durham Music Academy.</p>
+      <p>This is your place to grow at the piano: scales, chords, rhythm, note reading and ear training, a little every day. It's fun work.</p>
+      <p>Made by Durham Music Academy.</p>
       <p><button type="button" class="ab-intro" id="hmIntro">Watch the intro</button></p>
       <p><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
       <h3>Credits</h3>
@@ -2354,7 +2458,7 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Discovery Mode</span><span></span></nav>
     <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-staff" id="nameStaff" aria-hidden="true"></div><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="name-kb" id="midiKb"></div>
-    <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
+    <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
     <div class="ng-row kb-size-row" role="group" aria-label="Black key names"><span class="field-label">Black keys</span><button type="button" class="ng-chip" data-acc="sharp">Sharps ♯</button><button type="button" class="ng-chip" data-acc="flat">Flats ♭</button></div>
     <div class="id-actions"><button type="button" id="discSoundBtn" class="id-plain" aria-pressed="true">Piano sound: On</button><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in yet. Plug it in by USB and it connects on its own (an Android phone needs a USB-C or OTG adapter). Or turn on Bluetooth on your keyboard and pick it from the list.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
@@ -2534,10 +2638,11 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     </section>
     </div>
   </div>
-  <div id="libTP" style="display:grid;gap:18px" hidden>
+  <div id="libTP" class="hl-page" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">The Path of Chords</span><span></span></nav>
+    <header class="hl-hero" data-sec="paths"></header>
     <p class="lib-count" id="tpaCount">Every melody note of the scale gets a chord, up the scale and back down. Tap a key on a scale's path to play its chords.</p>
-    <div id="tpLand" class="tp-land"></div>
+    <div id="tpLand" class="tp-land hl-home"></div>
     <div id="tpPlayer" class="tp-player" hidden>
     <!-- Bryant (Dec 20): The Paths is laid out exactly like a scale page, only with chords: the title, the coloured banner,
          then one card with the pinned Play bar, the music and the keyboard, the key path, and Learn, Practice, Play -->
@@ -2589,8 +2694,9 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     </section>
     </div>
   </div>
-  <div id="libFirst" style="display:grid;gap:16px" hidden>
+  <div id="libFirst" class="hl-page" style="display:grid;gap:16px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">First Steps</span><span></span></nav>
+    <header class="hl-hero" data-sec="first"></header>
     <p class="lib-count">Learn the keys, then build strong, even fingers, one note and one interval at a time.</p>
     <!-- Bryant (Dec 22): "create these games ... very interactive ... under first steps". Seven games; code: "First Steps games" -->
     <div id="gmHome"></div>
@@ -2618,9 +2724,9 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     <!-- Bryant (Dec 17): song videos from the Durham Music Academy Hub. A small tile each; tapping one opens the
          video on its own page, so the list stays short as more videos come in. Add a video in FS_VIDEOS. -->
     <div id="fsVids"></div>
-    <div class="fs-pick"><span class="field-label">Your note</span><div class="stepper"><button type="button" id="fsNoteDown" aria-label="Lower note">&larr;</button><span id="fsNote">C</span><button type="button" id="fsNoteUp" aria-label="Higher note">&rarr;</button></div></div>
+    <div class="fs-pick hl-pick"><span class="field-label">Your note</span><div class="stepper"><button type="button" id="fsNoteDown" aria-label="Lower note">&larr;</button><span id="fsNote">C</span><button type="button" id="fsNoteUp" aria-label="Higher note">&rarr;</button></div></div>
     <div id="fsLevels"></div>
-    <div class="ng-row fs-pairs"><span class="field-label">Interval fingers</span><button type="button" class="ng-chip" data-fspair="0">1 and 2</button><button type="button" class="ng-chip" data-fspair="1">2 and 3</button><button type="button" class="ng-chip" data-fspair="2">3 and 4</button><button type="button" class="ng-chip" data-fspair="3">4 and 5</button></div>
+    <div class="ng-row fs-pairs hl-pick"><span class="field-label">Interval fingers</span><button type="button" class="ng-chip" data-fspair="0">1 and 2</button><button type="button" class="ng-chip" data-fspair="1">2 and 3</button><button type="button" class="ng-chip" data-fspair="2">3 and 4</button><button type="button" class="ng-chip" data-fspair="3">4 and 5</button></div>
     <div id="fsLevels2"></div>
     <div class="lpp-shade" id="fsShade" hidden></div>
     <div class="lpp-body fs-pop" id="fsBody" hidden role="dialog" aria-modal="true" aria-labelledby="fsName">
@@ -2753,10 +2859,11 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
     </div>
     </div>
   </div>
-  <div id="libRhythm" style="display:grid;gap:18px" hidden>
+  <div id="libRhythm" class="hl-page" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Rhythm</span><span></span></nav>
+    <header class="hl-hero" data-sec="rhythm"></header>
     <p class="lib-count">Three ways to work on rhythm. Hear the rhythm: listen to a measure and name each rhythm. Write the counts: see a measure in 2/4 up to 12/8 and give the count under each note. Tap the rhythm: tap a measure in time, with one hand or both thumbs.</p>
-    <div class="ng-home" id="rhHome"></div>
+    <div class="ng-home hl-home" id="rhHome"></div>
     <div class="ng-drill" id="rhDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="rhBack">&larr; All levels</button><div class="ng-level"><button type="button" id="rhLvDown" aria-label="Easier level">&larr;</button><span id="rhLevel">Level 1 Rhythm</span><button type="button" id="rhLvUp" aria-label="Harder level">&rarr;</button></div></div>
       <p class="ng-notes" id="rhNotes" hidden></p>
@@ -2835,10 +2942,11 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
       </div>
     </div>
   </div>
-  <div id="libEar" style="display:grid;gap:18px" hidden>
+  <div id="libEar" class="hl-page" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Ear Training</span><span></span></nav>
+    <header class="hl-hero" data-sec="ear"></header>
     <p class="lib-count">A drone holds the key's do under everything. Listen: hear a pitch and name it by its syllable or number. Sing: see the syllable and its note on the staff, sing it, and one new pitch joins the pattern each time. Play it back: hear a short pattern from a song and play it in every key.</p>
-    <div class="ng-home" id="earHome"></div>
+    <div class="ng-home hl-home" id="earHome"></div>
     <div class="ng-drill" id="earDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="earBack">&larr; All levels</button><div class="ng-level"><button type="button" id="earLvDown" aria-label="Easier level">&larr;</button><span id="earLevel">Level 1 Listen</span><button type="button" id="earLvUp" aria-label="Harder level">&rarr;</button></div></div>
       <p class="ng-notes" id="earNotes"></p>
@@ -8279,6 +8387,7 @@ const INTRO = { on: false, t: null, wait: null, hold: null, shown: false, fresh:
 // way out (pagehide); one that is closed for them doesn't get to.
 function introFresh(){
   let was = false, left = false, how = '';
+  if (OPA_MOVING) return false;
   try { const o = sessionStorage; was = o.getItem('opaIntroShown') === '1'; left = o.getItem('opaLeft') === '1'; o.removeItem('opaLeft'); if (o.getItem('opaNoIntro')) { o.removeItem('opaNoIntro'); return false; } } catch (e) {}
   try { how = performance.getEntriesByType('navigation')[0].type; } catch (e) {}
   return !was || left || (how === 'navigate' && !document.wasDiscarded);
@@ -8374,6 +8483,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) v.pause(); else if (v.paused) introTap();
 });
 document.getElementById('introVid').addEventListener('ended', () => { introClose(); });
+document.getElementById('introVid').addEventListener('timeupdate', e => { document.getElementById('opaIntro').classList.toggle('lg', e.target.currentTime > .6); }); // the logo goes small, to the bottom left
 // no video at all: the title stays up for a moment, then Home
 document.getElementById('introVid').addEventListener('error', () => { if (INTRO.on && document.getElementById('introVid').getAttribute('src')) { introState('auto'); setTimeout(introClose, 1800); } });
 document.addEventListener('keydown', e => {
@@ -8790,12 +8900,14 @@ function discStaffSVG(notes){
   return '<svg viewBox="0 ' + yMin + ' ' + W + ' ' + (yMax - yMin) + '" role="img" aria-label="The notes being played, on a grand staff">' + out + '</svg>';
 }
 const KB_SIZES = { std: [36, 84], c7: [36, 96], full: [21, 108] };
-let kbSize = (() => { try { const v = localStorage.getItem('discKb'); return KB_SIZES[v] ? v : 'std'; } catch (e) { return 'std'; } })();
+// Bryant (Dec 24): "make the default is full 88. And then you can modify to a smaller board if needed". A size picked from now
+// on is remembered (discKb2); one picked before that day isn't, so everybody starts on the full piano once.
+let kbSize = (() => { try { const v = localStorage.getItem('discKb2'); return KB_SIZES[v] ? v : 'full'; } catch (e) { return 'full'; } })();
 function kbSizeChips(){ document.querySelectorAll('[data-kbsize]').forEach(b => b.classList.toggle('on', b.dataset.kbsize === kbSize)); }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-kbsize]');
   if (!b) return;
-  kbSize = b.dataset.kbsize; try { localStorage.setItem('discKb', kbSize); } catch (er) {}
+  kbSize = b.dataset.kbsize; try { localStorage.setItem('discKb2', kbSize); } catch (er) {}
   kbSizeChips(); renderIdent();
   const kb = document.getElementById('midiKb'); kb.scrollLeft = (kb.scrollWidth - kb.clientWidth) / 2;
 });
@@ -8857,7 +8969,7 @@ let kbResizeQ = 0;
 addEventListener('resize', () => { if (kbResizeQ) return; kbResizeQ = requestAnimationFrame(() => { kbResizeQ = 0; const k = document.getElementById('midiKb'); if (k && k.offsetParent) renderIdent(); }); });
 function drawKb(held, bass){
   // Bryant: the Discovery keyboard kept changing size (it grew when a note was played outside C3 to C5). It now stays
-  // the size picked under it: C2 to C6 (standard), C2 to C7 or the full 88 keys, keys the same width on every screen,
+  // the size picked under it: the full 88 keys (standard since Dec 24), C2 to C7 or C2 to C6, keys the same width on every screen,
   // scrolling sideways where it doesn't fit. Notes played outside the range are still named, just not drawn.
   // Dec 15: on his computer the Full 88 keys ran past the page (it scrolled) and the smaller sizes sat at the left with
   // an empty gap. Now every size fills the width, keeping a 28 px minimum key and scrolling only on a phone, and on a
@@ -10159,6 +10271,129 @@ function lvCard(title, sub, color, rows, extra){
   setTimeout(lvScrollNext, 0);
   return '<section class="lv-card" style="--c:' + color + '"><div class="lv-head"><h3><i aria-hidden="true"></i>' + title + '</h3><p>' + sub + '</p>' + (extra || '') + '</div><div class="lv-path">' + (n ? (R => '<div class="lv-in" style="width:' + R.w + 'px">' + R.svg + rows + '</div>')(lvRoad(n)) : '') + '</div><div class="lv-rows">' + list + '</div></section>';
 }
+// ===== Home's look on the opening pages (Bryant, Dec 24) =====
+// First Steps, Ear Training, Rhythm and the Path of Chords open like Home: the section's own stop on the road of piano keys
+// at the top, and every exercise as a road of keys from edge to edge with its levels as round stops. Only these opening
+// pages; Note Reading and the pages inside keep lvCard and their own look.
+let hlN = 0;
+const HL_BLACK = [1, 1, 0, 1, 1, 1, 0]; // which white keys have a black key after them, C to B
+const HL_FAR = d => '<button type="button" class="hl-far" data-d="' + d + '" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 28 28" aria-hidden="true"><path d="' + (d < 0 ? 'M17.5 6 9.5 14l8 8' : 'M10.5 6l8 8-8 8') + '" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+function hlTrack(stops, kind){ return '<div class="hl-walk hl-bleed"><div class="hl-path" data-hl="' + kind + '"><div class="hl-in">' + stops + '</div></div>' + HL_FAR(-1) + HL_FAR(1) + '</div>'; }
+// the same rows lvCard takes, as stops on a road of keys
+function hlCard(title, sub, color, rows, extra){
+  rows = [...rows.matchAll(/<!--P-->([\s\S]*?)<!--L-->/g)].map(m => m[1]
+    .replace(/class="lv-node( todo)?" style="[^"]*"/, (_, t) => 'class="hl-stop' + (t || ' got') + '"')).join('').replace(' todo"', ' todo lv-next"');
+  return '<section class="hl-sec" style="--c:' + color + '"><div class="hl-head"><h3>' + title + '</h3><p>' + sub + '</p>' + (extra || '') + '</div>' + hlTrack(rows, 'lv') + '</section>';
+}
+// The road of keys along a line of points: the white keys, the lines between them, the black keys in twos and threes, and a
+// lit rail on each side, in one colour or running from one colour to the next. It comes out of the dark at each end.
+function hlRoad(line, road, W, H, cols, fade){
+  const pts = line.pts, half = road / 2, n = Math.max(8, Math.round(line.len / (road * .5))), step = line.len / n, id = 'hlg' + (++hlN), f = v => v.toFixed(1);
+  let q = 0;
+  const pos = s => { s = Math.max(0, Math.min(line.len, s)); while (q > 0 && pts[q].s > s) q--; while (q < pts.length - 2 && pts[q + 1].s < s) q++;
+    const a = pts[q], b = pts[q + 1], t = (s - a.s) / ((b.s - a.s) || 1), l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, nx: -(b.y - a.y) / l, ny: (b.x - a.x) / l }; };
+  const at = (o, d) => f(o.x + o.nx * d) + ' ' + f(o.y + o.ny * d);
+  let mid = '', up = '', dn = '', sep = '', blk = '';
+  for (let i = 0; i <= n; i++) {
+    const o = pos(i * step), c = i ? 'L' : 'M';
+    mid += c + at(o, 0); up += c + at(o, -half - 3.2); dn += c + at(o, half + 3.2);
+    if (i && i < n) sep += 'M' + at(o, -half) + 'L' + at(o, half);
+    if (i && i < n && HL_BLACK[(i - 1) % 7]) { const A = pos((i - .3) * step), B = pos((i + .3) * step); blk += 'M' + at(A, half) + 'L' + at(B, half) + 'L' + at(B, -half * .12) + 'L' + at(A, -half * .12) + 'Z'; }
+  }
+  const grad = (k, mix) => '<linearGradient id="' + id + k + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + W + '" y2="0">' + cols.map(([x, c, o]) => '<stop offset="' + (x / W).toFixed(4) + '" style="stop-color:' + (mix ? 'color-mix(in srgb,' + c + ' 66%,#fff)' : c) + '"/>').join('') + '</linearGradient>';
+  const F = fade / W, mask = '<linearGradient id="' + id + 'f"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="' + F.toFixed(4) + '" stop-color="#fff"/><stop offset="' + (1 - F).toFixed(4) + '" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="' + id + 'm" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="url(#' + id + 'f)"/></mask>';
+  const u = k => 'url(#' + id + k + ')';
+  return '<svg class="hl-road" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><defs>' + grad('c') + grad('w', true) + mask + '</defs><g mask="' + u('m') + '"><path class="g" d="' + mid + '" stroke="' + u('c') + '" stroke-width="' + (road + 20) + '"/><path d="' + mid + '" stroke="' + u('w') + '" stroke-width="' + road + '"/><path class="s" d="' + sep + '"/><path class="b" d="' + blk + '"/><path d="' + up + dn + '" stroke="' + u('c') + '" stroke-width="2.2"/></g></svg>';
+}
+const HL_WAVE = [.05, 1, 0, .93, .08, 1, .02, .95, .06, 1], hlWave = i => HL_WAVE[((i % HL_WAVE.length) + HL_WAVE.length) % HL_WAVE.length];
+// a scale type's colour (libPathColor), the same hue made as bright as the colours on Home
+function hlBright(c){
+  const v = /^#/.test(c) ? hrRGB(c) : (c.match(/[\d.]+/g) || [160, 160, 200]).map(Number), a = v.map(x => x / 255), hi = Math.max(...a), lo = Math.min(...a), d = hi - lo, l = (hi + lo) / 2;
+  if (!d) return c;
+  const h = 60 * (hi === a[0] ? ((a[1] - a[2]) / d + 6) % 6 : hi === a[1] ? (a[2] - a[0]) / d + 2 : (a[0] - a[1]) / d + 4), s = d / (1 - Math.abs(2 * l - 1));
+  return 'hsl(' + Math.round(h) + ' ' + Math.round(100 * Math.max(.62, s)) + '% ' + Math.round(100 * Math.max(.67, l)) + '%)';
+}
+function hlWide(){ return document.documentElement.clientWidth || innerWidth; }
+// Put the stops of one road in their places for a screen this wide. A road that fits spreads out, with the stops in the
+// middle and the keys running off both edges; a longer one moves sideways, like Home.
+// In three passes over all the roads of a page (place, measure, draw), so the browser works the page out only once.
+function hlPlace(path){
+  const box = path.firstElementChild, st = [...box.querySelectorAll('.hl-stop')], n = st.length, W = hlWide(); if (!n) return null;
+  const small = W < 700, game = path.dataset.hl === 'gm', key = path.dataset.hl === 'kp';
+  const m = game ? (small ? 78 : 88) : key ? 60 : 62, gap = game ? (small ? 122 : 140) : key ? 98 : 116, A = game ? 44 : key ? 30 : 34, road = game ? 25 : 21, pad = 66, tight = small ? gap : gap * .9;
+  const fits = (n - 1) * tight + pad * 2 <= W, D = fits ? Math.min(gap * 1.5, (W - pad * 2) / Math.max(1, n - 1)) : gap, full = fits ? W : (n - 1) * gap + pad * 2;
+  const x0 = fits ? (W - (n - 1) * D) / 2 : pad, top = 24 + m / 2, P = st.map((_, i) => ({ x: x0 + i * D, y: top + hlWave(i) * A }));
+  path.style.setProperty('--m', m + 'px'); path.style.setProperty('--w', Math.min(D - 6, game ? 132 : 112) + 'px');
+  st.forEach((e, i) => { e.style.left = P[i].x + 'px'; e.style.top = P[i].y + 'px'; });
+  return { path, box, st, n, W, m, A, road, x0, D, top, P, fits, full, game };
+}
+// tall enough for the longest words under any stop
+function hlTall(o){ o.seen = o.st[0].offsetHeight; o.H = Math.ceil(Math.max(...o.st.map((e, i) => o.P[i].y - o.m / 2 + (e.offsetHeight || o.m + 74)))) + 8; o.c = [...o.st.map(e => e.style.getPropertyValue('--c').trim()), getComputedStyle(o.path).getPropertyValue('--c').trim()]; }
+function hlPaint({ path, box, st, n, W, A, road, x0, D, top, P, fits, full, game, H, c, seen }){
+  const pts = P.slice(); let l = 0, r = n - 1;
+  while (pts[0].x > -20) { l--; pts.unshift({ x: x0 + l * D, y: top + hlWave(l) * A }); }
+  while (pts[pts.length - 1].x < full + 20) { r++; pts.push({ x: x0 + r * D, y: top + hlWave(r) * A }); }
+  const cols = game ? st.map((e, i) => [P[i].x, c[i]]) : [[0, c[n]]];
+  const old = box.querySelector('.hl-road'); if (old) old.remove();
+  box.style.width = full + 'px'; box.style.height = H + 'px';
+  box.insertAdjacentHTML('afterbegin', hlRoad(hrLine({ start: pts[0], P: pts.slice(1, -1), end: pts[pts.length - 1] }), road, full, H, cols, fits ? Math.min(W * .16, x0) : 34));
+  path.parentNode.style.setProperty('--fy', top + A / 2 + 'px');
+  path.hlLaid = seen ? W : 0;
+}
+// the section's own stop, with the road coming in from the stop before it on Home and going on to the one after it
+function hlHero(page){
+  const hero = page.querySelector('.hl-hero'); if (!hero) return;
+  const all = [...document.querySelectorAll('#hmPath .hm-stop')], i = all.findIndex(a => a.hash === '#' + hero.dataset.sec); if (i < 0) return;
+  try { renderMenu(); } catch (e) {} // the stars on it are the ones Home shows
+  const me = all[i], c = a => a.style.getPropertyValue('--c').trim(), W = hlWide(), small = W < 700, H = 156, y = 60, D = small ? Math.max(140, W * .42) : Math.min(340, W * .24), dip = 58;
+  hero.style.setProperty('--c', c(me)); hero.style.setProperty('--hh', H + 'px'); hero.style.setProperty('--hy', y + 'px');
+  const P = []; for (let k = -Math.ceil((W / 2 + 40) / D); k * D <= W / 2 + 40 + D; k++) P.push({ x: W / 2 + k * D, y: k % 2 ? y + dip : y });
+  const cols = [[Math.max(0, W / 2 - D), c(all[i - 1] || me)], [W / 2, c(me)], [Math.min(W, W / 2 + D), c(all[i + 1] || me)]];
+  hero.innerHTML = '<div class="hl-bleed">' + hlRoad(hrLine({ start: P[0], P: P.slice(1, -1), end: P[P.length - 1] }), small ? 27 : 32, W, H, cols, W * .2) + '<span class="hl-ic">' + me.querySelector('.hm-ic').innerHTML + '</span></div><h2>' + me.querySelector('.hm-lab').textContent + '</h2><p>' + me.querySelector('.hm-why').textContent + '</p>';
+}
+function hlArrows(path){
+  const max = path.scrollWidth - path.clientWidth; if (!path.clientWidth) return;
+  path.parentNode.querySelectorAll('.hl-far').forEach(b => { b.hidden = b.dataset.d < 0 ? path.scrollLeft < 12 : path.scrollLeft > max - 12; });
+}
+// after an opening page is drawn: lay out its roads, with the next stop to do in view
+function hlDraw(host){
+  if (!host) return;
+  document.documentElement.style.setProperty('--hlw', hlWide() + 'px');
+  const L = [...host.querySelectorAll('.hl-path')].filter(p => p.hlLaid !== hlWide()).map(hlPlace).filter(Boolean);
+  L.forEach(hlTall); L.forEach(hlPaint);
+  L.forEach(({ path: p }) => { const nx = p.querySelector('.lv-next'); if (nx) p.scrollLeft = Math.max(0, parseFloat(nx.style.left) - p.clientWidth / 2); });
+  L.forEach(({ path }) => hlArrows(path));
+}
+// Which of the four is showing its opening page right now. The night sky and the hidden title bar go with it, and the
+// moment an exercise opens they are gone.
+function hlSync(){
+  let on = false;
+  document.querySelectorAll('.hl-page').forEach(p => {
+    const home = p.querySelector('.hl-home'), open = !p.classList.contains('gm-on') && !(home && home.hidden), was = p.classList.contains('hl-open'), show = !p.hidden && open;
+    p.classList.toggle('hl-open', open); if (show) on = true;
+    if (show && (!p.hlSeen || !was || p.hlW !== hlWide())) { p.hlW = hlWide(); hlHero(p); hlDraw(p); }
+    p.hlSeen = show;
+  });
+  document.body.classList.toggle('hl-on', on);
+}
+(() => {
+  const mo = new MutationObserver(hlSync);
+  document.querySelectorAll('.hl-page,.hl-home').forEach(e => mo.observe(e, { attributes: true, attributeFilter: ['hidden', 'class'] }));
+  addEventListener('resize', hlSync);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => document.querySelectorAll('.hl-page').forEach(p => { p.hlSeen = false; p.querySelectorAll('.hl-path').forEach(x => { x.hlLaid = 0; }); })).then(hlSync);
+  document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('hl-path')) hlArrows(e.target); }, { capture: true, passive: true });
+  // a mouse can drag a road or use the arrows at its sides; a finger or a trackpad swipes it
+  let d = null, drew = false;
+  document.addEventListener('pointerdown', e => { drew = false; const p = e.pointerType === 'mouse' && !e.button && e.target.closest && e.target.closest('.hl-path'); d = p ? { p, x: e.clientX, at: p.scrollLeft } : null; });
+  addEventListener('pointermove', e => { if (!d) return; if (!(e.buttons & 1)) { d.p.classList.remove('drag'); d = null; return; } if (!drew && Math.abs(e.clientX - d.x) < 6) return; drew = true; d.p.classList.add('drag'); d.p.scrollLeft = d.at + d.x - e.clientX; });
+  addEventListener('pointerup', () => { if (d) d.p.classList.remove('drag'); d = null; });
+  document.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.hl-path')) e.preventDefault(); });
+  document.addEventListener('click', e => {
+    if (drew) { drew = false; if (e.target.closest('.hl-path')) { e.preventDefault(); e.stopImmediatePropagation(); } return; } // the end of a drag isn't a tap
+    const b = e.target.closest && e.target.closest('.hl-far'); if (!b) return;
+    const p = b.parentNode.querySelector('.hl-path'); p.scrollBy({ left: b.dataset.d * p.clientWidth * .7, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  }, true);
+})();
 // Path or List (Bryant: keep both views). One choice for every levels page and key path, remembered on this device.
 // Path view only (Bryant, Dec 16: "Let's only do the path view and then take out the list view option")
 function lvView(){ return 'path'; }
@@ -11204,13 +11439,14 @@ function earHome(){
     return lvRow('data-earmode="' + mode + '" data-earlv="' + i + '"', i, what, earSylList(g), best ? 'Best ' + best : '', mode === 'sing' ? best / 100 : best / ngRounds());
   }).join('');
   const opts = pick => HOUSES.map((h, i) => h.arp ? '' : '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
-  document.getElementById('earHome').innerHTML = lvViewRow() + '<div class="lv-grid two">' +
-    lvCard('Listen', 'Hear a pitch over the drone and name it by syllable or number.', libPathColor(EAR.lscale), tiles('listen', earListenSets(), 'Listen'), '<label>Scale <select id="earLScale">' + opts(EAR.lscale) + '</select></label>') +
-    lvCard('Sing', 'See the syllable and sing it. One new pitch joins each time.', libPathColor(EAR.scale), tiles('sing', earSingLevels(EAR.scale), 'Sing'), '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>') + '</div>' +
-    '<div class="lv-grid one">' + lvCard('Play it back', 'Hear a short pattern from a song, play it back, then play it in every key.', '#7556dc', EAR_PLAY.map((lv, i) => {
+  document.getElementById('earHome').innerHTML = '<div class="hl-list">' +
+    hlCard('Listen', 'Hear a note and know its name.', hlBright(libPathColor(EAR.lscale)), tiles('listen', earListenSets(), 'Listen'), '<label>Scale <select id="earLScale">' + opts(EAR.lscale) + '</select></label>') +
+    hlCard('Sing', 'See it, then sing it.', hlBright(libPathColor(EAR.scale)), tiles('sing', earSingLevels(EAR.scale), 'Sing'), '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>') +
+    hlCard('Play it back', 'Hear a tune, then play it in every key.', '#c58cf0', EAR_PLAY.map((lv, i) => {
       const best = earBest('play', i);
       return lvRow('data-earmode="play" data-earlv="' + i + '"', i, 'Play it back', 'Five songs by ear', best ? 'Best ' + best : '', best / 5);
     }).join('')) + '</div>';
+  hlDraw(document.getElementById('earHome'));
 }
 function earOpen(mode, level){
   earStop();
@@ -12520,7 +12756,7 @@ const FS_VIDEOS = [{ id: 'engine', t: 'Engine Engine', src: 'https://app.members
 // a video with a lesson (a song in FS_SONGS with the same vid) shows the lesson's steps on its row and a button under the video
 const fsVidSong = id => FS_SONGS.findIndex(S => S.vid === id);
 function fsVidsRender(){ const el = document.getElementById('fsVids'); if (!el) return; const d = fsGet();
-  el.innerHTML = lvCard('Song videos', 'Tap a song to watch it on its own page, then learn it step by step.', '#e0763c', FS_VIDEOS.map((v, i) => { const si = fsVidSong(v.id), tot = si >= 0 ? fsHands(si).length * 3 : 9; let n = 0; if (si >= 0) fsHands(si).forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, si, 'song', h, st)) n++; })); return lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, n ? n + ' of ' + tot + ' steps' : '', n / tot); }).join('')); }
+  el.innerHTML = hlCard('Song videos', 'Watch it, then learn it step by step.', '#ff8f70', FS_VIDEOS.map((v, i) => { const si = fsVidSong(v.id), tot = si >= 0 ? fsHands(si).length * 3 : 9; let n = 0; if (si >= 0) fsHands(si).forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, si, 'song', h, st)) n++; })); return lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t, n ? n + ' of ' + tot + ' steps' : '', n / tot); }).join('')); hlDraw(el); }
 function fsVidOpen(id){ const v = FS_VIDEOS.find(x => x.id === id); if (!v) return; document.getElementById('fsVTitle').textContent = v.t; document.getElementById('fsVFrame').src = v.src; const si = fsVidSong(id), b = document.getElementById('fsVLesson'); b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : ''; const pg = document.getElementById('fsVPage'); pg.hidden = false; pg.scrollTop = 0; }
 // leaving the page unloads the video, so it stops playing
 function fsVidClose(){ const p = document.getElementById('fsVPage'); if (!p || p.hidden) return; p.hidden = true; document.getElementById('fsVFrame').src = 'about:blank'; }
@@ -12647,13 +12883,14 @@ function fsRender(){
   const host = fsEl('fsLevels'); if (!host) return;
   fsEl('fsNote').textContent = fsName(FS.pc);
   document.querySelectorAll('[data-fspair]').forEach(b => b.classList.toggle('on', Number(b.dataset.fspair) === FS.pair));
-  const d = fsGet(), card = (ex, title, sub, color) => lvCard(title, sub, color, FS_LEVELS.map((L, i) => { const n = fsStars(d, i, ex); return lvRow('data-fslv="' + ex + ':' + i + '"', i, fsTitle(L), fsShort(L), n ? n + ' of 3 stars' : '', [0, 0.34, 0.67, 1][n]); }).join(''));
+  const d = fsGet(), card = (ex, title, sub, color) => hlCard(title, sub, color, FS_LEVELS.map((L, i) => { const n = fsStars(d, i, ex); return lvRow('data-fslv="' + ex + ':' + i + '"', i, fsTitle(L), fsShort(L), n ? n + ' of 3 stars' : '', [0, 0.34, 0.67, 1][n]); }).join(''));
   const [a, b] = FS_PAIRS[FS.pair];
-  host.innerHTML = card('one', 'The One Note Exercise', 'One note, five fingers, four rhythms. Each note moves to a new finger: 1 2 3 4 5 4 3 2, then land on 1.', '#3fa36b');
+  host.innerHTML = card('one', 'The One Note Exercise', 'One note, five fingers, four rhythms.', '#7fd98c');
   const sh = fsEl('fsSongs');
-  if (sh) sh.innerHTML = lvCard('Black Key Songs', 'Songs on the black keys. Each song: right hand, then left hand, then both hands.', '#7b5bd6',
+  if (sh) sh.innerHTML = hlCard('Black Key Songs', 'Right hand, left hand, then both.', '#b39cf4',
     fsSongOrder().map((S, i) => { const tot = fsHands(S.ix).length * 3; let n = 0; fsHands(S.ix).forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, S.ix, 'song', h, st)) n++; })); return lvRow('data-fssong="' + S.ix + '"', i, S.t, S.t, n ? n + ' of ' + tot + ' steps' : '', n / tot); }).join(''));
-  fsEl('fsLevels2').innerHTML = card('int', 'The Interval Exercise: fingers ' + a + ' and ' + b, 'Every interval up from ' + fsName(FS.pc) + (FS.pair === 0 ? ' to the octave' : ' to a perfect fifth') + '. Say the solfege and the finger numbers as you play.', '#2f6fd6');
+  fsEl('fsLevels2').innerHTML = card('int', 'The Interval Exercise: fingers ' + a + ' and ' + b, 'Every interval up from ' + fsName(FS.pc) + (FS.pair === 0 ? ' to the octave' : ' to a perfect fifth') + '.', '#62b8f0');
+  ['fsSongs', 'fsLevels', 'fsLevels2'].forEach(id => hlDraw(fsEl(id)));
 }
 // ----- the pop-up for one level -----
 function fsSetPart(el){ const pr = el.dataset.fspart; FS.part = pr ? pr.split('-').map(Number) : null; FS.partId = el.dataset.fspid || ''; FS.mine = null; FS.handMine = false; }
@@ -13089,8 +13326,9 @@ function nkName(pc, names){ return names === 'flat' ? NK_FLAT[pc] : names === 'b
 function nkRender(){
   const host = nkEl('nkLevels'); if (!host) return;
   const d = nkGet();
-  host.innerHTML = lvCard('Name the Key', 'A key lights up. Tap its name. White keys first, then sharps, then flats.', '#d9628f',
+  host.innerHTML = hlCard('Name the Key', 'A key lights up. Tap its name.', '#f07fb0',
     NK_LEVELS.map((L, i) => lvRow('data-nklv="' + i + '"', i, L.t, L.t, d[i] ? 'Best ' + d[i] + '%' : '', d[i] ? d[i] / 100 : 0)).join(''));
+  hlDraw(host);
   if (!NK.run) nkEl('nkGame').hidden = true;
 }
 function nkStart(lv){
@@ -13635,8 +13873,9 @@ const gmScored = G => G.levels.map((L, i) => i).filter(i => !G.levels[i].board);
 // ----- the card on First Steps -----
 function gmHome(){
   const host = gmEl('gmHome'); if (!host) return; const d = gmGet();
-  host.innerHTML = '<section class="lv-card gm-card" style="--c:#f0a860"><div class="lv-head"><h3><i aria-hidden="true"></i>Games</h3><p>Drag it, tap it, play it.</p></div><div class="gm-grid">' + GM_GAMES.map(G => { const b = d[G.id] || {}, sc = gmScored(G), n = sc.filter(i => b[i]).length;
-    return '<button type="button" class="gm-pick" style="--c:' + G.c + '" data-gmopen="' + G.id + '" aria-label="' + G.t.replace('?', '') + ', ' + n + ' of ' + sc.length + ' levels done"><svg viewBox="0 0 64 52" aria-hidden="true" font-family="Montserrat,system-ui,sans-serif">' + G.ic + '</svg><span>' + G.t + '</span><span class="gm-pips" aria-hidden="true">' + sc.map(i => '<i class="' + (b[i] ? 'on' : '') + '"></i>').join('') + '</span></button>'; }).join('') + '</div></section>';
+  host.innerHTML = '<section class="hl-sec" style="--c:#f0a860"><div class="hl-head"><h3>Games</h3><p>Drag it, tap it, play it.</p></div>' + hlTrack(GM_GAMES.map(G => { const b = d[G.id] || {}, sc = gmScored(G), n = sc.filter(i => b[i]).length;
+    return '<button type="button" class="hl-stop" style="--c:' + G.c + '" data-gmopen="' + G.id + '" aria-label="' + G.t.replace('?', '') + ', ' + n + ' of ' + sc.length + ' levels done"><span class="hl-dot"><svg viewBox="0 0 64 52" aria-hidden="true" font-family="Montserrat,system-ui,sans-serif">' + G.ic + '</svg></span><span class="hl-cap"><b>' + G.t + '</b></span><span class="gm-pips" aria-hidden="true">' + sc.map(i => '<i class="' + (b[i] ? 'on' : '') + '"></i>').join('') + '</span></button>'; }).join(''), 'gm') + '</section>';
+  hlDraw(host);
 }
 // ----- a round -----
 function gmOpen(id, lv){
@@ -14262,10 +14501,11 @@ function rhShowHome(){
 function rhHome(){
   try { opaCutAll(); } catch (e) {}
   const home = document.getElementById('rhHome'); home.hidden = false;
-  home.innerHTML = lvViewRow() + '<div class="lv-grid two">' + lvCard('Hear the rhythm', 'Hear a measure and name each rhythm.', '#1f8a5b', rhTiles()) +
-    lvCard('Write the counts', 'See a measure and give the count under each note.', '#0e7490', ctTiles()) +
-    lvCard('Tap the rhythm', 'Tap the measure in time, one hand or two thumbs.', '#b45309', tpTiles()) +
-    (window.abReady ? lvCard('Add the beats', 'Add the notes together. How many beats do they make?', '#7c3aed', abTiles()) : '') + '</div>';
+  home.innerHTML = '<div class="hl-list">' + hlCard('Hear the rhythm', 'Hear it, then name it.', '#5fd0d8', rhTiles()) +
+    hlCard('Write the counts', 'See it, then count it.', '#62b8f0', ctTiles()) +
+    hlCard('Tap the rhythm', 'Tap it in time, one hand or two.', '#f0a860', tpTiles()) +
+    (window.abReady ? hlCard('Add the beats', 'How many beats do they make?', '#c58cf0', abTiles()) : '') + '</div>';
+  hlDraw(home);
   const ab = document.getElementById('abDrill'); if (ab && window.AB) { ab.hidden = true; window.AB.on = false; }
 }
 function rhEnter(){ if (!document.getElementById('tpDrill').hidden) { tpReset(); return; } if (!document.getElementById('ctDrill').hidden) { if (!CT.on) ctStart(); return; } if (document.getElementById('rhDrill').hidden) rhHome(); else if (!RH.on) rhStart(); }
@@ -16923,21 +17163,18 @@ function tpKeyStars(i, pc){
 function tpLandRender(){
   const box = document.getElementById('tpLand'), L = window.tpLib;
   if (!L) { box.innerHTML = ''; return; }
-  const { libParts, libKey, keySig, kpTag, libPathColor, cardHTML } = L;
-  if (typeof kpRoad !== 'function' || !KP_ORDER) { box.innerHTML = ''; return; }
+  const { libParts, libKey, keySig, kpTag, libPathColor, dotsFor } = L;
   const at = n => HOUSES.findIndex(h => h.name === n), aeol = at('Aeolian (natural minor)');
   const head = [[at('Ionian (Major)')], [at('Dorian')], [at('Phrygian')], [at('Lydian')], [at('Mixolydian')], [aeol, { t: 'Aeolian', k: 'Mode' }], [at('Locrian')],
     [aeol, { t: 'Natural minor', k: 'Minor' }], [at('Harmonic minor')], [at('Melodic minor')], [at('Major pentatonic')], [at('Minor pentatonic')]];
   const order = head.concat(tpHouses().map(i => [i]).filter(([i]) => !head.some(([j]) => j === i)));
-  const R = kpRoad();
-  box.innerHTML = order.map(([i, name]) => {
-    const h = HOUSES[i], p = name || libParts(h.name);
-    return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' +
-      cardHTML(h, i, name).replace('data-type=', 'data-tptype=').replace(/12 keys · \d+ notes/, (h.name === 'Ionian (Major)' ? '3 paths' : '1 path') + ' · 12 keys') +
-      '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + KP_FOURTHS.map((pc, j) =>
-        '<button type="button" class="kp-stop" style="left:' + R.P[j][0] + 'px;top:' + R.P[j][1] + 'px" data-tptype="' + i + '" data-tpkey="' + pc + '" aria-label="' + tpEsc(libKey(i, pc) + ' ' + p.t + ' path') + '">' + tpKeyStars(i, pc) + libKey(i, pc).replace(/(♭|♯)/, '<small>$1</small>') +
-        '<i>' + kpTag(j + 1, keySig(i, pc)) + '</i></button>').join('') + '</div></div></section>';
-  }).join('');
+  box.innerHTML = '<div class="hl-list">' + order.map(([i, name]) => {
+    const h = HOUSES[i], p = name || libParts(h.name), col = hlBright(libPathColor(i));
+    return '<section class="hl-sec" style="--c:' + col + ';--kc:' + col + '"><button type="button" class="hl-name" data-tptype="' + i + '" aria-label="Open ' + tpEsc(p.t) + ' path"><em>' + tpEsc(p.k) + '</em><span class="hl-head"><h3>' + tpEsc(p.t) + '</h3></span><span class="ldots" aria-hidden="true">' + dotsFor(h) + '</span></button>' +
+      hlTrack(KP_FOURTHS.map((pc, j) => { const st = tpKeyStars(i, pc);
+        return '<button type="button" class="hl-stop' + (st.includes('class="on"') ? ' got' : '') + '" data-tptype="' + i + '" data-tpkey="' + pc + '" aria-label="' + tpEsc(libKey(i, pc) + ' ' + p.t + ' path') + '"><span class="hl-dot"><span>' + libKey(i, pc).replace(/(♭|♯)/, '<small>$1</small>') + '</span></span>' + st + '<span class="hl-cap"><i>' + kpTag(j + 1, keySig(i, pc)) + '</i></span></button>'; }).join(''), 'kp') + '</section>';
+  }).join('') + '</div>';
+  hlDraw(box);
 }
 function tpEnter(){
   try { pianoLoad(); } catch (e) {}
@@ -17107,7 +17344,7 @@ var OPA_DB = { url: 'https://uatwdodpvxfxutzzkkfz.supabase.co', key: 'sb_publish
 var opaSb = null, opaUser = null;
 function opaClient(){
   if (opaSb) return opaSb;
-  if (!window.supabase || !window.supabase.createClient) return null;
+  if (OPA_MOVING || !window.supabase || !window.supabase.createClient) return null;
   opaSb = window.supabase.createClient(OPA_DB.url, OPA_DB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
   opaSb.auth.onAuthStateChange((ev, session) => { opaAuthUser = session ? session.user : null; opaUserNow(); });
   opaSb.auth.getSession().then(r => { opaAuthUser = r.data && r.data.session ? r.data.session.user : null; opaAuthChecked = true; opaUserNow(); }, () => { opaAuthChecked = true; opaUserNow(); });
@@ -17143,6 +17380,7 @@ async function opaCodeStart(){
     if (scan && kept) opaSb.rpc('opa_code_close', { p_session: kept.s }).then(() => {}, () => {});
     opaCode = { s: scan ? d.session : kept.s, id: d.id, u: d.username };
     try { localStorage.setItem('opaCode', JSON.stringify(opaCode)); } catch (e) {}
+    if (scan) await opaKeep(scan, d.username);
     opaScanDone(); opaCodeBusy = false; gateFeed(''); opaUserNow(); return;
   }
   if (!scan) try { localStorage.removeItem('opaCode'); } catch (e) {}
@@ -17157,6 +17395,27 @@ async function opaCodeStart(){
   }
   opaCodeBusy = false; opaUserNow(); gateFeed(msg + ' You can also sign in with your email.', 'no');
 }
+// Bryant (Dec 24): the codes "need to be accessible... if they need to download it onto their phone so they'll have easy access to
+// get into their accounts." A phone can't scan its own screen, so Bryant sends the code as a link (Send link on his sheet). One tap
+// opens the app signed in, and this shows how to keep it as an icon. An icon on an iPhone or iPad doesn't share Safari's
+// sign-in, so it has to carry the code itself: the code is back in the address only while this is on the screen.
+function opaKeep(code, name){
+  if (OPA_IN_APP || opaFromIcon || navigator.standalone || !(OPA_IOS || OPA_ANDROID)) return;
+  try { if (localStorage.getItem('opaKeepOff')) return; } catch (e) {}
+  const w = document.createElement('div'), share = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="vertical-align:-4px"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 11H5v10h14V11h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  w.className = 'qrs over'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'keepT');
+  w.innerHTML = '<div class="qrs-card keep"><img src="icon-180.png" width="76" height="76" alt=""><h3 id="keepT">You\'re in, ' + opaEsc(name) + '</h3><p>Put One Path Away on your Home Screen and you\'re one tap from your practice, already signed in.</p><ol>' +
+    (OPA_IOS ? '<li><span>Tap <b>Share</b> ' + share + '. If you don\'t see it, tap <b>•••</b> first.</span></li><li><span>Scroll down and tap <b>Add to Home Screen</b>.</span></li><li><span>Tap <b>Add</b>.</span></li>'
+      : '<li><span>Tap the <b>⋮</b> menu at the top of Chrome.</span></li><li><span>Tap <b>Add to Home screen</b>.</span></li><li><span>Tap <b>Add</b>.</span></li>') +
+    '</ol><button type="button" class="main" data-k="go">Start practicing</button><button type="button" data-k="off">Don\'t show this again</button></div>';
+  document.body.appendChild(w); history.replaceState(null, '', location.pathname + location.search + '#h=' + code);
+  w.querySelector('.main').focus({ preventScroll: true });
+  return new Promise(done => w.addEventListener('click', e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    if (b.dataset.k === 'off') try { localStorage.setItem('opaKeepOff', '1'); } catch (x) {}
+    history.replaceState(null, '', location.pathname + location.search); w.remove(); done();
+  }));
+}
 function opaCodeForget(){ opaScanDone(); try { localStorage.removeItem('opaCode'); } catch (e) {} location.reload(); }
 function opaSignOut(){
   const sb = opaClient(); if (!sb) return;
@@ -17169,6 +17428,7 @@ document.getElementById('gateOther').addEventListener('click', opaCodeForget);
 // Bryant (Dec 23): "obviously we have scan student code, but then let's have an option that says scan teacher code." His teacher
 // code holds only the address of the lesson room's teacher page, no passcode, and that page asks for his passcode itself. So this
 // signs no one in and gives no teacher access: it opens that one page, always from the address written here, never from the code.
+// It stays at the room's first address: his printed code holds it, and his browser keeps his recordings and notes there.
 const OPA_TEACH_PAGE = 'https://dma-lesson-room.netlify.app/teacher.html';
 function opaLib(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 let opaCam = null, opaScanRun = 0;
@@ -17617,12 +17877,11 @@ function opaTeacherOpen(email, body){
 }
 // Bryant (Dec 22): his sheet for one student's QR code: make it, see it, print it, save the picture, replace it, turn it off.
 // Every step is checked on the server (opa_code_*), so only his account can do any of it. The printed code always holds the
-// live app's address, wherever he made it, so a printed cover keeps working.
-var OPA_LIVE = 'https://dmaonepathaway.netlify.app/';
+// live app's address, wherever he made it, so a printed cover keeps working. Codes printed before Dec 24 hold the first address, and work the same.
 function opaQrSvg(url){ const q = window.qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 8, margin: 32, scalable: true }); }
 async function opaQrSheet(key){
   const s = OPA_T && OPA_T.find(x => x.key === key), sb = opaClient(); if (!s || !sb || !s.pids.length) return;
-  const pid = s.code ? s.code.profile_id : s.pids[0], live = location.origin + '/' === OPA_LIVE, w = document.createElement('div');
+  const pid = s.code ? s.code.profile_id : s.pids[0], live = [OPA_LIVE, OPA_FIRST].includes(location.origin + '/'), w = document.createElement('div');
   let code = null, note = '', bad = false, here = false, busy = true, info = s.code;
   w.className = 'qrs'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'QR sign-in code for ' + s.name);
   const url = test => (test ? location.origin + location.pathname : OPA_LIVE) + '#s=' + code;
@@ -17633,8 +17892,9 @@ async function opaQrSheet(key){
         (live ? '' : '<div class="qrs-row"><button type="button" data-q="print-addr"' + (here ? '' : ' class="on"') + '>For printing</button><button type="button" data-q="here"' + (here ? ' class="on"' : '') + '>Try it on this preview</button></div>') +
         '<p>' + (here ? 'This one opens the preview, for testing only. Print and Save picture use the one for the live app.' : 'Scan it with a phone or tablet camera. It opens One Path Away signed in as ' + nm + '.') + '</p>' +
         '<p>' + (info && info.last_used ? 'Last used ' + opaWhen(info.last_used) + '. Signed in on ' + info.devices + (info.devices === 1 ? ' device.' : ' devices.') : 'Not used yet.') + '</p>' +
+        '<button type="button" class="main" data-q="send"' + off + '>' + (navigator.share && (OPA_IOS || OPA_ANDROID) ? 'Send link' : 'Copy link') + '</button><p style="font-size:13px">For a student with one phone: they tap the link and they\'re signed in, with nothing to scan.</p>' +
         '<div class="qrs-row"><button type="button" class="main" data-q="print"' + off + '>Print</button><button type="button" class="main" data-q="save"' + off + '>Save picture</button><button type="button" data-q="new"' + off + '>Replace code</button><button type="button" class="red" data-q="off"' + off + '>Turn off</button></div>' +
-        '<p style="font-size:13px">Anyone holding this code can practice as ' + nm + ' and see ' + nm + "'s scores, and nothing else. If it's lost, tap Replace code.</p>"
+        '<p style="font-size:13px">Anyone holding this code or its link can practice as ' + nm + ' and see ' + nm + "'s scores, and nothing else. If it's lost, tap Replace code.</p>"
       : busy ? '<p>One moment...</p>' : '<p>' + (info && !info.active ? 'The code is turned off.' : 'No code yet.') + '</p><button type="button" class="main" data-q="make">Make a new code</button>') +
       (note ? '<p' + (bad ? ' class="no"' : '') + ' role="status">' + opaEsc(note) + '</p>' : '') + '<button type="button" data-q="close">Close</button></div>';
   };
@@ -17652,6 +17912,7 @@ async function opaQrSheet(key){
     else if (q === 'make') call('opa_code_make', made);
     else if (q === 'new') { if (confirm('Replace the code for ' + s.name + '? The printed one stops working, and every device it signed in is signed out.')) call('opa_code_make', d => { made(d); note = 'New code made. The old one no longer works.'; }); }
     else if (q === 'off') { if (confirm('Turn off the code for ' + s.name + '? It stops working, and every device it signed in is signed out.')) call('opa_code_off', () => { code = null; info = { profile_id: pid, active: false }; s.code = info; opaTeacherTag(s); }); }
+    else if (q === 'send') opaQrSend(s.name, url(false)).then(t => { if (t) { note = t; bad = false; draw(); } });
     else if (q === 'print') opaQrPrint(s.name, opaQrSvg(url(false)));
     else if (q === 'save') opaQrSave(s.name, url(false));
   });
@@ -17661,6 +17922,13 @@ async function opaQrSheet(key){
 function opaTeacherTag(s){
   const b = [...document.querySelectorAll('#tchList [data-tch]')].find(x => x.dataset.tch === s.key), t = b && b.querySelector('.tch-code'); if (!b) return;
   if (s.code && s.code.active) { if (!t) b.querySelector('b').insertAdjacentHTML('beforeend', '<span class="tch-code">QR code on</span>'); } else if (t) t.remove();
+}
+// the student's code as a link: his phone's own share list (Messages, Mail), or copied on a computer. He picks who gets it.
+// Bryant (Dec 24): the message should say what the link does. No name in it, so it reads right on a parent's phone too.
+const OPA_SEND_MSG = "Here's your One Path Away link. Tap it and you're signed in, no password needed. It also shows you how to add it to your Home Screen.";
+async function opaQrSend(name, url){
+  if (navigator.share && (OPA_IOS || OPA_ANDROID)) try { await navigator.share({ text: OPA_SEND_MSG + '\n' + url }); return ''; } catch (e) { if (e && e.name === 'AbortError') return ''; }
+  try { await navigator.clipboard.writeText(OPA_SEND_MSG + '\n' + url); return 'Message and link copied. Paste it into a text or email to ' + name + ' or a parent only.'; } catch (e) { return "The link couldn't be copied here. Use Save picture."; }
 }
 function opaQrPrint(name, svg){
   let p = document.getElementById('opaPrint'); if (!p) { p = document.createElement('div'); p.id = 'opaPrint'; document.body.appendChild(p); }
@@ -17982,6 +18250,20 @@ function opaGate(){
 // the server answers the same for any email, so this has to help the one who gets no code: a student, a new buyer, or a plan that ran out
 function OPA_CODE_SENT(email){ return 'If ' + email + ' has access, a code is on its way. Type it below. No code? Students, use your Hub email. If you bought a plan, use the email you paid with. If your plan ended, tap See the plans.'; }
 // back from paying (welcome.html)
+/* the bold lines take turns while the sign-in screen shows; still for anyone who asked for less motion; gone once somebody is signed in or has just paid */
+(function(){
+  const box = document.getElementById('gateLines'), t = box && box.firstElementChild; if (!t) return;
+  const L = ['Fun music games that keep you playing', 'Track your progress, reach your next level', 'Play on your phone, any place, any time', 'Connect your digital piano and level up your playing', 'Something for every pianist, at every level'];
+  let i = 0;
+  const show = function(){ let paid = false; try { paid = !!sessionStorage.getItem('opaPaid'); } catch (e) {} box.hidden = paid || !document.getElementById('gateMe').hidden; };
+  show(); new MutationObserver(show).observe(document.getElementById('gateMe'), { attributes: true, attributeFilter: ['hidden'] });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const iv = setInterval(function(){
+    if (!box.isConnected) { clearInterval(iv); return; }
+    if (box.hidden || !box.offsetParent || document.hidden) return;
+    t.style.opacity = 0; setTimeout(function(){ i = (i + 1) % L.length; t.textContent = L[i]; t.style.opacity = 1; }, 450);
+  }, 4500);
+})();
 try { if (!OPA_IN_APP && sessionStorage.getItem('opaPaid')) { document.getElementById('gateIntro').textContent = 'Thank you! Type the email you just paid with, and we\'ll send you a code.'; const pe = OPA_PAY.email(); if (pe) document.getElementById('gateEmail').value = pe; } } catch (e) {}
 function gateFeed(t, cls){ const f = document.getElementById('gateFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
 function gateFail(){
@@ -18172,7 +18454,7 @@ async function subLoad(){
   const st = opaStore(); if (!st) return;
   document.getElementById('gateSub').hidden = false;
   document.getElementById('gateAsk').hidden = true;
-  document.getElementById('gateIntro').textContent = 'Sign in or make a free account with your email. Durham Music Academy students: use the email you use for the Hub.';
+  document.getElementById('gateIntro').textContent = 'Sign in or make a free account with your email. Taking lessons? Use your Durham Music Academy Hub email.';
   try { st.addListener('statusChanged', subApply); } catch (e) {}
   try { subApply(await st.status()); } catch (e) {}
   const list = document.getElementById('gateSubList');
@@ -18224,7 +18506,7 @@ document.getElementById('acctSubManage').addEventListener('click', () => { const
 function opaStart(){
   if (opaInApp()) {
     document.getElementById('gateAsk').hidden = true;
-    document.getElementById('gateIntro').textContent = 'Sign in or make a free account with your email. Durham Music Academy students: use the email you use for the Hub.';
+    document.getElementById('gateIntro').textContent = 'Sign in or make a free account with your email. Taking lessons? Use your Durham Music Academy Hub email.';
   }
   subLoad(); if (!opaClient()) gateFail();
 }
