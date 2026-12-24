@@ -4,6 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>One Path Away</title>
 <meta name="description" content="Move your piano playing to the next level: scales, chords, rhythm, note reading and ear training at your own pace, for any age, anywhere.">
+<!-- Bryant (Dec 24): "I want to personalize those links". What a texted link shows: his academy logo ("just use the Dma logo"). The picture's address must be whole, and the first address always works. -->
+<meta property="og:type" content="website"><meta property="og:site_name" content="Durham Music Academy"><meta property="og:title" content="One Path Away"><meta property="og:description" content="Move your piano playing to the next level.">
+<meta property="og:image" content="https://dmaonepathaway.netlify.app/link-app.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Durham Music Academy LLC logo"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f5f5f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="One Path Away">
@@ -36,7 +39,14 @@ function opaScanGrab(){
 }
 if (!opaScanGrab()) { try { opaScanCode = sessionStorage.getItem('opaScan'); } catch (e) {} }
 /* scanned into a tab where the app is already open: start over with the new code */
-addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload(); });</script>
+addEventListener('hashchange', function(){ if (opaScanGrab()) location.reload(); });
+/* Bryant (Dec 24): the app's own address. The first address, dmaonepathaway.netlify.app, stays open for good: printed codes, old links, icons
+   and the iPhone app use it. A browser keeps stars apart for each address, so the first time a browser opens the new one,
+   move.html fetches the stars it kept at the first one. Not from a Home Screen icon: that one can't leave its own address. */
+var OPA_LIVE = 'https://app.durhammusicacademy.com/', OPA_FIRST = 'https://dmaonepathaway.netlify.app/', OPA_MOVING = false;
+if (location.origin + '/' === OPA_LIVE && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches) try {
+  if (!localStorage.getItem('opaMoved')) { localStorage.setItem('opaMoved', '1'); sessionStorage.setItem('opaMoveTo', location.pathname + location.search + location.hash); OPA_MOVING = true; location.replace('/move.html'); }
+} catch (e) {}</script>
 </head><body>
 <div class="opa-gate" id="opaGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="opa-gate-card">
@@ -8295,6 +8305,7 @@ const INTRO = { on: false, t: null, wait: null, hold: null, shown: false, fresh:
 // way out (pagehide); one that is closed for them doesn't get to.
 function introFresh(){
   let was = false, left = false, how = '';
+  if (OPA_MOVING) return false;
   try { const o = sessionStorage; was = o.getItem('opaIntroShown') === '1'; left = o.getItem('opaLeft') === '1'; o.removeItem('opaLeft'); if (o.getItem('opaNoIntro')) { o.removeItem('opaNoIntro'); return false; } } catch (e) {}
   try { how = performance.getEntriesByType('navigation')[0].type; } catch (e) {}
   return !was || left || (how === 'navigate' && !document.wasDiscarded);
@@ -17124,7 +17135,7 @@ var OPA_DB = { url: 'https://uatwdodpvxfxutzzkkfz.supabase.co', key: 'sb_publish
 var opaSb = null, opaUser = null;
 function opaClient(){
   if (opaSb) return opaSb;
-  if (!window.supabase || !window.supabase.createClient) return null;
+  if (OPA_MOVING || !window.supabase || !window.supabase.createClient) return null;
   opaSb = window.supabase.createClient(OPA_DB.url, OPA_DB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
   opaSb.auth.onAuthStateChange((ev, session) => { opaAuthUser = session ? session.user : null; opaUserNow(); });
   opaSb.auth.getSession().then(r => { opaAuthUser = r.data && r.data.session ? r.data.session.user : null; opaAuthChecked = true; opaUserNow(); }, () => { opaAuthChecked = true; opaUserNow(); });
@@ -17208,6 +17219,7 @@ document.getElementById('gateOther').addEventListener('click', opaCodeForget);
 // Bryant (Dec 23): "obviously we have scan student code, but then let's have an option that says scan teacher code." His teacher
 // code holds only the address of the lesson room's teacher page, no passcode, and that page asks for his passcode itself. So this
 // signs no one in and gives no teacher access: it opens that one page, always from the address written here, never from the code.
+// It stays at the room's first address: his printed code holds it, and his browser keeps his recordings and notes there.
 const OPA_TEACH_PAGE = 'https://dma-lesson-room.netlify.app/teacher.html';
 function opaLib(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 let opaCam = null, opaScanRun = 0;
@@ -17656,12 +17668,11 @@ function opaTeacherOpen(email, body){
 }
 // Bryant (Dec 22): his sheet for one student's QR code: make it, see it, print it, save the picture, replace it, turn it off.
 // Every step is checked on the server (opa_code_*), so only his account can do any of it. The printed code always holds the
-// live app's address, wherever he made it, so a printed cover keeps working.
-var OPA_LIVE = 'https://dmaonepathaway.netlify.app/';
+// live app's address, wherever he made it, so a printed cover keeps working. Codes printed before Dec 24 hold the first address, and work the same.
 function opaQrSvg(url){ const q = window.qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 8, margin: 32, scalable: true }); }
 async function opaQrSheet(key){
   const s = OPA_T && OPA_T.find(x => x.key === key), sb = opaClient(); if (!s || !sb || !s.pids.length) return;
-  const pid = s.code ? s.code.profile_id : s.pids[0], live = location.origin + '/' === OPA_LIVE, w = document.createElement('div');
+  const pid = s.code ? s.code.profile_id : s.pids[0], live = [OPA_LIVE, OPA_FIRST].includes(location.origin + '/'), w = document.createElement('div');
   let code = null, note = '', bad = false, here = false, busy = true, info = s.code;
   w.className = 'qrs'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'QR sign-in code for ' + s.name);
   const url = test => (test ? location.origin + location.pathname : OPA_LIVE) + '#s=' + code;
