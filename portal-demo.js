@@ -19,6 +19,15 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
   var invoices = [['rivers', '3012', '2027-01-02', '2027-01-05', 450, 450], ['rivers', '2987', '2026-12-01', '2026-12-01', 450, 0], ['rivers', '2951', '2026-11-01', '2026-11-01', 450, 0], ['rivers', '2914', '2026-10-01', '2026-10-01', 450, 0],
     ['okoro', '3015', '2027-01-02', '2027-01-02', 260, 0], ['okoro', '2990', '2026-12-01', '2026-12-01', 260, 0]].map(function (v, i) { return { id: 'I' + i, payer: v[0], number: v[1], issued: v[2], due: v[3], total: v[4], left: v[5] }; });
   var payments = [['rivers', '2026-12-02', 450], ['rivers', '2026-11-03', 450], ['rivers', '2026-10-02', 450], ['okoro', '2027-01-02', 260], ['okoro', '2026-12-01', 260]].map(function (v, i) { return { id: 'P' + i, payer: v[0], paid_on: v[1], total: v[2], refund: false }; });
+  // the video lessons' names and lengths are the real ones from the Hub. Only the video that is already open in One Path Away has its address here; the others come from the server after sign-in
+  var watch = [
+    ['One Finger Tip Away', 'Placement, precision and posture, the way you sit and touch the keys.', [['Feet, seat and fingertips', 89], ['Finding your fingertips', 103], ['The one note exercise', 161], ['Breath and the chromatic scale', 205], ['Playing with the drums', 260]]],
+    ['Reading notes, phase one', 'From C3 to G4, the first ten notes on the staff.', [['The G and F clefs, and middle C', 172], ['C4, G4 and F3', 194], ['C4 to G4, one at a time', 274], ['C4 to G4 in 60 seconds', 102], ['Five notes in 30 seconds', 162], ['Mixed notes, 30 then 15 seconds', 119], ['Bass clef notes in 60 seconds', 200], ['Bass clef, 45 seconds', 97], ['C3 to G3 in 30 seconds', 81], ['Ten notes in 60 seconds', 110], ['Ten notes in 45 seconds', 91], ['Ten notes in 30 seconds', 113], ['Ten notes in 20 seconds', 127]]],
+    ['Reading notes, phase two', 'More of the staff, from G3 to D5.', [['G3 to D5 in 60 seconds', 219], ['G3 to D5 in 45 seconds', 200], ['G3 to D5 in 30 seconds', 145]]],
+    ['The five note C major scale', 'Your first five notes, one hand and then both.', [['Right hand', 154], ['Left hand', 173], ['Both hands', 175]]],
+    ['C major scale mastery', 'The whole scale in small clusters.', [['Clusters, right hand', 556], ['Clusters, left hand', 607], ['Clusters, both hands', 621], ['Contrary motion: beet, cherry, jelly', 603]]],
+    ['Songs', 'Learn a whole song, a piece at a time.', [['Engine Engine Number 9', 312, 'w2Va5ZmRqM'], ['Oh How I Love Jesus, part\u00a01', 324], ['Oh How I Love Jesus, part\u00a02', 352], ['Oh How I Love Jesus, part\u00a03', 760]]]
+  ].map(function (s) { return { title: s[0], note: s[1], videos: s[2].map(function (v) { return { title: v[0], seconds: v[1], file: v[2] || '' }; }) }; });
   var HOURS = [[9, 20], [9, 19], [9, 20], [9, 19], [9, 17], [9, 15], null];
   var load = function () { try { return JSON.parse(sessionStorage.getItem('portalDemo')) || []; } catch (e) { return keep.r || []; } };
   var save = function (r) { keep.r = r; try { sessionStorage.setItem('portalDemo', JSON.stringify(r)); } catch (e) {} };
@@ -40,6 +49,7 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
         requests: load().filter(has(s, 'student')).filter(function (r) { return r.status !== 'withdrawn'; }).reverse(),
         payers: p.map(function (k) { return { id: k, name: payers[k] }; }), invoices: invoices.filter(has(p, 'payer')), payments: payments.filter(has(p, 'payer')) };
     },
+    portal_watch: function () { return sees[me()] ? watch : fail('no_access'); },
     portal_open_times: function (a) { return mine(0).length ? free(a.p_minutes) : fail('no_access'); },
     portal_ask: function (a) {
       if (mine(0).indexOf(a.p_student) < 0) fail('no_access');
