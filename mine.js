@@ -38,7 +38,13 @@ const css = mk('style'); css.textContent = `
 .mi-talk{position:relative;flex:none;display:flex;align-items:center;gap:9px;padding:8px 16px;font:700 15px/1.2 Montserrat,system-ui,sans-serif}.mi-talk>.mi-svg{color:#d9b46a;display:grid}
 .mi-n{display:inline-grid;place-items:center;box-sizing:border-box;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#e3132f;color:#fff;font:800 12.5px/1 Montserrat,system-ui,sans-serif}
 .mi-talk .mi-n{position:absolute;right:-6px;top:-7px}
-@media (max-width:480px){.mi-home.both .mi-talk span.w{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mi-home.both .mi-talk{padding:8px 17px}}
+.mi-pip{position:fixed;z-index:9000;top:calc(max(8px,env(safe-area-inset-top,0px)) + 9px);display:grid;justify-items:center;gap:3px;min-width:52px;min-height:46px;color:#fff;font:600 11.5px/1 Montserrat,system-ui,sans-serif;text-decoration:none;text-shadow:0 1px 6px #0f1020;-webkit-tap-highlight-color:transparent}
+.mi-pip[hidden]{display:none}.mi-pip>.mi-svg{display:grid;place-items:center;width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:#1d1c33;box-shadow:inset 0 0 0 1.5px #d9b46a,0 4px 12px -4px rgba(0,0,0,.6);color:#d9b46a}
+.mi-pip .mi-n{position:absolute;left:50%;top:-6px;margin-left:4px;min-width:19px;height:19px;padding:0 5px;font-size:11px;text-shadow:none}
+.mi-pip:active{transform:scale(.95)}.mi-pip:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}
+@media (max-width:700px){html.mi-piped .lib-head-top{margin-top:54px}}
+@media (max-width:480px){html.mi-piped body:has(#hmRoom:not([hidden]))>.opa-who-badge{max-width:22vw}}
+@media (max-width:414px){html.mi-piped body:has(#hmRoom:not([hidden]))>.opa-who-badge b{display:none}}
 @media (max-height:520px){.mi-bar,.mi-talk{min-height:46px;border-radius:16px;padding-top:4px;padding-bottom:4px}.mi-ring{width:36px;height:36px;font-size:12px}.mi-bar{grid-template-columns:36px minmax(0,1fr) 20px}}
 .mi{font:500 16px/1.45 Montserrat,system-ui,sans-serif;color:var(--fg)}
 .mi [hidden]{display:none!important}
@@ -107,25 +113,35 @@ function check(){
     M.d = d.ok ? d : null; keep(); draw(); popMaybe();
   });
 }
-// Messages start switched off (Bryant, Dec 24): a student sees them once the teacher switches them on, or has written to them.
+// Messages are on for every student (Bryant, Dec 24: "On for everyone") until the teacher switches one off. Then only what's already there shows.
 const canTalk = () => TALK_HERE && !!M.d && (M.d.messages_on || !!M.d.talked);
 function draw(){
   const d = M.d, l = d && d.list, talk = canTalk();
   if (!opaTeacher) {
-    box.replaceChildren(); box.hidden = !(l || talk); box.classList.toggle('both', !!(l && talk));
+    box.replaceChildren(); box.hidden = !l;
     if (l) {
       const go = left(l), n = l.items.length, ring = mk('span', 'mi-ring' + (go.length ? '' : ' all'), go.length ? (n - go.length) + '/' + n : svg(I.tick, 22)), a = mk('a', 'mi-bar', ring, mk('span', '', mk('b', '', title(l)), mk('small', '', go.length ? 'Next: ' + go[0].text : 'All done. Nice work!')), svg(I.go, 20));
       ring.style.setProperty('--p', (n - go.length) / n * 100); a.href = '#mylist'; a.setAttribute('aria-label', title(l) + '. ' + (n - go.length) + ' of ' + n + ' done.'); box.append(a);
     }
-    if (talk) box.append(talkLink(l ? 'Messages' : 'Message your teacher', d.unread));
-    fit();
+    place(); fit();
   }
   if (at() === 'mylist' && !opaTeacher) listPage();
 }
+// Bryant (Dec 24): "message your teacher. Just make it like a little icon ... next to the student's profile", with a short version of the words.
+const pip = mk('a', 'mi-pip'), badge = $('opaWhoBadge'); pip.href = '#messages'; pip.id = 'hmTalk'; pip.hidden = true; document.body.append(pip);
+function place(){
+  const on = canTalk() && !opaTeacher && onHome() && !badge.hidden, n = on ? M.d.unread : 0;
+  pip.hidden = !on; document.documentElement.classList.toggle('mi-piped', on); if (!on) return;
+  pip.replaceChildren(svg(I.talk, 19), mk('span', '', 'Message'), ...(n ? [mk('span', 'mi-n', n > 99 ? '99+' : String(n))] : []));
+  pip.setAttribute('aria-label', 'Message your teacher' + (n ? ', ' + n + ' new' : '')); beside();
+}
+function beside(){ const r = badge.getBoundingClientRect(); if (!pip.hidden && r.width && badge.parentNode === document.body) pip.style.right = document.documentElement.clientWidth - r.left + 6 + 'px'; }
+new ResizeObserver(beside).observe(badge); addEventListener('resize', beside);
+new MutationObserver(() => { if (pip.hidden === (canTalk() && !opaTeacher && onHome() && !badge.hidden)) { place(); fit(); } else beside(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 function talkLink(words, n){ const a = mk('a', 'mi-talk', svg(I.talk, 24), mk('span', 'w', words), n ? mk('span', 'mi-n', n > 99 ? '99+' : String(n)) : null); a.href = '#messages'; a.setAttribute('aria-label', words + (n ? ', ' + n + ' new' : '')); return a; }
 // Home fits the screen, and the path takes the height that is left: measure again when this comes or goes
 let tall = null;
-function fit(){ const h = box.hidden ? 0 : box.offsetHeight; if (h === tall || !onHome()) return; tall = h; hrLayout(); requestAnimationFrame(homeFit); }
+function fit(){ const h = (box.hidden ? 0 : box.offsetHeight) + (pip.hidden ? 0 : .5); if (h === tall || !onHome()) return; tall = h; hrLayout(); requestAnimationFrame(homeFit); }
 
 // the list itself, on its page and on the card that opens with the app
 function items(l, after, before){
@@ -156,7 +172,7 @@ function listPage(msg){
     if (!go.length) card.append(mk('div', 'mi-yay', mk('h3', '', "That's your whole list!"), mk('p', '', "You're ready for your lesson. Play something you love, just for fun."), TALK_HERE && M.d.messages_on ? btn('mi-lite', 'Tell your teacher how it went', () => { T.text = T.text || 'I finished my list!'; window.go('messages'); }) : null));
     const s = mk('p', 'mi-say' + (said ? ' no' : ''), said); s.setAttribute('role', 'status'); card.append(s);
   }
-  if (canTalk() && at() === 'mylist') { const a = talkLink('Message your teacher', M.d.unread); a.style.justifySelf = 'start'; card.append(a); }
+  if (canTalk() && at() === 'mylist') { const a = talkLink('Message', M.d.unread); a.style.justifySelf = 'start'; card.append(a); }
   swap(card, 'My list'); back();
 }
 function swap(card, name){ const bar = page.querySelector('.navbar'), y = scrollY; if (bar && bar.dataset.for === name) { [...page.children].slice(1).forEach(c => c.remove()); page.append(card); } else { const n = nav(name); n.dataset.for = name; const b = $('opaWhoBadge'); if (page.contains(b)) document.body.append(b); page.replaceChildren(n, card); opaWhoPlace(); } scrollTo(0, y); }
@@ -219,14 +235,14 @@ const D = { all: null, at: 0, open: null, box: 0 };
 async function deskCheck(){
   const d = await ask('opa_teach_all'); if (!opaTeacher) return; if (!Array.isArray(d)) { box.hidden = true; fit(); return; }
   D.all = d; const n = groups().reduce((a, g) => a + g.unread, 0); D.box = n;
-  if (!OPA_VIEW) { const a = mk('a', 'mi-talk', svg(I.tick, 24), mk('span', '', 'Practice lists')); a.href = '#teacher'; box.replaceChildren(a, talkLink('Messages', n)); box.classList.remove('both'); box.hidden = false; fit(); }
+  if (!OPA_VIEW) { const a = mk('a', 'mi-talk', svg(I.tick, 24), mk('span', '', 'Practice lists')); a.href = '#teacher'; box.replaceChildren(a, talkLink('Messages', n)); box.hidden = false; fit(); }
   tags(); if (at() === 'messages') inbox();
 }
 // one row for each student: sign-ins that the server knows are one student come together
 function groups(){ const by = {}; (D.all || []).forEach(x => { const k = x.learner || x.profile, g = by[k] || (by[k] = { ...x, profiles: [] }); g.profiles.push(x.profile); }); return Object.values(by); }
 const kid = pid => (OPA_T || []).find(s => s.pids.includes(pid));
 async function names(){ if (!D.names) { const r = await sb().from('opa_profiles').select('id,email,username'); if (r.error) return {}; D.names = {}; r.data.forEach(p => { D.names[p.id] = p; }); } return D.names; }
-const onNow = () => { const n = groups().filter(g => g.messages_on).length; return mk('p', 'mi-soft', (n ? n + (n === 1 ? ' student' : ' students') + ' can write to you.' : 'No student can write to you yet.') + ' To switch it on, open a student on the Students page, tap Messages, and tick "can write to me". For a child, get a parent\'s yes first.'); };
+const onNow = () => { const n = groups().filter(g => !g.messages_on).length; return mk('p', 'mi-soft', 'Every student who takes lessons can write to you' + (n ? ', except the ' + n + ' you switched off' : '') + '. To switch one off, open the student on the Students page, tap Messages, and untick "can write to me".'); };
 async function inbox(){
   const nm = await names(); if (at() !== 'messages' || !opaTeacher) return;
   const L = groups().filter(g => g.last).sort((a, b) => (b.unread > 0) - (a.unread > 0) || b.last.at.localeCompare(a.last.at)), key = JSON.stringify([L.map(g => [g.last, g.unread]), groups().filter(g => g.messages_on).length]); if (page.dataset.key === key && page.querySelector('.mi-in')) return; page.dataset.key = key;
@@ -269,7 +285,7 @@ async function desk(pids, name, tab, given){
   function talkTab(){
     chat = talk({ me: 'teacher', label: 'Write to ' + name, hint: 'Your answer', empty: 'No messages yet.', load: () => ask('opa_teach_one', { p_profile: pid, p_seen: true }), send: x => ask('opa_teach_reply', { p_profile: pid, p_body: x }) });
     const sw = mk('input'); sw.type = 'checkbox'; sw.checked = one.messages_on; sw.addEventListener('change', async () => { const r = await ask('opa_teach_messages', { p_profile: pid, p_on: sw.checked }); if (r.fail || !r.ok) sw.checked = !sw.checked; else one.messages_on = sw.checked; });
-    body.append(...chat.els, mk('label', 'mi-sw', sw, name + ' can write to me'), mk('p', 'mi-soft', "Off to start. For a child, get a parent's yes first."), mk('p', 'mi-soft', 'Who can read this: you, and whoever signs in with ' + (one.readers || []).join(' or ') + (one.code ? ", or with the student's QR code" : '') + '.'));
+    body.append(...chat.els, mk('label', 'mi-sw', sw, name + ' can write to me'), mk('p', 'mi-soft', 'Who can read this: you, and whoever signs in with ' + (one.readers || []).join(' or ') + (one.code ? ", or with the student's QR code" : '') + '.'));
   }
   function listTab(){
     if (given) { ed = blank(); add(given); given = null; dirty = true; } else if (!ed && one.draft) ed = start(one.draft);
