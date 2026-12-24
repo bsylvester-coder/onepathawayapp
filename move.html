@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0f1020"><title>One Path Away</title>
+<style>html{background:#0f1020;color:#d6d6e4;font:600 16px/1.4 Montserrat,system-ui,sans-serif}body{margin:0;min-height:100vh;display:grid;place-items:center}p{opacity:0;animation:a .3s 1s forwards}@keyframes a{to{opacity:1}}</style>
+</head><body><p role="status">Bringing your stars along...</p>
+<script>
+/* One Path Away has two addresses (Bryant, Dec 24, 2026), and a browser keeps stars apart for each. This page runs once per browser, in three
+   quick stops: the new address (make a one-time number), the first address (read the stars), and back to the new one (keep them).
+   Only stars and best scores travel, only between these two addresses, and never a sign-in. Whatever goes wrong, it opens the app. */
+(function () {
+  var NEW = 'https://app.durhammusicacademy.com', FIRST = 'https://dmaonepathaway.netlify.app';
+  var STARS = /^(lpp|lppc|tp|fs1|nk1|ab1|gm1|pg1):|^(ngBest|earBest|rhBest|ctBest|tpBest):/; // the same list as OPA_PROG_RE in index.html
+  var hash = location.hash, m;
+  function app() { var to = null; try { to = sessionStorage.getItem('opaMoveTo'); sessionStorage.removeItem('opaMoveTo'); sessionStorage.removeItem('opaMove'); } catch (e) {} location.replace(to && /^\/(?![\/\\])/.test(to) ? to : '/'); }
+  try {
+    if (location.origin === FIRST && (m = /^#n=([a-z0-9]{8,40})$/.exec(hash))) {
+      var o = {}, k, i; for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (STARS.test(k)) o[k] = localStorage.getItem(k); }
+      location.replace(NEW + '/move.html#b=' + m[1] + '.' + encodeURIComponent(JSON.stringify(o))); return;
+    }
+    if (location.origin !== NEW) { app(); return; }
+    if ((m = /^#b=([a-z0-9]+)\.(.*)$/.exec(hash))) {
+      history.replaceState(null, '', location.pathname);
+      if (m[1] === sessionStorage.getItem('opaMove')) { var d = JSON.parse(decodeURIComponent(m[2])); for (var n in d) if (STARS.test(n) && typeof d[n] === 'string' && localStorage.getItem(n) === null) localStorage.setItem(n, d[n]); }
+      app(); return;
+    }
+    if (!sessionStorage.getItem('opaMoveTo')) { app(); return; }
+    var no = ''; crypto.getRandomValues(new Uint32Array(3)).forEach(function (x) { no += x.toString(36); }); no = (no + '00000000').slice(0, 20); sessionStorage.setItem('opaMove', no);
+    // where the first address can't be reached (a school may block it), go straight in after 2.5 seconds
+    var gone = false, go = function (f) { if (!gone) { gone = true; f(); } };
+    setTimeout(function () { go(app); }, 2500);
+    fetch(FIRST + '/move.html', { mode: 'no-cors' }).then(function () { go(function () { location.replace(FIRST + '/move.html#n=' + no); }); }, function () { go(app); });
+  } catch (e) { app(); }
+})();
+</script></body></html>

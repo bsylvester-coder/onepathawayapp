@@ -1,7 +1,7 @@
 /* The student portal (portal.html). Each person sees only what the server gives for the email they signed in with, or for the one student whose QR code they scanned; this page holds no records of its own. */
 (function () {
   // the booking pages in Carly. The three weekly ones are for current students only, and Bryant approves each booking. Empty until they are set up.
-  var LINKS = { portal: 'https://dmaonepathaway.netlify.app/portal.html', app: 'index.html', hub: 'https://hub.durhammusicacademy.com', discovery: 'https://carlyassistant.com/book/bsylvester/consultation-call-with-bryant-sylvester', trial: 'https://carlyassistant.com/book/bsylvester/trial-lesson-with-bryant-sylvester', weekly: { 30: '', 45: '', 60: '' } };
+  var LINKS = { portal: 'https://app.durhammusicacademy.com/portal.html', app: 'index.html', hub: 'https://hub.durhammusicacademy.com', discovery: 'https://carlyassistant.com/book/bsylvester/consultation-call-with-bryant-sylvester', trial: 'https://carlyassistant.com/book/bsylvester/trial-lesson-with-bryant-sylvester', weekly: { 30: '', 45: '', 60: '' } };
   var DB = { url: 'https://uatwdodpvxfxutzzkkfz.supabase.co', key: 'sb_publishable_C4Tdvf2VBGBrRZ43LLHiIw_ZhtEJUzI' }; // the publishable key is meant to be public, as in index.html
   var demo = window.PORTAL_DEMO, sb = demo || !window.supabase ? null : window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
   var app = document.getElementById('app'), sheet = document.getElementById('sheet'), D = null, desk = null, sets = [], tab = 'lessons', openSet = -1, book = { student: '', minutes: 0 };
