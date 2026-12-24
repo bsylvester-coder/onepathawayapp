@@ -8239,7 +8239,8 @@ function introIn(){
   if (typeof opaUser === 'undefined' || !document.getElementById('opaGate').hidden || !document.getElementById('opaWho').hidden) return false;
   return !opaUser || opaProfiles !== null; // no opaUser with the gate open: a subscriber in the iPhone app, who has no username
 }
-function introDue(){ return !INTRO.shown && INTRO.fresh; } // this opening has the intro, now or in a moment
+function introDue(){ return !INTRO.shown && INTRO.fresh; } // this opening has the intro in a moment
+function introFirst(){ return INTRO.on || introDue(); } // on now, or in a moment (INTRO itself can't be seen from opaPlaceBack, further down)
 function introMaybe(){
   if (INTRO.on || !introDue()) return;
   const gated = document.documentElement.classList.contains('gated');
@@ -16950,7 +16951,7 @@ function opaPlaceBack(){
   let p = null; try { p = JSON.parse(localStorage.getItem('opaPlace:' + who)); } catch (e) {}
   const at = location.hash.slice(1), old = !p || !(Date.now() - p.t < OPA_PLACE_MS);
   if (!first) introAgain(); // the next student in the family
-  if (first && (INTRO.on || introDue())) return; // the intro plays, and Home comes after it
+  if (first && introFirst()) return; // the intro plays, and Home comes after it
   if (first) {
     // an address opened on purpose wins over the saved place, and so does a page already picked while signing in
     if (!p || at !== opaHash0 || (at && at !== 'home' && at !== p.h)) return;
