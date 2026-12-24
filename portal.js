@@ -185,7 +185,7 @@
         '<p class="dim" style="margin-top:20px">Times are in your time zone, ' + esc(zoneName()) + '.</p>';
     },
     learn: function () {
-      return '<div class="card app"><img src="icon-192.png" width="192" height="192" alt=""><h2>One Path Away</h2><p>Scales, note reading, ear training and music games. Every round moves your playing up the path.</p><a class="go" href="' + LINKS.app + '" target="_blank" rel="noopener">Open the app</a></div>' +
+      return '<div class="card app"><img src="icon-192.png" width="192" height="192" alt=""><h2>One Path Away</h2><p>Scales, note reading, ear training and music games. Every round moves your playing up the path.</p><a class="go" href="' + LINKS.app + '">Open the app</a></div>' +
         (sets.length ? '<h2 class="head">Video lessons</h2><p class="dim" style="margin-top:8px">Short lessons you can play along with. Pause, go back, and watch one as often as you like.</p>' + sets.map(function (s, i) {
           var on = i === openSet, total = s.videos.reduce(function (n, v) { return n + v.seconds; }, 0);
           return '<div class="set"><h3><button type="button" data-do="set" data-id="' + i + '" id="set-' + i + '" aria-expanded="' + on + '"' + (on ? ' aria-controls="setL"' : '') + '><span><b>' + esc(s.title) + '</b><i>' + s.videos.length + (s.videos.length === 1 ? ' lesson, ' : ' lessons, ') + Math.max(1, Math.round(total / 60)) + ' minutes</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h3>' +

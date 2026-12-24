@@ -74,3 +74,6 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
     call: function (name, a) { return new Promise(function (ok, no) { setTimeout(function () { try { ok(JSON.parse(JSON.stringify(calls[name](a || {})))); } catch (e) { no(e); } }, 120); }); }
   };
 })() : null;
+
+/* TRY PAGE ONLY, comes out before going live: from the made-up portal, Open the app opens the made-up app (try-back.html). */
+if (window.PORTAL_DEMO) document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href="index.html"]'), m = window.PORTAL_DEMO.me() || ''; if (a) { e.preventDefault(); location.href = 'try-back.html?as=' + (/^code:/.test(m) ? 'student' : m === 'bryant@example.com' ? 'teacher' : 'parent'); } }, true);
