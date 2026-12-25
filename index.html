@@ -2742,7 +2742,9 @@ html.lv-list .rh-walk .kp{display:block}
           <div class="kb-staff" id="sgStaff"></div>
           <p class="ng-feed" id="sgFeed" aria-live="polite"></p>
           <div id="sgActs"></div>
-          <div class="kb-big" id="sgKb"></div>
+          <!-- Bryant (Dec 25): "to help students focus on reading the notes": the piano stays closed on every song until this icon is tapped -->
+          <div class="kb-dock" id="sgDock"><button type="button" class="kb-show" id="sgKbB" aria-expanded="false" aria-controls="sgKb" aria-label="Show the piano"><svg viewBox="0 0 32 24" aria-hidden="true"><rect x="1.2" y="1.2" width="29.6" height="21.6" rx="3.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M11 13v9M21 13v9" stroke="currentColor" stroke-width="2"/><path d="M8.6 1.5h4.8v11.3a1.2 1.2 0 0 1-1.2 1.2H9.8a1.2 1.2 0 0 1-1.2-1.2zM18.6 1.5h4.8v11.3a1.2 1.2 0 0 1-1.2 1.2h-2.4a1.2 1.2 0 0 1-1.2-1.2z" fill="currentColor"/></svg></button>
+          <div class="kb-big" id="sgKb" hidden></div></div>
         </div>
         <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="sgKeyPath"></div></div>
       </section>
@@ -2838,6 +2840,7 @@ html.lv-list .rh-walk .kp{display:block}
         <div class="ng-feed" id="fsFeed" aria-live="polite"></div>
         <div class="lpp-actions" id="fsActions"></div>
       </div>
+      <button type="button" class="kb-show" id="fsKbB" aria-expanded="false" aria-controls="fsKb" aria-label="Show the piano" hidden><svg viewBox="0 0 32 24" aria-hidden="true"><rect x="1.2" y="1.2" width="29.6" height="21.6" rx="3.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M11 13v9M21 13v9" stroke="currentColor" stroke-width="2"/><path d="M8.6 1.5h4.8v11.3a1.2 1.2 0 0 1-1.2 1.2H9.8a1.2 1.2 0 0 1-1.2-1.2zM18.6 1.5h4.8v11.3a1.2 1.2 0 0 1-1.2 1.2h-2.4a1.2 1.2 0 0 1-1.2-1.2z" fill="currentColor"/></svg></button>
       <div class="lpp-kb" id="fsKb"></div>
       
     </div>
@@ -13060,7 +13063,7 @@ function fsRender(){
 }
 // ----- the pop-up for one level -----
 function fsSetPart(el){ const pr = el.dataset.fspart; FS.part = pr ? pr.split('-').map(Number) : null; FS.partId = el.dataset.fspid || ''; FS.mine = null; FS.handMine = false; }
-function fsOpen(ex, lv){ fsStop(true); FS.part = null; FS.partId = ''; FS.mine = null; FS.handMine = false; FS.group = null; FS.ex = ex; FS.lv = lv; FS.open = true; FS.shown = null; if (ex !== 'song') FS.hand = 'rh'; const fo = fsFirstOpen(fsGet(), lv, ex); FS.hand = fo[0]; FS.tab = fo[1]; fsEl('fsActions').innerHTML = ''; fsFeed(''); try { pianoLoad(); } catch (e) {} if (FS.drums) try { drumLoad(); } catch (e) {} fsPop(); }
+function fsOpen(ex, lv){ fsStop(true); FS.part = null; FS.partId = ''; FS.mine = null; FS.handMine = false; FS.group = null; FS.ex = ex; FS.lv = lv; FS.open = true; FS.kb = false; FS.shown = null; if (ex !== 'song') FS.hand = 'rh'; const fo = fsFirstOpen(fsGet(), lv, ex); FS.hand = fo[0]; FS.tab = fo[1]; fsEl('fsActions').innerHTML = ''; fsFeed(''); try { pianoLoad(); } catch (e) {} if (FS.drums) try { drumLoad(); } catch (e) {} fsPop(); }
 function fsClose(){ fsStop(true); FS.open = false; FS.set = false; FS.shown = null; fsPop(); fsRender(); if (FS.ex === 'song') sgLandRender(); }
 function fsPop(){
   const body = fsEl('fsBody'), shade = fsEl('fsShade'); if (!body) return;
@@ -13074,7 +13077,7 @@ function fsPop(){
   fsEl('fsPath').innerHTML = song ? '<div class="fs-prow solo">' + fsHands(FS.lv).map((h, i) => { const n = FS_STEPS.filter(st => fsDone(d, FS.lv, 'song', h, st)).length, on = h === FS.hand;
     return '<button type="button" class="fs-pstep' + (n === 3 ? ' done' : '') + (on ? ' on' : '') + '" data-fsgo="' + h + ':' + fsFirstStep(d, FS.lv, h) + '" aria-label="' + fsHandNm(FS.lv, h) + ', ' + n + ' of 3 steps done"><i>' + (n === 3 ? '✓' : i + 1) + '</i>' + fsHandNm(FS.lv, h) + '</button>'; }).join('') + '</div>' : '';
   document.querySelectorAll('[data-fsswitch]').forEach(b => b.classList.toggle('done', fsDone(d, FS.lv, FS.ex, FS.hand, b.dataset.fsswitch)));
-  const what = { learn: 'Your stars. Tap Start here to practice it with no clock, then tap Play to play it in time and earn the star.', practice: 'No clock. The app waits for each right note. Use the finger shown on the key.', play: 'Play with the beat. 80% earns the star for that speed.' }[FS.tab];
+  const what = { learn: 'Your stars. Tap Start here to practice it with no clock, then tap Play to play it in time and earn the star.', practice: 'No clock. The app waits for each right note. Use the finger shown ' + (FS.ex === 'song' ? 'with the note.' : 'on the key.'), play: 'Play with the beat. 80% earns the star for that speed.' }[FS.tab];
   fsEl('fsWhat').innerHTML = '<b>' + (song ? fsHandNm(FS.lv, FS.hand) + ' · ' : '') + 'Step ' + (FS_STEPS.indexOf(FS.tab) + 1) + ' of 3: ' + FS_STEP_NM[FS.tab] + '</b><span>' + what + (song ? ' Fingers ' + (FS.hand === 'both' ? fsSong(FS.lv).fr.join(' ') + ' in the right hand, ' + fsSong(FS.lv).fl.join(' ') + ' in the left' : fsSongFing(FS.lv, FS.hand)) + ' on ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' Play all three keys together on every word. The hands take turns: left hand, right hand, back and forth.' : '') : '') + (song && FS_SONGS[FS.lv].vid ? ' <button type="button" class="ng-chip fs-watch" data-fsvid="' + FS_SONGS[FS.lv].vid + '">Watch the video</button>' : '') + '</span>';
   // on Learn the three cards say what to do; the hand steps and the step line come back on Practice and Play
   fsEl('fsPath').hidden = FS.tab === 'learn'; fsEl('fsWhat').hidden = FS.tab === 'learn';
@@ -13114,7 +13117,7 @@ function fsPop(){
   }
   // Learn is just the list of stars; the music and keys come back while "Hear it" plays
   const showRun = FS.tab !== 'learn' || !!FS.run || !!(FS.shown && FS.shown.kind === 'learn');
-  fsEl('fsRun').hidden = !showRun; fsEl('fsKb').hidden = !showRun; fsEl('fsStopBtn').hidden = !FS.run;
+  fsEl('fsRun').hidden = !showRun; fsKbShow(showRun); fsEl('fsStopBtn').hidden = !FS.run;
   // while a round runs or its result shows, its own buttons (Try again, Practice again) take the big button's place
   fsEl('fsPracGo').hidden = !!(FS.run || (FS.shown && FS.shown.kind === 'wait')); fsEl('fsPlayGo').hidden = !!(FS.run || (FS.shown && FS.shown.kind === 'play'));
   fsMusic(); fsKb();
@@ -13231,6 +13234,9 @@ function fsMusic(){
   if (now) now.innerHTML = ce ? (cg.length > 1 ? '<b>' + cg.map(x => x.nm).join(' ') + '</b><span>' + (ce.hand === 'rh' ? 'right' : 'left') + ' hand, fingers ' + cg.map(x => x.f).join(' ') + '</span>' : (FS.ex === 'int' ? '<b>' + ce.syl + '</b>' : '<b>' + ce.nm + '</b>') + '<span>finger ' + ce.f + '</span>') : '';
 }
 // the keys: the range the hands play in, the bar's notes outlined with their fingers, the note due now marked
+// the songs keep the piano closed so the eyes stay on the notes, and its icon opens it; the exercises always show it (Bryant, Dec 25)
+function fsKbShow(on){ const song = FS.ex === 'song', b = fsEl('fsKbB'), open = on && (!song || !!FS.kb); fsEl('fsKb').hidden = !open; b.hidden = !on || !song; b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Hide the piano' : 'Show the piano'); }
+const fsKbTip = () => FS.ex === 'song' && !FS.kb && LPP.input === 'screen' ? ' Tap the piano below to play on the screen.' : '';
 function fsKb(){
   const host = fsEl('fsKb'); if (!host || !FS.open) return;
   const r = FS.run || FS.shown, isB = m => BLACK_PCS.includes(m % 12), ev = fsEvNow();
@@ -13263,7 +13269,7 @@ async function fsStart(kind, bpm){
   try { if (typeof playing !== 'undefined' && playing) stopPlayback(); } catch (e) {}
   const ev = fsEvNow();
   const r = { kind, ex: FS.ex, lv: FS.lv, hand: FS.hand, part: FS.partId || '', bpm, beat: 60 / bpm, ev, res: [], wrong: 0, cur: -1, started: false, b: -4 };
-  FS.run = r; FS.shown = r; FS.scrolledBar = -1; fsEl('fsActions').innerHTML = ''; fsEl('fsCount').textContent = ''; fsEl('fsRun').hidden = false; fsEl('fsKb').hidden = false;
+  FS.run = r; FS.shown = r; FS.scrolledBar = -1; fsEl('fsActions').innerHTML = ''; fsEl('fsCount').textContent = ''; fsEl('fsRun').hidden = false; fsKbShow(true);
   fsMusic(); fsKb();
   if (kind !== 'learn') {
     if (LPP.input === 'midi' && !window.kbConnected) { fsFeed('Connect your keyboard first: tap the gear at the top.', 'no'); FS.run = null; return; }
@@ -13274,12 +13280,12 @@ async function fsStart(kind, bpm){
     // Practice (Bryant, Dec 20): no tempo. The app waits for each right note; notes that sound together are one step.
     r.groups = []; ev.forEach((e, i) => { const g = r.groups[r.groups.length - 1]; if (g && Math.abs(ev[g[0]].t - e.t) < 1e-6) g.push(i); else r.groups.push([i]); });
     r.g = 0; r.cur = 0; r.started = true;
-    const e0 = ev[0]; fsFeed('No clock. Play ' + fsName(e0.m) + ' with finger ' + e0.f + (r.groups[0].length > 1 ? ', both hands together' : '') + '.');
+    const e0 = ev[0]; fsFeed('No clock. Play ' + fsName(e0.m) + ' with finger ' + e0.f + (r.groups[0].length > 1 ? ', both hands together' : '') + '.' + fsKbTip());
     fsMusic(); fsKb(); fsPop(); return;
   }
   const a = audio(); r.t0 = a.currentTime + 0.35 + 4 * r.beat; r.next = -4; r.ni = 0;
   voiceCount(r.t0, r.beat, '', () => FS.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
-  if (FS.ex === 'song') fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then the song, with each key lighting up.' : 'Four clicks, then play along. Keep your fingers over ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' The hands take turns.' : '') + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
+  if (FS.ex === 'song') fsFeed(kind === 'learn' ? 'Listen and follow the notes: four clicks, then the song.' : 'Four clicks, then play along. Keep your fingers over ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' The hands take turns.' : '') + fsKbTip() + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   else fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then ' + (FS.ex === 'int' ? 'each interval in turn.' : 'every note on a new finger, up to 5 and back down, landing on 1.') : 'Four clicks, then play. ' + (FS.ex === 'int' ? 'Change interval at each bar.' : 'Move to a new finger on every note: 1 2 3 4 5 4 3 2, then land on 1.') + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   try { fsEl('fsRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
   r.timer = setInterval(() => fsTick(r), 25);
@@ -13424,6 +13430,7 @@ document.addEventListener('click', e => {
   const bp = q('[data-fsbpm]'); if (bp) { fsStop(true); if (bp.dataset.fshand && FS.ex === 'song' && FS.hand !== bp.dataset.fshand) FS.hand = bp.dataset.fshand; fsSetPart(bp); FS.bpm = Number(bp.dataset.fsbpm); FS.pick = FS.lv + ':' + FS.ex + ':' + FS.hand + ':' + FS.partId + ':' + FS.bpm; const perf = FS.group === 'performance'; FS.tab = perf ? 'play' : 'practice'; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); if (perf) fsStart('play', FS.bpm); else fsStart('wait', 60); return; }
   if (q('[data-fsagain]')) { const r = FS.shown; fsStart(r ? r.kind : 'learn', r ? r.bpm : 60); return; }
   if (q('#fsStopBtn')) { fsStop(); return; }
+  if (q('#fsKbB')) { FS.kb = !FS.kb; fsKbShow(true); fsKb(); if (FS.kb) try { fsEl('fsKb').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (er) {} return; }
 });
 document.addEventListener('pointerdown', e => {
   const k = e.target.closest('#fsKb [data-fk]'); if (!k) return;
