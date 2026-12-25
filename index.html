@@ -2705,7 +2705,7 @@ html.lv-list .rh-walk .kp{display:block}
     </section>
     </div>
   </div>
-  <!-- The Path of Songs (Bryant, Dec 24): ten song books, 1A to 1E and 2A to 2E. Everything on these two pages is drawn by songs.js -->
+  <!-- The Path of Songs (Bryant, Dec 24): ten song books, 1A to 1E and 2A to 2E, with Gospel, Classical and Christmas beside them. Everything on these two pages is drawn by songs.js, and the songs are in songbooks.js -->
   <div id="libSongs" class="hl-page" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title" id="sgNav">The Path of Songs</span><span></span></nav>
     <header class="hl-hero" data-sec="songs"></header>
@@ -12857,7 +12857,7 @@ function fsVidSay(t){ const e = document.getElementById('fsVMsg'); e.textContent
 async function fsVidOpen(id){
   const i = FS_WATCH.findIndex(x => x.id === id), sc = scVid(id), v = FS_WATCH[i] || sc; if (!v) return;
   const $ = x => document.getElementById(x), vid = $('fsVPlay'), si = fsVidSong(id), b = $('fsVLesson'), nx = $('fsVNext'), next = sc ? scVid(sc.next) : FS_WATCH[i + 1], me = fsVNow = id + ':' + Date.now();
-  $('fsVBack').lastChild.data = sc ? sc.ch ? 'Back to the path' : 'Back to the scale' : 'First Steps';
+  $('fsVBack').lastChild.data = sc ? sc.back || (sc.ch ? 'Back to the path' : 'Back to the scale') : 'First Steps';
   $('fsVTitle').textContent = sc ? '' : v.n ? 'Lesson ' + v.n : v.t; $('fsVNote').innerHTML = sc ? '<b>' + v.t + '</b>' : v.n ? '<b>' + v.t + '</b>' : 'Watch it, then learn it: the hands take turns, a new hand on every word.';
   b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : '';
   nx.hidden = !next; nx.dataset.fsvid = next ? next.id : ''; nx.textContent = next ? 'Next: ' + (next.n ? next.n + ' ' : '') + next.t : '';
@@ -12866,6 +12866,7 @@ async function fsVidOpen(id){
   fsVidFrame(null); vid.pause(); vid.removeAttribute('src'); vid.poster = 'lessons/' + v.f + '.jpg'; vid.load(); vid.setAttribute('aria-label', (v.n ? 'Lesson ' + v.n + ', ' : '') + v.t); fsVidSay('');
   const pg = $('fsVPage'); pg.hidden = false; pg.scrollTop = 0;
   const home = await fsVidHome(v.f); if (fsVNow !== me) return; if (home) return fsVidFrame(home, vid.getAttribute('aria-label'));
+  if (sc && sc.hub) return fsVidSay(opaUser ? 'This lesson isn’t ready yet.' : 'Sign in to watch this lesson.'); // only kept in Membership.io
   const k = await fsVidKey(); if (fsVNow !== me) return;
   if (!k) return fsVidSay(opaUser ? 'This lesson didn’t load. Check your connection, go back and tap it again.' : 'Sign in to watch this lesson.');
   document.cookie = 'lk=' + k + '; path=/lessons/play; max-age=43200; samesite=strict' + (location.protocol === 'https:' ? '; secure' : '');
@@ -17389,7 +17390,7 @@ function opaPlaceSave(){
     if (h === 'library' || h === 'arps') p.q = libSearch.value;
     if (h === 'pathplay') { p.o = opaCopy(TPA, OPA_TPA); p.tc = opaChecks(null, OPA_TP_CHK); }
     if (h === 'progplay') p.o = opaCopy(PG, OPA_PG);
-    if (h === 'songplay' && window.SONGS) p.o = opaCopy(SONGS, ['book', 'n', 'pc', 'bpm']);
+    if ((h === 'songplay' || h === 'songs') && window.SONGS) p.o = opaCopy(SONGS, ['book', 'n', 'pc', 'bpm', 'tab']);
     if (h === 'progressions') p.q = document.getElementById('pgSearch').value;
     if (h === 'notes') { p.o = opaCopy(NG, OPA_NG); if (!opaShut('ngDrill') && NG.lastGo) p.lv = [NG.lastGo[0], NG.level, NG.lastGo[2]]; }
     if (h === 'ear') { p.o = opaCopy(EAR, OPA_EAR); p.o.key = EAR.mode === 'play' && EAR.key0 != null && !opaShut('earDrill') ? EAR.key0 : EAR.key; if (!opaShut('earDrill')) p.lv = [EAR.mode, EAR.level]; }
@@ -17430,7 +17431,7 @@ function opaPlaceBack(){
     [scaleSel, keySel].forEach(x => x.dispatchEvent(new Event('change'))); syncPicks(); showParams();
     if (p.h === 'pathplay') { Object.assign(TPA, p.o); opaChecks(p.tc, OPA_TP_CHK); }
     if (p.h === 'progressions' && p.o) p.h = 'progplay'; // a place kept before Progressions had a front page
-    if (p.h === 'songplay' && window.SONGS) Object.assign(SONGS, p.o);
+    if ((p.h === 'songplay' || p.h === 'songs') && window.SONGS) Object.assign(SONGS, p.o);
     if (p.h === 'progplay') { Object.assign(PG, p.o); document.getElementById('pgPick').value = String(PG.prog); }
     if (p.h === 'progressions') document.getElementById('pgSearch').value = p.q || '';
     if (p.h === 'notes') Object.assign(NG, p.o);
@@ -18674,6 +18675,7 @@ function opaStartOnce(){ if (opaStarted) return; opaStarted = true; opaStart(); 
 if (document.readyState !== 'loading') opaStartOnce(); else addEventListener('DOMContentLoaded', opaStartOnce);
 addEventListener('load', opaStartOnce);
 </script>
+<script src="songbooks.js"></script>
 <script src="songs.js"></script>
 
 <div class="fs-vpage" id="fsVPage" hidden role="dialog" aria-modal="true" aria-labelledby="fsVTitle">

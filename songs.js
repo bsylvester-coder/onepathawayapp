@@ -1,75 +1,60 @@
 // ===== The Path of Songs =====
 // Bryant (Dec 24): "Let's Add the Paths of Songs", "Folk tunes first", and "1A Song Book to 1E Song Book then 2A Book TO
-// 2E song Book ... EACH SONGS BOOK HAS 20 SONGS". Ten books on one path; a book opens once its 20 songs are ready. Every tune
+// 2E song Book ... EACH SONGS BOOK HAS 20 SONGS". Ten books on one path; a book opens once its 20 songs are ready. Dec 25: the
+// books hold folk songs, and Gospel, Classical and Christmas are sections of their own beside them. Every tune
 // here is in the public domain and was checked note by note against a printed source, named beside it (src). Nothing comes from
 // another teaching method. The page looks and works like The Path of Chords: Learn has the steps and stars, Practice waits for
 // the right notes with no clock, and Play is in time with the drums, the metronome and the piano.
 //
-// How a song is written: bars split by |, each note a letter with an optional b or #, then , or ' for an octave down or up, then
-// h (half), d (dotted half) or w (whole); no letter means a quarter note. r is a rest, R a whole bar of rest. The
-// right hand starts at middle C, the left hand an octave lower. rf and lf are the fingers, one for each note. m is the beats in a
-// bar, pick the beats before the first full bar. It is written in C and moves to all 12 keys.
-const SG_BOOKS = [
-  { id: '1A', c: '#cf7a2a', what: 'One hand, then both', songs: [
-    { t: 'Hot Cross Buns', from: 'England', by: 'rh', rh: 'Eh Dh | Cw | Eh Dh | Cw | C C C C | D D D D | Eh Dh | Cw', w: 'Hot cross buns! Hot cross buns! One a pen- ny, two a pen- ny, hot cross buns!', src: 'English folk song, bethsnotesplus.com' },
-    { t: 'Au Clair de la Lune', from: 'France', by: 'rh', rh: 'C C C D | Eh Dh | C E D D | Cw | C C C D | Eh Dh | C E D D | Cw', w: 'Au clair de la lu- ne, mon a- mi Pier- rot, prê- te- moi ta plu- me, pour é- crire un mot.', src: 'Edinburgh Repository of Music, vol. 2, p. 78' },
-    { t: 'Mary Had a Little Lamb', from: 'United States', by: 'rh', rh: 'E D C D | E E Eh | D D Dh | E E Eh | E D C D | E E E E | D D E D | Cw', w: 'Ma- ry had a lit- tle lamb, lit- tle lamb, lit- tle lamb. Ma- ry had a lit- tle lamb, its fleece was white as snow.', src: 'folktunefinder.com 174581' },
-    { t: 'Little Crab Apple Tree', from: 'Germany', by: 'rh', rh: 'Ch E C | Gh F F | E E D D | Cw | Ch E C | Gh F F | E E D D | Cw', src: 'Essen collection E1030, Holzäpfelbäumchen' },
-    { t: 'Sound the Alarm', from: 'Germany', by: 'lh', minor: true, lh: 'Ebh C Eb | Fh Eb Eb | Ebh C Eb | Fh Eb Eb | Fh Eb Eb | Ebh C Eb | Fh Eb Eb | Ebh C Eb | Fh Eb Eb | Ebh Ch', src: 'Essen collection E1279, Hermann sla Lärm an' },
-    { t: 'Go Tell Aunt Rhody', from: 'United States', by: 'lh', lh: 'Eh E D | Ch Ch | Dh Dh | E D Ch | Gh G F | Eh Eh | D C D E | Cw', src: 'flutetunes.com 114, traditional' },
-    { t: 'Pull, White Horse', from: 'Germany', by: 'lh', lh: 'Gh E F | Gh r G | G G E F | Gh rh | E F G F | E D C C | E F G F | E D C C | Eh D D | Ch rh', src: 'Essen collection E1576, Zieh Schimmel zieh' },
-    { t: 'Two Little Hares', from: 'Germany', by: 'lh', pick: 1, lh: 'C | E E E D | Eh D C | C D E F | Gh G F | E C Dh | Ch r', src: 'Essen collection E1110, Ich sah einmal zwei Hasen' },
-    { t: 'The Ring Game', from: 'Germany', by: 'turns', rh: 'Gh Eh | R | C D E F | Gh Eh | R | R | C D E F | Gh Eh | R | Gh Eh | R | Gh Eh | G F E D | Cw', lh: 'R | G G E C | R | R | G G E E | G G E C | R | R | G G E E | R | G G E E | R | R | Cw', src: 'Essen collection K2137, Ding ding Thalering' },
-    { t: 'Frère Jacques', from: 'France', by: 'turns', rh: 'Ch Dh | Eh Ch | R | R | Eh Fh | Gw | R | R | G A G F | Eh Ch | R | R | Ch rh | Cw | Ch rh | Cw', lh: 'R | R | Ch Dh | Eh Ch | R | R | Eh Fh | Gw | R | R | G A G F | Eh Ch | rh Gh | R | rh Gh | Cw',
-      rf: '1 2 3 1 3 4 5 4 5 4 3 2 1 1 1 1 1', lf: '5 4 3 5 3 2 1 2 1 2 3 4 5 1 1 5', w: 'Frè- re Jac- ques, Frè- re Jac- ques, dor- mez- vous? Dor- mez- vous? Son- nez les ma- ti- nes, son- nez les ma- ti- nes. Din, dan, don. Din, dan, don.', src: 'Singing Together, Summer 1951, folkinfo.org' },
-    { t: 'Old MacDonald', from: 'United States', by: 'turns', rh: 'C C C r | R | E E D D | Cd r | C C C r | R | E E D D | Cw', lh: 'rd G | A A Gh | R | rd G | rd G | A A Gh | R | Cw', lf: '2 1 1 2 2 2 1 1 2 5', w: 'Old Mac- Don- ald had a farm, E- I- E- I- O. And on that farm he had a cow, E- I- E- I- O.', src: 'flutetunes.com 12, traditional' },
-    { t: 'Sur le Pont d’Avignon', from: 'France', by: 'turns', rh: 'C C Ch | D D Dh | E F G C | r C D r | C C Ch | D D Dh | E F G C | D r Ch', lh: 'R | R | R | B rh G | R | R | R | r B rh', lf: '1 3 1', w: 'Sur le pont d’A- vi- gnon, l’on y dan- se, l’on y dan- se, sur le pont d’A- vi- gnon, l’on y dan- se tous en rond.', src: 'flutetunes.com 856, traditional French' },
-    { t: 'Lightly Row', from: 'Germany', by: 'both', rh: 'G E Eh | F D Dh | C D E F | G G Gh | G E Eh | F D Dh | C E G G | Cw', lh: 'Cw | Gw | Cw | Cw | Cw | Gw | Cw | Cw', src: 'Essen collection DVA 191, Hänschen klein' },
-    { t: 'The Cuckoo', from: 'Germany', by: 'both', m: 3, rh: 'Gh E | Gh E | D C D | Ch r | D D E | Fh D | E E F | Gh E | Gh E | Gh E | D C D | Cd', lh: 'Cd | Cd | Gd | Cd | Gd | Gd | Cd | Cd | Cd | Cd | Gd | Cd', src: 'Essen collection B0627 and F0776, Kuckuck' },
-    { t: 'All My Little Ducklings', from: 'Germany', by: 'both', rh: 'C D E F | Gh Gh | A A A A | Gw | A A A A | Gw | F F F F | Eh Eh | D D D D | Cw', lh: 'Cw | Cw | Fw | Cw | Fw | Cw | Fw | Cw | Gw | Cw', rf: '1 2 3 4 5 5 5 5 5 5 4 5 5 5 5 4 3 3 3 3 2 2 2 2 2 2 1', src: 'Essen collection K2254, Alle meine Entchen' },
-    { t: 'Winter Is Here', from: 'Germany', by: 'both', rh: 'Eh Fh | Gd F | E E D D | Cw | G G F F | E E D D | G G F F | E E D D | Eh Fh | Gd F | E E D D | Cw', lh: 'Ch Gh | Cw | Ch Gh | Cw | Ch Gh | Ch Gh | Ch Gh | Ch Gh | Ch Gh | Cw | Ch Gh | Cw', src: 'Essen collection B0637, A a a, der Winter der ist da' },
-    { t: 'Three Farmers', from: 'Germany', by: 'both', m: 3, pick: 1, rh: 'C | C C D | Eh C | E E F | Gh C | C C D | Eh C | E E F | Gh G | G G G | G F E | F E D | Ch', lh: 'r | Cd | Cd | Cd | Gd | Cd | Cd | Cd | Gd | Cd | Cd | Gd | Ch', src: 'Essen collection E0161, Es gingen drei Bauern' },
-    { t: 'The Sickle', from: 'Germany', by: 'both', pick: 1, rh: 'C | C E D C | Gh G C | G G F E | Dh r G | F E D C | Gh E C | D E F D | Ch r G | F E D C | Gh E C | D E F D | Ch r', lh: 'r | Cw | Cw | Cw | Gw | Fw | Cw | Gw | Cw | Fw | Cw | Gw | Cd', src: 'Essen collection E0678, Ich hört ein Sichlein rauschen' },
-    { t: 'Twinkle, Twinkle, Little Star', from: 'France', by: 'both', rh: 'C C G G | A A Gh | F F E E | D D Ch | G G F F | E E Dh | G G F F | E E Dh | C C G G | A A Gh | F F E E | D D Ch', lh: 'Cw | Fh Ch | Fh Ch | Gh Ch | Ch Fh | Ch Gh | Ch Fh | Ch Gh | Cw | Fh Ch | Fh Ch | Gh Ch',
-      rf: '1 1 4 4 5 5 4 4 4 3 3 2 2 1 5 5 4 4 3 3 2 5 5 4 4 3 3 2 1 1 4 4 5 5 4 4 4 3 3 2 2 1', w: 'Twin- kle, twin- kle, lit- tle star, how I won- der what you are! Up a- bove the world so high, like a dia- mond in the sky. Twin- kle, twin- kle, lit- tle star, how I won- der what you are!', src: 'Essen collection Q3115, Ah! vous dirai-je, maman' },
-    { t: 'When the Saints Go Marching In', from: 'United States', by: 'both', rh: 'r C E F | Gw | r C E F | Gw | r C E F | Gh Eh | Ch Eh | Dw | r E E D | Cd C | Eh G G | G Fd | rh E F | Gh Eh | Ch Dh | Cw', lh: 'R | Cw | Cw | Cw | Cw | Cw | Cw | Gw | Gw | Cw | Cw | Fw | Fw | Cw | Ch Gh | Cw',
-      w: 'Oh, when the saints go march- ing in, oh, when the saints go march- ing in, oh Lord, I want to be in that num- ber, when the saints go march- ing in.', src: 'folktunefinder.com 125223, printed 1927' }] },
-  { id: '1B', c: '#cc5344' }, { id: '1C', c: '#d9577f' }, { id: '1D', c: '#b06ad6' }, { id: '1E', c: '#7c7bea' },
-  { id: '2A', c: '#4f8fe6' }, { id: '2B', c: '#38a9c9' }, { id: '2C', c: '#35ab8b' }, { id: '2D', c: '#69ab4f' }, { id: '2E', c: '#b3a03a' }];
+// The songs, and how they are written down, are in songbooks.js.
 const SG_RF = { C: 1, D: 2, E: 3, F: 4, G: 5, A: 5, B: 5 }, SG_LF = { C: 5, D: 4, E: 3, F: 2, G: 1, A: 1, B: 1 };
 const SG_BY = { rh: 'Right hand', lh: 'Left hand', turns: 'Hands take turns', both: 'Both hands' };
 const SG_T = [60, 80, 100], SG_SPEED = ['Slow', 'Medium', 'Fast'], SG_PASS = 80, SG_GROUPS = ['pieces', 'pairs', 'performance'];
-const SONGS = window.SONGS = { card: null, btn: null, timer: 0, gen: 0, jam: null, book: 0, n: 0, pc: 0, bpm: 60, part: null, id: '', hand: '', group: null, metro: true, piano: true, mic: false, run: null, lit: {}, done: null };
+const SONGS = window.SONGS = { card: null, btn: null, timer: 0, gen: 0, jam: null, book: 0, n: 0, pc: 0, bpm: 60, part: null, id: '', hand: '', group: null, tab: '', metro: true, piano: true, mic: false, run: null, lit: {}, done: null };
 const sgEl = id => document.getElementById(id), sgSong = () => SG_BOOKS[SONGS.book].songs[SONGS.n];
 const sgEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const sgPretty = nm => nm.replace('b', '♭').replace('#', '♯');
 const sgNames = S => keyNames(HOUSES.findIndex(h => h.name === (S.minor ? 'Aeolian (natural minor)' : 'Ionian (Major)')), SONGS.pc);
+const sgSec = B => B.sec || 'Book ' + B.id, sgTabs = () => ['', ...SG_BOOKS.filter(B => B.sec).map(B => B.id)];
+const SG_LEN = { '': 1, h: 2, d: 3, w: 4, q: 1.5, t: .75, e: .5, s: .25, x: 1 / 3, y: 2 / 3 };
 const sgHandsOf = S => ['rh', 'lh'].filter(h => S[h]);
-// every note and rest of a song in the key on screen: hand, bar, beat t (0 is the first full bar's downbeat), length, key, finger, word
+// Every note and rest of a song in the key on screen: hand, bar, beat t (0 is the first full bar's downbeat), length, key, finger,
+// word. ev holds what is played, each note once; dr holds what is drawn: a chord on one stem, a tied note in its pieces.
+// beat is the length of one click: a quarter note, or a dotted quarter in 6/8 and 9/8.
 function sgMusic(S, pc){
-  const m = S.m || 4, pick = S.pick || 0, shift = pc > 7 ? pc - 12 : pc, was = SONGS.pc; SONGS.pc = pc; const nm = sgNames(S); SONGS.pc = was;
-  const ev = [], rests = []; let bars = 0;
+  const beat = S.sig ? 1.5 : 1, m = S.sig ? parseInt(S.sig, 10) / 2 : S.m || 4, pick = S.pick || 0, was = SONGS.pc; SONGS.pc = pc; const nm = sgNames(S); SONGS.pc = was;
+  const ev = [], rests = [], dr = []; let bars = 0;
   sgHandsOf(S).forEach(hand => {
-    const f = ((hand === 'rh' ? S.rf : S.lf) || '').split(' ').filter(Boolean); let i = 0;
+    const f = ((hand === 'rh' ? S.rf : S.lf) || '').split(' ').filter(Boolean); let i = 0, held = null;
     S[hand].split('|').forEach((bar, b) => {
       let t = b === 0 && pick ? -pick : (b - (pick ? 1 : 0)) * m; bars = Math.max(bars, b + 1);
       bar.trim().split(/\s+/).forEach(k => {
-        if (k === 'R') { rests.push({ hand, bar: b, t, d: m, full: true }); return; }
-        const x = /^([A-Gr])([b#]?)([,']*)([hdw]?)$/.exec(k), d = { '': 1, h: 2, d: 3, w: 4 }[x[4]];
-        if (x[1] === 'r') rests.push({ hand, bar: b, t, d });
+        if (k === 'R') { rests.push({ hand, bar: b, t, d: m, full: true }); held = null; return; }
+        const x = /^(r|[A-G][b#]?[,']*(?:\+[A-G][b#]?[,']*)*)([hdwqtesxy]?)(-?)$/.exec(k), d = SG_LEN[x[2]];
+        if (x[1] === 'r') { rests.push({ hand, bar: b, t, d }); held = null; }
         else {
-          const n = (hand === 'rh' ? 60 : 48) + LETTER_PC[LETTERS.indexOf(x[1])] + (x[2] === '#' ? 1 : x[2] ? -1 : 0) + 12 * ((x[3].match(/'/g) || []).length - (x[3].match(/,/g) || []).length) + shift, s = nm[n % 12];
-          ev.push({ hand, bar: b, t, d, n, nm: s, dia: (Math.floor(n / 12) - 1) * 7 + 'CDEFGAB'.indexOf(s[0]), acc: s[1] === 'b' ? -1 : s[1] === '#' ? 1 : 0, f: Number(f[i]) || (hand === 'rh' ? SG_RF : SG_LF)[x[1]] }); i++;
+          const c = { hand, bar: b, t, d, v: x[2], notes: [], from: held }; if (held) held.to = c;
+          x[1].split('+').forEach((w, j) => {
+            const y = /^([A-G])([b#]?)([,']*)$/.exec(w); let e;
+            if (held) { e = held.notes[j].e; e.d += d; }
+            else { e = { hand, bar: b, t, d, n: (hand === 'rh' ? 60 : 48) + LETTER_PC[LETTERS.indexOf(y[1])] + (y[2] === '#' ? 1 : y[2] ? -1 : 0) + 12 * ((y[3].match(/'/g) || []).length - (y[3].match(/,/g) || []).length), nm: y[1] + y[2], f: Number(f[i]) || (hand === 'rh' ? SG_RF : SG_LF)[y[1]] }; ev.push(e); i++; }
+            c.notes.push({ e });
+          });
+          dr.push(c); held = x[3] ? c : null;
         }
         t += d;
       });
     });
   });
-  ev.sort((a, b) => a.t - b.t || (a.hand === 'rh' ? -1 : 1));
+  // up to the key, or down to it when that keeps the notes nearer the staff
+  const ns = h => ev.filter(e => e.hand === h).map(e => e.n), R = ns('rh'), L = ns('lh'), far = k => (R.length ? Math.max(0, Math.max(...R) + k - 82) + Math.max(0, 55 - Math.min(...R) - k) : 0) + (L.length ? Math.max(0, Math.max(...L) + k - 64) + Math.max(0, 36 - Math.min(...L) - k) : 0);
+  let shift = pc > 7 ? pc - 12 : pc; const other = pc > 7 ? pc : pc - 12; if (pc && far(other) < far(shift)) shift = other;
+  ev.forEach(e => { e.n += shift; const s = pc || S.minor ? nm[e.n % 12] : e.nm; e.nm = s; e.dia = (Math.floor(e.n / 12) - 1) * 7 + 'CDEFGAB'.indexOf(s[0]); e.acc = s[1] === 'b' ? -1 : s[1] === '#' ? 1 : 0; });
+  ev.sort((a, b) => a.t - b.t || (a.hand === b.hand ? a.n - b.n : a.hand === 'rh' ? -1 : 1)); ev.forEach((e, i) => { e.i = i; });
   // the words go with the melody: the right hand, or whichever hand has it when the hands take turns
   if (S.w) { const w = S.w.split(' '); let i = 0, at = null; ev.forEach(e => { if (S.by === 'both' && e.hand === 'lh') return; if (at !== null && Math.abs(at - e.t) < 1e-6) return; at = e.t; e.w = w[i++] || ''; }); }
   const beatOf = b => pick ? (b ? (b - 1) * m : -pick) : b * m;
-  return { ev, rests, bars, m, pick, beatOf, end: beatOf(bars - 1) + (pick ? m - pick : m), hands: sgHandsOf(S) };
+  return { ev, rests, dr, bars, m, beat, pick, beatOf, end: beatOf(bars - 1) + (pick ? m - pick : m), hands: sgHandsOf(S) };
 }
 // ----- stars, kept on the device and sent along with the other stars -----
 const sgWho = () => (typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me';
@@ -93,13 +78,17 @@ function sgRows(g){
 function sgNext(d, groups){ for (const g of groups || SG_GROUPS) for (const r of sgRows(g)) for (const t of SG_T) if ((d.s[SONGS.pc + ':' + sgStep(r.hand, r.id) + ':' + t] || 0) < SG_PASS) return { g, r, t }; return null; }
 const sgRowPct = (d, g) => { let n = 0, a = 0; sgRows(g).forEach(r => SG_T.forEach(t => { a++; if ((d.s[SONGS.pc + ':' + sgStep(r.hand, r.id) + ':' + t] || 0) >= SG_PASS) n++; })); return Math.round(100 * n / a); };
 // ----- the front page: the books on their path -----
+const SG_TUTOR = 'Oh How I Love Jesus'; // Bryant (Dec 25): "the tutorial that we did for Oh How I Love Jesus, that's for gospel repertoire"
+[['Part 1', '5:23'], ['Part 2', '5:52'], ['Part 3', '12:39']].forEach(([t, d], i) => { const id = 'oh-how-i-love-jesus-' + (i + 1); SC_VIDEOS.push({ id, set: SG_TUTOR, t, d, f: id, hub: 1, back: 'The Path of Songs', next: i < 2 ? 'oh-how-i-love-jesus-' + (i + 2) : undefined }); });
 function sgLandRender(){
-  const box = sgEl('sgLand'); if (!box) return;
-  const open = SG_BOOKS.map((B, b) => B.songs ? lvCard('Book ' + B.id, B.songs.length + ' folk songs · ' + B.what, B.c, B.songs.map((S, i) => { const n = sgBest(b, i); return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + SG_BY[S.by].toLowerCase() + ', ' + n + (n === 1 ? ' star' : ' stars') }); }), { kick: 'Song Book', start: true }) : '').join('');
-  const soon = SG_BOOKS.filter(B => !B.songs);
-  box.innerHTML = open + (soon.length ? '<section class="sg-soon" aria-label="Books on the way"><h3>Next on your path</h3><div class="sg-books">' + soon.map(B => '<div class="sg-book" style="--c:' + B.c + '"><small>Song Book</small><b>' + B.id + '</b><span>Coming soon</span></div>').join('') + '</div></section>' : '');
+  const box = sgEl('sgLand'); if (!box) return; if (!sgTabs().includes(SONGS.tab)) SONGS.tab = '';
+  const card = (B, b) => lvCard(sgSec(B), B.songs.length + (B.sec ? ' ' + B.what : ' folk songs · ' + B.what), B.c, B.songs.map((S, i) => { const n = sgBest(b, i); return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + SG_BY[S.by].toLowerCase() + ', ' + n + (n === 1 ? ' star' : ' stars') }); }), { kick: B.sec ? 'Songs' : 'Song Book', start: true });
+  const here = SG_BOOKS.map((B, b) => B.songs && (B.sec ? B.id : '') === SONGS.tab ? card(B, b) : '').join(''), soon = SONGS.tab ? [] : SG_BOOKS.filter(B => !B.songs);
+  const tut = SONGS.tab !== 'Gospel' ? '' : lvCard(SG_TUTOR, 'Watch, then play it', '#b06ad6', SC_VIDEOS.filter(v => v.set === SG_TUTOR).map((v, i) => lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t + ' <b>' + v.d + '</b>', '', 0, { plain: true, label: SG_TUTOR + ', ' + v.t.toLowerCase() + ', ' + v.d })), { kick: 'Video lessons' });
+  box.innerHTML = '<div class="sg-tabs" role="tablist" aria-label="Song books and sections">' + sgTabs().map(t => '<button type="button" role="tab" data-sgtab="' + t + '" aria-selected="' + (t === SONGS.tab) + '"' + (t === SONGS.tab ? ' class="on"' : '') + '>' + (t || 'Books') + '</button>').join('') + '</div>' + tut + here +
+    (soon.length ? '<section class="sg-soon" aria-label="Books on the way"><h3>Next on your path</h3><div class="sg-books">' + soon.map(B => '<div class="sg-book" style="--c:' + B.c + '"><small>Song Book</small><b>' + B.id + '</b><span>Coming soon</span></div>').join('') + '</div></section>' : '');
 }
-function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); Object.assign(SONGS, { book: b, n, part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
+function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); Object.assign(SONGS, { book: b, n, tab: SG_BOOKS[b].sec ? SG_BOOKS[b].id : '', part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
 // ----- the song page -----
 function sgEnter(){
   const play = location.hash === '#songplay', view = sgEl('libSongs');
@@ -110,7 +99,7 @@ function sgEnter(){
 function sgRender(){
   const S = sgSong(), B = SG_BOOKS[SONGS.book], nm = sgNames(S)[SONGS.pc], d = sgGet(), n = sgStars(d, SONGS.pc), last = B.songs.length - 1;
   const ban = sgEl('sgBanner'); ban.style.setProperty('--g1', mixHex(B.c, '#1b1f4b', .28)); ban.style.setProperty('--g2', mixHex(B.c, '#ffffff', .12));
-  ban.innerHTML = '<span class="lkick">Book ' + B.id + ' · Song ' + (SONGS.n + 1) + '</span><span class="lname">' + sgEsc(S.t) + '</span><span class="sg-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span><span class="lfam">' + S.from + ' · ' + SG_BY[S.by] + '</span>' +
+  ban.innerHTML = '<span class="lkick">' + sgSec(B) + ' · Song ' + (SONGS.n + 1) + '</span><span class="lname">' + sgEsc(S.t) + '</span><span class="sg-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span><span class="lfam">' + S.from + ' · ' + SG_BY[S.by] + '</span>' +
     '<button type="button" class="sg-turn l" data-sgturn="-1" aria-label="Song before"' + (SONGS.n ? '' : ' disabled') + '>&lsaquo;</button><button type="button" class="sg-turn r" data-sgturn="1" aria-label="Next song"' + (SONGS.n < last ? '' : ' disabled') + '>&rsaquo;</button>';
   sgEl('sgKey').textContent = sgPretty(nm) + (S.minor ? 'm' : ''); sgEl('sgBpm').textContent = SONGS.bpm;
   const pct = Math.round(SG_GROUPS.reduce((a, g) => a + sgRowPct(d, g), 0) / 3); sgEl('sgPct').textContent = pct; sgEl('sgRing').setAttribute('stroke-dasharray', pct * .9425 + ' 100');
@@ -123,61 +112,104 @@ function sgRender(){
 const sgNow = () => { for (const g of SG_GROUPS) for (const r of sgRows(g)) if (r.hand === (SONGS.hand || 'all') && r.id === SONGS.id) return r; return sgRows('performance')[0]; };
 const sgHand = e => !SONGS.hand || SONGS.hand === 'all' || e.hand === SONGS.hand;
 const sgIn = (e, M) => !SONGS.part || (e.bar >= SONGS.part[0] && e.bar <= SONGS.part[1]);
-// The music, in lines that fit the screen: two bars to a line on a phone, four on a computer. One staff for a song in one hand.
+// The music, in lines that fit the screen: two bars to a line on a phone, four on a computer, fewer where a bar has many notes.
+// One staff for a song in one hand.
+const SG_WIDE = d => d < .3 ? 17 : d < .4 ? 18 : d < .7 ? 20 : d < 1 ? 23 : d < 1.4 ? 27 : d < 1.8 ? 33 : d < 2.5 ? 40 : d < 3.5 ? 48 : 56;
 function sgStaff(){
-  const host = sgEl('sgStaff'), S = sgSong(), M = sgMusic(S, SONGS.pc), box = host.clientWidth - 20 || 330, wide = box > 640, sp = 10, k = wide ? Math.min(1.3, box / 760) : box < 300 ? .8 : .86, W = box / k, ink = '#1b1f4b', wf = wide ? 12.5 : 11.5;
-  const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', clef = 46, first = M.pick ? 1 : 0, T = 'font-family="Montserrat,system-ui,sans-serif"', B = SG_BOOKS[SONGS.book];
-  // how wide a bar has to be: room for each note with its sign, and for the words side by side
-  const ww = e => (e.w || '').length * wf * .56, need = Math.max(...Array.from({ length: M.bars }, (_, b) => { if (b < first) return 0; const L = M.ev.filter(e => e.bar === b); let g = 0;
-    M.hands.forEach(h => { const l = L.filter(e => e.hand === h); for (let i = 1; i < l.length; i++) g = Math.max(g, (l[i].acc ? 31 : 25) / (l[i].t - l[i - 1].t)); }); const l = L.filter(e => e.w); for (let i = 1; i < l.length; i++) g = Math.max(g, ((ww(l[i]) + ww(l[i - 1])) / 2 + 3) / (l[i].t - l[i - 1].t));
-    return Math.max(96, g * M.m + 26); }));
-  let per = Math.max(1, Math.floor((W - clef - 26) / need)); per = per >= 4 ? 4 : per >= 2 ? 2 : 1;
-  const lines = []; for (let b = first; b < M.bars; b += per) lines.push([b === first ? 0 : b, Math.min(M.bars, b + per) - 1]);
-  const words = !!S.w, two = M.hands.length > 1, gapT = 34, wordH = words ? 24 : 0, staffGap = two ? 62 + wordH : 0, tail = two ? 34 : 22 + wordH, sysH = gapT + 4 * sp + (two ? staffGap + 4 * sp : 0) + tail;
-  const res = SONGS.run || SONGS.done, at = SONGS.run && SONGS.run.now != null ? SONGS.run.now : null; let out = '';
-  lines.forEach(([a, z], L) => {
-    const y0 = L * (sysH + 12), yb = h => y0 + gapT + 4 * sp + (h === 'lh' && two ? staffGap + 4 * sp : 0), pickW = a === 0 && first ? 46 : 0, n = z - Math.max(a, first) + 1, sig = L ? 0 : 20, x0 = clef + sig, full = Math.min((W - x0 - pickW - 6) / n, L && n < per ? (W - clef - 6) / per : 1e9);
-    const barX = b => b < first ? x0 : x0 + pickW + (b - Math.max(a, first)) * full, barW = b => b < first ? pickW : full, xEnd = barX(z) + barW(z);
-    const xOf = e => { const b = e.bar, p = b < first ? 12 : 16 + (M.ev.some(q => q.bar === b && q.t === M.beatOf(b) && q.acc) ? 9 : 0); return barX(b) + p + (e.t - M.beatOf(b)) / M.m * (barW(b) - p - (b < first ? 0 : 6)); };
+  const host = sgEl('sgStaff'), S = sgSong(), M = sgMusic(S, SONGS.pc), box = host.clientWidth - 20 || 330, wide = box > 640, sp = 10, k = wide ? Math.min(1.3, box / 760) : box < 300 ? .8 : .86, W = box / k, ink = '#1b1f4b', wf = wide ? 12.5 : 11.5, w = 11.8;
+  const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', clef = 46, first = M.pick ? 1 : 0, T = 'font-family="Montserrat,system-ui,sans-serif"', B = SG_BOOKS[SONGS.book], near = (a, b) => Math.abs(a - b) < 1e-6, starter = SONGS.book === 0;
+  const stepOf = e => e.dia - (e.hand === 'rh' ? 30 : 18), wordW = e => (e.w || '').length * wf * .56;
+  M.dr.forEach(c => { c.st = c.notes.map(n => stepOf(n.e)); c.lo = Math.min(...c.st); c.hi = Math.max(...c.st); });
+  // a sign goes in front of a note that changes from the last one like it in the bar; the first book shows it every time
+  { const h = {}; let hb = ''; M.dr.forEach(c => { const q = c.hand + c.bar; if (q !== hb) { hb = q; for (const x in h) delete h[x]; } c.notes.forEach(n => { const e = n.e, was = h[e.dia]; if (c.from) { h[e.dia] = e.acc; n.sign = false; return; } n.sign = starter ? !!(e.acc || was) : e.acc !== (was || 0); h[e.dia] = e.acc; }); }); }
+  // stems, and the notes that share a beam: the ones inside one beat with nothing between them
+  const beams = []; M.hands.forEach(h => { let g = null; const D = M.dr.filter(c => c.hand === h); D.forEach((c, i) => { const p = D[i - 1], cell = Math.floor(c.t / M.beat + 1e-6); if (c.d < .99 && !near(c.d, 2 / 3)) { if (g && g.cell === cell && g.bar === c.bar && p && near(p.t + p.d, c.t)) g.c.push(c); else { g = { cell, bar: c.bar, c: [c] }; beams.push(g); } } else g = null; }); });
+  M.dr.forEach(c => { c.up = c.lo + c.hi < 8; c.push = !c.up && c.st.some((q, j) => c.st[j + 1] - q === 1) ? w - 1 : 0; });
+  beams.forEach(g => { const a = g.c.reduce((n, c) => n + c.lo + c.hi, 0) / g.c.length; g.c.forEach(c => { c.up = a < 8; if (g.c.length > 1) c.beam = g; }); g.up = a < 8; });
+  // where things stand inside each bar: a column for every beat something starts on, wide enough for its notes, signs and words
+  const cols = Array.from({ length: M.bars }, (_, b) => {
+    const D = M.dr.filter(c => c.bar === b), all = D.concat(M.rests.filter(r => r.bar === b && !r.full)), ts = [...new Set(all.map(c => Math.round(c.t * 1e4) / 1e4))].sort((x, y) => x - y), end = b < first ? 0 : M.beatOf(b) + M.m; let x = b < first ? 12 : 16; const at = [];
+    ts.forEach((t, i) => { const here = D.filter(c => Math.abs(c.t - t) < 1e-3), signs = Math.max(0, ...here.map(c => { const n = c.notes.filter(q => q.sign).length; return (n > 1 ? 18 : n ? 9 : 0) + c.push; })); x += signs; at.push([t, x]);
+      let g = SG_WIDE((i + 1 < ts.length ? ts[i + 1] : end) - t) + (here.some(c => c.d < .99 && c.up && !c.beam) ? 5 : 0); const me = here.flatMap(c => c.notes).find(n => n.e.w && !c0(n, t)), nx = i + 1 < ts.length && D.filter(c => Math.abs(c.t - ts[i + 1]) < 1e-3).flatMap(c => c.notes).find(n => n.e.w); if (me && nx) g = Math.max(g, (wordW(me.e) + wordW(nx.e)) / 2 + 4); x += g; });
+    return { at, need: b < first ? Math.max(46, x + 2) : Math.max(84, x + 5) };
+  });
+  function c0(n, t){ return Math.abs(n.e.t - t) > 1e-3; }
+  const lines = [], room = W - clef - 26, pickW = first ? cols[0].need : 0, sum = (a, z) => { let n = 0; for (let b = a; b <= z; b++) n += cols[b].need; return n; };
+  const fits = (a, z) => sum(a, z) + (a === first ? pickW : 0) <= room, group = (a, z) => a === z || fits(a, z) ? lines.push([a, z]) : (z = Math.min(z, M.bars - 1), group(a, Math.floor((a + z) / 2)), group(Math.floor((a + z) / 2) + 1, z));
+  let per = 4; if (!wide) per = 2; else { let n = 0, bad = 0; for (let b = first; b < M.bars; b += 4) { n++; if (!fits(b, Math.min(M.bars, b + 4) - 1)) bad++; } if (bad > n / 3) per = 2; }
+  for (let b = first; b < M.bars; b += per) group(b, Math.min(M.bars, b + per) - 1);
+  if (first) lines[0][0] = 0;
+  // how high and how low the stems, beams and fingers reach, so that the lines keep clear of each other (0 is a staff's bottom line)
+  const Y = st => -st * sp / 2; M.dr.forEach(c => { c.y1 = Y(c.hi); c.y2 = Y(c.lo); if (c.d < 4) c.end = c.up ? Math.min(c.y1 - 33, -2 * sp) : Math.max(c.y2 + 33, -2 * sp); });
+  beams.forEach(g => { if (g.c.length < 2) return; g.y = g.up ? Math.min(-2 * sp, ...g.c.map(c => c.y1 - 28)) : Math.max(-2 * sp, ...g.c.map(c => c.y2 + 28)); g.c.forEach(c => { c.end = g.y; }); });
+  let last = {}; M.dr.forEach(c => { const L = lines.findIndex(([a, z]) => c.bar >= a && c.bar <= z), sig = c.notes.map(n => n.e.n).join(), same = c.notes.length > 1 && last.h === c.hand && last.L === L && last.sig === sig; last = { h: c.hand, L, sig }; c.nof = !!c.from || same;
+    const top = Math.min(c.y1 - 5, c.end == null ? 0 : c.end), bot = Math.max(c.y2 + 5, c.end == null ? -99 : c.end), n = c.notes.length; c.fy = c.hand === 'rh' ? Math.min(-4 * sp - 8, top - 7) : Math.max(17, bot + 13); c.top = c.hand === 'rh' ? c.fy - 11 : top; c.bot = c.hand === 'rh' ? bot : c.fy + (c.nof ? 0 : (n - 1) * 11); });
+  const words = !!S.w, two = M.hands.length > 1, ex = (h, key, f) => f(...M.dr.filter(c => c.hand === h).map(c => c[key])), has = h => M.hands.includes(h), wordH = words ? 24 : 0, h1 = has('rh') ? 'rh' : 'lh';
+  const gapT = Math.max(34, 4 + -ex(h1, 'top', Math.min) - 4 * sp), staffGap = two ? Math.max(62, Math.max(0, ex('rh', 'bot', Math.max)) + Math.max(0, -ex('lh', 'top', Math.min) - 4 * sp) + 16) + wordH : 0, tail = two ? Math.max(34, ex('lh', 'bot', Math.max) + 8) : Math.max(22, ex(h1, 'bot', Math.max) + 6) + wordH, sysH = gapT + 4 * sp + (two ? staffGap + 4 * sp : 0) + tail;
+  const res = SONGS.run || SONGS.done, at = SONGS.run && SONGS.run.now != null ? SONGS.run.now : null, shade = e => { const r = res && res.res[e.i]; return at !== null && near(e.t, at) && sgHand(e) ? '#c2410c' : r === 'ok' ? '#1f8a5b' : r === 'near' ? '#b7791f' : r === 'no' || r === 'miss' ? '#c53030' : ink; }; let out, was = 1;
+  const line = (x1, y1, x2, y2, c, t) => '<line x1="' + x1 + '" x2="' + x2 + '" y1="' + y1 + '" y2="' + y2 + '" stroke="' + c + '" stroke-width="' + t + '"/>', dot = (x, y, c) => '<circle cx="' + x + '" cy="' + y + '" r="2" fill="' + c + '"/>', glyph = (x, y, c, g, a) => '<text x="' + x + '" y="' + y + '" ' + F + ' fill="' + c + '"' + (a || '') + '>' + g + '</text>';
+  const parts = lines.map(([a, z], L) => { out = '';
+    const y0 = L * (sysH + 12), yb = h => y0 + gapT + 4 * sp + (h === 'lh' && two ? staffGap + 4 * sp : 0), x0 = clef + (L ? 0 : 20), pick = a === 0 && first ? pickW : 0, a1 = Math.max(a, first), need = sum(a1, z) + pick; let grow = (W - x0 - 6) / need; if (L && z - a1 + 1 < per && L === lines.length - 1) grow = Math.min(grow, Math.max(was, 1) * 1.15); was = grow;
+    const left = {}; { let x = x0; for (let b = a; b <= z; b++) { left[b] = x; x += cols[b].need * grow; } left[z + 1] = x; }
+    const barX = b => left[b], barW = b => left[b + 1] - left[b], xEnd = left[z + 1];
+    const xOf = e => { const c = cols[e.bar], p = c.at.find(q => Math.abs(q[0] - e.t) < 1e-3), x = p ? p[1] : 16; return barX(e.bar) + c.at[0][1] + (x - c.at[0][1]) * (barW(e.bar) - c.at[0][1] - 3) / (c.need - c.at[0][1] - 3); };
     // the part being learned stands out
     if (SONGS.part) { const pa = Math.max(a, SONGS.part[0]), pz = Math.min(z, SONGS.part[1]); if (pa <= pz) out += '<rect x="' + (barX(pa) + 1) + '" y="' + (y0 + 4) + '" width="' + (barX(pz) + barW(pz) - barX(pa) - 2) + '" height="' + (sysH - 4) + '" rx="10" fill="' + B.c + '" opacity=".16"/>'; }
     M.hands.forEach(h => {
-      const y = yb(h), on = !SONGS.hand || SONGS.hand === 'all' || SONGS.hand === h;
+      const y = yb(h), on = !SONGS.hand || SONGS.hand === 'all' || SONGS.hand === h, C = M.dr.filter(c => c.hand === h && c.bar >= a && c.bar <= z);
       out += '<g' + (on ? '' : ' opacity=".28"') + '>';
-      for (let i = 0; i < 5; i++) out += '<line x1="4" x2="' + xEnd + '" y1="' + (y - i * sp) + '" y2="' + (y - i * sp) + '" stroke="' + ink + '" stroke-width="1"/>';
-      out += '<text x="9" y="' + (h === 'rh' ? y - sp : y - 3 * sp) + '" ' + F + ' fill="' + ink + '">' + (h === 'rh' ? '\ue050' : '\ue062') + '</text>';
-      if (!L) out += '<g font-family="Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="' + ink + '"><text x="' + (clef + 6) + '" y="' + (y - 2 * sp - 1) + '">' + M.m + '</text><text x="' + (clef + 6) + '" y="' + (y - 1) + '">4</text></g>';
-      for (let b = a; b <= z; b++) { const x = barX(b) + barW(b), end = b === M.bars - 1; out += '<line x1="' + (end ? x - 5 : x) + '" x2="' + (end ? x - 5 : x) + '" y1="' + (y - 4 * sp) + '" y2="' + y + '" stroke="' + ink + '" stroke-width="1.1"/>' + (end ? '<rect x="' + (x - 3) + '" y="' + (y - 4 * sp) + '" width="3.4" height="' + 4 * sp + '" fill="' + ink + '"/>' : ''); }
+      for (let i = 0; i < 5; i++) out += line(4, y - i * sp, xEnd, y - i * sp, ink, 1);
+      out += glyph(9, h === 'rh' ? y - sp : y - 3 * sp, ink, h === 'rh' ? '\ue050' : '\ue062');
+      if (!L) out += '<g font-family="Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="' + ink + '"><text x="' + (clef + 6) + '" y="' + (y - 2 * sp - 1) + '">' + (S.sig ? S.sig.split('/')[0] : M.m) + '</text><text x="' + (clef + 6) + '" y="' + (y - 1) + '">' + (S.sig ? S.sig.split('/')[1] : 4) + '</text></g>';
+      for (let b = a; b <= z; b++) { const x = barX(b) + barW(b), end = b === M.bars - 1; out += line(end ? x - 5 : x, y - 4 * sp, end ? x - 5 : x, y, ink, 1.1) + (end ? '<rect x="' + (x - 3) + '" y="' + (y - 4 * sp) + '" width="3.4" height="' + 4 * sp + '" fill="' + ink + '"/>' : ''); }
       M.rests.filter(r => r.hand === h && r.bar >= a && r.bar <= z).forEach(r => {
-        if (r.full) { const x = barX(r.bar) + barW(r.bar) / 2; out += '<rect x="' + (x - 7) + '" y="' + (y - 3 * sp) + '" width="14" height="5.5" fill="' + ink + '"/>'; return; }
-        const x = xOf(r) + 6;
-        if (r.d === 1) out += '<path d="M' + (x - 3) + ' ' + (y - 2 * sp - 14) + 'l6 7-4 6 5 7c-4-2-8 0-5 6-6-4-4-10 1-9l-5-7 4-6z" fill="' + ink + '"/>';
-        else { out += '<rect x="' + (x - 7) + '" y="' + (y - 2 * sp - 5.5) + '" width="14" height="5.5" fill="' + ink + '"/>'; if (r.d === 3) out += '<circle cx="' + (x + 12) + '" cy="' + (y - 2.5 * sp) + '" r="2" fill="' + ink + '"/>'; }
+        if (r.full || r.d > 3.9) { const x = barX(r.bar) + barW(r.bar) / 2; out += '<rect x="' + (x - 7) + '" y="' + (y - 3 * sp) + '" width="14" height="5.5" fill="' + ink + '"/>'; return; }
+        const x = xOf(r) + 6, my = y - 2 * sp;
+        if (r.d > 1.9) out += '<rect x="' + (x - 7) + '" y="' + (my - 5.5) + '" width="14" height="5.5" fill="' + ink + '"/>';
+        else if (r.d > .99) out += '<path d="M' + (x - 3) + ' ' + (my - 14) + 'l6 7-4 6 5 7c-4-2-8 0-5 6-6-4-4-10 1-9l-5-7 4-6z" fill="' + ink + '"/>';
+        else { const two = r.d < .3; out += '<path d="M' + (x - 3.5) + ' ' + (my - 4) + 'q4 3.6 8.5-1.6' + (two ? 'M' + (x - 5.5) + ' ' + (my + 5) + 'q4 3.6 8-1.6' : '') + 'M' + (x + 5) + ' ' + (my - 6) + 'L' + (x + (two ? -1.5 : 0)) + ' ' + (my + (two ? 18 : 10)) + '" fill="none" stroke="' + ink + '" stroke-width="1.6"/><circle cx="' + (x - 2.6) + '" cy="' + (my - 5) + '" r="2.6" fill="' + ink + '"/>' + (two ? '<circle cx="' + (x - 4.6) + '" cy="' + (my + 4) + '" r="2.6" fill="' + ink + '"/>' : ''); }
+        if ([.75, 1.5, 3].includes(r.d)) out += dot(x + 11, y - 2.5 * sp, ink);
       });
-      const held = {}; let hb = -1;
-      M.ev.forEach((e, i) => {
-        if (e.hand !== h || e.bar < a || e.bar > z) return;
-        if (e.bar !== hb) { hb = e.bar; for (const q in held) delete held[q]; }
-        const base = h === 'rh' ? 30 : 18, step = e.dia - base, x = xOf(e), ny = y - step * sp / 2, up = step < 4, w = 11.8;
-        const r = res && res.res[i], now = at !== null && Math.abs(e.t - at) < 1e-6 && sgHand(e), col = now ? '#c2410c' : r === 'ok' ? '#1f8a5b' : r === 'near' ? '#b7791f' : r === 'no' || r === 'miss' ? '#c53030' : ink;
-        for (let q = -2; q >= step; q -= 2) out += '<line x1="' + (x - 4) + '" x2="' + (x + w + 4) + '" y1="' + (y - q * sp / 2) + '" y2="' + (y - q * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3"/>';
-        for (let q = 10; q <= step; q += 2) out += '<line x1="' + (x - 4) + '" x2="' + (x + w + 4) + '" y1="' + (y - q * sp / 2) + '" y2="' + (y - q * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3"/>';
-        if (now) out += '<ellipse cx="' + (x + w / 2) + '" cy="' + ny + '" rx="13" ry="11" fill="#f6c768" opacity=".55"/>';
-        if (e.acc || held[e.dia]) out += '<text x="' + (x - (e.acc > 0 ? 13 : 11)) + '" y="' + ny + '" ' + F + ' fill="' + col + '">' + (e.acc < 0 ? '\ue260' : e.acc > 0 ? '\ue262' : '\ue261') + '</text>'; held[e.dia] = e.acc;
-        out += '<text x="' + x + '" y="' + ny + '" ' + F + ' fill="' + col + '" data-sgn="' + i + '">' + (e.d === 4 ? '\ue0a2' : e.d > 1 ? '\ue0a3' : '\ue0a4') + '</text>';
-        if (e.d < 4) { const sx = up ? x + w - .6 : x + .6; out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (ny + (up ? -1.7 : 1.7)) + '" y2="' + (up ? Math.min(ny - 33, y - 2 * sp) : Math.max(ny + 33, y - 2 * sp)) + '" stroke="' + col + '" stroke-width="1.2"/>'; }
-        if (e.d === 3) out += '<circle cx="' + (x + w + 5) + '" cy="' + (step % 2 ? ny : ny - sp / 2) + '" r="2" fill="' + col + '"/>';
-        // the finger: over the right hand's staff, under the left hand's
-        const fy = h === 'rh' ? Math.min(y - 4 * sp - 8, up ? ny - 40 : ny - 12) : Math.max(y + 17, up ? ny + 18 : ny + 47);
-        out += '<text x="' + (x + w / 2) + '" y="' + fy + '" text-anchor="middle" ' + T + ' font-size="12.5" font-weight="800" fill="' + (now ? '#c2410c' : '#6b5bd6') + '">' + e.f + '</text>';
-        if (e.w) out += '<text x="' + (x + w / 2) + '" y="' + (yb(two ? 'rh' : h) + (two ? 38 : h === 'lh' ? 40 : 36)) + '" text-anchor="middle" ' + T + ' font-size="' + wf + '" font-weight="600" fill="' + (now ? '#c2410c' : '#3a3f63') + '">' + sgEsc(e.w) + '</text>';
+      C.forEach(c => {
+        const x = c.x = xOf(c), top = c.notes[c.notes.length - 1], col = shade(top.e), now = c.notes.some(n => at !== null && near(n.e.t, at) && !c.from && sgHand(n.e)), lead = '" stroke="' + ink;
+        for (let q = -2; q >= c.lo; q -= 2) out += line(x - 4, y + Y(q), x + w + 4, y + Y(q), ink, 1.3);
+        for (let q = 10; q <= c.hi; q += 2) out += line(x - 4, y + Y(q), x + w + 4, y + Y(q), ink, 1.3);
+        let side = false, sx0 = 0;
+        c.notes.forEach((n, j) => {
+          // two notes a step apart sit on each side of the stem
+          const st = c.st[j], ny = y + Y(st), cl = shade(n.e); side = j > 0 && st - c.st[j - 1] === 1 && !side; const nx = x + (side ? (c.up ? w - 1 : 0) : (!c.up && c.st[j + 1] - st === 1 ? -(w - 1) : 0));
+          if (now) out += '<ellipse cx="' + (nx + w / 2) + '" cy="' + ny + '" rx="13" ry="' + (c.notes.length > 1 ? 7 : 11) + '" fill="#f6c768" opacity=".55"/>';
+          if (n.sign) { out += glyph(x - c.push - (n.e.acc > 0 ? 13 : 11) - (sx0 && Math.abs(sx0 - ny) < 26 ? 10 : 0), ny, cl, n.e.acc < 0 ? '\ue260' : n.e.acc > 0 ? '\ue262' : '\ue261'); sx0 = sx0 && Math.abs(sx0 - ny) < 26 ? 0 : ny; }
+          out += glyph(nx, ny, cl, c.d > 3.9 ? '\ue0a2' : c.d > 1.9 ? '\ue0a3' : '\ue0a4', c.from ? '' : ' data-sgn="' + n.e.i + '"');
+          if ('dqt'.includes(c.v) && c.v) out += dot(x + w + 5, st % 2 ? ny : ny - sp / 2, cl);
+          // a tie, to the next piece or to the edge of the line
+          if (c.to) { const far = c.to.bar <= z ? 0 : xEnd - 3, dn = c.notes.length > 1 ? j < c.notes.length - 1 : c.up; c.ties = (c.ties || []).concat({ y: ny + (dn ? 7 : -7), dn, far }); }
+          if (c.from && c.from.bar < a) out += tie(x - 14, x - 1, ny + ((c.notes.length > 1 ? j < c.notes.length - 1 : c.up) ? 7 : -7), c.notes.length > 1 ? j < c.notes.length - 1 : c.up);
+        });
+        if (c.d < 3.9) { const sx = c.up ? x + w - .6 : x + .6, tip = y + c.end; out += line(sx, y + (c.up ? c.y2 - 1.7 : c.y1 + 1.7), sx, tip, col, 1.2);
+          if (c.d < .99 && !c.beam && !near(c.d, 2 / 3)) out += glyph(sx - (c.up ? .6 : .6), tip, col, c.d < .3 ? (c.up ? '\ue242' : '\ue243') : (c.up ? '\ue240' : '\ue241')); }
+        // the fingers: over the right hand's staff, under the left hand's; a chord played again keeps the same ones
+        if (!c.nof) c.notes.forEach((n, j) => { const cl = at !== null && near(n.e.t, at) && sgHand(n.e) ? '#c2410c' : '#6b5bd6', up = c.notes.length - 1 - j; out += '<text x="' + (x + w / 2) + '" y="' + (y + c.fy + (h === 'rh' ? -j * 11 : up * 11)) + '" text-anchor="middle" ' + T + ' font-size="' + (c.notes.length > 1 ? 11.5 : 12.5) + '" font-weight="800" fill="' + cl + '">' + n.e.f + '</text>'; });
+        const e = c.notes[0].e; if (e.w && !c.from) out += '<text x="' + (x + w / 2) + '" y="' + (yb(two ? 'rh' : h) + (two ? 38 : h === 'lh' ? 40 : 36)) + '" text-anchor="middle" ' + T + ' font-size="' + wf + '" font-weight="600" fill="' + (now ? '#c2410c' : '#3a3f63') + '">' + sgEsc(e.w) + '</text>';
       });
+      C.forEach(c => (c.ties || []).forEach(q => { out += tie(c.x + w + 1, q.far || c.to.x - 1, q.y, q.dn); }));
+      beams.forEach(g => { const c = g.c; if (c.length < 2 || c[0].hand !== h || c[0].bar < a || c[0].bar > z) return; const by = y + g.y, sx = q => q.up ? q.x + w - 1.2 : q.x, bar = (x1, x2, yy) => '<rect x="' + x1 + '" y="' + (g.up ? yy : yy - 4.6) + '" width="' + (x2 - x1) + '" height="4.6" fill="' + ink + '"/>'; out += bar(sx(c[0]), sx(c[c.length - 1]) + 1.2, by);
+        c.forEach((q, i) => { if (q.d > .3) return; const y2 = by + (g.up ? 7 : -7), nx = c[i + 1], pv = c[i - 1]; if (nx && nx.d < .3) out += bar(sx(q), sx(nx) + 1.2, y2); else if (!(pv && pv.d < .3)) out += nx && !pv ? bar(sx(q), sx(q) + 8, y2) : bar(sx(q) - 7, sx(q) + 1.2, y2); });
+        const tr = c.filter(q => near(q.d, 1 / 3)); if (tr.length > 1) three((tr[0].x + tr[tr.length - 1].x + w) / 2, g); });
+      C.forEach((c, i) => { if (near(c.d, 2 / 3)) { const o = near((C[i - 1] || {}).d || 0, 1 / 3) ? C[i - 1] : C[i + 1]; if (o) three((c.x + o.x + w) / 2, { up: c.up, c: [c, o] }); } });
+      function three(x, g){ const yy = h === 'rh' ? Math.max(15, ...g.c.map(c => c.bot + 13)) : Math.min(-4 * sp - 6, ...g.c.map(c => c.top - 5)); out += '<text x="' + x + '" y="' + (y + yy) + '" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="14" fill="' + ink + '">3</text>'; }
       out += '</g>';
     });
     if (two) out += '<path d="M4 ' + (yb('rh') - 4 * sp) + 'V' + yb('lh') + '" stroke="' + ink + '" stroke-width="1.3"/>';
+    return out;
   });
+  function tie(x1, x2, y, dn){ const b = dn ? 1 : -1, m = (x1 + x2) / 2, d = Math.min(9, 4 + (x2 - x1) / 12); return '<path d="M' + x1 + ' ' + y + 'Q' + m + ' ' + (y + b * d) + ' ' + x2 + ' ' + y + 'Q' + m + ' ' + (y + b * (d + 2.6)) + ' ' + x1 + ' ' + y + 'z" fill="' + ink + '"/>'; }
   const H = lines.length * (sysH + 12) - 4;
-  host.innerHTML = '<svg viewBox="0 0 ' + (W + 2) + ' ' + H + '" width="100%" role="img" aria-label="' + sgEsc(S.t) + ', sheet music">' + out + '</svg>';
+  // only the lines that changed are drawn again, so a long song stays quick on a phone
+  const head = '<svg viewBox="0 0 ' + (W + 2) + ' ' + H + '" width="100%" role="img" aria-label="' + sgEsc(S.t) + ', sheet music">', svg = host.firstElementChild;
+  if (svg && SONGS.head === head && svg.children.length === parts.length) parts.forEach((p, i) => { if (p !== SONGS.parts[i]) svg.children[i].innerHTML = p; });
+  else host.innerHTML = head + parts.map(p => '<g>' + p + '</g>').join('') + '</svg>';
+  SONGS.head = head; SONGS.parts = parts;
   SONGS.lineOf = b => lines.findIndex(([a, z]) => b >= a && b <= z); SONGS.lineH = (sysH + 12) / H; SONGS.perLine = per;
 }
 // The keyboard: the keys this song uses, the one to play now lit with its name and finger. Two keyboards on a phone, one a hand.
@@ -233,9 +265,10 @@ async function sgStart(kind){
     sgAsk(r); sgStaff(); sgKb(); sgFit(); musicIntoView(sgEl('sgStaff'), sgEl('sgKb'), sgEl('sgBar')); return;
   }
   // Play: a full bar of counting, then the song with the drums, the metronome and the piano
-  const q = 60 / SONGS.bpm, m = M.m, down = M.beatOf(0) < 0 && r.from < 0 ? 0 : r.from; r.q = q; r.t0 = audio().currentTime + .35 + (m + (r.from < 0 && M.pick > 1 ? m : 0)) * q - down * q; r.next = Math.round(down - Math.round((r.t0 + down * q - audio().currentTime - .35) / q)); r.k = 0;
+  // the tempo counts the beat you feel: the quarter note, or the dotted quarter in 6/8 (which gets four counts, two bars)
+  const bt = M.beat, q = 60 / SONGS.bpm / bt, cnt = M.m / bt === 2 ? 4 : M.m / bt, down = r.from < 0 ? 0 : r.from, lead = cnt * bt * (r.from < 0 && M.pick > bt ? 2 : 1); r.q = q; r.t0 = audio().currentTime + .35 + (lead - down) * q; r.next = Math.round((down - lead) / bt); r.k = 0;
   SONGS.gen++; SONGS.card = sgEl('sgCard'); SONGS.btn = sgEl('sgPlay'); chordNow = SONGS; SONGS.btn.innerHTML = '&#9632; Stop';
-  voiceCount(r.t0 + down * q, q, '', () => SONGS.run === r, m);
+  voiceCount(r.t0 + down * q, q * bt, '', () => SONGS.run === r, cnt);
   sgSay('Play along with the beat. 80% earns a star.'); sgStaff(); sgKb(); sgFit(); musicIntoView(sgEl('sgStaff'), sgEl('sgKb'), sgEl('sgBar'));
   SONGS.tick = setInterval(() => sgTick(r), 25);
 }
@@ -243,7 +276,7 @@ function sgTick(r){
   if (SONGS.run !== r || chordNow !== SONGS || location.hash !== '#songplay') { clearInterval(SONGS.tick); if (SONGS.run === r) sgStop(); return; }
   const now = audio().currentTime, M = r.M;
   intoChordOut(() => {
-    while (r.next < r.to && r.t0 + r.next * r.q < now + .3) { const k = r.next, T = r.t0 + k * r.q, one = ((k % M.m) + M.m) % M.m === 0; if (T > now - .02) { if (DRUM.on && M.m === 4) beatDrum(T, k + 400, r.q, .8); if (SONGS.metro) woodBlock(T, one, DRUM.on && M.m === 4 ? .6 : .9); } r.next++; }
+    const bt = M.beat, inBar = M.m / bt; while (r.next * bt < r.to - 1e-6 && r.t0 + r.next * bt * r.q < now + .3) { const k = r.next, T = r.t0 + k * bt * r.q, one = ((k % inBar) + inBar) % inBar === 0; if (T > now - .02) { if (DRUM.on && M.m === 4) beatDrum(T, k + 400, r.q, .8); if (SONGS.metro) woodBlock(T, one, DRUM.on && M.m === 4 ? .6 : .9); } r.next++; }
     // the piano plays the song too; with one hand picked it plays that hand. The microphone would hear it, so it rests then
     while (r.k < r.idx.length && r.t0 + M.ev[r.idx[r.k]].t * r.q < now + .3) { const e = M.ev[r.idx[r.k]]; if (SONGS.piano && !SONGS.mic) tone(e.n, r.t0 + e.t * r.q, Math.max(.2, e.d * r.q * .94)); r.k++; }
   });
@@ -256,7 +289,8 @@ function sgTick(r){
 const sgSame = (m, n) => SONGS.mic ? (m - n) % 12 === 0 : m === n;
 function sgAsk(r, pre){
   const G = r.groups[r.g].filter(i => !r.got.has(i)).map(i => r.M.ev[i]), two = r.M.hands.length > 1;
-  sgSay((pre || '') + 'Play ' + G.map(e => '<b>' + sgPretty(e.nm) + '</b> with ' + (two ? (e.hand === 'rh' ? 'right' : 'left') + ' ' : '') + 'finger ' + e.f).join(' and ') + '.');
+  const by = h => { const g = G.filter(e => e.hand === h); return g.length ? g.map(e => '<b>' + sgPretty(e.nm) + '</b>').join(' ') + ' with ' + (two ? (h === 'rh' ? 'right' : 'left') + ' ' : '') + (g.length > 1 ? 'fingers ' : 'finger ') + g.map(e => e.f).join(' ') : ''; };
+  sgSay((pre || '') + 'Play ' + ['rh', 'lh'].map(by).filter(Boolean).join(' and ') + '.');
 }
 // a note from the keyboard, the microphone or a tap on the screen's keys
 SONGS.input = (m, lat) => {
@@ -283,7 +317,7 @@ function sgWaitDone(r){
   sgAct('<button type="button" class="id-main" data-sgdo="play">Now play it with the beat</button><button type="button" class="id-plain" data-sgdo="wait">Practice again</button>');
   try { opaRecord('songs-practice', sgLevel(), pct, 100, { wrong: r.wrong }); } catch (e) {}
 }
-const sgLevel = () => { const S = sgSong(), w = sgNow(); return 'Book ' + SG_BOOKS[SONGS.book].id + ', ' + S.t + (w.hand === 'all' && !w.id ? '' : ', ' + w.name.toLowerCase()) + ', key of ' + sgPretty(sgNames(S)[SONGS.pc]) + (S.minor ? ' minor' : ''); };
+const sgLevel = () => { const S = sgSong(), w = sgNow(); return sgSec(SG_BOOKS[SONGS.book]) + ', ' + S.t + (w.hand === 'all' && !w.id ? '' : ', ' + w.name.toLowerCase()) + ', key of ' + sgPretty(sgNames(S)[SONGS.pc]) + (S.minor ? ' minor' : ''); };
 function sgFinish(r){
   sgStop(true); r.now = null;
   if (!r.hits) { sgSay('Now you: press Play and play along to earn a star.'); sgAct('<button type="button" class="id-main" data-sgdo="wait">Practice it first</button>'); sgStaff(); sgKb(); return; }
@@ -308,14 +342,14 @@ function sgLearn(){
 }
 function sgOpts(){
   const chip = (k, v, on, t) => '<button type="button" class="ng-chip' + (on ? ' on' : '') + '" data-sgopt="' + k + ':' + v + '" aria-pressed="' + on + '">' + t + '</button>', row = (t, k, on) => '<div class="ng-row"><span class="field-label">' + t + '</span>' + chip(k, 1, on, 'On') + chip(k, 0, !on, 'Off') + '</div>';
-  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 ? row('Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button>';
+  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 && !sgSong().sig ? row('Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button>';
 }
 function sgSheet(v){
   const s = sgEl('sgSheet'); if (!s) return; s.hidden = !v; sgEl('sgShade').hidden = v !== 'learn'; s.classList.toggle('tall', v === 'learn'); document.documentElement.classList.toggle('lpp-open', v === 'learn'); sgEl('sgSheetT').textContent = v === 'learn' ? 'Learn' : 'Options';
   sgEl('sgLearn').hidden = v !== 'learn'; sgEl('sgOptions').hidden = v !== 'opts'; if (v === 'learn') sgLearn(); if (v === 'opts') sgOpts();
   sgEl('sgOpt').setAttribute('aria-expanded', String(v === 'opts')); sgEl('sgLearnB').setAttribute('aria-expanded', String(v === 'learn'));
 }
-document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('#sgLand [data-sgsong]'); if (c) { const [b, n] = c.dataset.sgsong.split(':').map(Number); sgOpen(b, n); } });
+document.addEventListener('click', e => { const tb = e.target.closest && e.target.closest('#sgLand [data-sgtab]'); if (tb) { SONGS.tab = tb.dataset.sgtab; sgLandRender(); return; } const c = e.target.closest && e.target.closest('#sgLand [data-sgsong]'); if (c) { const [b, n] = c.dataset.sgsong.split(':').map(Number); sgOpen(b, n); } });
 sgEl('libSongs').addEventListener('click', e => {
   const q = s => e.target.closest(s), t = q('[data-sgturn],[data-sgdo],[data-sgwhole],[data-sggroup],[data-sgstar],[data-sgopt],[data-sgk],#sgPlay,#sgLearnB,#sgPracB,#sgOpt,#sgDone,#sgShade'); if (!t) return; const D = t.dataset;
   if (D.sgturn) { const n = SONGS.n + Number(D.sgturn); if (!SG_BOOKS[SONGS.book].songs[n]) return; sgStop(true); Object.assign(SONGS, { n, part: null, id: '', hand: '', group: null, done: null }); sgSay(''); sgAct(''); sgRender(); const y = sgEl('sgBanner').getBoundingClientRect(); if (y.top < 60) scrollTo({ top: Math.max(0, scrollY + y.top - 90), behavior: 'smooth' }); }
