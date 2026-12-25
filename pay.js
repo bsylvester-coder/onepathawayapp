@@ -9,12 +9,16 @@ window.OPA_PAY = {
     '6months': { name: '6 months', price: '$187', every: 'every 6 months', link: 'https://buy.stripe.com/7sY00j5xC7FJ98ycEZak001' },
     yearly: { name: 'Yearly', price: '$317', every: 'every year', link: 'https://buy.stripe.com/5kQbJ13pu4tx70qawRak002' }
   },
+  // the welcome questions (start.js): 'after' = pay, sign in, answer them, play. 'before' = answer them, then pay. One word, and nothing else changes
+  ask: 'after',
   manage: 'https://billing.stripe.com/p/login/8x2dR93pu2lpbgGfRbak000'
 };
 (function () {
   var P = window.OPA_PAY;
   P.preview = /^deploy-preview-|^localhost$/.test(location.hostname);
   P.real = P.preview ? 'Preview only: these plans take real money now. Each one leads to the real Stripe page.' : '';
+  // a preview can show either way: plans.html has the two buttons
+  if (P.preview) try { var w = /[?&]ask=(before|after)\b/.exec(location.search); if (w) sessionStorage.setItem('opaAskTry', w[1]); P.ask = sessionStorage.getItem('opaAskTry') || P.ask; } catch (e) {}
   P.plan = function (key) { return Object.prototype.hasOwnProperty.call(P.plans, key) ? P.plans[key] : P.plans.monthly; };
   // Stripe adds sales tax from the buyer's billing address (Bryant, Dec 24, 2026), and some places have none, so a page never gives a total
   P.renews = function (key) { var p = P.plan(key); return p.price + ' plus tax ' + p.every; };
@@ -24,11 +28,13 @@ window.OPA_PAY = {
   P.email = function (e) { try { if (e) sessionStorage.setItem('opaPayEmail', e); return sessionStorage.getItem('opaPayEmail') || ''; } catch (x) { return e || ''; } };
   P.link = function (base) { var e = P.email(); return base + (e ? (base.indexOf('?') < 0 ? '?' : '&') + 'prefilled_email=' + encodeURIComponent(e) : ''); };
   // every element with data-plan (a link) gets its plan's page; every one with data-terms gets its plan's words. It opens in this tab, since Stripe brings the buyer back.
-  P.wire = function (root) {
+  // first: questions before the payment page (plans.html only, so nobody already in the app is asked). Someone whose plan ended has answered them already
+  P.wire = function (root, first) {
+    var ask = false; try { ask = !!first && P.ask === 'before' && !sessionStorage.getItem('opaAsked'); } catch (e) {}
     root.querySelectorAll('a[data-plan]').forEach(function (a) {
       var key = a.dataset.plan, to = P.plan(key).link;
-      a.href = P.preview ? 'welcome.html?try&plan=' + key : to;
-      if (!P.preview) a.addEventListener('click', function () { a.href = P.link(to); });
+      a.href = ask ? 'start.html?plan=' + key : P.preview ? 'welcome.html?try&plan=' + key : to;
+      if (!P.preview && !ask) a.addEventListener('click', function () { a.href = P.link(to); });
     });
     root.querySelectorAll('[data-terms]').forEach(function (t) { t.textContent = P.terms(t.dataset.terms); });
   };
