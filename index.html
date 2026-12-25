@@ -54,9 +54,11 @@ if (location.origin + '/' === OPA_LIVE && !navigator.standalone && !matchMedia('
   <div class="opa-gate-card">
     <img class="opa-dma" src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC">
     <h1 id="gateTitle">One Path Away App</h1>
-    <!-- Bryant (Dec 24): short, bold lines about what the player gets. They take turns. -->
-    <p class="opa-lines" id="gateLines"><span>Fun music games that keep you playing</span></p>
-    <!-- Bryant (Dec 24): "It's too much too many words". On the web the page is the name, one bold line, the email and short buttons. The words marked
+    <!-- Bryant (Dec 24, evening): the top was "a little bit too much" too, so the web has the name and one short line that stays put.
+         The bold lines that take turns show in the iPhone app only. -->
+    <p class="opa-one" id="gateOne">Track your progress</p>
+    <p class="opa-lines gate-more" id="gateLines"><span>Fun music games that keep you playing</span></p>
+    <!-- Bryant (Dec 24): "It's too much too many words". On the web the page is the name, one short line, the email and short buttons. The words marked
          gate-more show in the iPhone app only; which email to use is said once a code is sent. -->
     <p class="opa-sub gate-more" id="gateIntro">Ready to play? Sign in and pick up where you left off.<br>Taking lessons? Use your Durham Music Academy Hub email.<br>Have a plan? Use the email you paid with.</p>
     <div id="gateForm" hidden>
@@ -798,8 +800,9 @@ html:not(.opa-app) .opa-gate :is(.opa-link,.opa-foot a){color:#ffe39a}
 html:not(.opa-app) .opa-gate .opa-foot{color:#b0b0c2}
 html:not(.opa-app) .opa-gate .ng-feed.no{color:#ffb3a3}html:not(.opa-app) .opa-gate .ng-feed.ok{color:#a8ecb2}
 html:not(.opa-app) .opa-gate :is(button,a):focus-visible{outline:3px solid #fff;outline-offset:3px}
-html:not(.opa-app) .gate-more{display:none}
-html:not(.opa-app) #opaGate .opa-gate-card{gap:16px}html:not(.opa-app) #opaGate .opa-lines{margin:0 0 4px}html:not(.opa-app) #opaGate .opa-foot{margin-top:-6px}
+.opa-one{display:none}html:not(.opa-app) .opa-one:not([hidden]){display:block;margin:-6px 0 8px;font-size:18px;line-height:1.3;font-weight:500;color:#d3d3e0}
+html:not(.opa-app) .gate-more{display:none}html:not(.opa-app) #gateTitle{font-size:min(42px,calc((100vw - 48px)/8.15))}
+html:not(.opa-app) #opaGate .opa-gate-card{gap:16px}html:not(.opa-app) #opaGate .opa-foot{margin-top:-6px}
 #gateScans{justify-content:space-around}#gateScans .opa-link{display:inline-flex;align-items:center;gap:8px;min-height:44px}#gateScans svg{width:20px;height:20px;flex:none}
 @media (max-width:350px){#gateScans.opa-row-links .opa-link{font-size:15px;gap:6px;padding:6px 0}}@media (max-width:500px){html:not(.opa-app) #opaGate{padding-top:max(20px,env(safe-area-inset-top,0px))}html:not(.opa-app) #opaGate .opa-dma{width:126px}}
 /* the profile in use, always on screen at the bottom right; tap it to change */
@@ -18269,12 +18272,12 @@ function gateGames(){
 // the server answers the same for any email, so this has to help the one who gets no code: a student, a new buyer, or a plan that ran out
 function OPA_CODE_SENT(email){ return 'If ' + email + ' has access, a code is on its way. No code? Try your Hub email, or the email you paid with. Plan ended? Tap See the plans.'; }
 // back from paying (welcome.html)
-/* the bold lines take turns while the sign-in screen shows; still for anyone who asked for less motion; gone once somebody is signed in or has just paid */
+/* (iPhone app) the bold lines take turns while the sign-in screen shows; still for anyone who asked for less motion; gone once somebody is signed in or has just paid */
 (function(){
   const box = document.getElementById('gateLines'), t = box && box.firstElementChild; if (!t) return;
   const L = ['Fun music games that keep you playing', 'Track your progress, reach your next level', 'Play on your phone, any place, any time', 'Connect your digital piano and level up your playing', 'Something for every pianist, at every level'];
   let i = 0;
-  const show = function(){ let paid = false; try { paid = !!sessionStorage.getItem('opaPaid'); } catch (e) {} box.hidden = paid || !document.getElementById('gateMe').hidden; };
+  const show = function(){ let paid = false; try { paid = !!sessionStorage.getItem('opaPaid'); } catch (e) {} box.hidden = document.getElementById('gateOne').hidden = paid || !document.getElementById('gateMe').hidden; };
   show(); new MutationObserver(show).observe(document.getElementById('gateMe'), { attributes: true, attributeFilter: ['hidden'] });
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const iv = setInterval(function(){
