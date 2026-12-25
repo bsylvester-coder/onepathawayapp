@@ -119,13 +119,9 @@ if (!OPA_MOVING) try { opaRoomGrab(); if (sessionStorage.getItem('opaRoomStay'))
 <div class="opa-gate" id="opaWho" role="dialog" aria-modal="true" aria-labelledby="whoTitle" hidden>
   <div class="opa-gate-card">
     <img class="opa-dma" src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC">
-    <h1 id="whoTitle">Enter your username</h1>
-    <p class="opa-sub">Type the username your teacher gave you. Each student keeps their own scores.</p>
-    <div class="opa-stack" id="whoList" hidden></div>
-    <div class="opa-stack">
-      <label><span class="opa-vh">Username</span><input type="text" id="whoName" maxlength="24" autocapitalize="off" autocomplete="username" spellcheck="false" placeholder="Username"></label>
-      <button type="button" class="opa-btn" id="whoAdd">Continue</button>
-    </div>
+    <h1 id="whoTitle">Who's practicing?</h1>
+    <p class="opa-sub">Tap your name. Each student keeps their own scores.</p>
+    <div class="opa-stack" id="whoList"></div>
     <p class="ng-feed" id="whoFeed" aria-live="polite"></p>
     <button type="button" class="opa-link" id="whoKeep" hidden></button>
     <button type="button" class="opa-link" id="whoOut">Sign out</button>
@@ -8650,7 +8646,7 @@ function introClose(){
   INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out'); introState(''); v.removeAttribute('src'); v.load(); }, 650);
 }
 // Bryant (Dec 23): "The video should start after the person puts their username in." So it waits until the sign-in screen and
-// the username screen are both done with, and until the family's usernames have loaded, which says if one still has to be typed.
+// the username screen are both done with, and until the family's usernames have loaded, which says if one still has to be picked.
 function introIn(){
   if (typeof opaUser === 'undefined' || !document.getElementById('opaGate').hidden || !document.getElementById('opaWho').hidden) return false;
   return !opaUser || opaProfiles !== null; // no opaUser with the gate open: a subscriber in the iPhone app, who has no username
@@ -17833,18 +17829,15 @@ function opaProfLoad(){
     const list = r.error || !Array.isArray(r.data) ? [] : r.data.filter(p => p && p.id && p.username);
     let saved = null; try { saved = localStorage.getItem(opaProfKey()); } catch (e) {}
     const kept = list.find(p => p.id === saved) || null;
-    // Someone who bought a plan has one username, made from their name, and nobody gave it to them to type (Dec 23):
-    // they go straight in under it. Students still type theirs.
+    // Bryant (Dec 25): "They should only have to sign in once." An email with one username goes straight in under it, and a family with
+    // several taps a name, once per device. Nobody types a username any more (they did from Dec 16). A new member who bought a plan is asked the welcome questions first.
     const own = kept || list.length !== 1 ? Promise.resolve(null) : opaPlanLoad();
-    // Bryant has one username too, and typed it on every new device before his own app would open. The server says it's him (Dec 25).
-    const his = kept || list.length !== 1 ? Promise.resolve(false) : Promise.race([opaSb.rpc('opa_is_teacher').then(q => !q.error && q.data === true, () => false), new Promise(ok => setTimeout(() => ok(false), 5000))]);
-    own.then(pl => pl && pl.buyer && pl.active !== false ? opaWelcome(uid).then(() => pl) : pl).then(pl => his.then(h => [pl, h])).then(([pl, boss]) => {
+    own.then(pl => pl && pl.buyer && pl.active !== false ? opaWelcome(uid) : null).then(() => {
       opaProfLoading = false;
       if (!opaUser || opaUser.id !== uid) { if (opaUser && !opaUser.code) opaProfLoad(); return; }
-      opaProfiles = list; opaProfile = kept || (boss || pl && pl.buyer ? list[0] : null);
+      opaProfiles = list; opaProfile = kept || (list.length === 1 ? list[0] : null);
       if (!kept && opaProfile) { try { localStorage.setItem(opaProfKey(), opaProfile.id); } catch (e) {} opaAcctRender(); }
-      // Bryant (Dec 16): each student types the username he gave them, once per device; after that this device goes
-      // straight in. A family he hasn't given a username yet goes in under its sign-in, so nobody is stuck.
+      // A family he hasn't given a username yet goes in under its sign-in, so nobody is stuck.
       opaProfShow(opaProfiles.length > 0 && !opaProfile);
     });
   });
@@ -17911,12 +17904,11 @@ function opaProfShow(pick){
   document.documentElement.classList.toggle('gated', !opaUser || show);
   if (!show) { opaPlaceBack(); introMaybe(); if (window.opaLive) opaLive.changed(); return; }
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
-  document.getElementById('whoName').value = '';
   document.getElementById('whoList').innerHTML = opaProfiles.map(p => '<button type="button" class="opa-who-btn' + (opaProfile && opaProfile.id === p.id ? ' on' : '') + '" data-pid="' + opaEsc(p.id) + '"><span class="opa-who-dot">' + opaEsc(p.username.trim().charAt(0)) + '</span>' + opaEsc(p.username) + '<i>›</i></button>').join('');
   document.getElementById('whoKeep').hidden = !opaProfile;
   if (opaProfile) document.getElementById('whoKeep').textContent = 'Keep practicing as ' + opaProfile.username;
   const f = document.getElementById('whoFeed'); f.className = 'ng-feed'; f.textContent = '';
-  setTimeout(() => { try { document.getElementById('whoName').focus(); } catch (e) {} }, 50);
+  setTimeout(() => { try { document.querySelector('#whoList button').focus(); } catch (e) {} }, 50);
   if (window.opaLive) opaLive.changed();
 }
 // ===== Join live session (Bryant, Dec 23): "establish a link so they can access the room" =====
@@ -18072,17 +18064,6 @@ function opaWhoPlace(){
 let opaWhoT = 0;
 new MutationObserver(() => { clearTimeout(opaWhoT); opaWhoT = setTimeout(opaWhoPlace, 0); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 document.getElementById('whoOut').addEventListener('click', opaSignOut);
-// Bryant (Dec 16): students don't make their own usernames. They type the one he assigned to their family's email.
-function opaProfAdd(){
-  const f = document.getElementById('whoFeed'), name = document.getElementById('whoName').value.trim().replace(/\s+/g, ' ');
-  if (!name) { f.className = 'ng-feed no'; f.textContent = 'Type your username.'; return; }
-  const p = (opaProfiles || []).find(x => x.username.trim().toLowerCase() === name.toLowerCase());
-  if (!p) { f.className = 'ng-feed no'; f.textContent = "That username isn't on this family's account. Check the username your teacher gave you and try again."; return; }
-  document.getElementById('whoName').value = '';
-  opaProfPick(p);
-}
-document.getElementById('whoAdd').addEventListener('click', opaProfAdd);
-document.getElementById('whoName').addEventListener('keydown', e => { if (e.key === 'Enter') opaProfAdd(); });
 // Bryant (Dec 20): "Fix it and add stars." Each device keeps its stars and best scores in its own storage. A copy of
 // them goes to the server (opa_progress, one row per device), so the teacher can open the app as any student and see
 // exactly the stars they see. The database lets each student write and read only their own copy; only the teacher reads all.
