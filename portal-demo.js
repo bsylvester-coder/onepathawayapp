@@ -107,6 +107,15 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
     portal_view_times: function (a) { return me() === 'bryant@example.com' ? free(a.p_minutes) : fail('no_access'); },
     portal_decide: function (a) { if (me() !== 'bryant@example.com') fail('no_access'); var all = load(), r = all.filter(function (x) { return x.id === a.p_id && x.status === 'waiting'; })[0]; if (r) { r.status = a.p_yes ? 'approved' : 'declined'; save(all); } return !!r; }
   };
+  // the automatic lesson emails: the same choices as on the server, kept in this tab. No email is ever sent from a preview
+  var ROWS = [['maya', 'dana@example.com', 'Dana'], ['theo', 'dana@example.com', 'Dana'], ['theo', 'theo@example.com', null], ['sam', 'sam@example.com', 'Sam']], set = { on: false, kinds: ['day', 'eight', 'hour', 'soon'], meet: 'zoom' }, off = {}, greet = {};
+  var boss = function () { if (me() !== 'bryant@example.com') fail('no_access'); };
+  calls.portal_remind_view = function () {
+    boss(); return { on: set.on, kinds: set.kinds, meet: set.meet, zoom: true, who: ROWS.map(function (r) { return { student: r[0], name: students[r[0]][0], email: r[1], greet: r[1] in greet ? greet[r[1]] : r[2], on: !off[r[1] + r[0]] }; }),
+      sent: [['Sam Okoro', 'hour', 'sam@example.com', at(-2, 13)], ['Sam Okoro', 'day', 'sam@example.com', at(-2, 13)]].map(function (x) { return { student: x[0], kind: x[1], email: x[2], starts: iso(x[3]), at: iso(x[3]) }; }) };
+  };
+  calls.portal_remind_set = function (a) { boss(); if ('p_on' in a) set.on = a.p_on; if (a.p_kinds) set.kinds = a.p_kinds; if (a.p_meet) set.meet = a.p_meet; return true; };
+  calls.portal_remind_person = function (a) { boss(); if ('p_name' in a) greet[a.p_email] = a.p_name || null; if (a.p_student) off[a.p_email + a.p_student] = !a.p_on; return true; };
   return {
     now: function () { return NOW; }, me: me, setMe: setMe, zone: ZONE,
     people: [['dana@example.com', 'Dana, a parent', 'Two children, and the one who pays'], ['theo@example.com', 'Theo, a student', 'A child\'s own sign-in. Lessons only, no payments'], ['sam@example.com', 'Sam, an adult student', 'Pays for their own lessons'], ['code:maya', 'Maya, a student', 'Signed in with a QR code. Lessons, new times and videos, no payments'], ['bryant@example.com', 'Bryant, the teacher', 'Requests to approve, and all the booking links']],
