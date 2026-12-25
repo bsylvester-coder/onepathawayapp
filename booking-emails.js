@@ -9,7 +9,7 @@
   var first = function (n) { return String(n || '').trim().split(/\s+/)[0] || 'there'; };
   var WHO = { me: 'For themselves', child: 'For their child', other: 'For someone else' }, LEVEL = { fresh: 'Brand new', some: 'Some experience', far: 'Advanced' };
 
-  // d: name, starts, zone, minutes, join, change, who, level, wish, email, phone, student, weekly, skip, page
+  // d: name, starts, zone, minutes, join, change, who, level, wish, heard, email, phone, student, weekly, skip, page
   root.bookingEmail = function (kind, d) {
     var z = d.zone || HOME, on = d.starts && day(d.starts, z), at = d.starts && time(d.starts, z), min = (d.minutes || 30) + ' minutes', zn = d.starts && zoneName(z, d.starts);
     var mine = d.starts && day(d.starts) + ', ' + time(d.starts) + ' Eastern', wd = d.starts && fmt(d.starts, z, { weekday: 'long' });
@@ -35,7 +35,7 @@
       if (kind === 'to_bryant_weekly') { subject = d.student + ' asked for a weekly lesson'; p(d.student + ' asked for ' + d.minutes + ' minutes every ' + fmt(d.starts, HOME, { weekday: 'long' }) + ' at ' + time(d.starts) + ' Eastern, starting ' + day(d.starts) + '.'); if (d.wish) p('They wrote: "' + d.wish + '"'); btn('Approve or turn down', d.page); }
       else {
         subject = (kind === 'to_bryant_call' ? 'New Discovery Call: ' : kind === 'to_bryant_moved' ? 'Discovery Call moved: ' : 'Discovery Call canceled: ') + d.name + ', ' + mine; big(d.name, mine);
-        if (kind !== 'to_bryant_off') p([WHO[d.who], LEVEL[d.level], d.email, d.phone].filter(Boolean).join('\n') + (d.wish ? '\n"' + d.wish + '"' : ''));
+        if (kind !== 'to_bryant_off') p([WHO[d.who], LEVEL[d.level], d.email, d.phone].filter(Boolean).join('\n') + (d.wish ? '\nFavorite song to hear: ' + d.wish : '') + (d.heard ? '\nHeard about the program: ' + d.heard : ''));
         p(kind === 'to_bryant_off' ? 'It is off your Google Calendar.' : 'It is on your Google Calendar.'); btn('See all your requests', d.page);
       }
     }

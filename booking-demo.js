@@ -2,7 +2,7 @@
    It answers the same calls as the "booking" function and by the same rules, kept in this browser only so the three pages see each other's requests. The live pages never use it. */
 // ?real=1 on a preview talks to the real server part instead, for Bryant's own test
 window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && !/[?&]real=1/.test(location.search) ? (function () {
-  var M = 6e4, H = 36e5, D = 864e5, KEY = 'bookingDemo2', HOME = 'America/New_York', mem = null, now = function () { return Date.now(); };
+  var M = 6e4, H = 36e5, D = 864e5, KEY = 'bookingDemo3', HOME = 'America/New_York', mem = null, now = function () { return Date.now(); };
   var STUDENTS = { maya: ['Maya Rivers', 30], theo: ['Theo Rivers', 45], sam: ['Sam Okoro', 60] }, MINE = ['maya', 'theo'];
   var HOURS = [[9, 20], [9, 19], [9, 20], [9, 19], [9, 17], [9, 15], null], OPENS = '2027-01-03'; // Sunday first, Eastern Time; closed until then
   // Eastern wall clock -> the moment it names (n days after a date, h hours in), right on both sides of a clock change
@@ -14,7 +14,7 @@ window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && 
   var WEEK = { 0: [[9, 10], [11, 12], [13, 14], [15, 16.5]], 1: [[10, 11], [14, 14.5], [15.5, 18]], 2: [[11, 13], [15.5, 16.5], [17, 19]], 3: [[9.5, 10.5], [14, 15], [15.5, 17.5]], 4: [[10, 11.5], [13, 14], [15.5, 16.5]], 5: [[9, 9.5], [10, 11], [13, 13.5]] };
   var seed = function () {
     var s = start(), n = (3 - wd(s, 0) + 7) % 7, c = (2 - wd(s, 0) + 7) % 7; if (at(s, n, 13) < now() + 2 * D) n += 7; if (at(s, c, 13.5) < now() + D) c += 7;
-    return { calls: [{ id: 'c1', token: 'made-up-jordan', name: 'Jordan Lee', email: 'jordan@example.com', phone: '', who: 'child', level: 'some', wish: 'Christmas songs, and later some jazz', zone: 'America/Los_Angeles', starts: iso(at(s, c, 13.5)), status: 'set' }],
+    return { calls: [{ id: 'c1', token: 'made-up-jordan', name: 'Jordan Lee', email: 'jordan@example.com', phone: '', who: 'child', level: 'some', wish: 'Silent Night', heard: 'Someone I know', zone: 'America/Los_Angeles', starts: iso(at(s, c, 13.5)), status: 'set' }],
       weekly: [{ id: 'w1', student: 'sam', minutes: 60, first: iso(at(s, n, 13)), note: 'This replaces my Monday lesson', status: 'waiting', asked_by: 'sam@example.com' }], extra: [[at(s, n + 14, 13), at(s, n + 14, 14)]], on: [] };
   };
   var load = function () { var v; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} v = v || mem || seed(); mem = v; return v; }, save = function (v) { mem = v; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
@@ -30,7 +30,7 @@ window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && 
   var one = function (v, tok) { return v.calls.filter(function (c) { return c.token === tok; })[0] || fail('gone'); };
   var calls = {
     times: function (v) { return free(v, 30, 24, 7); },
-    schedule: function (v, a) { var e = a.email.toLowerCase(); if (a.site) fail('email'); if (v.calls.some(function (c) { return c.email === e && c.status === 'set' && Date.parse(c.starts) > now(); })) fail('already'); if (free(v, 30, 24, 7).indexOf(a.starts) < 0) fail('taken'); var c = { id: id(), token: id(), name: a.name, email: e, phone: a.phone, who: a.who, level: a.level, wish: a.wish, zone: a.zone, starts: a.starts, status: 'set' }; v.calls.push(c); return pub(c); },
+    schedule: function (v, a) { var e = a.email.toLowerCase(); if (a.site) fail('email'); if (v.calls.some(function (c) { return c.email === e && c.status === 'set' && Date.parse(c.starts) > now(); })) fail('already'); if (free(v, 30, 24, 7).indexOf(a.starts) < 0) fail('taken'); var c = { id: id(), token: id(), name: a.name, email: e, phone: a.phone, who: a.who, level: a.level, wish: a.wish, heard: a.heard, zone: a.zone, starts: a.starts, status: 'set' }; v.calls.push(c); return pub(c); },
     look: function (v, a) { return pub(one(v, a.token)); },
     cancel: function (v, a) { var c = one(v, a.token); if (c.status !== 'set') fail('gone'); c.status = 'off'; return true; },
     move: function (v, a) { var c = one(v, a.token); if (c.status !== 'set') fail('gone'); if (free(v, 30, 24, 7, c.id).indexOf(a.starts) < 0) fail('taken'); c.starts = a.starts; c.zone = a.zone; return pub(c); },
