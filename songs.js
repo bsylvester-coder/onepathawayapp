@@ -10,7 +10,7 @@
 const SG_RF = { C: 1, D: 2, E: 3, F: 4, G: 5, A: 5, B: 5 }, SG_LF = { C: 5, D: 4, E: 3, F: 2, G: 1, A: 1, B: 1 };
 const SG_BY = { rh: 'Right hand', lh: 'Left hand', turns: 'Hands take turns', both: 'Both hands' };
 const SG_T = [60, 80, 100], SG_SPEED = ['Slow', 'Medium', 'Fast'], SG_PASS = 80, SG_GROUPS = ['pieces', 'pairs', 'performance'];
-const SONGS = window.SONGS = { card: null, btn: null, timer: 0, gen: 0, jam: null, book: 0, n: 0, pc: 0, bpm: 60, part: null, id: '', hand: '', group: null, tab: '', metro: true, piano: true, mic: false, run: null, lit: {}, done: null };
+const SONGS = window.SONGS = { card: null, btn: null, timer: 0, gen: 0, jam: null, book: 1, n: 0, pc: 0, bpm: 60, part: null, id: '', hand: '', group: null, tab: '', metro: true, piano: true, mic: false, run: null, lit: {}, done: null };
 const sgEl = id => document.getElementById(id), sgSong = () => SG_BOOKS[SONGS.book].songs[SONGS.n];
 const sgEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const sgPretty = nm => nm.replace('b', '♭').replace('#', '♯');
@@ -86,13 +86,15 @@ function sgMusic(S, pc){
 // ----- stars, kept on the device and sent along with the other stars -----
 const sgWho = () => (typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me';
 // a piece keeps its stars when it moves to another level: key is its name for good
-const sgId = (b, n) => { const B = SG_BOOKS[b], S = B && (B.songs || [])[n]; return S ? S.key || B.id + '-' + (n + 1) : ''; };
+const sgId = (b, n) => { const B = SG_BOOKS[b], S = B && (B.songs || [])[n]; return S ? S.key || (B.was || B.id) + '-' + (n + 1) : ''; };
 const sgKey = (b, n) => 'tp:' + sgWho() + ':song:' + sgId(b, n);
 function sgGet(b = SONGS.book, n = SONGS.n){ let d = null; try { d = JSON.parse(localStorage.getItem(sgKey(b, n))); } catch (e) {} d = d && typeof d === 'object' ? d : {}; d.s = d.s || {}; return d; }
 function sgPut(d){ if (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) return; try { localStorage.setItem(sgKey(SONGS.book, SONGS.n), JSON.stringify(d)); } catch (e) {} }
 const sgStep = (hand, id) => hand + (id ? '@' + id : '');
 const sgStars = (d, pc) => SG_T.filter(t => (d.s[pc + ':all:' + t] || 0) >= SG_PASS).length;
-const sgBest = (b, n) => { const d = sgGet(b, n); let k = 0; for (let pc = 0; pc < 12; pc++) k = Math.max(k, sgStars(d, pc)); return k; };
+// a song from Book 1A counts the steps done in its own lesson: how many, out of how many
+const sgFs = S => { const ix = S.fs - 1, d = fsGet(), hs = fsHands(ix); let n = 0; hs.forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, ix, 'song', h, st)) n++; })); return [n, hs.length * 3]; };
+const sgBest = (b, n) => { const F = SG_BOOKS[b].songs[n]; if (F.fs) { const [k, tot] = sgFs(F); return k === tot ? 3 : k * 2 >= tot ? 2 : k ? 1 : 0; } const d = sgGet(b, n); let k = 0; for (let pc = 0; pc < 12; pc++) k = Math.max(k, sgStars(d, pc)); return k; };
 // how many songs have a star, for the stars on Home
 window.sgHome = () => { let n = 0; SG_BOOKS.forEach((B, b) => (B.songs || []).forEach((S, i) => { if (sgBest(b, i)) n++; })); return homeGems(n, SG_BOOKS.reduce((a, B) => a + (B.songs || []).length, 0)); };
 // Learn's steps. Pieces: each hand alone when the hands play together, else a line at a time. Pairs: half the song. Performance: all of it.
@@ -112,7 +114,7 @@ const SG_TUTOR_ON = true; // the three videos are on the private lesson list sin
 if (SG_TUTOR_ON) [['Part 1', '5:23'], ['Part 2', '5:52'], ['Part 3', '12:39']].forEach(([t, d], i) => { const id = 'oh-how-i-love-jesus-' + (i + 1); SC_VIDEOS.push({ id, set: SG_TUTOR, t, d, f: id, hub: 1, back: 'The Path of Songs', next: i < 2 ? 'oh-how-i-love-jesus-' + (i + 2) : undefined }); });
 function sgLandRender(){
   const box = sgEl('sgLand'); if (!box) return; if (!sgTabs().includes(SONGS.tab)) SONGS.tab = '';
-  const card = (B, b) => lvCard(B.tab ? B.sec : sgSec(B), B.songs.length + (B.tab ? ' pieces · ' : B.sec ? ' ' : ' folk songs · ') + B.what, B.c, B.songs.map((S, i) => { const n = sgBest(b, i); return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + SG_BY[S.by].toLowerCase() + ', ' + n + (n === 1 ? ' star' : ' stars') }); }), { kick: B.tab || (B.sec ? 'Songs' : 'Song Book'), start: true });
+  const card = (B, b) => lvCard(B.tab ? B.sec : sgSec(B), B.songs.length + (B.fs ? ' songs · ' : B.tab ? ' pieces · ' : B.sec ? ' ' : ' folk songs · ') + B.what, B.c, B.songs.map((S, i) => { const n = sgBest(b, i); if (S.fs) { const [k, tot] = sgFs(S); return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + k + ' of ' + tot + ' steps done' }); } return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + SG_BY[S.by].toLowerCase() + ', ' + n + (n === 1 ? ' star' : ' stars') }); }), { kick: B.tab || (B.sec ? 'Songs' : 'Song Book'), start: true, extra: B.fs ? FS_VIDEOS.map(v => '<button type="button" class="sg-watch" data-fsvid="' + v.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Watch Engine Engine Number 9 <b>' + v.d + '</b></span></button>').join('') : '' });
   const here = SG_BOOKS.map((B, b) => B.songs && sgTab(B) === SONGS.tab ? card(B, b) : '').join(''), soon = SG_BOOKS.filter(B => !B.songs && sgTab(B) === SONGS.tab);
   const tut = !SG_TUTOR_ON || SONGS.tab !== 'Gospel' ? '' : lvCard(SG_TUTOR, 'Watch, then play it', '#b06ad6', SC_VIDEOS.filter(v => v.set === SG_TUTOR).map((v, i) => lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t + ' <b>' + v.d + '</b>', '', 0, { plain: true, label: SG_TUTOR + ', ' + v.t.toLowerCase() + ', ' + v.d })), { kick: 'Video lessons' });
   box.innerHTML = '<div class="sg-tabs" role="tablist" aria-label="Song books and sections">' + sgTabs().map(t => '<button type="button" role="tab" data-sgtab="' + t + '" aria-selected="' + (t === SONGS.tab) + '"' + (t === SONGS.tab ? ' class="on"' : '') + '>' + (t || 'Books') + '</button>').join('') + '</div>' + tut + here +
@@ -123,11 +125,11 @@ SONGS.placeId = () => sgId(SONGS.book, SONGS.n);
 SONGS.placeBack = (o, id) => {
   o = Object.assign({}, o); if (!id) id = ['1A', '1B', '1C', '1D', '1E', '2A', '2B', '2C', '2D', '2E', 'Gospel', 'Classical', 'Christmas'][o.book] + '-' + (o.n + 1);
   let at = null; SG_BOOKS.forEach((B, b) => (B.songs || []).forEach((S, n) => { if (sgId(b, n) === id) at = [b, n]; }));
-  o.book = at ? at[0] : 0; o.n = at ? at[1] : 0; Object.assign(SONGS, o);
+  o.book = at && !SG_BOOKS[at[0]].fs ? at[0] : 1; o.n = at ? at[1] : 0; Object.assign(SONGS, o);
 };
 // a composer's piece opens in the key it was written in; the key you were in comes back with the next song that has no key of its own
 function sgKeyFor(S){ if (S.k != null) { if (SONGS.mine == null) SONGS.mine = SONGS.pc; SONGS.pc = S.k; } else if (SONGS.mine != null) { SONGS.pc = SONGS.mine; SONGS.mine = null; } }
-function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); sgKeyFor(SG_BOOKS[b].songs[n]); Object.assign(SONGS, { book: b, n, tab: sgTab(SG_BOOKS[b]), part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
+function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); if (SG_BOOKS[b].songs[n].fs) { fsOpen('song', SG_BOOKS[b].songs[n].fs - 1); return; } sgKeyFor(SG_BOOKS[b].songs[n]); Object.assign(SONGS, { book: b, n, tab: sgTab(SG_BOOKS[b]), part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
 // ----- the song page -----
 function sgEnter(){
   const play = location.hash === '#songplay', view = sgEl('libSongs');
@@ -159,7 +161,7 @@ const SG_WIDE = d => d < .3 ? 17 : d < .4 ? 18 : d < .7 ? 20 : d < 1 ? 23 : d < 
 function sgStaff(){
   const host = sgEl('sgStaff'), S = sgSong(), box = Math.max(200, sgWide(host) - 20), key = [SONGS.book, SONGS.n, SONGS.pc, box, SONGS.hand, SONGS.part].join(), fresh = !SONGS.lay || SONGS.lay.key !== key, lay = fresh ? SONGS.lay = { key, M: sgMusic(S, SONGS.pc), parts: [] } : SONGS.lay, M = lay.M;
   const wide = box > 640, sp = 10, ink = '#1b1f4b', wf = wide ? 12.5 : 11.5, w = 11.8, own = S.k != null, sigN = Math.abs(M.sig);
-  const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', Fs = 'font-family="OPA Music" font-size="26"', clef = 46 + (sigN ? sigN * 9 + 3 : 0), first = M.pick ? 1 : 0, T = 'font-family="Montserrat,system-ui,sans-serif"', B = SG_BOOKS[SONGS.book], near = (a, b) => Math.abs(a - b) < 1e-6, starter = SONGS.book === 0;
+  const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', Fs = 'font-family="OPA Music" font-size="26"', clef = 46 + (sigN ? sigN * 9 + 3 : 0), first = M.pick ? 1 : 0, T = 'font-family="Montserrat,system-ui,sans-serif"', B = SG_BOOKS[SONGS.book], near = (a, b) => Math.abs(a - b) < 1e-6, starter = B.was === '1A';
   const two = M.hands.length > 1, words = !!S.w, wordW = e => (e.w || '').length * wf * .56, stepOf = (e, h, t) => e.dia - (M.bass(h, t) ? 18 : 30), Y = st => -st * sp / 2;
   if (fresh) {
     M.dr.forEach(c => { c.st = c.notes.map(n => stepOf(n.e, c.hand, c.t)); c.lo = Math.min(...c.st); c.hi = Math.max(...c.st); });

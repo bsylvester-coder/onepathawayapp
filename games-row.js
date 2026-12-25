@@ -62,22 +62,22 @@
 
   // ----- the games, from the first lesson up: color, where it lives in the app, its name, what the player gets, its picture -----
   const G = [
-    ['#f0a860', 'First Steps', 'Finger Numbers', 'Finish the pattern, then play it.',
+    ['#f0a860', 'Warm-Up Zone', 'Finger Numbers', 'Finish the pattern, then play it.',
       tile(20, 14, 48, 62, 1) + tile(76, 14, 48, 62, 2) + tile(132, 14, 48, 62, 3) + gap(188, 14, 48, 62) + keys(112, 7, { 0: 1, 1: 2, 2: 3, 3: 4 })],
-    ['#e88ab0', 'First Steps', 'Which Finger?', 'Know every finger by its number.',
+    ['#e88ab0', 'Warm-Up Zone', 'Which Finger?', 'Know every finger by its number.',
       `<g transform="translate(47 38) scale(.74)">${hand()}<circle cx="110" cy="30" r="28" fill="none" stroke="var(--c)" stroke-width="6"/></g>` + tile(176, 8, 48, 48, '3', { r: 8 })],
-    ['#5fd0d8', 'First Steps', 'Musical Alphabet', 'Put the letters in order.',
+    ['#5fd0d8', 'Warm-Up Zone', 'Musical Alphabet', 'Put the letters in order.',
       tile(20, 12, 48, 58, 'C') + tile(76, 12, 48, 58, 'D') + tile(132, 12, 48, 58, 'E') + gap(188, 12, 48, 58) + disc(206, 98, 'F') + disc(62, 108, 'G') + disc(130, 104, 'A') + keys(152, 7)],
-    ['#c58cf0', 'First Steps', 'Fill the Measure', 'Fit every note to the beat.',
+    ['#c58cf0', 'Warm-Up Zone', 'Fill the Measure', 'Fit every note to the beat.',
       paper(16, 16, 228, 112) + four(38, 66) + `<rect x="58" y="28" width="42" height="88" rx="10" fill="#d6f2de"/><rect x="104" y="28" width="84" height="88" rx="10" fill="#d6f2de"/><rect x="193" y="29" width="42" height="86" rx="10" fill="#efecf8" stroke="#b9a5e6" stroke-width="2.4" stroke-dasharray="6 5"/>` + note('q', 76, 92, 1.1) + note('h', 143, 92, 1.1) +
       tile(40, 138, 46, 60, '', { in: note('h', 61, 184, 0.78) }) + tile(100, 138, 46, 60, '', { in: note('h', 121, 184, 0.78) }) + tile(180, 112, 54, 74, '', { r: 7, in: note('q', 204, 168, 1) })],
-    ['#b9d65a', 'First Steps', 'Add the Beats', 'Know how long every note lasts.',
+    ['#b9d65a', 'Warm-Up Zone', 'Add the Beats', 'Know how long every note lasts.',
       paper(16, 34, 228, 128) + note('q', 50, 114, 1.35) + txt(88, 108, '+', 30) + note('h', 122, 114, 1.35) + txt(160, 107, '=', 30) + tile(178, 68, 52, 62, 3, { ok: 1, s: 30 }) + txt(50, 148, 1, 16, '#5d7c14') + txt(122, 148, 2, 16, '#5d7c14')],
-    ['#62c27e', 'First Steps', 'Compose a Tune', 'Write your own melody and hear it.',
+    ['#62c27e', 'Warm-Up Zone', 'Compose a Tune', 'Write your own melody and hear it.',
       [[14, 122, 'C'], [62, 92, 'E'], [110, 32, 'A'], [158, 62, 'G'], [206, 92, '']].map(([x, y, l]) => `<rect x="${x + 5}" y="${y + 34}" width="32" height="200" rx="8" fill="var(--c)" opacity="${l ? 0.42 : 0.16}"/>` + (l ? tile(x, y, 42, 54, l) : gap(x, y, 42, 54))).join('')],
-    ['#62b8f0', 'First Steps', 'Lines and Spaces', 'Find your way around the staff.',
+    ['#62b8f0', 'Warm-Up Zone', 'Lines and Spaces', 'Find your way around the staff.',
       paper(16, 16, 228, 160) + staff(28, 204, 142, 23) + '<circle cx="114" cy="142" r="10.500" fill="#2f8fd0"/><circle cx="170" cy="119" r="10.500" fill="#2f8fd0"/>' + star(142, 131, 10.5) + star(198, 108, 10.5)],
-    ['#f07fb0', 'First Steps', 'Name the Key', 'See a key and know its name.',
+    ['#f07fb0', 'Warm-Up Zone', 'Name the Key', 'See a key and know its name.',
       ['C', 'D', 'E', 'F'].map((l, i) => tile(20 + i * 57, 16, 48, 48, l, { ok: l === 'E' })).join('') + keys(94, 7, { 2: '' }, 2)],
     ['#5fd0d8', 'Rhythm', 'Hear the Rhythm', 'Hear it, then name it.',
       paper(16, 14, 228, 82) + '<path d="M56 66h176" stroke="' + NAVY + '" stroke-width="1.600"/>' + four(38, 62) + note('q', 80, 66, 0.92) + txt(130, 58, '?', 26, '#8a55c8') + txt(172, 58, '?', 26, '#b9b1d6') + txt(212, 58, '?', 26, '#b9b1d6') +
