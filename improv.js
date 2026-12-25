@@ -83,7 +83,7 @@ const imWord = (iv, sharp) => ['1', '♭2', '2', '♭3', '3', '4', sharp ? '♯4
 // the page or pages of the piece on the screen, in a key: a lick is one page of two measures
 const imPages = pc => { const L = imLick(); return imLes() ? L.pages(pc, imNow(), IMP.all, imNames) : [Object.assign({ N: imNotes(pc), nb: 2, pcs: [pc, pc], nms: [imNames(pc), imNames(pc)] })]; };
 const imPg = () => (IMP.run && IMP.run.pg) || (IMP.done && IMP.done.pg) || imPages(IMP.pc)[0];
-const imOrder = () => imLes() ? imLick().order() : IM_HALF, imNextKey = (pc, k) => { const O = imOrder(); return O[(O.indexOf(pc) + k) % 12]; }, imPath = () => !!imLick().flow && IMP.all, imSpc = pc => imLick().flow && IMP.id !== 'one' ? 0 : pc;
+const imOrder = () => imLes() ? imLick().order() : IM_HALF, imNextKey = (pc, k) => { const O = imOrder(); return O[(O.indexOf(pc) + k) % 12]; }, imPath = () => !!imLick().flow && IMP.all, imSpc = pc => imPath() ? 0 : pc;
 // the lick in a key: one entry for each beat of each hand, with the keys it holds
 function imNotes(pc){
   const L = imLick(), nm = imNames(pc), out = [];
@@ -108,7 +108,7 @@ const IM_ROWS = {
   pieces: [{ hand: 'rh', id: 'rh', name: 'Right hand', part: [0, 1] }, { hand: 'lh', id: 'lh0', name: 'Left hand, measure 1', part: [0, 0] }, { hand: 'lh', id: 'lh1', name: 'Left hand, measure 2', part: [1, 1] }],
   pairs: [{ hand: '', id: 'm0', name: 'Both hands, measure 1', part: [0, 0] }, { hand: '', id: 'm1', name: 'Both hands, measure 2', part: [1, 1] }],
   performance: [{ hand: '', id: 'all', name: 'The whole lick', part: null }] };
-const IM_ONE = { hand: '', id: 'one', name: 'One key', part: null }, imRows = () => imLick().rows || IM_ROWS, imWhole = () => { const P = imRows().performance; return P[P.length - 1]; }, imNow = () => { if (IMP.id === 'one') return IM_ONE; for (const g of IM_GROUPS) for (const r of imRows()[g]) if (r.id === IMP.id) return r; return imWhole(); };
+const IM_ONE = { hand: '', id: 'one', name: 'One key', part: null }, imRows = () => imLick().rows || IM_ROWS, imWhole = () => { const P = imRows().performance; return P[P.length - 1]; }, imNow = () => { if (IMP.id === 'one' || (imLick().flow && !IMP.all)) return IM_ONE; for (const g of IM_GROUPS) for (const r of imRows()[g]) if (r.id === IMP.id) return r; return imWhole(); };
 const imBest = (d, r, t) => d.s[(imLick().flow && r.id !== 'one' ? 0 : IMP.pc) + ':' + r.id + ':' + t] || 0;
 function imNext(d, groups){ for (const g of groups || IM_GROUPS) for (const r of imRows()[g]) for (const t of IM_T) if (imBest(d, r, t) < IM_PASS) return { g, r, t }; return null; }
 const imPct = (d, g) => { const R = imRows()[g]; let n = 0; R.forEach(r => IM_T.forEach(t => { if (imBest(d, r, t) >= IM_PASS) n++; })); return Math.round(100 * n / (R.length * 3)); };
