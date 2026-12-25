@@ -68,10 +68,10 @@ const IM_LESSONS = [
 // for: the piece whose page has the button. A video shows once it is up (on: true)
 const IM_VIDEOS = [
   { id: 'impro-1-right', for: '1', t: 'Right hand', d: '5:15', f: 'impro-lick-1-right-a', on: true }, { id: 'impro-1-left', for: '1', t: 'Left hand', d: '6:14', f: 'impro-lick-1-left-a', on: true },
-  { id: 'impro-1-slow', for: '1', t: 'Slow it down', f: 'impro-lick-1-slow-a' }, { id: 'impro-1-keys', for: '1', t: 'All 12 keys', f: 'impro-lick-1-keys-a' },
-  { id: 'impro-1-bass', for: '1', t: 'The bassline', f: 'impro-lick-1-bass-a' },
-  { id: 'opa-1-1', for: 'P11', t: 'Do Re', d: '8:20', f: 'opa-1-1-a', on: true }, { id: 'opa-1-2', for: 'P12', t: 'Two families', f: 'opa-1-2-a' },
-  { id: 'opa-1-3', for: 'P13', t: 'Harmonize the melody', f: 'opa-1-3-a' }, { id: 'opa-1-4', for: 'P14', t: 'Chords up the scale', f: 'opa-1-4-a' }];
+  { id: 'impro-1-slow', for: '1', t: 'Slow it down', d: '1:33', f: 'impro-lick-1-slow-a', on: true }, { id: 'impro-1-keys', for: '1', t: 'All 12 keys', d: '1:46', f: 'impro-lick-1-keys-a', on: true },
+  { id: 'impro-1-bass', for: '1', t: 'The bassline', d: '1:53', f: 'impro-lick-1-bass-a', on: true },
+  { id: 'opa-1-1', for: 'P11', t: 'Do Re', d: '8:20', f: 'opa-1-1-a', on: true }, { id: 'opa-1-2', for: 'P12', t: 'Two families', d: '11:23', f: 'opa-1-2-a', on: true },
+  { id: 'opa-1-3', for: 'P13', t: 'Harmonize the melody', d: '9:12', f: 'opa-1-3-a', on: true }, { id: 'opa-1-4', for: 'P14', t: 'Chords up the scale', d: '5:35', f: 'opa-1-4-a', on: true }];
 const imVids = id => IM_VIDEOS.filter(v => v.on && v.for === id);
 [...new Set(IM_VIDEOS.map(v => v.for))].forEach(id => { const L = imVids(id); L.forEach((v, i) => SC_VIDEOS.push({ id: v.id, t: v.t, d: v.d, f: v.f, ch: 1, hub: 1, set: L.length > 1 ? 'Impro Lick #1' : '', next: (L[i + 1] || {}).id })); });
 // the button to the video on its piece's page, as on the scale pages
