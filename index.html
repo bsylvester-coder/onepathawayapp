@@ -999,6 +999,14 @@ html.home-still .hm-path{touch-action:pan-x}
 .hr-k.new .hr-w{fill:#fffdf4}
 .hm-stop{position:absolute;display:grid;box-sizing:border-box;min-height:0;padding:0;gap:0;border-radius:24px;background:none;box-shadow:none;column-gap:14px;align-items:center;transition:transform .15s,opacity .3s}
 .hm-stop:active{background:none}
+.hm-stop[hidden]{display:none}
+.hm-stop .hm-txt{transform:translateX(var(--dx,0px))}
+/* Bryant (Dec 25): "too many steps ... this could be overwhelming". Home shows a few steps, and a step opens to the sections in it */
+.hm-num{position:absolute;left:-6px;top:-6px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;font:700 15px/1 Montserrat,system-ui,sans-serif;color:#14152a;background:var(--c);box-shadow:0 0 0 4px #0f1020}
+.low .hm-num{left:-8px;width:23px;height:23px;font-size:13px}
+.hm-path.in-step :is(.hm-end,.he-more),body.in-step .mi-home{display:none}
+.hm-up{display:inline-flex;align-items:center;gap:9px;width:max-content;min-height:44px;margin:8px auto 0;padding:0 19px 0 15px;box-sizing:border-box;border-radius:999px;font:600 15px Montserrat,system-ui,sans-serif;color:#fff;text-decoration:none;background:rgba(29,28,51,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 4px 12px -4px rgba(0,0,0,.6)}
+.hm-up[hidden]{display:none}.hm-up:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .hm-row.hm-stop{padding:0;gap:0}
 .hm-stop[data-side="b"]{grid-template:"ic" auto "txt" auto/minmax(0,1fr);justify-items:center;text-align:center}
 .hm-stop[data-side="t"]{grid-template:"txt" var(--txt,70px) "ic" auto/minmax(0,1fr);row-gap:12px;justify-items:center;text-align:center}
@@ -1006,6 +1014,7 @@ html.home-still .hm-path{touch-action:pan-x}
 .hm-txt{grid-area:txt;display:grid;min-width:0}
 .hm-stop .hm-lab{font-size:17px;line-height:1.18;color:#fff;text-shadow:0 1px 10px #0f1020,0 0 4px #0f1020}
 .hm-stop[data-side="b"] .hm-lab{margin-top:20px}.hm-stop .hm-lab{font-size:16px}.hm-stop :is(.hm-lab,.hm-why){text-wrap:balance}
+.snug .hm-stop .hm-lab{font-size:14px;letter-spacing:.03em}.snug .hm-why{font-size:13px}.big:not(.low) .hm-stop .hm-lab{font-size:19px}.big:not(.low) .hm-why{font-size:15.5px}
 .low .hm-stop .hm-lab{font-size:13.5px}.low .hm-stop[data-side="b"] .hm-lab{margin-top:16px}.low .hm-why{margin-top:2px;font-size:12.5px}
 .hm-why{margin-top:4px;font:500 14px/1.3 Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.78);text-shadow:0 1px 8px #0f1020,0 0 3px #0f1020}
 /* the stars hang on the stop's lower rim, like a medal */
@@ -1056,7 +1065,7 @@ html.home-still .hm-path{touch-action:pan-x}
 .hm-path.unfold .hm-end:not(.on)+.he-more{opacity:0}
 @media (prefers-reduced-motion:reduce){.hm-end,.he-k{transition:none}}
 .ab-intro{justify-self:start;min-height:44px;padding:0 20px;border:0;border-radius:22px;cursor:pointer;font:700 15px Montserrat,system-ui,sans-serif;color:#33293f;background:#f5c542}
-@media (max-width:350px){.hm-stop .hm-lab{font-size:15px}.hm-why{font-size:13px}}
+@media (max-width:350px){.hm-stop .hm-lab{font-size:15px}.hm-why{font-size:13px}.snug .hm-stop .hm-lab{font-size:12.5px;letter-spacing:0}.snug .hm-why{font-size:12px}}
 @media (prefers-reduced-motion:reduce){.hm-stop.here .hm-ic::after{animation:none;opacity:1}.hm-stop .hm-ic{transition:none}}
 /* The intro video in front of the path (Bryant, Dec 23): each section's sound, then its icon lights up, then the path unrolls */
 .opa-intro{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;background:#0f1020;color:#fff;transition:opacity .6s}
@@ -2335,7 +2344,8 @@ html.lv-list .rh-walk .kp{display:block}
 
 <main id="libView" hidden>
   <header class="lib-head lib-head-top">
-    <h1 class="lib-title">One Path Away</h1>
+    <h1 class="lib-title" id="hmTitle">One Path Away</h1>
+    <a class="hm-up" id="hmUp" href="#home" hidden><svg width="10" height="17" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a>
     <a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a>
   </header>
   <nav id="libMenu" class="hm" aria-label="Sections" hidden>
@@ -2347,7 +2357,7 @@ html.lv-list .rh-walk .kp{display:block}
       <a class="hm-row hm-stop" href="#first" style="--c:#7fd98c"><span class="hm-ic" style="color:#7fd98c"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M9 25v-9.5M9 15.5V6.5a2 2 0 0 1 4 0v8M13 14.5V4.5a2 2 0 0 1 4 0v10M17 14.5V6.5a2 2 0 0 1 4 0v10.5c0 4.5-3 8-7.5 8H12c-2.5 0-4-1.2-5.2-3L4 17.5a2 2 0 0 1 3.2-2.4L9 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hm-gems" data-gems="first"></span></span><span class="hm-txt"><span class="hm-lab">Warm-Up Zone</span><span class="hm-why">Your fingers find the keys</span></span></a>
       <a class="hm-row hm-stop" href="#ear" style="--c:#7c8cff"><span class="hm-ic" style="color:#7c8cff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="hm-gems" data-gems="ear"></span></span><span class="hm-txt"><span class="hm-lab">Ear Training</span><span class="hm-why">Hear it first</span></span></a>
       <a class="hm-row hm-stop" href="#rhythm" style="--c:#5fd0d8"><span class="hm-ic" style="color:#5fd0d8"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 3h8l5 21H5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M8.5 17h11" stroke="currentColor" stroke-width="2.3"/><path d="M14 17 21 6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="20" cy="7.5" r="2" fill="currentColor"/></svg><span class="hm-gems" data-gems="rhythm"></span></span><span class="hm-txt"><span class="hm-lab">Rhythm</span><span class="hm-why">Feel the beat</span></span></a>
-      <a class="hm-row hm-stop" href="#notes" style="--c:#c58cf0"><span class="hm-ic" style="color:#c58cf0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 21V5l11-2v15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="7.5" cy="21" rx="3.8" ry="3" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.8" ry="3" fill="currentColor"/></svg><span class="hm-gems" data-gems="notes"></span></span><span class="hm-txt"><span class="hm-lab">Note Reading</span><span class="hm-why">Then read what you hear</span></span></a>
+      <a class="hm-row hm-stop" href="#notes" style="--c:#c58cf0"><span class="hm-ic" style="color:#c58cf0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 21V5l11-2v15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="7.5" cy="21" rx="3.8" ry="3" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.8" ry="3" fill="currentColor"/></svg><span class="hm-gems" data-gems="notes"></span></span><span class="hm-txt"><span class="hm-lab">Note Reading</span><span class="hm-why">See it, know it, play it</span></span></a>
       <a class="hm-row hm-stop" href="#path" style="--c:#f0a860"><span class="hm-ic" style="color:#f0a860"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 24c0-6 16-4 16-10S8 10 8 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="8" cy="4.5" r="2.6" fill="currentColor"/><circle cx="6" cy="24" r="2.6" fill="currentColor"/></svg></span><span class="hm-txt"><span class="hm-lab">Understanding the Path</span><span class="hm-why">See where the notes lead</span></span></a>
       <a class="hm-row hm-stop" href="#library" style="--c:#6fe0b0"><span class="hm-ic" style="color:#6fe0b0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 23h5v-5h5v-5h5V8h5V4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hm-gems" data-gems="library"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Scales</span><span class="hm-why">Notes line up into a road</span></span></a>
       <a class="hm-row hm-stop" href="#paths" style="--c:#e8a0f0"><span class="hm-ic" style="color:#e8a0f0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 23c4 0 4-6 8-6s4 6 8 6M4 13c4 0 4-6 8-6s4 6 8 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="5" r="2.4" fill="currentColor"/><circle cx="4" cy="23" r="2.4" fill="currentColor"/></svg><span class="hm-gems" data-gems="paths"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Chords</span><span class="hm-why">Scales grow into chords</span></span></a>
@@ -8227,7 +8237,7 @@ function route(){
   libFirst.hidden = !first;
   // Name the Key lives in First Steps now (Bryant, Dec 16); an old #keys link opens First Steps
   if (h === 'keys') { location.replace('#first'); return; }
-  const libMenu = document.getElementById('libMenu'), home = !practice && (h === '' || h === 'home');
+  const libMenu = document.getElementById('libMenu'), step = hrStepAt(h), home = !practice && (h === '' || h === 'home' || !!step);
   const libAbout = document.getElementById('libAbout'), about = h === 'about';
   libAbout.hidden = !about;
   // Inside the iPhone app the Plans page (card prices) never shows: Apple only allows its own in-app purchase there.
@@ -8243,7 +8253,7 @@ function route(){
   const libTeacher = document.getElementById('libTeacher'), teacher = h === 'teacher';
   libTeacher.hidden = !teacher;
   libMenu.hidden = !home; document.body.classList.toggle('home-dark', home); document.documentElement.classList.toggle('home-still', home);
-  if (home) { hrLayout(); requestAnimationFrame(homeFit); }
+  if (home) { hrOpen(step); hrLayout(); requestAnimationFrame(homeFit); }
   document.querySelectorAll('#libView .lib-head').forEach(h => { h.hidden = !home; });
   libIdent.hidden = !ident; if (!ident) try { pianoTouch(false); } catch (e) {} libPath.hidden = !path; libArp.hidden = !arp; libNotes.hidden = !notes; libRhythm.hidden = !rhythm; libEar.hidden = !ear; libProg.hidden = !prog;
   if (!ear && window.earReady) earLeave();
@@ -8287,22 +8297,60 @@ function route(){
 // where it moves horizontally instead of vertically", and "stretch out the path a little bit more". So the road runs from left
 // to right, in waves as tall as the screen has room for, and Home moves sideways along it: a swipe, the mouse wheel, a drag,
 // the arrow buttons or the arrow keys. The words of a stop up high sit over it, those of a stop down low sit under it.
+// Bryant (Dec 25): "right now it's too many steps ... this could be overwhelming. For a student." So the path on Home is four
+// steps, named by Bryant (Warm Up, Read, Play, Create), and each one opens to its own short path with the sections that belong to it, never more than four. Every section
+// keeps its address, so links and QR codes still open it directly, and Back on a section goes to the step it is in.
+const HR_STEPS = [
+  { id: 'warm', name: 'Warm Up', why: 'Get your fingers moving', c: '#7fd98c', ic: 'first', secs: ['first', 'discovery'] },
+  { id: 'read', name: 'Read', why: 'Know the notes, feel the beat', c: '#c58cf0', ic: 'notes', secs: ['notes', 'rhythm', 'path'] },
+  { id: 'play', name: 'Play', why: 'From scales to real songs', c: '#ff8f70', ic: 'discovery', secs: ['library', 'paths', 'arps', 'songs'] },
+  { id: 'create', name: 'Create', why: 'Hear it, then make it yours', c: '#f5c542', ic: 'improv', secs: ['ear', 'progressions', 'improv'] },
+];
+function hrStepAt(h){ return /^step-/.test(h) ? HR_STEPS.find(x => 'step-' + x.id === h) || null : null; }
+function hrStepOf(sec){ return HR_STEPS.find(x => x.secs.includes(sec)); }
+const hrSecs = () => [...document.querySelectorAll('#hmPath .hm-stop:not(.hm-step)')]; // the sections, in their order
+HR_STEPS.forEach((x, i) => {
+  const a = document.createElement('a'); a.className = 'hm-row hm-stop hm-step'; a.href = '#step-' + x.id; a.style.setProperty('--c', x.c);
+  a.innerHTML = '<span class="hm-ic" style="color:' + x.c + '">' + document.querySelector('#hmPath .hm-stop[href="#' + x.ic + '"] .hm-ic>svg').outerHTML + '<span class="hm-num">' + (i + 1) + '</span><span class="hm-gems" data-gems="step-' + x.id + '"></span></span><span class="hm-txt"><span class="hm-lab">' + x.name + '</span><span class="hm-why">' + x.why + '</span></span>';
+  document.getElementById('hmPath').insertBefore(a, document.querySelector('#hmPath .hm-stop:not(.hm-step)'));
+});
+// Where Back goes from the front page of a section: [address, words]
+function hrBackTo(view){ const hero = view && view.querySelector('.hl-hero'), x = hero && hrStepOf(hero.dataset.sec); return x ? ['#step-' + x.id, x.name] : ['#home', 'Home']; }
+document.querySelectorAll('.navbar>.nav-back[href="#home"]').forEach(b => {
+  const to = hrBackTo(b.closest('.hl-page')); if (to[0] === '#home') return;
+  b.setAttribute('href', to[0]); [...b.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = to[1]; });
+});
+function hrShown(){ const x = HR_STEPS.find(q => q.id === HR.step), at = a => x ? x.secs.indexOf(a.hash.slice(1)) : 0; return [...document.querySelectorAll('#hmPath .hm-stop:not([hidden])')].sort((a, b) => at(a) - at(b)); }
+// The path shows Home's steps, or the sections of the step that is open
+function hrOpen(step){
+  const id = step ? step.id : '', secs = step ? step.secs : []; document.body.classList.toggle('in-step', !!step);
+  document.getElementById('hmTitle').textContent = step ? step.name : 'One Path Away'; document.getElementById('hmUp').hidden = !step;
+  document.querySelectorAll('#hmPath .hm-stop').forEach(a => { a.hidden = a.classList.contains('hm-step') ? !!step : !secs.includes(a.hash.slice(1)); });
+  document.getElementById('hmPath').classList.toggle('in-step', !!step);
+  if (HR.step === id) return;
+  HR.step = id; HR.w = 0; HR.x = 0; HR.to = null; HR.data = null; if (step && HR.keys) { cancelAnimationFrame(HR.raf); HR.raf = 0; HR.done = false; } // its road unrolls as it opens
+  else if (!step && HR.keys) hrShowAll();
+}
 const HR_BLACK = [1, 1, 0, 1, 1, 1, 0]; // which white keys have a black key after them, C to B
 function hrRGB(c){ const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 function hrMix(a, b, t){ return a.map((v, i) => v + (b[i] - v) * t); }
 function hrCSS(a){ return 'rgb(' + a.map(v => Math.round(v)).join(',') + ')'; }
-// where each stop sits on a screen this wide with this much height for the path: x, y and the side its words go on
-function hrPlaces(n, W, H){
+// Where each stop sits on a screen this wide with this much height for the path: x, y and the side its words go on. All the
+// stops of Home, and of a step, are in view at once. On a phone the keyboard at the end of Home is one swipe further.
+function hrPlaces(n, W, H, inStep){
   const mid = (a, x, b) => Math.max(a, Math.min(b, x)), small = W < 700, low = H < 330;
-  const med = low ? 56 : W < 350 ? 66 : small ? 74 : H > 640 ? 96 : 86, r = med / 2, txt = low ? 54 : 70, up = 12, dn = low ? 16 : 20;
-  const x0 = small ? 100 : 150, bw = 239, gap = 132, tail = small ? 22 : 80;
-  // on a screen wide enough for all of it the stops spread out to fill it
-  const D = Math.max(small ? mid(128, W * .4, 170) : mid(186, W * .21, 340), Math.min(420, (W - x0 - gap - bw - tail) / (n - 1)));
+  const med = low ? 56 : W < 350 ? 62 : small ? (n > 3 ? 70 : 80) : W > 1000 && H > 600 ? 112 : H > 640 ? 96 : 86, r = med / 2, txt = low ? (small ? 66 : 54) : small && n > 2 ? 84 : 74, up = 12, dn = low ? 16 : 20;
+  const bw = 239, gap = small ? 128 : mid(112, W * .11, 132), tail = small ? 22 : mid(24, W * .055, 80), side = small ? mid(56, W * .174, 74) : mid(92, W * .104, 150);
+  const D = small ? mid(66, (W - side * 2) / Math.max(1, n - 1), 170) : inStep ? mid(108, (W - side * 2) / Math.max(1, n - 1), 340) : mid(108, (W - side - gap - bw - tail) / Math.max(1, n - 1), 420);
+  const x0 = inStep ? Math.max(side, (W - (n - 1) * D) / 2) : side;
   const A = mid(44, H - txt * 2 - up - dn - med - 34, small ? 205 : Math.min(330, D * .95)), all = txt * 2 + up + dn + med + A;
   const top = Math.max(4, (H - all) * .45) + txt + up + r, V = [.05, 1, 0, .93, .08, 1, .02, .95, .06, 1], P = [];
-  for (let i = 0; i < n; i++) P.push({ x: x0 + i * D, y: top + V[i % V.length] * A, side: i % 2 ? 'b' : 't', w: i === n - 1 ? 2 * gap - 24 : i ? Math.min(236, 2 * D - 18) : 2 * Math.min(D, x0) - 16 });
+  // the words may be as wide as the stops on their own side leave room for, and never go past the edge of the screen
+  for (let i = 0; i < n; i++) { const x = x0 + i * D, edge = Math.min(x, (inStep || small) && i === n - 1 && x < W ? W - x : 1e4); let w = Math.min(250, 2 * D - 14, 2 * edge - 8), dx = 0; const k = W < 350 ? 118 : 142; if (w < k && edge < 1e4) { dx = Math.max(0, k / 2 + 4 - x) - Math.max(0, x + k / 2 + 4 - W); w = k; } P.push({ x, y: top + V[i % V.length] * A, side: i % 2 ? 'b' : 't', w, dx }); } // at the edge of a narrow phone the words move in a little
   const last = P[n - 1], ex = last.x + gap, ey = Math.max(80, Math.min(H - 122, top + A * .5));
-  return { P, med, D, road: small ? 29 : 36, txt, start: { x: -40, y: P[0].y + A * .4 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.max(W, Math.ceil(ex + bw + tail)), height: Math.max(H, Math.ceil(all + 8)) };
+  const L = { P, med, D, road: small ? 29 : med > 100 ? 40 : 36, txt, snug: small && n > 2, start: { x: -40, y: P[0].y + A * .4 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.max(W, Math.floor(ex + bw + tail)), height: Math.max(H, Math.ceil(all + 8)) };
+  if (inStep) { L.end = { x: Math.max(W, last.x + side) + 40, y: last.y + (last.side === 'b' ? -A : A) * .4 }; L.width = Math.max(W, Math.ceil(last.x + side)); }
+  return L;
 }
 // the middle of the road as points a couple of pixels apart, with the distance along it and where each stop falls
 function hrLine(L){
@@ -8320,8 +8368,8 @@ function hrLine(L){
   }
   return { pts, len: s, at: at.slice(0, -1) };
 }
-function hrBuild(colors, W, H){
-  const L = hrPlaces(colors.length, W, H), R = hrLine(L), rgb = colors.map(hrRGB), key = L.road * .5, n = Math.round(R.len / key), step = R.len / n;
+function hrBuild(colors, W, H, inStep){
+  const L = hrPlaces(colors.length, W, H, inStep), R = hrLine(L), rgb = colors.map(hrRGB), key = L.road * .5, n = Math.round(R.len / key), step = R.len / n;
   let q = 0;
   const pos = s => { s = Math.max(0, Math.min(R.len, s)); while (q > 0 && R.pts[q].s > s) q--; while (q < R.pts.length - 2 && R.pts[q + 1].s < s) q++;
     const a = R.pts[q], b = R.pts[q + 1], t = (s - a.s) / ((b.s - a.s) || 1), l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, nx: -(b.y - a.y) / l, ny: (b.x - a.x) / l }; };
@@ -8342,7 +8390,7 @@ function hrBuild(colors, W, H){
   return { L, R, keys, stopKey: R.at.map(s => Math.min(n - 1, Math.floor(s / step))) };
 }
 // Lay the road out for this screen and put each stop on it.
-const HR = { w: 0, h: 0, x: 0, to: null, move: 0, keys: null, stops: [], shown: 0, target: 0, raf: 0, done: false, data: null };
+const HR = { step: '', w: 0, h: 0, x: 0, to: null, move: 0, keys: null, stops: [], shown: 0, target: 0, raf: 0, done: false, data: null };
 // A Home key rings on for a moment while its page opens. It has an output of its own, because opening a page cuts off
 // everything on the shared one (after a quarter of a second, which was too short to hear that this is a piano).
 function homeNote(m){
@@ -8359,7 +8407,8 @@ function hrMarks(){
   const o = hrBeen(), been = new Set(o.been);
   // a section with stars or best scores counts as visited too, so students who practiced before today see it
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); for (const s in HR_SEC) if (HR_SEC[s].test(k)) been.add(s); } } catch (e) {}
-  document.querySelectorAll('#hmPath .hm-stop').forEach(a => { const s = a.hash.slice(1); a.classList.toggle('been', been.has(s)); a.classList.toggle('here', s === o.last); });
+  hrSecs().forEach(a => { const s = a.hash.slice(1); a.classList.toggle('been', been.has(s)); a.classList.toggle('here', s === o.last); });
+  HR_STEPS.forEach(x => { const a = document.querySelector('#hmPath .hm-step[href="#step-' + x.id + '"]'); a.classList.toggle('been', x.secs.some(s => been.has(s))); a.classList.toggle('here', x.secs.includes(o.last)); });
 }
 // how much height the path may take, so that Home fits the screen and only moves sideways
 function hrRoom(box){
@@ -8375,13 +8424,13 @@ function hrLayout(){
   hrMarks(); hrEnd();
   const H = hrRoom(box);
   if (W === HR.w && Math.abs(H - HR.h) < 24) { box.scrollLeft = HR.x; hrArrows(); return; }
-  const stops = [...box.querySelectorAll('.hm-stop')], was = HR.data && HR.w ? (HR.x + HR.w / 2 - HR.data.L.P[0].x) / HR.data.L.D : null;
+  const stops = hrShown(), was = HR.data && HR.w ? (HR.x + HR.w / 2 - HR.data.L.P[0].x) / HR.data.L.D : null;
   HR.w = W; HR.h = H;
-  const B = hrBuild(stops.map(a => a.style.getPropertyValue('--c').trim()), W, H), L = B.L, end = document.getElementById('hmEnd');
-  box.style.height = L.height + 'px'; box.style.setProperty('--med', L.med + 'px'); box.style.setProperty('--txt', L.txt + 'px'); box.classList.toggle('low', L.med < 60);
+  const B = hrBuild(stops.map(a => a.style.getPropertyValue('--c').trim()), W, H, !!HR.step), L = B.L, end = document.getElementById('hmEnd');
+  box.style.height = L.height + 'px'; box.style.setProperty('--med', L.med + 'px'); box.style.setProperty('--txt', L.txt + 'px'); box.classList.toggle('low', H < 330); box.classList.toggle('snug', L.snug); box.classList.toggle('big', L.med > 100);
   svg.setAttribute('width', L.width); svg.setAttribute('height', L.height);
   svg.innerHTML = B.keys.map(k => '<g class="hr-k">' + k.svg + '</g>').join('');
-  stops.forEach((a, i) => { const p = L.P[i], r = L.med / 2, st = a.style; a.dataset.side = p.side; st.left = p.x - p.w / 2 + 'px'; st.width = p.w + 'px'; st.top = (p.side === 't' ? p.y - r - 12 - L.txt : p.y - r) + 'px'; });
+  stops.forEach((a, i) => { const p = L.P[i], r = L.med / 2, st = a.style; a.dataset.side = p.side; st.left = p.x - p.w / 2 + 'px'; st.width = p.w + 'px'; st.setProperty('--dx', p.dx + 'px'); st.top = (p.side === 't' ? p.y - r - 12 - L.txt : p.y - r) + 'px'; });
   end.style.top = L.box.y + 'px';
   HR.data = B; HR.keys = [...svg.children]; HR.stops = stops; hrEnd();
   if (was !== null && HR.x > 4) HR.x = Math.max(0, L.P[0].x + was * L.D - W / 2); // the phone was turned: the same stop stays in the middle
@@ -8492,8 +8541,9 @@ document.getElementById('hmPath').addEventListener('click', e => {
   const a = e.target.closest('.hm-stop'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault(); const i = HR.stops.indexOf(a), to = a.hash.slice(1);
   if (a.classList.contains('hit')) return;
-  try { homeNote(HR_NOTES[i]); } catch (x) {}
-  a.classList.add('hit'); hrVisit(to);
+  const step = a.classList.contains('hm-step');
+  try { homeNote(HR_NOTES[step ? i : hrSecs().indexOf(a)]); } catch (x) {}
+  a.classList.add('hit'); if (!step) hrVisit(to);
   setTimeout(() => { a.classList.remove('hit'); go(to); }, 260);
 });
 // The intro video. Bryant (Dec 23): it "should pop up like as soon as you open the app on its own". So it comes up and starts
@@ -8557,7 +8607,7 @@ function introClose(){
   const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'), home = !document.getElementById('libMenu').hidden; if (!INTRO.on) return;
   INTRO.on = false; clearInterval(INTRO.wait); if (window.opaMine) opaMine.opened(); // what to practice before the next lesson comes up on Home
   if (v.ended) hrShowAll(); // it already showed the road unrolling
-  if (!home) go('home'); // from any page, a link to a live lesson and About's "Watch the intro" too
+  if (!home || HR.step) go('home'); // from any page, a link to a live lesson and About's "Watch the intro" too
   hrStart(); // the path begins at its first stop
   v.pause(); window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
   INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out'); introState(''); v.removeAttribute('src'); v.load(); }, 650);
@@ -8673,6 +8723,8 @@ function renderMenu(){
   try { lit.first = homeFirst(); } catch (e) {}
   if (window.sgHome) lit.songs = sgHome();
   if (window.imHome) lit.improv = imHome();
+  // a step's stars add up those of its sections that have them
+  HR_STEPS.forEach(x => { const g = x.secs.filter(s => document.querySelector('#hmPath [data-gems="' + s + '"]')); lit['step-' + x.id] = homeGems(g.reduce((t, s) => t + (lit[s] || 0), 0), g.length * 3); });
   document.querySelectorAll('#libMenu [data-gems]').forEach(g => {
     const n = lit[g.dataset.gems] || 0;
     g.setAttribute('aria-label', n + ' of 3');
@@ -9591,7 +9643,7 @@ document.getElementById('kbAltSheet').addEventListener('click', e => {
 // type's list, Sequences by scale) get a house button right beside Back that goes straight to the Home page.
 document.querySelectorAll('.navbar').forEach(nav => {
   const back = nav.querySelector(':scope > .nav-back');
-  if (!back || back.getAttribute('href') === '#home' || nav.querySelector('.nav-home')) return;
+  if (!back || /^#(home|step-)/.test(back.getAttribute('href') || '') || nav.querySelector('.nav-home')) return;
   const wrap = document.createElement('span'); wrap.className = 'nav-left';
   nav.insertBefore(wrap, back); wrap.appendChild(back); nav.classList.add('has-home');
   // the Back label sits in its own span so a narrow phone can show just the arrow (Bryant, Dec 16: the top bar crumpled)
@@ -9624,7 +9676,7 @@ function navDrillSync(){
       if (back.dataset.drillBack !== open[1]) { back.dataset.drillBack = open[1]; const sv = back.querySelector('svg'); back.innerHTML = (sv ? sv.outerHTML : '&larr;') + '<span class="nb-t">' + (open[2] || 'All levels') + '</span>'; back.setAttribute('aria-label', open[2] || 'All levels'); }
       if (home) home.hidden = false; 
     } else if (back.dataset.drillBack) {
-      delete back.dataset.drillBack; back.innerHTML = back.dataset.home; back.setAttribute('aria-label', 'Home');
+      delete back.dataset.drillBack; back.innerHTML = back.dataset.home; back.setAttribute('aria-label', hrBackTo(view)[1]);
       if (home) home.hidden = true;
     }
   });
@@ -10434,7 +10486,7 @@ function hlWide(){ return document.documentElement.clientWidth || innerWidth; }
 // the section's own stop, with the road coming in from the stop before it on Home and going on to the one after it
 function hlHero(page){
   const hero = page.querySelector('.hl-hero'); if (!hero) return;
-  const all = [...document.querySelectorAll('#hmPath .hm-stop')], i = all.findIndex(a => a.hash === '#' + hero.dataset.sec); if (i < 0) return;
+  const all = hrSecs(), i = all.findIndex(a => a.hash === '#' + hero.dataset.sec); if (i < 0) return;
   try { renderMenu(); } catch (e) {} // the stars on it are the ones Home shows
   const me = all[i], c = a => a.style.getPropertyValue('--c').trim(), W = hlWide(), small = W < 700, mini = 'mini' in hero.dataset, H = mini ? 72 : 156, y = mini ? 32 : 60, D = small ? Math.max(140, W * .42) : Math.min(340, W * .24), dip = mini ? 26 : 58;
   hero.style.setProperty('--c', c(me)); hero.style.setProperty('--hh', H + 'px'); hero.style.setProperty('--hy', y + 'px');
@@ -16082,7 +16134,7 @@ function navDeep(view, deep, href, name){
   if (!back.querySelector('.nb-t')) { const lbl = [...back.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()), t = document.createElement('span'); t.className = 'nb-t'; lbl.forEach(n => n.remove()); back.appendChild(t); }
   if (!nav.querySelector('.nav-home')) { const wrap = document.createElement('span'); wrap.className = 'nav-left'; nav.insertBefore(wrap, back); wrap.appendChild(back);
     wrap.insertAdjacentHTML('beforeend', '<a class="nav-home" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></a>'); }
-  back.setAttribute('href', deep ? href : '#home'); back.querySelector('.nb-t').textContent = deep ? name : 'Home';
+  const up = hrBackTo(view); back.setAttribute('href', deep ? href : up[0]); back.querySelector('.nb-t').textContent = deep ? name : up[1];
   nav.classList.toggle('has-home', deep); nav.querySelector('.nav-home').hidden = !deep;
 }
 // ===== Bass line and drums (Bryant, Dec 21): the first exercise under Progressions. "Have a simple drum groove playing,
@@ -17380,7 +17432,7 @@ function tpEnter(){
   if (window.lppReady) lppMount(play);
   document.getElementById('tpLand').hidden = play; document.getElementById('tpaCount').hidden = play; document.getElementById('tpPlayer').hidden = !play;
   const bar = document.getElementById('tpBar'); if (bar) bar.hidden = !play;
-  if (back) { back.setAttribute('href', play ? '#paths' : '#home'); const t = back.querySelector('.nb-t') || back.lastChild; if (t) t.textContent = play ? 'The Path of Chords' : 'Home'; }
+  if (back) { const up = hrBackTo(view); back.setAttribute('href', play ? '#paths' : up[0]); const t = back.querySelector('.nb-t') || back.lastChild; if (t) t.textContent = play ? 'The Path of Chords' : up[1]; }
   // the longer name (Dec 20) left no room for the title on a phone, so with the house button showing, Back is just the arrow there, as on a scale page
   view.querySelector('.navbar').classList.toggle('has-home', play);
   const hm = view.querySelector('.tp-home'); if (hm) hm.hidden = !play;
