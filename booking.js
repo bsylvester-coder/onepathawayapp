@@ -59,7 +59,7 @@
   }
 
   // ---------- new students: an application, with a time for a Discovery Call. Bryant answers each one ----------
-  var Q = window.bookingQuestions, F = { name: '', email: '', phone: '', where: '' }, LEAD = 'Pick a time for your Discovery Call, then fill in your application. Once you\'re approved, that time is yours.';
+  var Q = window.bookingQuestions, F = { name: '', email: '', phone: '', where: '' }, LEAD = 'Choose a time for your Discovery Call and answer a few questions. If you\'re approved, Bryant will email you to confirm your call.';
   var TICK = '<svg class="tick" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3"/><path d="M19 33.5l9 9 17-20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function callTimes(o) {
     o = o || {};
@@ -77,7 +77,7 @@
     };
     put(top('', 'Your application') + '<div class="card chosen"><div><p class="dim">The time you\'re asking for</p><p class="when">' + esc(day(t)) + '</p><p>' + esc(time(t)) + ', ' + esc(zoneName()) + '</p></div><button type="button" class="soft" id="other">Change time</button></div>' +
       '<form id="f" novalidate>' + Q.all.map(row).join('') + '<label class="nosee" aria-hidden="true">Leave this empty<input id="site" tabindex="-1" autocomplete="off"></label>' +
-      '<button class="go" id="send">Submit my application</button><p class="say" id="say" role="alert"></p><p class="dim">Bryant reads every application, and your answer comes by email. Under 18? Ask a parent or guardian to apply.</p></form>', true);
+      '<button class="go" id="send">Submit my application</button><p class="say" id="say" role="alert"></p><p class="dim">Bryant reads every application and will email you his answer. Under 18? Ask a parent or guardian to apply.</p></form>', true);
     var words = function () { Q.all.forEach(function (q) { if (!q.k) return; var b = $('[data-q="' + q.k + '"]'), w = Q.asks(q, F.who); b.hidden = !w; $('.ask', b).textContent = w || ''; }); $('#whr').hidden = F.heard !== 'Somewhere else'; }; words();
     pickers($('#f'), F, words); land();
     $('#other').addEventListener('click', function () { keep(); callTimes(); land(); });
@@ -93,7 +93,7 @@
     });
   }
   function waiting(r, h) { // applied, not answered yet: no call is set, so no join link and no calendar buttons
-    put('<div class="done">' + TICK + '<h2 tabindex="-1">' + h + '</h2><p class="lead" style="margin-bottom:12px">The time you asked for:</p><p class="when">' + esc(day(r.starts)) + '</p><p>' + esc(time(r.starts)) + ', ' + esc(zoneName()) + '</p><p class="lead">Bryant reads every application. Your answer comes by email to ' + esc(r.email) + '.</p>' + (r.mailed === false ? '<p class="lead">The email that says so could not be sent, so save the link below.</p>' : '') + '<div class="row mid"><a class="soft" id="chg" href="#change=' + esc(r.token) + '">Change or take back</a></div></div>', true);
+    put('<div class="done">' + TICK + '<h2 tabindex="-1">' + h + '</h2><p class="lead" style="margin-bottom:12px">The time you asked for:</p><p class="when">' + esc(day(r.starts)) + '</p><p>' + esc(time(r.starts)) + ', ' + esc(zoneName()) + '</p><p class="lead">Bryant reads every application and will email his answer to ' + esc(r.email) + '.</p>' + (r.mailed === false ? '<p class="lead">The email that says so could not be sent, so save the link below.</p>' : '') + '<div class="row mid"><a class="soft" id="chg" href="#change=' + esc(r.token) + '">Change or take back</a></div></div>', true);
     history.replaceState(null, '', location.pathname + location.search); land();
   }
   function done(r, h, note) {
