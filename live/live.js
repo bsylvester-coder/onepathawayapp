@@ -41,9 +41,9 @@ function words(){
   eyeBox.hidden = mode !== 'small' || state !== 'in'; eyeText.textContent = !share ? 'Only you see the app' : seen ? 'Teacher sees your app' : 'Teacher can see your app';
 }
 // ---- While they wait to be let in (Bryant, Dec 25): Path of Scales and Path of Chords in the waiting area "should bring you right
-// into the app", and "anything that you complete while you're waiting counts". The room says which student it belongs to (from their
+// into the app", and "anything that you complete while you're waiting counts". Same day: everything in the Warm-Up Zone (#first) too, and a button to the whole path. The room says which student it belongs to (from their
 // ticket), and nothing is opened or saved for anyone else who may be signed in on this device.
-const PLACE = { scales: 'library', chords: 'paths' };
+const PLACE = { warm: 'first', scales: 'library', chords: 'paths', home: 'home' };
 const signedIn = () => typeof opaUser !== 'undefined' && !!opaUser && !OPA_VIEW && !!opaProfile && !document.documentElement.classList.contains('gated');
 const mine = () => signedIn() && !!who && opaProfile.id === who;
 function tellMine(){ if (who) post('me', { ok: mine(), gm: mine() ? gmGet() : null }); }
@@ -102,7 +102,7 @@ function open(url){
 function close(){ if (!box) return; mirror.stop(); clearTimeout(ready); box.remove(); box = frame = null; }
 addEventListener('message', e => {
   const d = e.data; if (!frame || e.source !== frame.contentWindow || e.origin !== ROOM || !d || d.opa !== 1) return;
-  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share, can: 1 }); }
+  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share, can: 1, warm: 1 }); }
   else if (d.k === 'who') { who = typeof d.id === 'string' ? d.id.slice(0, 64) : ''; align(); tellMine(); }
   else if (d.k === 'open') into(d.at);
   else if (d.k === 'round') round(d);
