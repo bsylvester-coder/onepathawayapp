@@ -81,7 +81,7 @@ function sgNext(d, groups){ for (const g of groups || SG_GROUPS) for (const r of
 const sgRowPct = (d, g) => { let n = 0, a = 0; sgRows(g).forEach(r => SG_T.forEach(t => { a++; if ((d.s[SONGS.pc + ':' + sgStep(r.hand, r.id) + ':' + t] || 0) >= SG_PASS) n++; })); return Math.round(100 * n / a); };
 // ----- the front page: the books on their path -----
 const SG_TUTOR = 'Oh How I Love Jesus'; // Bryant (Dec 25): "the tutorial that we did for Oh How I Love Jesus, that's for gospel repertoire"
-const SG_TUTOR_ON = false; // the videos aren't on the private lesson list yet, so the card stays off; true puts it in Gospel
+const SG_TUTOR_ON = true; // the three videos are on the private lesson list since Dec 25 (Bryant: "Add the three videos")
 if (SG_TUTOR_ON) [['Part 1', '5:23'], ['Part 2', '5:52'], ['Part 3', '12:39']].forEach(([t, d], i) => { const id = 'oh-how-i-love-jesus-' + (i + 1); SC_VIDEOS.push({ id, set: SG_TUTOR, t, d, f: id, hub: 1, back: 'The Path of Songs', next: i < 2 ? 'oh-how-i-love-jesus-' + (i + 2) : undefined }); });
 function sgLandRender(){
   const box = sgEl('sgLand'); if (!box) return; if (!sgTabs().includes(SONGS.tab)) SONGS.tab = '';
