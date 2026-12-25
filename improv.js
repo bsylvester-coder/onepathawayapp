@@ -64,11 +64,21 @@ const IM_LESSONS = [
       const up = q ? [page([[0, 1, 2, 3], [4, 5, 6, 7]])] : [page([[0, 1], [2, 3]]), page([[4, 5], [6, 7]])], down = q ? [page([[6, 5, 4, 3], [2, 1, 0]], true)] : [page([[6, 5], [4, 3]]), page([[2, 1], [0]], true)];
       return row.id === 'up' ? up : row.id === 'down' ? down : up.concat(down); } }
 ];
-// The lessons for a lick, in order. A lesson shows once its video is in the app (on: true)
+// The videos: Bryant's own lessons, edited, kept in Membership.io and played by the app's lesson page (fsVidOpen).
+// for: the piece whose page has the button. A video shows once it is up (on: true)
 const IM_VIDEOS = [
-  { id: 'impro-1-right', lick: 0, t: 'Right hand', f: 'impro-lick-1-right-a' }, { id: 'impro-1-left', lick: 0, t: 'Left hand', f: 'impro-lick-1-left-a' },
-  { id: 'impro-1-slow', lick: 0, t: 'Slow it down', f: 'impro-lick-1-slow-a' }, { id: 'impro-1-keys', lick: 0, t: 'All 12 keys', f: 'impro-lick-1-keys-a' },
-  { id: 'impro-1-bass', lick: 0, t: 'The bassline', f: 'impro-lick-1-bass-a' }];
+  { id: 'impro-1-right', for: '1', t: 'Right hand', d: '5:15', f: 'impro-lick-1-right-a' }, { id: 'impro-1-left', for: '1', t: 'Left hand', d: '6:14', f: 'impro-lick-1-left-a' },
+  { id: 'impro-1-slow', for: '1', t: 'Slow it down', f: 'impro-lick-1-slow-a' }, { id: 'impro-1-keys', for: '1', t: 'All 12 keys', f: 'impro-lick-1-keys-a' },
+  { id: 'impro-1-bass', for: '1', t: 'The bassline', f: 'impro-lick-1-bass-a' },
+  { id: 'opa-1-1', for: 'P11', t: 'Do Re', d: '8:20', f: 'opa-1-1-a' }, { id: 'opa-1-2', for: 'P12', t: 'Two families', f: 'opa-1-2-a' },
+  { id: 'opa-1-3', for: 'P13', t: 'Harmonize the melody', f: 'opa-1-3-a' }, { id: 'opa-1-4', for: 'P14', t: 'Chords up the scale', f: 'opa-1-4-a' }];
+const imVids = id => IM_VIDEOS.filter(v => v.on && v.for === id);
+[...new Set(IM_VIDEOS.map(v => v.for))].forEach(id => { const L = imVids(id); L.forEach((v, i) => SC_VIDEOS.push({ id: v.id, t: v.t, d: v.d, f: v.f, ch: 1, set: L.length > 1 ? 'Impro Lick #1' : '', next: (L[i + 1] || {}).id })); });
+// the button to the video on its piece's page, as on the scale pages
+function imWatch(){
+  const b = imEl('imWatch'), L = IMP.mode === 'lick' ? imVids(imLick().id) : []; b.hidden = !L.length; if (!L.length) return;
+  const many = L.length > 1; b.dataset.fsvid = L[0].id; b.innerHTML = '<img src="lessons/' + L[0].f + '.jpg" alt="" width="144" height="81"><span><b>Watch the lesson' + (many ? 's' : '') + '</b><small>' + (many ? L.length + ' videos' : L[0].d) + '</small></span>';
+}
 // Answer the call: one measure each, made only of the lick's own notes. [beat, which note of the lick, how long]
 const IM_CALLS = [
   [[0, 0, 1], [1, 1, 2]], [[0, 1, 1], [1, 2, 1], [2, 3, 2]], [[0, 3, 1], [1, 2, 1], [2, 1, 2]], [[0, 0, 1], [1, 1, 1], [2, 2, 1], [3, 3, 1]],
@@ -120,7 +130,7 @@ function imLandRender(){
       '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + Array.from({ length: 12 }, (_, pc) => '<button type="button" class="kp-stop" style="left:' + R.P[pc][0] + 'px;top:' + R.P[pc][1] + 'px" data-imlick="' + n + ':' + pc + '" aria-label="' + L.t + ' in ' + imKeyName(pc) + ', ' + imStars(d, pc) + ' of 3 stars">' + stopStars(imStars(d, pc)) + imKeyName(pc).replace(/(♭|♯)/, '<small>$1</small>') + '<i>' + kpTag(pc + 1) + '</i></button>').join('') + '</div></div></section>'; }).join('');
   const path = lvCard('One Path Away', 'Find your way around every key', '#d9822b', IM_LESSONS.map((L, i) => lvRow('data-imlick="' + (IM_LICKS.length + i) + ':0"', i, L.t, L.n + ' ' + L.t, '', 0, { label: 'Lesson ' + L.n + ', ' + L.t }).map(x => Object.assign(x, { n: imLesStars(IM_LICKS.length + i) }))), { kick: 'Lessons 1.1 to 1.4' });
   const yours = lvCard('Make it yours', 'Take those four notes further', '#8a5fd0', Object.entries(IM_MODES).map(([k, M], i) => lvRow('data-immode="' + k + '"', i, M.t, M.t, '', 0, { plain: true, label: M.t + '. ' + M.line })), { kick: 'Improvise' });
-  const on = IM_VIDEOS.filter(v => v.on);
+  const on = imVids('1');
   const vids = on.length ? lvCard('Video lessons', 'Watch, then try it', '#2f9a86', on.map((v, i) => lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t + ' <b>' + v.d + '</b>', '', 0, { plain: true, label: 'Lesson ' + (i + 1) + ', ' + v.t + ', ' + v.d })), { kick: 'Impro Lick #1' })
     : '<section class="im-soon" aria-label="Video lessons"><small>Impro Lick #1</small><b>Video lessons</b><span>Coming soon</span></section>';
   box.innerHTML = path + licks + yours + vids;
@@ -136,7 +146,7 @@ function imRender(){
   const L = imLick(), M = IM_MODES[IMP.mode], d = imGet(), n = imStars(d, imSpc(IMP.pc)), c = M ? '#8a5fd0' : L.c, ban = imEl('imBanner');
   ban.style.setProperty('--g1', mixHex(c, '#1b1f4b', .3)); ban.style.setProperty('--g2', mixHex(c, '#ffffff', .12)); ban.style.setProperty('--c', c);
   ban.innerHTML = '<span class="lkick">' + (M ? L.t : L.n ? 'One Path Away ' + L.n : L.style) + '</span><span class="lname">' + (M ? M.t : L.t) + '</span>' + (M ? '' : '<span class="im-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span>') + '<span class="lfam">' + (M ? M.line : L.line || 'Key of ' + imKeyName(IMP.pc)) + '</span>';
-  imEl('imCard').classList.toggle('im-free', !!M); imEl('imTabs').hidden = !!M;
+  imWatch(); imEl('imCard').classList.toggle('im-free', !!M); imEl('imTabs').hidden = !!M;
   imEl('imKey').textContent = imKeyName(IMP.pc); imEl('imBpm').textContent = IMP.bpm;
   const pct = Math.round(IM_GROUPS.reduce((a, g) => a + imPct(d, g), 0) / 3); imEl('imPct').textContent = pct; imEl('imRing').setAttribute('stroke-dasharray', pct * .9425 + ' 100');
   const row = !M && IMP.id && IMP.id !== 'all' && IMP.id !== 'one' ? imNow() : null, sn = imEl('imStepNow'); sn.hidden = !row; sn.innerHTML = row ? '<b>' + row.name + '</b><button type="button" class="id-plain" data-imwhole="1">' + (L.rows ? 'Whole lesson' : 'Whole lick') + '</button>' : '';
@@ -402,6 +412,7 @@ imEl('libImprov').addEventListener('click', e => {
 imEl('imKb').addEventListener('pointerdown', e => {
   const k = e.target.closest('rect[data-m],text[data-m]'); if (!k) return; e.preventDefault(); const m = Number(k.dataset.m); try { tone(m, audio().currentTime + .005, .7); } catch (er) {} IMP.input(m, 0);
 });
+document.addEventListener('click', e => { if (IMP.run && e.target.closest && e.target.closest('#imWatch')) imStop(); }, true); // the music stops for the video
 addEventListener('hashchange', () => { if (location.hash !== '#lickplay' && imEl('imSheet')) { if (IMP.run) imStop(true); imSheet(''); } });
 // Drawn again whenever its card has another width than it was drawn for: a turned phone, a resized window, or a page
 // that was drawn while still hidden behind the sign-in, when it has no width at all
