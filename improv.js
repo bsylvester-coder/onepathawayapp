@@ -26,7 +26,7 @@ const IM_MODES = { call: { t: 'Answer the call', line: 'Listen, then play it bac
 window.IMP = { lick: 0, pc: 0, bpm: 80, mode: 'lick', hand: '', part: null, id: '', group: null, all: false, piano: true, metro: true, mic: false, run: null, done: null, lit: {}, tick: 0, gen: 0, card: null, btn: null };
 const imEl = id => document.getElementById(id), imLick = () => IM_LICKS[IMP.lick], imEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // Note names: all flats or all sharps in a key, never the two mixed (Bryant, Dec 23)
-const imNames = pc => [2, 4, 9, 11].includes(pc) ? NAMES_SHARP : NAMES_FLAT, imPretty = s => s.replace('b', '♭').replace('#', '♯'), imKeyName = pc => imPretty(imNames(pc)[pc]);
+const imNames = pc => [2, 4, 6, 9, 11].includes(pc) ? NAMES_SHARP : NAMES_FLAT, imPretty = s => s.replace('b', '♭').replace('#', '♯'), imKeyName = pc => imPretty(imNames(pc)[pc]);
 const imWord = (iv, sharp) => ['1', '♭2', '2', '♭3', '3', '4', sharp ? '♯4' : '♭5', '5', '♭6', '6', '♭7', '7'][((iv % 12) + 12) % 12];
 // the lick in a key: one entry for each beat of each hand, with the keys it holds
 function imNotes(pc){
