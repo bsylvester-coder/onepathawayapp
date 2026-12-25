@@ -10,7 +10,7 @@
 const SG_RF = { C: 1, D: 2, E: 3, F: 4, G: 5, A: 5, B: 5 }, SG_LF = { C: 5, D: 4, E: 3, F: 2, G: 1, A: 1, B: 1 };
 const SG_BY = { rh: 'Right hand', lh: 'Left hand', turns: 'Hands take turns', both: 'Both hands' };
 const SG_T = [60, 80, 100], SG_SPEED = ['Slow', 'Medium', 'Fast'], SG_PASS = 80, SG_GROUPS = ['pieces', 'pairs', 'performance'];
-const SONGS = window.SONGS = { card: null, btn: null, timer: 0, gen: 0, jam: null, book: 1, n: 0, pc: 0, bpm: 60, part: null, id: '', hand: '', group: null, tab: '', metro: true, piano: true, mic: false, run: null, lit: {}, done: null };
+const SONGS = window.SONGS = { card: null, btn: null, timer: 0, gen: 0, jam: null, show: null, book: 1, n: 0, pc: 0, bpm: 60, part: null, id: '', hand: '', group: null, tab: '', metro: true, piano: true, mic: false, run: null, lit: {}, done: null };
 const sgEl = id => document.getElementById(id), sgSong = () => SG_BOOKS[SONGS.book].songs[SONGS.n];
 const sgEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const sgPretty = nm => nm.replace('b', '♭').replace('#', '♯');
@@ -112,24 +112,40 @@ const sgRowPct = (d, g) => { let n = 0, a = 0; sgRows(g).forEach(r => SG_T.forEa
 const SG_TUTOR = 'Oh How I Love Jesus'; // Bryant (Dec 25): "the tutorial that we did for Oh How I Love Jesus, that's for gospel repertoire"
 const SG_TUTOR_ON = true; // the three videos are on the private lesson list since Dec 25 (Bryant: "Add the three videos")
 if (SG_TUTOR_ON) [['Part 1', '5:23'], ['Part 2', '5:52'], ['Part 3', '12:39']].forEach(([t, d], i) => { const id = 'oh-how-i-love-jesus-' + (i + 1); SC_VIDEOS.push({ id, set: SG_TUTOR, t, d, f: id, hub: 1, back: 'The Path of Songs', next: i < 2 ? 'oh-how-i-love-jesus-' + (i + 2) : undefined }); });
+// a book is finished when every song in it has a star (in Book 1A: when every step of every song is done)
+const sgOver = (b, n) => sgBest(b, n) >= (SG_BOOKS[b].fs ? 3 : 1);
+const sgCount = b => SG_BOOKS[b].songs.filter((S, n) => sgOver(b, n)).length;
+const sgWhole = b => sgCount(b) === SG_BOOKS[b].songs.length;
+const sgLv = B => B.id[0], sgShort = B => B.tab ? B.sec.replace(/^Level /, B.tab + ' ') : B.sec || B.id;
+// Bryant (Dec 25): "a shelf of stars, and then for every book that they complete, they'll see like a big star ... a trophy shelf, but
+// something different". A case with the night sky in it: finished books shine from the left, then come the places still to light.
+function sgCase(){
+  const all = SG_BOOKS.map((B, b) => b).filter(b => SG_BOOKS[b].songs), lit = all.filter(sgWhole), wide = sgWide(sgEl('sgLand')), room = Math.max(4, Math.min(9, Math.floor((wide - 24) / (wide < 520 ? 76 : 106))));
+  const next = all.filter(b => !sgWhole(b) && !sgTab(SG_BOOKS[b])).slice(0, Math.max(1, room - lit.length));
+  const star = (b, on) => { const B = SG_BOOKS[b], n = sgCount(b), N = B.songs.length; return '<li' + (on ? ' class="on"' : n ? ' class="go"' : '') + '><button type="button" data-sgshow="' + b + '" aria-label="' + sgSec(B) + (on ? ', finished' : ', ' + n + ' of ' + N + ' songs done') + '">' + KP_STAR.replace('<svg', '<svg aria-hidden="true"') + '<b>' + sgShort(B) + '</b></button></li>'; };
+  return '<section class="sg-case" aria-label="Star case"><div class="sg-case-top"><h3>Star Case</h3><span>' + (lit.length ? lit.length + (lit.length === 1 ? ' book finished' : ' books finished') : 'Finish a book, light a star') + '</span></div><ul>' + lit.map(b => star(b, true)).join('') + next.map(b => star(b, false)).join('') + '</ul></section>';
+}
 function sgLandRender(){
   const box = sgEl('sgLand'); if (!box) return; if (!sgTabs().includes(SONGS.tab)) SONGS.tab = '';
-  const card = (B, b) => lvCard(B.tab ? B.sec : sgSec(B), B.songs.length + (B.fs ? ' songs · ' : B.tab ? ' pieces · ' : B.sec ? ' ' : ' folk songs · ') + B.what, B.c, B.songs.map((S, i) => { const n = sgBest(b, i); if (S.fs) { const [k, tot] = sgFs(S); return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + k + ' of ' + tot + ' steps done' }); } return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + SG_BY[S.by].toLowerCase() + ', ' + n + (n === 1 ? ' star' : ' stars') }); }), { kick: B.tab || (B.sec ? 'Songs' : 'Song Book'), start: true, extra: B.fs ? FS_VIDEOS.map(v => '<button type="button" class="sg-watch" data-fsvid="' + v.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Watch Engine Engine Number 9 <b>' + v.d + '</b></span></button>').join('') : '' });
-  const here = SG_BOOKS.map((B, b) => B.songs && sgTab(B) === SONGS.tab ? card(B, b) : '').join(''), soon = SG_BOOKS.filter(B => !B.songs && sgTab(B) === SONGS.tab);
+  const card = (B, b) => lvCard(B.tab ? B.sec : sgSec(B), B.songs.length + (B.fs ? ' songs · ' : B.tab ? ' pieces · ' : B.sec ? ' ' : ' folk songs · ') + B.what, B.c, B.songs.map((S, i) => { const n = sgBest(b, i); if (S.fs) { const [k, tot] = sgFs(S); return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + k + ' of ' + tot + ' steps done' }); } return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + SG_BY[S.by].toLowerCase() + ', ' + n + (n === 1 ? ' star' : ' stars') }); }), { kick: B.tab || (B.sec ? 'Songs' : 'Song Book'), start: true, dots: B.songs.map((S, i) => sgOver(b, i)), extra: B.fs ? FS_VIDEOS.map(v => '<button type="button" class="sg-watch" data-fsvid="' + v.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Watch Engine Engine Number 9 <b>' + v.d + '</b></span></button>').join('') : '' });
+  // one book at a time, so the page stays short however many books there are: pick a level, then a book, and its songs open under it
+  const mine = SG_BOOKS.map((B, b) => b).filter(b => SG_BOOKS[b].songs && sgTab(SG_BOOKS[b]) === SONGS.tab), first = l => l.find(b => !sgWhole(b)) ?? l[0];
+  if (!mine.includes(SONGS.show)) SONGS.show = first(mine); const on = SG_BOOKS[SONGS.show], lvs = SONGS.tab ? [] : [...new Set(mine.map(b => sgLv(SG_BOOKS[b])))], row = SONGS.tab ? mine : mine.filter(b => sgLv(SG_BOOKS[b]) === sgLv(on));
+  const pick = lvs.length > 1 ? '<div class="sg-lvs" role="group" aria-label="Level"><span>Level</span>' + lvs.map(l => '<button type="button" data-sgshow="' + first(mine.filter(b => sgLv(SG_BOOKS[b]) === l)) + '" aria-pressed="' + (l === sgLv(on)) + '" aria-label="Level ' + l + '">' + l + '</button>').join('') + '</div>' : '';
+  const tiles = mine.length > 1 ? '<div class="sg-row" role="group" aria-label="' + (SONGS.tab ? SONGS.tab + ' levels' : 'Books') + '" style="--n:' + Math.max(5, row.length) + '">' + row.map(b => { const B = SG_BOOKS[b], n = sgCount(b), N = B.songs.length; return '<button type="button" data-sgshow="' + b + '" style="--c:' + B.c + ';--p:' + Math.round(100 * n / N) + '%" aria-pressed="' + (b === SONGS.show) + '" aria-label="' + sgSec(B) + ', ' + n + ' of ' + N + ' songs done"><b>' + (B.tab ? B.id.slice(1) : B.id) + '</b><i>' + (n === N ? LV_STAR : '<u></u>') + '</i></button>'; }).join('') + '</div>' : '';
   const tut = !SG_TUTOR_ON || SONGS.tab !== 'Gospel' ? '' : lvCard(SG_TUTOR, 'Watch, then play it', '#b06ad6', SC_VIDEOS.filter(v => v.set === SG_TUTOR).map((v, i) => lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t + ' <b>' + v.d + '</b>', '', 0, { plain: true, label: SG_TUTOR + ', ' + v.t.toLowerCase() + ', ' + v.d })), { kick: 'Video lessons' });
-  box.innerHTML = '<div class="sg-tabs" role="tablist" aria-label="Song books and sections">' + sgTabs().map(t => '<button type="button" role="tab" data-sgtab="' + t + '" aria-selected="' + (t === SONGS.tab) + '"' + (t === SONGS.tab ? ' class="on"' : '') + '>' + (t || 'Books') + '</button>').join('') + '</div>' + tut + here +
-    (soon.length ? '<section class="sg-soon" aria-label="Books on the way"><h3>Next on your path</h3><div class="sg-books">' + soon.map(B => '<div class="sg-book" style="--c:' + B.c + '"><small>' + (B.tab || 'Song Book') + '</small><b>' + (B.sec || B.id) + '</b><span>Coming soon</span></div>').join('') + '</div></section>' : '');
+  box.innerHTML = sgCase() + '<div class="sg-tabs" role="tablist" aria-label="Song books and sections">' + sgTabs().map(t => '<button type="button" role="tab" data-sgtab="' + t + '" aria-selected="' + (t === SONGS.tab) + '"' + (t === SONGS.tab ? ' class="on"' : '') + '>' + (t || 'Books') + '</button>').join('') + '</div>' + pick + tiles + tut + card(on, SONGS.show);
 }
 // the place kept for a reload holds the piece by name, so it opens the same one after pieces move
 SONGS.placeId = () => sgId(SONGS.book, SONGS.n);
 SONGS.placeBack = (o, id) => {
   o = Object.assign({}, o); if (!id) id = ['1A', '1B', '1C', '1D', '1E', '2A', '2B', '2C', '2D', '2E', 'Gospel', 'Classical', 'Christmas'][o.book] + '-' + (o.n + 1);
   let at = null; SG_BOOKS.forEach((B, b) => (B.songs || []).forEach((S, n) => { if (sgId(b, n) === id) at = [b, n]; }));
-  o.book = at && !SG_BOOKS[at[0]].fs ? at[0] : 1; o.n = at ? at[1] : 0; Object.assign(SONGS, o);
+  o.book = at && !SG_BOOKS[at[0]].fs ? at[0] : 1; o.n = at ? at[1] : 0; Object.assign(SONGS, o); if (at) SONGS.show = at[0];
 };
 // a composer's piece opens in the key it was written in; the key you were in comes back with the next song that has no key of its own
 function sgKeyFor(S){ if (S.k != null) { if (SONGS.mine == null) SONGS.mine = SONGS.pc; SONGS.pc = S.k; } else if (SONGS.mine != null) { SONGS.pc = SONGS.mine; SONGS.mine = null; } }
-function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); if (SG_BOOKS[b].songs[n].fs) { fsOpen('song', SG_BOOKS[b].songs[n].fs - 1); return; } sgPiano(false); sgKeyFor(SG_BOOKS[b].songs[n]); Object.assign(SONGS, { book: b, n, tab: sgTab(SG_BOOKS[b]), part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
+function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); SONGS.show = b; SONGS.tab = sgTab(SG_BOOKS[b]); if (SG_BOOKS[b].songs[n].fs) { fsOpen('song', SG_BOOKS[b].songs[n].fs - 1); return; } sgPiano(false); sgKeyFor(SG_BOOKS[b].songs[n]); Object.assign(SONGS, { book: b, n, tab: sgTab(SG_BOOKS[b]), part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
 // ----- the song page -----
 function sgEnter(){
   const play = location.hash === '#songplay', view = sgEl('libSongs');
@@ -455,7 +471,7 @@ function sgSheet(v){
   sgEl('sgLearn').hidden = v !== 'learn'; sgEl('sgOptions').hidden = v !== 'opts'; if (v === 'learn') sgLearn(); if (v === 'opts') sgOpts();
   sgEl('sgOpt').setAttribute('aria-expanded', String(v === 'opts')); sgEl('sgLearnB').setAttribute('aria-expanded', String(v === 'learn'));
 }
-document.addEventListener('click', e => { const tb = e.target.closest && e.target.closest('#sgLand [data-sgtab]'); if (tb) { SONGS.tab = tb.dataset.sgtab; sgLandRender(); return; } const c = e.target.closest && e.target.closest('#sgLand [data-sgsong]'); if (c) { const [b, n] = c.dataset.sgsong.split(':').map(Number); sgOpen(b, n); } });
+document.addEventListener('click', e => { const tb = e.target.closest && e.target.closest('#sgLand [data-sgtab]'); if (tb) { SONGS.tab = tb.dataset.sgtab; SONGS.show = null; sgLandRender(); return; } const sh = e.target.closest && e.target.closest('#sgLand [data-sgshow]'); if (sh) { const w = sh.parentNode.className || 'sg-case', y = scrollY; SONGS.show = Number(sh.dataset.sgshow); SONGS.tab = sgTab(SG_BOOKS[SONGS.show]); sgLandRender(); scrollTo(0, y); const f = document.querySelector('#sgLand .' + (w === 'sg-lvs' || w === 'sg-row' ? w : 'sg-case') + ' [data-sgshow="' + SONGS.show + '"]'); if (f) f.focus({ preventScroll: true }); return; } const c = e.target.closest && e.target.closest('#sgLand [data-sgsong]'); if (c) { const [b, n] = c.dataset.sgsong.split(':').map(Number); sgOpen(b, n); } });
 sgEl('libSongs').addEventListener('click', e => {
   const q = s => e.target.closest(s), t = q('[data-sgturn],[data-sgdo],[data-sgwhole],[data-sggroup],[data-sgstar],[data-sgopt],[data-sgk],#sgPlay,#sgLearnB,#sgPracB,#sgOpt,#sgDone,#sgShade'); if (!t) return; const D = t.dataset;
   if (D.sgturn) { const n = SONGS.n + Number(D.sgturn); if (!SG_BOOKS[SONGS.book].songs[n]) return; sgStop(true); sgPiano(false); sgKeyFor(SG_BOOKS[SONGS.book].songs[n]); Object.assign(SONGS, { n, part: null, id: '', hand: '', group: null, done: null }); sgSay(''); sgAct(''); sgRender(); const y = sgEl('sgBanner').getBoundingClientRect(); if (y.top < 60) scrollTo({ top: Math.max(0, scrollY + y.top - 90), behavior: 'smooth' }); }
