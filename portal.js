@@ -4,7 +4,7 @@
   var LINKS = { portal: 'https://app.durhammusicacademy.com/portal.html', app: 'index.html', hub: 'https://hub.durhammusicacademy.com', share: 'https://www.videoask.com/frzose7wq', discovery: 'https://app.durhammusicacademy.com/schedule.html', requests: 'requests.html', room: 'https://dma-lesson-room.netlify.app/teacher.html', business: 'business.html', calendar: 'https://calendar.google.com', trial: 'https://carlyassistant.com/book/bsylvester/trial-lesson-with-bryant-sylvester', weekly: { 30: 'weekly.html?minutes=30', 45: 'weekly.html?minutes=45', 60: 'weekly.html?minutes=60' } };
   var DB = { url: 'https://uatwdodpvxfxutzzkkfz.supabase.co', key: 'sb_publishable_C4Tdvf2VBGBrRZ43LLHiIw_ZhtEJUzI' }; // the publishable key is meant to be public, as in index.html
   var demo = window.PORTAL_DEMO, sb = demo || !window.supabase ? null : window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
-  var app = document.getElementById('app'), sheet = document.getElementById('sheet'), D = null, desk = null, week = null, biz = null, wk = '', sets = [], tab = 'lessons', openSet = -1, book = { student: '', minutes: 0 };
+  var app = document.getElementById('app'), sheet = document.getElementById('sheet'), D = null, desk = null, week = null, biz = null, mailer = null, wk = '', sets = [], tab = 'lessons', openSet = -1, book = { student: '', minutes: 0 };
   var now = function () { return demo ? demo.now() : Date.now(); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   // A scanned QR code signs in one student and nothing else. The server trades the code for a key (the same one, kept in the same place, as in One Path Away),
@@ -47,7 +47,7 @@
   // three ways in, each with its own address for the website's sign-in page: #scan, #email and #teacher
   // Bryant, Dec 24: the headline ("... all in one place") is out, on both; the gold name of the page and the rest stay as they were.
   function gate(msg) {
-    D = desk = week = biz = view = roster = null; wk = ''; tab = 'lessons'; code = null;
+    D = desk = week = biz = mailer = view = roster = null; wk = ''; tab = 'lessons'; code = null;
     var T = way === 'teacher', S = way === 'scan', top = T ? ['Teacher', 'Answer requests, copy your booking links, and see what each family can open.'] : ['Student portal', S ? 'See what\'s next, find a new time when life changes, and play along with your video lessons.' : 'See what\'s next, find a new time when life changes, and look back at your payments.'];
     app.innerHTML = demoBar() + '<header class="top"><img src="dma-logo-white-llc.png" width="520" height="392" alt="Durham Music Academy LLC"><h1>' + top[0] + '</h1></header>' +
       '<p class="lead">' + top[1] + '</p>' +
@@ -140,7 +140,7 @@
     // the video lessons come from the server only after sign-in, so their addresses are not in this page
     var watch = function () { return call('portal_watch').then(function (v) { sets = v || []; }, function () { sets = []; }); };
     var from = view;
-    return call('portal_me').then(function (d) { if (from !== view) throw new Error('moved'); D = d; return Promise.all([watch(), D.teacher || code || view || D.code ? 0 : call('portal_app').then(function (a) { d.app = a; }, function () {})]); }).then(function () { return D.teacher ? Promise.all([call('portal_desk'), call('portal_view_list').catch(function () { return null; }), homeData()]).then(function (k) { desk = k[0]; roster = k[1]; if (!/home|requests|learn|links|people/.test(tab)) tab = 'home'; }) : null; }).then(function () { if (from === view) draw(); }, function (e) {
+    return call('portal_me').then(function (d) { if (from !== view) throw new Error('moved'); D = d; return Promise.all([watch(), D.teacher || code || view || D.code ? 0 : call('portal_app').then(function (a) { d.app = a; }, function () {})]); }).then(function () { return D.teacher ? Promise.all([call('portal_desk'), call('portal_view_list').catch(function () { return null; }), homeData()]).then(function (k) { desk = k[0]; roster = k[1]; if (!/home|requests|learn|links|people|emails/.test(tab)) tab = 'home'; }) : null; }).then(function () { if (from === view) draw(); }, function (e) {
       if (from !== view) return; // another account was opened meanwhile
       if (view) { var bad = view.name; view = null; if (!/sign_in|JWT|permission/i.test(e.message)) return open().then(function () { if (D) alertBar(bad + "'s account couldn't be opened just now. Check your internet connection and try again."); }); }
       if (code && /sign_in/.test(e.message)) { keep.set('opaCode', null); way = 'scan'; return gate("You're signed out. Scan your student code again. If it doesn't work, ask your teacher for a new one."); }
@@ -154,7 +154,7 @@
 
   // ---------- the page ----------
   function draw() {
-    var T = D.teacher ? [['home'], ['requests'], ['learn'], ['links'], ['people']] : [['lessons', 'Lessons'], ['learn', 'Learn'], ['book', 'Book']].concat(D.payers.length ? [['money', 'Payments']] : []);
+    var T = D.teacher ? [['home'], ['requests'], ['learn'], ['links'], ['people'], ['emails']] : [['lessons', 'Lessons'], ['learn', 'Learn'], ['book', 'Book']].concat(D.payers.length ? [['money', 'Payments']] : []);
     if (!T.some(function (t) { return t[0] === tab; })) tab = T[0][0];
     var names = D.students.map(function (s) { return first(s.name); }), who = D.teacher ? 'Bryant' : D.payers.length ? first(D.payers[0].name) : names[0] || '';
     var none = !D.teacher && !D.students.length && !D.payers.length;
@@ -167,6 +167,7 @@
     mineReady(); if (D.code) $('#mail').addEventListener('click', useEmail);
     all('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { tab = b.dataset.tab; draw(); scrollTo(0, 0); var f = $('#t-' + tab) || $('#panel .back'); if (f) f.focus({ preventScroll: true }); }); });
     all('[data-do]').forEach(function (b) { b.addEventListener('click', function () { DO[b.dataset.do](b.dataset.id, b); }); });
+    if (tab === 'emails') { mailLetter(); all('[data-greet]').forEach(function (i) { i.addEventListener('change', function () { var e = i.dataset.greet, n = i.value.trim(); call('portal_remind_person', { p_email: e, p_name: n }).then(function () { mailer.who.forEach(function (w) { if (w.email === e) w.greet = n || null; }); i.classList.add('ok'); }, function (x) { alertBar(why(x)); }); }); }); }
     var on = $('#panel'); if (on) all('[data-set]', on).forEach(function (b) { b.addEventListener('click', function () { book[b.dataset.set] = b.dataset.set === 'minutes' ? +b.dataset.v : b.dataset.v; draw(); }); });
   }
   // ---------- Bryant's own top row: his name with a menu on the right (Dec 25, after a picture he sent). The app's link is on the left only while he looks at a student's account; his own app is a box below ----------
@@ -232,7 +233,7 @@
     var ask = demo ? (window.HELP_DEMO ? (window.HELP_DEMO.setMe(window.HELP_DEMO.BOSS), window.HELP_DEMO.call('biz')) : Promise.reject()) : sb.auth.getSession().then(function (r) {
       var s = r.data && r.data.session; return fetch(DB.url + '/functions/v1/help', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: DB.key, 'x-signed-in': s ? s.access_token : '' }, body: JSON.stringify({ do: 'biz' }) });
     }).then(function (r) { return r.json(); }).then(function (r) { if (r.error || !r.data) throw new Error('failed'); return r.data; });
-    var both = Promise.all([call('portal_view_week').then(function (w) { week = w; }, function () {}), ask.then(function (b) { biz = b; }, function () {})]);
+    var both = Promise.all([call('portal_view_week').then(function (w) { week = w; }, function () {}), call('portal_remind_view').then(function (m) { mailer = m; }, function () { mailer = null; }), ask.then(function (b) { biz = b; }, function () {})]);
     both.then(function () { if (late && D && D.teacher && !view && tab === 'home' && !sheet.open && $('#meBox') && $('#meBox').hidden) { var y = scrollY; draw(); scrollTo(0, y); } });
     return Promise.race([both, soon(2500).then(function () { late = true; })]); // a slow answer fills in by itself a moment later
   }
@@ -321,7 +322,7 @@
           : biz ? '<div class="card"><h3>All clear</h3><p class="dim" style="margin-top:6px">Lesson requests and support questions show here.</p></div>' : '') + (biz ? '' : '<p class="dim" style="margin-top:12px">Support questions couldn\'t load here just now. <a class="in" href="' + LINKS.business + '#questions">Open them</a></p>') +
         '<h2 class="head">Business</h2>' + (biz ? '<div class="nums">' + [[M ? whole(+M.total) : whole(0), 'received in ' + (mon || 'this month')], [whole(owed / 100), 'left to pay, ' + count + (count === 1 ? ' invoice' : ' invoices')], [plans, 'app plans']].map(function (x) { return '<a href="' + LINKS.business + '#money"><strong>' + x[0] + '</strong><span>' + x[1] + '</span></a>'; }).join('') + '</div>' : '') +
         '<ul class="lines">' + line('ask', 'Support questions', 'Read and answer what people ask', desk2('#questions'), Q.length) + line('money', 'Money', 'Payments, invoices and app plans', desk2('#money')) + line('people', 'Families', 'Students, invoices and practice for each', desk2('#people')) + '</ul></div><div>' +
-        '<h2 class="head">Teacher tools</h2><ul class="lines">' + line('people', 'Students', 'Scores, stars, practice lists and QR codes', app('#teacher')) + line('talk', 'Messages', 'Write to a student', app('#messages')) + line('cal', 'Lesson requests', 'Move, cancel or add a lesson', tabTo('requests'), R.length) +
+        '<h2 class="head">Teacher tools</h2><ul class="lines">' + line('people', 'Students', 'Scores, stars, practice lists and QR codes', app('#teacher')) + line('talk', 'Messages', 'Write to a student', app('#messages')) + (mailer ? line('bell', 'Automatic lesson emails', mailer.on ? 'On. Before each lesson, by themselves' : 'Off. Nothing goes out', tabTo('emails')) : '') + line('cal', 'Lesson requests', 'Move, cancel or add a lesson', tabTo('requests'), R.length) +
           line('check', 'Applications and weekly times', 'Discovery Calls and bookings to approve', '<a href="' + LINKS.requests + '">') + line('play', 'Video lessons', 'Every lesson your students can watch', tabTo('learn')) + line('link', 'Links to send', 'The portal, booking pages and trial lesson', tabTo('links')) + '</ul>' +
         '<h2 class="head">Settings</h2><ul class="lines">' + line('room', 'Live sessions', 'Choose who can join the lesson room', app('#lesson')) + line('eye', 'Who sees what', 'The emails that open each family\'s page', tabTo('people')) + line('out', 'Log out', 'On this device', '<button type="button" data-do="logOut">') + '</ul></div></div>';
     },
@@ -338,8 +339,32 @@
     },
     people: function () {
       return '<h2 class="head" style="margin-top:18px">Who sees what</h2><p class="dim" style="margin-top:8px">Each email opens only what is listed under it. A student\'s QR code opens that one student\'s lessons and videos, never payments or invoices.</p><ul class="list">' + desk.people.map(function (p) { return '<li><div class="a"><b>' + esc(p.email) + '</b><span>Lessons: ' + (p.students.map(esc).join(', ') || 'none') + '</span><span>Invoices and payments: ' + (p.payers.map(esc).join(', ') || 'hidden') + '</span></div></li>'; }).join('') + '</ul>';
+    },
+    // the automatic lesson emails (Bryant, Dec 25: "24 hours before their lesson ... 8 hours ... an hour ... and then 15 minutes before"). The line to this page shows only once the server has them.
+    emails: function () {
+      if (!mailer) return '<div class="card"><h3>These couldn\'t load just now</h3><p class="dim" style="margin-top:8px">Go back and open the page again.</p></div>';
+      var M = mailer, chip = function (k, v, t, on) { return '<button type="button" data-do="' + k + '" data-id="' + v + '" aria-pressed="' + !!on + '">' + t + '</button>'; }, set = function (h, c) { return '<div class="chips" role="group" aria-label="' + h + '">' + c + '</div>'; };
+      var by = {}; M.who.forEach(function (w) { (by[w.email] = by[w.email] || { email: w.email, greet: w.greet, kids: [] }).kids.push(w); }); var all1 = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.kids[0].name < b.kids[0].name ? -1 : 1; });
+      return '<h2 class="head" style="margin-top:18px">Automatic lesson emails</h2><div class="card sw' + (M.on ? ' on' : '') + '"><h3>' + (M.on ? 'They\'re on' : 'They\'re off') + '</h3><p class="dim" style="margin-top:6px">' + (M.on ? 'Families get an email before each one-to-one lesson.' : 'Nothing goes to any family until you turn them on.') + '</p><button type="button" class="' + (M.on ? 'soft' : 'go') + '" data-do="mailOn" style="margin-top:16px">' + (M.on ? 'Turn them off' : 'Turn them on') + '</button></div>' +
+        '<h2 class="head">When they go out</h2><p class="dim" style="margin-top:8px">Tap one to leave it out.</p>' + set('When they go out', KINDS.map(function (k) { return chip('mailKind', k[0], k[1] + ' before', M.kinds.indexOf(k[0]) >= 0); }).join('')) + '<p class="dim" style="margin-top:12px">Nothing goes out from 10 PM to 7 AM, so a morning lesson\'s 8 hour email comes at 7.</p>' +
+        '<h2 class="head">What the join button opens</h2>' + set('What the join button opens', chip('mailMeet', 'zoom', 'Your Zoom room', M.meet === 'zoom') + chip('mailMeet', 'room', 'Your own lesson room', M.meet === 'room')) + (M.meet === 'zoom' && !M.zoom ? '<p class="dim" style="margin-top:12px">Your Zoom link isn\'t saved here yet, so the emails would have no join button.</p>' : '') +
+        '<h2 class="head">What they say</h2>' + set('Which email to read', KINDS.map(function (k) { return chip('mailShow', k[0], k[1], k[0] === mailShow); }).join('')) + '<div class="letter"><p id="mailSubj"></p><div id="mailBody"></div></div>' +
+        '<h2 class="head">Who gets them</h2><p class="dim" style="margin-top:8px">Type the first name each email should greet. Tap a student to stop or start their emails.</p><ul class="list to">' + all1.map(function (p, i) { return '<li><div class="a"><b>' + esc(p.email) + '</b><label class="field">Hi<input data-greet="' + esc(p.email) + '" aria-label="First name for ' + esc(p.email) + '" maxlength="40" autocomplete="off" value="' + esc(p.greet || '') + '" placeholder="' + esc(p.kids.map(function (k) { return first(k.name); }).join(' and ')) + '\'s family"></label>' +
+          '<div class="chips small" role="group" aria-label="Whose lessons">' + p.kids.map(function (k) { return '<button type="button" data-do="mailWho" data-id="' + esc(p.email) + '" data-s="' + esc(k.student) + '" aria-pressed="' + k.on + '">' + esc(k.name) + (k.on ? '' : ', off') + '</button>'; }).join('') + '</div></div></li>'; }).join('') + '</ul>' +
+        '<h2 class="head">Sent lately</h2>' + (M.sent.length ? '<ul class="list">' + M.sent.map(function (x) { return '<li><div class="a"><b>' + esc(x.student) + ', ' + esc(fmt(x.starts, { weekday: 'short', month: 'short', day: 'numeric' })) + ' at ' + esc(time(x.starts)) + '</b><span>' + esc(x.email) + '</span></div><div class="b">' + KINDS.filter(function (k) { return k[0] === x.kind; })[0][1] + '</div></li>'; }).join('') + '</ul>' : '<p class="dim" style="margin-top:10px">None yet.</p>') +
+        '<p class="dim" style="margin-top:20px">Your Google Calendar is checked right before each email. A lesson you moved or took off gets none. A lesson you add today gets its emails from tomorrow, once your calendar is copied here in the morning.</p>';
     }
   };
+  var KINDS = [['day', '24 hours'], ['eight', '8 hours'], ['hour', '1 hour'], ['soon', '15 minutes']], mailShow = 'day';
+  function mailLetter() { // the very words the server sends, with a made-up student
+    var box = $('#mailBody'); if (!box) return;
+    if (!window.lessonEmail) { if (!$('#mailWords')) { var s = document.createElement('script'); s.id = 'mailWords'; s.src = 'lesson-emails.js'; s.onload = mailLetter; s.onerror = function () { s.remove(); $('#mailBody').textContent = "The words couldn't load just now."; }; document.head.appendChild(s); } return; }
+    var gap = { day: 1440, eight: 480, hour: 60, soon: 15 }[mailShow], at = new Date(plus(dkey(now()), 1) + 'T21:00:00Z').getTime(), m = window.lessonEmail(mailShow, { greet: 'Dana', lessons: [{ name: 'Maya Rivers', starts: at, ends: at + 18e5 }], join: '#' });
+    $('#mailSubj').innerHTML = '<b>Subject</b> ' + esc(m.subject); (box.shadowRoot || box.attachShadow({ mode: 'open' })).innerHTML = '<style>a{pointer-events:none}</style>' + m.html;
+  }
+  function mailSay(name, args, change) { // saves one choice, then shows it; a choice that wasn't saved goes back
+    return call(name, args).then(function () { change(); if (tab === 'emails') { var y = scrollY, f = document.activeElement, k = f && f.dataset && f.dataset.do ? '[data-do="' + f.dataset.do + '"]' + (f.dataset.id ? '[data-id="' + f.dataset.id + '"]' : '') + (f.dataset.s ? '[data-s="' + f.dataset.s + '"]' : '') : ''; draw(); scrollTo(0, y); if (k && $(k)) $(k).focus({ preventScroll: true }); } }, function (e) { alertBar(why(e)); });
+  }
 
   // ---------- asking ----------
   var close = function () { if (sheet.open) sheet.close(); };
@@ -449,6 +474,16 @@
     day: function (k) { wk = k; draw(); var b = $('.wk [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); },
     seeStudent: function (id) { var s = roster && roster.students.filter(function (x) { return x.id === id; })[0]; if (s) look({ id: s.id, app: s.app, name: s.name }); },
     remind: function () { remindWho(); },
+    mailOn: function (id, b) {
+      var go = function (on) { return mailSay('portal_remind_set', { p_on: on }, function () { mailer.on = on; }); }; if (mailer.on) { b.disabled = true; return go(false); }
+      var n = mailer.who.filter(function (w) { return w.on; }).map(function (w) { return w.email; }).filter(function (e, i, a) { return a.indexOf(e) === i; }).length;
+      show('<h2 id="sheetT">Turn the emails on?</h2><p style="margin-top:12px">' + n + (n === 1 ? ' email address' : ' email addresses') + ' will start to get them before each lesson: ' + (KINDS.filter(function (k) { return mailer.kinds.indexOf(k[0]) >= 0; }).map(function (k) { return k[1]; }).join(', ') || 'no times picked yet') + '.</p><p class="dim" style="margin-top:10px">You can turn them off here any time.</p><div class="two" style="margin-top:18px"><button type="button" class="go" id="mailYes">Turn them on</button><button type="button" class="soft" id="mailNo">Not yet</button></div>');
+      $('#mailNo').addEventListener('click', close); $('#mailYes').addEventListener('click', function () { this.disabled = true; close(); go(true); });
+    },
+    mailKind: function (k) { var L = KINDS.map(function (x) { return x[0]; }).filter(function (x) { return (mailer.kinds.indexOf(x) >= 0) !== (x === k); }); mailSay('portal_remind_set', { p_kinds: L }, function () { mailer.kinds = L; }); },
+    mailMeet: function (m) { mailSay('portal_remind_set', { p_meet: m }, function () { mailer.meet = m; }); },
+    mailShow: function (k) { mailShow = k; all('[data-do="mailShow"]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.id === k); }); mailLetter(); },
+    mailWho: function (e, b) { var w = mailer.who.filter(function (x) { return x.email === e && x.student === b.dataset.s; })[0]; mailSay('portal_remind_person', { p_email: e, p_student: w.student, p_on: !w.on }, function () { w.on = !w.on; }); },
     only: function () { alertBar(SAY.viewing); },
     set: function (i) { openSet = +i === openSet ? -1 : +i; draw(); var b = $('#set-' + i); b.focus({ preventScroll: true }); if (openSet >= 0) { var y = b.getBoundingClientRect().top; if (y < 70 || y > innerHeight * .6) scrollBy(0, y - 80); } },
     watch: function (id) {

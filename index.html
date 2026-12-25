@@ -991,6 +991,11 @@ html.home-still .hm-path{touch-action:pan-x}
 #hmPrev{left:16px}#hmNext{right:16px}
 .hm-far svg{width:26px;height:26px}.hm-far:hover{background:#34305a}
 @media (hover:hover) and (pointer:fine){.hm-far:not([hidden]){display:grid}}
+/* on a phone the path slides, and a button under it says there is more; where it has no room, the arrow at the side does */
+.hm-slide{position:absolute;z-index:2;left:50%;display:none;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 16px 0 20px;transform:translateX(-50%);border:0;border-radius:999px;cursor:pointer;font:600 15px Montserrat,system-ui,sans-serif;color:#ffe39a;background:rgba(29,28,51,.88);box-shadow:inset 0 0 0 1.5px rgba(217,180,106,.6)}
+.hm-slide svg{width:20px;height:20px}.hm-walk.slide .hm-slide:not([hidden]){display:inline-flex}.hm-walk.slide .hm-far{display:none}
+.hm-walk.tight .hm-slide:not([hidden]){display:none}.hm-walk.tight .hm-far:not([hidden]){display:grid;width:40px;height:40px;margin-top:-20px}.hm-walk.tight #hmPrev{left:4px}.hm-walk.tight #hmNext{right:4px}
+@media (prefers-reduced-motion:no-preference){.hm-slide svg{animation:hmNudge 1.8s ease-in-out infinite}}@keyframes hmNudge{0%,55%,100%{transform:none}75%{transform:translateX(6px)}}
 .hm-road{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .hr-glow{fill:none;stroke-width:15;opacity:.13}
 .hr-rail{fill:none;stroke-width:2.6}
@@ -1006,7 +1011,18 @@ html.home-still .hm-path{touch-action:pan-x}
 /* Bryant (Dec 25): "too many steps ... this could be overwhelming". Home shows a few steps, and a step opens to the sections in it */
 .hm-num{position:absolute;left:-6px;top:-6px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;font:700 15px/1 Montserrat,system-ui,sans-serif;color:#14152a;background:var(--c);box-shadow:0 0 0 4px #0f1020}
 .low .hm-num{left:-8px;width:23px;height:23px;font-size:13px}
-.hm-path.in-step :is(.hm-end,.he-more),body.in-step .mi-home{display:none}
+.hm-path.in-step :is(.hm-end,.he-more){display:none}
+/* Bryant (Dec 25): the main theme is One Path Away, so its name is the biggest thing on Home */
+#hmTitle#hmTitle{font-size:clamp(44px,14.4vw,60px);line-height:1;text-shadow:0 0 44px rgba(217,180,106,.28)}.lib-head-top{gap:0;margin-top:58px}
+.hm-line{margin:9px 0 0;font:500 16px/1.35 Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.86)}.hm-line[hidden]{display:none}.hm-line span{display:block}
+@media (min-width:700px){#hmTitle#hmTitle{font-size:clamp(64px,6.6vw,104px)}.lib-head-top{margin-top:34px}.hm-line{margin-top:14px;font-size:20px}.hm-line span{display:inline}}
+@media (min-width:700px) and (max-width:1023px){.lib-head-top{margin-top:62px}}
+@media (min-width:1024px) and (max-height:760px){#hmTitle#hmTitle{font-size:64px}.lib-head-top{margin-top:20px}.hm-line{margin-top:8px;font-size:17px}}
+@media (max-height:600px){#hmTitle#hmTitle{font-size:44px}.hm-line{margin-top:4px;font-size:15px}}
+@media (max-height:460px){#hmTitle#hmTitle{font-size:34px}.lib-head-top{margin-top:16px}.hm-line{display:none}}
+/* the four steps lead: bigger names, and the one to go on with says so in gold */
+.hm-step.hm-stop .hm-lab{font-size:20px}.snug .hm-step.hm-stop .hm-lab{font-size:17px;letter-spacing:.05em}.big:not(.low) .hm-step.hm-stop .hm-lab{font-size:23px}.big:not(.low) .hm-step .hm-why{font-size:16.5px}.low .hm-step.hm-stop .hm-lab{font-size:15px}
+.hm-step .hm-why.go{font-weight:700;color:#ffe39a;margin-bottom:5px}.hm-num{z-index:2}.hm-step.here .hm-ic::after{inset:-10px;border-width:2px}.big .hm-num{width:32px;height:32px;font-size:17px;left:-4px;top:-4px}
 .hm-up{display:inline-flex;align-items:center;gap:9px;width:max-content;min-height:44px;margin:8px auto 0;padding:0 19px 0 15px;box-sizing:border-box;border-radius:999px;font:600 15px Montserrat,system-ui,sans-serif;color:#fff;text-decoration:none;background:rgba(29,28,51,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 4px 12px -4px rgba(0,0,0,.6)}
 .hm-up[hidden]{display:none}.hm-up:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .hm-row.hm-stop{padding:0;gap:0}
@@ -2351,26 +2367,26 @@ html.lv-list .rh-walk .kp{display:block}
 <main id="libView" hidden>
   <header class="lib-head lib-head-top">
     <h1 class="lib-title" id="hmTitle">One Path Away</h1>
+    <p class="hm-line" id="hmLine"><span>Stop feeling stuck.</span> <span>One path leads to progress.</span></p>
     <a class="hm-up" id="hmUp" href="#home" hidden><svg width="10" height="17" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a>
     <a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a>
   </header>
   <nav id="libMenu" class="hm" aria-label="Sections" hidden>
-    <div class="mi-home" id="hmMine" hidden></div>
     <div class="hm-walk" id="hmWalk">
     <div class="hm-path" id="hmPath">
       <svg class="hm-road" id="hmRoad" aria-hidden="true"></svg>
       <a class="hm-row hm-stop" href="#first" style="--c:#7fd98c"><span class="hm-ic" style="color:#7fd98c"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M9 25v-9.5M9 15.5V6.5a2 2 0 0 1 4 0v8M13 14.5V4.5a2 2 0 0 1 4 0v10M17 14.5V6.5a2 2 0 0 1 4 0v10.5c0 4.5-3 8-7.5 8H12c-2.5 0-4-1.2-5.2-3L4 17.5a2 2 0 0 1 3.2-2.4L9 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hm-gems" data-gems="first"></span></span><span class="hm-txt"><span class="hm-lab">Warm-Up Zone</span><span class="hm-why">Your fingers find the keys</span></span></a>
       <a class="hm-row hm-stop" href="#discovery" style="--c:#62b8f0"><span class="hm-ic" style="color:#62b8f0"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="7" width="22" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9.5 7v9M14 7v9M18.5 7v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="hm-txt"><span class="hm-lab">Discovery Mode</span><span class="hm-why">Press any key and listen</span></span></a>
+      <a class="hm-row hm-stop" href="#ear" style="--c:#7c8cff"><span class="hm-ic" style="color:#7c8cff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="hm-gems" data-gems="ear"></span></span><span class="hm-txt"><span class="hm-lab">Ear Training</span><span class="hm-why">Hear it first</span></span></a>
+      <a class="hm-row hm-stop" href="#progressions" style="--c:#f5c542"><span class="hm-ic" style="color:#f5c542"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="15" width="5" height="9" rx="1.5" fill="currentColor"/><rect x="11.5" y="10" width="5" height="14" rx="1.5" fill="currentColor"/><rect x="20" y="5" width="5" height="19" rx="1.5" fill="currentColor"/><path d="M5.5 11 14 6l8.5-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/></svg><span class="hm-gems" data-gems="progressions"></span></span><span class="hm-txt"><span class="hm-lab">Progressions</span><span class="hm-why">Chords become songs</span></span></a>
+      <a class="hm-row hm-stop" href="#improv" style="--c:#6d9bff"><span class="hm-ic" style="color:#6d9bff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 19.5c3.200 0 3.200-9 6.400-9s2.800 11 6 11 3-15.500 6.200-15.500" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M23.500 1.800l1 2.700 2.700 1-2.700 1-1 2.700-1-2.700-2.700-1 2.700-1z" fill="currentColor"/><circle cx="3.600" cy="19.500" r="2.300" fill="currentColor"/></svg><span class="hm-gems" data-gems="improv"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Improvisation</span><span class="hm-why">Make up your own music</span></span></a>
       <a class="hm-row hm-stop" href="#notes" style="--c:#c58cf0"><span class="hm-ic" style="color:#c58cf0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 21V5l11-2v15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="7.5" cy="21" rx="3.8" ry="3" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.8" ry="3" fill="currentColor"/></svg><span class="hm-gems" data-gems="notes"></span></span><span class="hm-txt"><span class="hm-lab">Note Reading</span><span class="hm-why">See it, know it, play it</span></span></a>
       <a class="hm-row hm-stop" href="#rhythm" style="--c:#5fd0d8"><span class="hm-ic" style="color:#5fd0d8"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 3h8l5 21H5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M8.5 17h11" stroke="currentColor" stroke-width="2.3"/><path d="M14 17 21 6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="20" cy="7.5" r="2" fill="currentColor"/></svg><span class="hm-gems" data-gems="rhythm"></span></span><span class="hm-txt"><span class="hm-lab">Rhythm</span><span class="hm-why">Feel the beat</span></span></a>
       <a class="hm-row hm-stop" href="#path" style="--c:#f0a860"><span class="hm-ic" style="color:#f0a860"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 24c0-6 16-4 16-10S8 10 8 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="8" cy="4.5" r="2.6" fill="currentColor"/><circle cx="6" cy="24" r="2.6" fill="currentColor"/></svg></span><span class="hm-txt"><span class="hm-lab">Understanding the Path</span><span class="hm-why">See where the notes lead</span></span></a>
       <a class="hm-row hm-stop" href="#library" style="--c:#6fe0b0"><span class="hm-ic" style="color:#6fe0b0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 23h5v-5h5v-5h5V8h5V4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hm-gems" data-gems="library"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Scales</span><span class="hm-why">Notes line up into a road</span></span></a>
       <a class="hm-row hm-stop" href="#paths" style="--c:#e8a0f0"><span class="hm-ic" style="color:#e8a0f0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 23c4 0 4-6 8-6s4 6 8 6M4 13c4 0 4-6 8-6s4 6 8 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="5" r="2.4" fill="currentColor"/><circle cx="4" cy="23" r="2.4" fill="currentColor"/></svg><span class="hm-gems" data-gems="paths"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Chords</span><span class="hm-why">Scales grow into chords</span></span></a>
-      <a class="hm-row hm-stop" href="#arps" style="--c:#ff8f70"><span class="hm-ic" style="color:#ff8f70"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22 9 14l6 6 10-15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3.5" cy="22" r="2.4" fill="currentColor"/><circle cx="9" cy="14" r="2.4" fill="currentColor"/><circle cx="15" cy="20" r="2.4" fill="currentColor"/><circle cx="24.5" cy="5.5" r="2.4" fill="currentColor"/></svg><span class="hm-gems" data-gems="arps"></span></span><span class="hm-txt"><span class="hm-lab">Arpeggios</span><span class="hm-why">Chords, one note at a time</span></span></a>
+      <a class="hm-row hm-stop" href="#arps" style="--c:#ff8f70"><span class="hm-ic" style="color:#ff8f70"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22 9 14l6 6 10-15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3.5" cy="22" r="2.4" fill="currentColor"/><circle cx="9" cy="14" r="2.4" fill="currentColor"/><circle cx="15" cy="20" r="2.4" fill="currentColor"/><circle cx="24.5" cy="5.5" r="2.4" fill="currentColor"/></svg><span class="hm-gems" data-gems="arps"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Arpeggios</span><span class="hm-why">Chords, one note at a time</span></span></a>
       <a class="hm-row hm-stop" href="#songs" style="--c:#b4dd74"><span class="hm-ic" style="color:#b4dd74"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 9.5c-2.5-2-6-2.6-11-2.5v15.5c5-.1 8.5.5 11 2.5 2.5-2 6-2.6 11-2.5V7c-1.5 0-2.8 0-4 .2M14 9.5V25" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.3 15.5V3.5l4 2.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="16.3" cy="15.8" rx="2.6" ry="2.100" fill="currentColor"/></svg><span class="hm-gems" data-gems="songs"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Songs</span><span class="hm-why">Turn it all into music</span></span></a>
-      <a class="hm-row hm-stop" href="#ear" style="--c:#7c8cff"><span class="hm-ic" style="color:#7c8cff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="hm-gems" data-gems="ear"></span></span><span class="hm-txt"><span class="hm-lab">Ear Training</span><span class="hm-why">Hear it first</span></span></a>
-      <a class="hm-row hm-stop" href="#progressions" style="--c:#f5c542"><span class="hm-ic" style="color:#f5c542"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="15" width="5" height="9" rx="1.5" fill="currentColor"/><rect x="11.5" y="10" width="5" height="14" rx="1.5" fill="currentColor"/><rect x="20" y="5" width="5" height="19" rx="1.5" fill="currentColor"/><path d="M5.5 11 14 6l8.5-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/></svg><span class="hm-gems" data-gems="progressions"></span></span><span class="hm-txt"><span class="hm-lab">Progressions</span><span class="hm-why">Chords become songs</span></span></a>
-      <a class="hm-row hm-stop" href="#improv" style="--c:#6d9bff"><span class="hm-ic" style="color:#6d9bff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 19.5c3.200 0 3.200-9 6.400-9s2.800 11 6 11 3-15.500 6.200-15.500" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M23.500 1.800l1 2.700 2.700 1-2.700 1-1 2.700-1-2.700-2.700-1 2.700-1z" fill="currentColor"/><circle cx="3.600" cy="19.500" r="2.300" fill="currentColor"/></svg><span class="hm-gems" data-gems="improv"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Improvisation</span><span class="hm-why">Make up your own music</span></span></a>
       <div class="hm-end" id="hmEnd">
         <p class="he-name">The Performance Ready Pianist</p>
         <div class="he-keys">
@@ -2384,6 +2400,7 @@ html.lv-list .rh-walk .kp{display:block}
     </div>
     <button type="button" class="hm-far" id="hmPrev" tabindex="-1" aria-hidden="true" title="Back along the path" hidden><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M17.5 6 9.5 14l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="hm-far" id="hmNext" tabindex="-1" aria-hidden="true" title="Further along the path"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10.5 6l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="hm-slide" id="hmSlide" tabindex="-1" aria-hidden="true">Slide<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10.5 6l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><a class="hm-live" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a><a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a></div>
   </nav>
@@ -3870,7 +3887,9 @@ function degreeSeq(k, plan){
   return plan.map(([d, role]) => seqVoice(C[role], 60 + k + (d === 7 ? 12 : s[d]), role, romanFor(k, s, C[role]) || role));
 }
 function fifthSequence(k){ return degreeSeq(k, [[0,'I'],[1,'V'],[2,'I'],[4,'V'],[6,'V'],[7,'I']]); }
-function fourSequence(k){ return degreeSeq(k, [[0,'I'],[2,'I'],[3,'IV'],[4,'I'],[5,'IV'],[6,'V'],[7,'I']]); }
+// Bryant (Dec 25): only the notes of the two chords, in the bass and in the melody: "if the chord tones are not in the melody
+// or in the bass, they should not be in the exercise". So the 7th note, which had to bring in the V chord, is left out.
+function fourSequence(k){ return degreeSeq(k, [[0,'I'],[2,'I'],[3,'IV'],[4,'I'],[5,'IV'],[7,'I']]); }
 function chordList(seq){ return [...new Set(seq.map(st => NAMES[st.root] + ' ' + st.name + ' (' + PLAIN[st.role] + ', ' + st.label + ')'))].join(', '); }
 function seqNoteText(seq, pattern){
   const H = HOUSES[Number(scaleSel.value)];
@@ -4103,12 +4122,12 @@ function renderFifth(){
   }).join('');
 }
 
-// Tonic to subdominant (1-4): melody notes C E F G A B C, each with the chord that fits it.
+// Tonic to subdominant (1-4): melody notes C E F G A C, each with the chord that fits it.
 function fourSequenceMajor(k){
-  // Offsets from the tonic: 0 C, 4 E, 5 F, 7 G, 9 A, 11 B, 12 top C
-  const PLAN = [[0,'I'],[4,'I'],[5,'IV'],[7,'I'],[9,'IV'],[11,'V'],[12,'I']];
+  // Offsets from the tonic: 0 C, 4 E, 5 F, 7 G, 9 A, 12 top C
+  const PLAN = [[0,'I'],[4,'I'],[5,'IV'],[7,'I'],[9,'IV'],[12,'I']];
   const tonic = 60 + k;
-  const ROOT = { I: k, IV: (k + 5) % 12, V: (k + 7) % 12 };
+  const ROOT = { I: k, IV: (k + 5) % 12 };
   return PLAN.map(([off, role]) => {
     const m = tonic + off;
     const v = fifthVoice(ROOT[role], [0,4,7], m);
@@ -8305,13 +8324,13 @@ function route(){
 // to right, in waves as tall as the screen has room for, and Home moves sideways along it: a swipe, the mouse wheel, a drag,
 // the arrow buttons or the arrow keys. The words of a stop up high sit over it, those of a stop down low sit under it.
 // Bryant (Dec 25): "right now it's too many steps ... this could be overwhelming. For a student." So the path on Home is four
-// steps, named by Bryant (Warm Up, Read, Play, Create), and each one opens to its own short path with the sections that belong to it, never more than four. Every section
+// steps, named by Bryant and in this order (Warm Up, Create, Read, Play), and each one opens to its own short path with the sections that belong to it, never more than four. Every section
 // keeps its address, so links and QR codes still open it directly, and Back on a section goes to the step it is in.
 const HR_STEPS = [
   { id: 'warm', name: 'Warm Up', why: 'Get your fingers moving', c: '#7fd98c', ic: 'first', secs: ['first', 'discovery'] },
+  { id: 'create', name: 'Create', why: 'Hear it, then make it yours', c: '#f5c542', ic: 'improv', secs: ['ear', 'progressions', 'improv'] },
   { id: 'read', name: 'Read', why: 'Know the notes, feel the beat', c: '#c58cf0', ic: 'notes', secs: ['notes', 'rhythm', 'path'] },
   { id: 'play', name: 'Play', why: 'From scales to real songs', c: '#ff8f70', ic: 'discovery', secs: ['library', 'paths', 'arps', 'songs'] },
-  { id: 'create', name: 'Create', why: 'Hear it, then make it yours', c: '#f5c542', ic: 'improv', secs: ['ear', 'progressions', 'improv'] },
 ];
 function hrStepAt(h){ return /^step-/.test(h) ? HR_STEPS.find(x => 'step-' + x.id === h) || null : null; }
 function hrStepOf(sec){ return HR_STEPS.find(x => x.secs.includes(sec)); }
@@ -8331,7 +8350,7 @@ function hrShown(){ const x = HR_STEPS.find(q => q.id === HR.step), at = a => x 
 // The path shows Home's steps, or the sections of the step that is open
 function hrOpen(step){
   const id = step ? step.id : '', secs = step ? step.secs : []; document.body.classList.toggle('in-step', !!step);
-  document.getElementById('hmTitle').textContent = step ? step.name : 'One Path Away'; document.getElementById('hmUp').hidden = !step;
+  document.getElementById('hmTitle').textContent = step ? step.name : 'One Path Away'; document.getElementById('hmUp').hidden = !step; document.getElementById('hmLine').hidden = !!step;
   document.querySelectorAll('#hmPath .hm-stop').forEach(a => { a.hidden = a.classList.contains('hm-step') ? !!step : !secs.includes(a.hash.slice(1)); });
   document.getElementById('hmPath').classList.toggle('in-step', !!step);
   if (HR.step === id) return;
@@ -8342,20 +8361,32 @@ const HR_BLACK = [1, 1, 0, 1, 1, 1, 0]; // which white keys have a black key aft
 function hrRGB(c){ const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 function hrMix(a, b, t){ return a.map((v, i) => v + (b[i] - v) * t); }
 function hrCSS(a){ return 'rgb(' + a.map(v => Math.round(v)).join(',') + ')'; }
-// Where each stop sits on a screen this wide with this much height for the path: x, y and the side its words go on. All the
-// stops of Home, and of a step, are in view at once. On a phone the keyboard at the end of Home is one swipe further.
+// Where each stop sits on a screen this wide with this much height for the path: x, y and the side its words go on. On a wide
+// screen all the stops are in view at once. On a phone, Bryant (Dec 25): "we don't want the jagged lines ... you can even slide
+// across the screen to see it. They shouldn't be crammed up like that on the phone". So there the stops keep their distance, the
+// road between them is a gentle curve (never steeper than about 40 degrees), and the rest is a slide away.
 function hrPlaces(n, W, H, inStep){
   const mid = (a, x, b) => Math.max(a, Math.min(b, x)), small = W < 700, low = H < 330;
-  const med = low ? 56 : W < 350 ? 62 : small ? (n > 3 ? 70 : 80) : W > 1000 && H > 600 ? 112 : H > 640 ? 96 : 86, r = med / 2, txt = low ? (small ? 66 : 54) : small && n > 2 ? 84 : 74, up = 12, dn = low ? 16 : 20;
-  const bw = 239, gap = small ? 128 : mid(112, W * .11, 132), tail = small ? 22 : mid(24, W * .055, 80), side = small ? mid(56, W * .174, 74) : mid(92, W * .104, 150);
-  const D = small ? mid(66, (W - side * 2) / Math.max(1, n - 1), 170) : inStep ? mid(108, (W - side * 2) / Math.max(1, n - 1), 340) : mid(108, (W - side - gap - bw - tail) / Math.max(1, n - 1), 420);
+  if (small) {
+    const med = low ? 60 : W < 350 ? 78 : H < 430 ? 84 : H < 520 ? 98 : 108, r = med / 2, txt = low ? 60 : 82, up = 12, dn = low ? 16 : 20, D = mid(154, W * .5, 230), side = mid(80, W * .25, 120), bw = 239, gap = 156;
+    const A = mid(30, H - txt * 2 - up - dn - med - 66, D * .44), all = txt * 2 + up + dn + med + A, from = Math.max(4, (H - all - 58) * .5), top = from + txt + up + r, V = [.06, 1, 0, .94, .06, 1], P = [];
+    const x0 = Math.max(side, (W - (n - 1) * D) / 2);
+    for (let i = 0; i < n; i++) P.push({ x: x0 + i * D, y: top + V[i % V.length] * A, side: i % 2 ? 'b' : 't', w: Math.min(W < 350 ? 146 : 170, 2 * side - 10), dx: 0 });
+    const last = P[n - 1], ex = last.x + gap, ey = Math.max(80, Math.min(H - 122, top + A * .5));
+    const L = { P, med, D, k: .45, road: W < 350 || low ? 30 : 34, txt, snug: false, slide: true, hint: H - from - all >= 50 ? from + all + 8 : 0, start: { x: -50, y: P[0].y + A * .5 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.floor(ex + bw + 22), height: Math.max(H, Math.ceil(all + 8)) };
+    if (inStep) { L.width = Math.max(W, Math.ceil(last.x + side + (n > 2 ? 16 : 0))); L.end = { x: L.width + 50, y: last.y + (last.side === 'b' ? -A : A) * .5 }; }
+    return L;
+  }
+  const med = low ? 56 : W > 1000 && H > 520 ? 124 : H > 640 ? 96 : 86, r = med / 2, txt = low ? 54 : 74, up = 12, dn = low ? 16 : 20;
+  const bw = 239, gap = mid(112, W * .11, 132), tail = mid(24, W * .055, 80), side = mid(92, W * .104, 150);
+  const D = inStep ? mid(108, (W - side * 2) / Math.max(1, n - 1), 340) : mid(108, (W - side - gap - bw - tail) / Math.max(1, n - 1), 420);
   const x0 = inStep ? Math.max(side, (W - (n - 1) * D) / 2) : side;
-  const A = mid(44, H - txt * 2 - up - dn - med - 34, small ? 205 : Math.min(330, D * .95)), all = txt * 2 + up + dn + med + A;
+  const A = mid(44, H - txt * 2 - up - dn - med - 34, Math.min(330, D * .95)), all = txt * 2 + up + dn + med + A;
   const top = Math.max(4, (H - all) * .45) + txt + up + r, V = [.05, 1, 0, .93, .08, 1, .02, .95, .06, 1], P = [];
   // the words may be as wide as the stops on their own side leave room for, and never go past the edge of the screen
-  for (let i = 0; i < n; i++) { const x = x0 + i * D, edge = Math.min(x, (inStep || small) && i === n - 1 && x < W ? W - x : 1e4); let w = Math.min(250, 2 * D - 14, 2 * edge - 8), dx = 0; const k = W < 350 ? 118 : 142; if (w < k && edge < 1e4) { dx = Math.max(0, k / 2 + 4 - x) - Math.max(0, x + k / 2 + 4 - W); w = k; } P.push({ x, y: top + V[i % V.length] * A, side: i % 2 ? 'b' : 't', w, dx }); } // at the edge of a narrow phone the words move in a little
+  for (let i = 0; i < n; i++) { const x = x0 + i * D, edge = Math.min(x, inStep && i === n - 1 && x < W ? W - x : 1e4); let w = Math.min(250, 2 * D - 14, 2 * edge - 8), dx = 0; const k = 142; if (w < k && edge < 1e4) { dx = Math.max(0, k / 2 + 4 - x) - Math.max(0, x + k / 2 + 4 - W); w = k; } P.push({ x, y: top + V[i % V.length] * A, side: i % 2 ? 'b' : 't', w, dx }); }
   const last = P[n - 1], ex = last.x + gap, ey = Math.max(80, Math.min(H - 122, top + A * .5));
-  const L = { P, med, D, road: small ? 29 : med > 100 ? 40 : 36, txt, snug: small && n > 2, start: { x: -40, y: P[0].y + A * .4 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.max(W, Math.floor(ex + bw + tail)), height: Math.max(H, Math.ceil(all + 8)) };
+  const L = { P, med, D, road: med > 100 ? 42 : 36, txt, snug: false, start: { x: -40, y: P[0].y + A * .4 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.max(W, Math.floor(ex + bw + tail)), height: Math.max(H, Math.ceil(all + 8)) };
   if (inStep) { L.end = { x: Math.max(W, last.x + side) + 40, y: last.y + (last.side === 'b' ? -A : A) * .4 }; L.width = Math.max(W, Math.ceil(last.x + side)); }
   return L;
 }
@@ -8364,7 +8395,7 @@ function hrLine(L){
   const A = [L.start, ...L.P, L.end], pts = [], at = [];
   let s = 0, px = null, py = null;
   for (let i = 0; i < A.length - 1; i++) {
-    const a = A[i], b = A[i + 1], k = (b.x - a.x) * .6, N = Math.max(8, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
+    const a = A[i], b = A[i + 1], k = (b.x - a.x) * (L.k || .6), N = Math.max(8, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
     const x1 = a.x + k, y1 = a.y, x2 = b.x - k, y2 = b.y;
     for (let j = i ? 1 : 0; j <= N; j++) {
       const t = j / N, u = 1 - t, x = u * u * u * a.x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * b.x, y = u * u * u * a.y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * b.y;
@@ -8415,7 +8446,7 @@ function hrMarks(){
   // a section with stars or best scores counts as visited too, so students who practiced before today see it
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); for (const s in HR_SEC) if (HR_SEC[s].test(k)) been.add(s); } } catch (e) {}
   hrSecs().forEach(a => { const s = a.hash.slice(1); a.classList.toggle('been', been.has(s)); a.classList.toggle('here', s === o.last); });
-  HR_STEPS.forEach(x => { const a = document.querySelector('#hmPath .hm-step[href="#step-' + x.id + '"]'); a.classList.toggle('been', x.secs.some(s => been.has(s))); a.classList.toggle('here', x.secs.includes(o.last)); });
+  HR_STEPS.forEach(x => { const a = document.querySelector('#hmPath .hm-step[href="#step-' + x.id + '"]'); a.classList.toggle('been', x.secs.some(s => been.has(s))); const on = x.secs.includes(o.last), w = a.querySelector('.hm-why'), first = !been.size && x === HR_STEPS[0]; a.classList.toggle('here', on || first); w.textContent = first ? 'Start here' : on ? 'Keep going' : x.why; w.classList.toggle('go', on || first); });
 }
 // how much height the path may take, so that Home fits the screen and only moves sideways
 function hrRoom(box){
@@ -8434,12 +8465,13 @@ function hrLayout(){
   const stops = hrShown(), was = HR.data && HR.w ? (HR.x + HR.w / 2 - HR.data.L.P[0].x) / HR.data.L.D : null;
   HR.w = W; HR.h = H;
   const B = hrBuild(stops.map(a => a.style.getPropertyValue('--c').trim()), W, H, !!HR.step), L = B.L, end = document.getElementById('hmEnd');
-  box.style.height = L.height + 'px'; box.style.setProperty('--med', L.med + 'px'); box.style.setProperty('--txt', L.txt + 'px'); box.classList.toggle('low', H < 330); box.classList.toggle('snug', L.snug); box.classList.toggle('big', L.med > 100);
+  box.style.height = L.height + 'px'; box.style.setProperty('--med', L.med + 'px'); box.style.setProperty('--txt', L.txt + 'px'); box.classList.toggle('low', H < 330); box.classList.toggle('snug', L.snug); walk.classList.toggle('slide', !!L.slide); walk.classList.toggle('tight', !!L.slide && !L.hint); document.getElementById('hmSlide').style.top = (L.hint || 0) + 'px'; box.classList.toggle('big', L.med > 100 && !L.slide);
   svg.setAttribute('width', L.width); svg.setAttribute('height', L.height);
   svg.innerHTML = B.keys.map(k => '<g class="hr-k">' + k.svg + '</g>').join('');
   stops.forEach((a, i) => { const p = L.P[i], r = L.med / 2, st = a.style; a.dataset.side = p.side; st.left = p.x - p.w / 2 + 'px'; st.width = p.w + 'px'; st.setProperty('--dx', p.dx + 'px'); st.top = (p.side === 't' ? p.y - r - 12 - L.txt : p.y - r) + 'px'; });
   end.style.top = L.box.y + 'px';
   HR.data = B; HR.keys = [...svg.children]; HR.stops = stops; hrEnd();
+  if (was === null && L.slide) { const i = stops.findIndex(a => a.classList.contains('here')); if (i > 0) HR.x = Math.max(0, L.P[i].x - W / 2); } // a path that slides opens at the stop to go on with
   if (was !== null && HR.x > 4) HR.x = Math.max(0, L.P[0].x + was * L.D - W / 2); // the phone was turned: the same stop stays in the middle
   box.scrollLeft = HR.x; HR.x = box.scrollLeft; hrArrows();
   if (HR.done || matchMedia('(prefers-reduced-motion:reduce)').matches) { HR.done = true; box.classList.remove('unfold'); return; }
@@ -8488,7 +8520,7 @@ function hrGlide(x){
 function hrStep(d){ const box = document.getElementById('hmPath'); hrGlide((HR.to === null ? box.scrollLeft : HR.to) + d * Math.max(HR.data.L.D, Math.floor(box.clientWidth * .7 / HR.data.L.D) * HR.data.L.D)); }
 function hrArrows(){
   const box = document.getElementById('hmPath'), max = box.scrollWidth - box.clientWidth;
-  document.getElementById('hmPrev').hidden = box.scrollLeft < 12; document.getElementById('hmNext').hidden = box.scrollLeft > max - 12;
+  document.getElementById('hmPrev').hidden = box.scrollLeft < 12; document.getElementById('hmNext').hidden = box.scrollLeft > max - 12; const more = document.getElementById('hmSlide'); if (more) more.hidden = box.scrollLeft > max - 12;
 }
 (() => {
   const box = document.getElementById('hmPath'); let d = null, drew = false;
@@ -8511,7 +8543,7 @@ function hrArrows(){
   addEventListener('pointerup', () => { if (!d) return; if (drew && performance.now() - d.t < 80 && Math.abs(d.v) > .15) hrGlide(box.scrollLeft + d.v * 260); d = null; box.classList.remove('drag'); });
   box.addEventListener('click', e => { if (drew) { drew = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true); // the end of a drag isn't a tap on a stop
   document.getElementById('hmPrev').addEventListener('click', () => hrStep(-1));
-  document.getElementById('hmNext').addEventListener('click', () => hrStep(1));
+  document.getElementById('hmNext').addEventListener('click', () => hrStep(1)); document.getElementById('hmSlide').addEventListener('click', () => hrStep(1));
   addEventListener('keydown', e => {
     const html = document.documentElement; if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.getElementById('libMenu').hidden || html.classList.contains('gated') || html.classList.contains('intro-on') || !HR.data) return;
     if (e.target.closest && e.target.closest('input,select,textarea,[contenteditable],[role=dialog]')) return;
@@ -18918,6 +18950,8 @@ addEventListener('load', opaStartOnce);
 <script src="songbooks2.js"></script>
 <script src="songbooks3.js"></script>
 <script src="songbooks4.js"></script>
+<script src="songbooks5.js"></script>
+<script src="songbooks6.js"></script>
 <script src="songs.js"></script>
 <script src="improv.js"></script>
 
