@@ -24,28 +24,22 @@ const LOST = "That didn't go through. Check your connection and try again.";
 const TALK_HERE = !OPA_IN_APP;
 
 const css = mk('style'); css.textContent = `
-.mi-home{display:flex;align-items:stretch;justify-content:center;gap:10px;width:min(640px,calc(100vw - 32px));justify-self:center;margin:0;box-sizing:border-box}
 #libMenu{grid-template-columns:minmax(0,1fr)}
-.mi-home[hidden]{display:none}
-.mi-bar,.mi-talk{box-sizing:border-box;min-height:60px;border-radius:20px;background:#1d1c33;box-shadow:inset 0 0 0 1.5px rgba(217,180,106,.75),0 10px 26px -14px #000;color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .12s}
-.mi-bar{flex:1;min-width:0;display:grid;grid-template-columns:44px minmax(0,1fr) 20px;align-items:center;gap:12px;padding:8px 14px 8px 10px}
-.mi-bar:active,.mi-talk:active{transform:scale(.98)}
-.mi-bar:focus-visible,.mi-talk:focus-visible,.mi button:focus-visible,.mi a:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.mi-bar b{display:block;font:700 15px/1.2 Montserrat,system-ui,sans-serif}.mi-bar small{display:block;margin-top:3px;font:500 13.5px/1.25 Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mi-bar>.mi-svg{color:#d9b46a}
-.mi-ring{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 13px/1 Montserrat,system-ui,sans-serif;color:#ffe39a;background:radial-gradient(closest-side,#1d1c33 77%,transparent 79%),conic-gradient(#ffd24d calc(var(--p,0)*1%),rgba(255,255,255,.16) 0)}
-.mi-ring.all{background:#ffd24d;color:#1b1f4b}
+.mi-talk{box-sizing:border-box;min-height:60px;border-radius:20px;background:#1d1c33;box-shadow:inset 0 0 0 1.5px rgba(217,180,106,.75),0 10px 26px -14px #000;color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .mi-talk{position:relative;flex:none;display:flex;align-items:center;gap:9px;padding:8px 16px;font:700 15px/1.2 Montserrat,system-ui,sans-serif}.mi-talk>.mi-svg{color:#d9b46a;display:grid}
 .mi-n{display:inline-grid;place-items:center;box-sizing:border-box;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#e3132f;color:#fff;font:800 12.5px/1 Montserrat,system-ui,sans-serif}
 .mi-talk .mi-n{position:absolute;right:-6px;top:-7px}
-.mi-pip{position:fixed;z-index:9000;top:calc(max(8px,env(safe-area-inset-top,0px)) + 9px);display:grid;justify-items:center;gap:3px;min-width:52px;min-height:46px;color:#fff;font:600 11.5px/1 Montserrat,system-ui,sans-serif;text-decoration:none;text-shadow:0 1px 6px #0f1020;-webkit-tap-highlight-color:transparent}
-.mi-pip[hidden]{display:none}.mi-pip>.mi-svg{display:grid;place-items:center;width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:#1d1c33;box-shadow:inset 0 0 0 1.5px #d9b46a,0 4px 12px -4px rgba(0,0,0,.6);color:#d9b46a}
-.mi-pip .mi-n{position:absolute;left:50%;top:-6px;margin-left:4px;min-width:19px;height:19px;padding:0 5px;font-size:11px;text-shadow:none}
-.mi-pip:active{transform:scale(.95)}.mi-pip:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}
-@media (max-width:700px){html.mi-piped .lib-head-top{margin-top:54px}}
+.mi-pip{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;flex:none;min-width:50px;min-height:46px;margin-left:4px;color:rgba(236,236,241,.86);font:600 11.5px/1 Montserrat,system-ui,sans-serif;text-decoration:none;text-shadow:0 1px 6px #0f1020;-webkit-tap-highlight-color:transparent}
+.hm-conn:has(.mi-pip:not([hidden])){align-items:flex-start}.hm-live:not([hidden])~.mi-pip.first{margin-left:8px}
+.mi-pip[hidden]{display:none}.mi-pip>.mi-svg{display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border-radius:50%;background:#1d1c33;box-shadow:inset 0 0 0 1.5px rgba(217,180,106,.6);color:#d9b46a}
+.mi-ring{position:relative;border-radius:50%;display:grid;place-items:center;font:800 11px/1 Montserrat,system-ui,sans-serif;color:#ffe39a;background:radial-gradient(closest-side,#1d1c33 77%,transparent 79%),conic-gradient(#ffd24d calc(var(--p,0)*1%),rgba(217,180,106,.32) 0)}.mi-ring.all{background:#ffd24d;color:#1b1f4b}
+.mi-pip .mi-ring{width:36px;height:36px;font-size:11px}
+.mi-pip .mi-n{position:absolute;left:50%;top:-5px;margin-left:5px;min-width:19px;height:19px;padding:0 5px;font-size:11px;text-shadow:none}
+.mi-pip:active{transform:scale(.95)}.mi-pip:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}@media (hover:hover){.mi-pip:hover{color:#fff}}
+@media (max-width:389px){.mi-pip{min-width:44px;margin-left:2px;font-size:10.5px}.hm-live:not([hidden])~.mi-pip.first{margin-left:5px}.hm-conn:has(.mi-pip:not([hidden])) .hm-live{margin-left:7px}}
+@media (max-width:359px),(max-height:460px){.hm-conn .mi-pip{min-width:36px;min-height:36px}.mi-pip>span:not(.mi-svg,.mi-ring,.mi-n){display:none}}
 @media (max-width:480px){html.mi-piped body:has(#hmRoom:not([hidden]))>.opa-who-badge{max-width:22vw}}
 @media (max-width:414px){html.mi-piped body:has(#hmRoom:not([hidden]))>.opa-who-badge b{display:none}}
-@media (max-height:520px){.mi-bar,.mi-talk{min-height:46px;border-radius:16px;padding-top:4px;padding-bottom:4px}.mi-ring{width:36px;height:36px;font-size:12px}.mi-bar{grid-template-columns:36px minmax(0,1fr) 20px}}
 .mi{font:500 16px/1.45 Montserrat,system-ui,sans-serif;color:var(--fg)}
 .mi [hidden]{display:none!important}
 .mi h2{margin:0;font:600 32px/1.1 "Cormorant Garamond",Georgia,serif;color:#fff}.mi h3{margin:0;font:700 17px/1.3 Montserrat,system-ui,sans-serif}.mi p{margin:0}
@@ -91,13 +85,13 @@ const css = mk('style'); css.textContent = `
 .mi-in b{font-size:16px}.mi-in small{grid-column:1/-1;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi-sw{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}.mi-sw input{flex:none;width:22px;height:22px;margin:0;accent-color:#62c27e}
 .mi label.mi-sw{display:flex}
-@media (prefers-reduced-motion:reduce){.mi-bar,.mi-talk,.mi-tk i{transition:none}}`;
+@media (prefers-reduced-motion:reduce){.mi-talk,.mi-tk i{transition:none}}`;
 document.head.append(css);
 
 // ===== the student =====
 const M = { pid: null, d: null, n: 0, pop: false, seq: 0 };
 const who = () => !opaUser || !opaProfile || opaTeacher || OPA_VIEW ? null : opaUser.code ? { p_session: opaCode.s } : { p_profile: opaProfile.id };
-const box = $('hmMine'), page = $('libMine'), at = () => location.hash.slice(1), onHome = () => !$('libMenu').hidden;
+const page = $('libMine'), at = () => location.hash.slice(1), onHome = () => !$('libMenu').hidden;
 const keep = () => { try { if (M.d && M.d.ok) localStorage.setItem('opaMine:' + M.pid, JSON.stringify(M.d)); else localStorage.removeItem('opaMine:' + M.pid); } catch (e) {} };
 const left = l => l.items.filter(i => !l.done.includes(i.id));
 const title = l => l.due && l.due >= iso(new Date()) ? 'Before ' + (l.due === iso(new Date()) ? 'today\'s lesson' : 'your lesson on ' + day(l.due)) : 'Before your next lesson';
@@ -116,32 +110,36 @@ function check(){
 // Messages are on for every student (Bryant, Dec 24: "On for everyone") until the teacher switches one off. Then only what's already there shows.
 const canTalk = () => TALK_HERE && !!M.d && (M.d.messages_on || !!M.d.talked);
 function draw(){
-  const d = M.d, l = d && d.list, talk = canTalk();
-  if (!opaTeacher) {
-    box.replaceChildren(); box.hidden = !l;
-    if (l) {
-      const go = left(l), n = l.items.length, ring = mk('span', 'mi-ring' + (go.length ? '' : ' all'), go.length ? (n - go.length) + '/' + n : svg(I.tick, 22)), a = mk('a', 'mi-bar', ring, mk('span', '', mk('b', '', title(l)), mk('small', '', go.length ? 'Next: ' + go[0].text : 'All done. Nice work!')), svg(I.go, 20));
-      ring.style.setProperty('--p', (n - go.length) / n * 100); a.href = '#mylist'; a.setAttribute('aria-label', title(l) + '. ' + (n - go.length) + ' of ' + n + ' done.'); box.append(a);
-    }
+    if (!opaTeacher) {
     place(); fit();
   }
   if (at() === 'mylist' && !opaTeacher) listPage();
 }
 // Bryant (Dec 24): "message your teacher. Just make it like a little icon ... next to the student's profile", with a short version of the words.
-const pip = mk('a', 'mi-pip'), badge = $('opaWhoBadge'); pip.href = '#messages'; pip.id = 'hmTalk'; pip.hidden = true; document.body.append(pip);
+// Bryant (Dec 25): the list and the messages were "standing out more than the main theme, which is one path away", so both are
+// small in Home's top row, after Join live session, and the name of the app is the biggest thing on the page. The ring fills as the
+// list gets done, and a red number says how many new messages there are.
+const pip = mk('a', 'mi-pip'), lip = mk('a', 'mi-pip first'), badge = $('opaWhoBadge'); pip.href = '#messages'; pip.id = 'hmTalk'; lip.href = '#mylist'; lip.id = 'hmList'; pip.hidden = lip.hidden = true;
+document.querySelector('.hm-conn').append(lip, pip);
+const desk0 = () => opaTeacher && !OPA_VIEW && onHome() && !!M.desk, ready = () => !opaTeacher && onHome() && !badge.hidden, hasList = () => desk0() || (ready() && !!(M.d && M.d.list)), hasTalk = () => desk0() || (ready() && canTalk());
 function place(){
-  const on = canTalk() && !opaTeacher && onHome() && !badge.hidden, n = on ? M.d.unread : 0;
-  pip.hidden = !on; document.documentElement.classList.toggle('mi-piped', on); if (!on) return;
-  pip.replaceChildren(svg(I.talk, 19), mk('span', '', 'Message'), ...(n ? [mk('span', 'mi-n', n > 99 ? '99+' : String(n))] : []));
-  pip.setAttribute('aria-label', 'Message your teacher' + (n ? ', ' + n + ' new' : '')); beside();
+  const t = desk0(), on = hasTalk(), n = !on ? 0 : t ? M.desk.n : M.d.unread, l = !t && hasList() && M.d.list;
+  pip.hidden = !on; lip.hidden = !l && !t; pip.classList.toggle('first', lip.hidden); document.documentElement.classList.toggle('mi-piped', on || !lip.hidden); lip.href = t ? '#teacher' : '#mylist';
+  if (t) { lip.replaceChildren(svg(I.tick, 19), mk('span', '', 'Lists')); lip.title = 'Practice lists'; lip.setAttribute('aria-label', 'Practice lists'); }
+  if (l) {
+    const go = left(l).length, all = l.items.length, ring = mk('span', 'mi-ring' + (go ? '' : ' all'), go ? (all - go) + '/' + all : svg(I.tick, 19));
+    ring.style.setProperty('--p', (all - go) / all * 100); lip.replaceChildren(ring, mk('span', '', 'My list'));
+    lip.title = title(l); lip.setAttribute('aria-label', 'My list. ' + title(l) + '. ' + (all - go) + ' of ' + all + ' done.');
+  }
+  if (!on) return;
+  pip.replaceChildren(svg(I.talk, 19), mk('span', '', t ? 'Messages' : 'Message'), ...(n ? [mk('span', 'mi-n', n > 99 ? '99+' : String(n))] : []));
+  pip.setAttribute('aria-label', (t ? 'Messages' : 'Message your teacher') + (n ? ', ' + n + ' new' : ''));
 }
-function beside(){ const r = badge.getBoundingClientRect(); if (!pip.hidden && r.width && badge.parentNode === document.body) pip.style.right = document.documentElement.clientWidth - r.left + 6 + 'px'; }
-new ResizeObserver(beside).observe(badge); addEventListener('resize', beside);
-new MutationObserver(() => { if (pip.hidden === (canTalk() && !opaTeacher && onHome() && !badge.hidden)) { place(); fit(); } else beside(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(() => { if (pip.hidden === hasTalk() || lip.hidden === hasList()) { place(); fit(); } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 function talkLink(words, n){ const a = mk('a', 'mi-talk', svg(I.talk, 24), mk('span', 'w', words), n ? mk('span', 'mi-n', n > 99 ? '99+' : String(n)) : null); a.href = '#messages'; a.setAttribute('aria-label', words + (n ? ', ' + n + ' new' : '')); return a; }
 // Home fits the screen, and the path takes the height that is left: measure again when this comes or goes
 let tall = null;
-function fit(){ const h = (box.hidden ? 0 : box.offsetHeight) + (pip.hidden ? 0 : .5); if (h === tall || !onHome()) return; tall = h; hrLayout(); requestAnimationFrame(homeFit); }
+function fit(){ const h = pip.hidden && lip.hidden ? 0 : 1; if (h === tall || !onHome()) return; tall = h; hrLayout(); requestAnimationFrame(homeFit); }
 
 // the list itself, on its page and on the card that opens with the app
 function items(l, after, before){
@@ -233,9 +231,9 @@ function talkPage(){
 // ===== the teacher =====
 const D = { all: null, at: 0, open: null, box: 0 };
 async function deskCheck(){
-  const d = await ask('opa_teach_all'); if (!opaTeacher) return; if (!Array.isArray(d)) { box.hidden = true; fit(); return; }
+  const d = await ask('opa_teach_all'); if (!opaTeacher) return; if (!Array.isArray(d)) { M.desk = null; place(); fit(); return; }
   D.all = d; const n = groups().reduce((a, g) => a + g.unread, 0); D.box = n;
-  if (!OPA_VIEW) { const a = mk('a', 'mi-talk', svg(I.tick, 24), mk('span', '', 'Practice lists')); a.href = '#teacher'; box.replaceChildren(a, talkLink('Messages', n)); box.hidden = false; fit(); }
+  M.desk = { n }; place(); fit();
   tags(); if (at() === 'messages') inbox();
 }
 // one row for each student: sign-ins that the server knows are one student come together
