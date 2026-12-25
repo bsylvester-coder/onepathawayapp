@@ -3883,7 +3883,9 @@ function degreeSeq(k, plan){
   return plan.map(([d, role]) => seqVoice(C[role], 60 + k + (d === 7 ? 12 : s[d]), role, romanFor(k, s, C[role]) || role));
 }
 function fifthSequence(k){ return degreeSeq(k, [[0,'I'],[1,'V'],[2,'I'],[4,'V'],[6,'V'],[7,'I']]); }
-function fourSequence(k){ return degreeSeq(k, [[0,'I'],[2,'I'],[3,'IV'],[4,'I'],[5,'IV'],[6,'V'],[7,'I']]); }
+// Bryant (Dec 25): only the notes of the two chords, in the bass and in the melody: "if the chord tones are not in the melody
+// or in the bass, they should not be in the exercise". So the 7th note, which had to bring in the V chord, is left out.
+function fourSequence(k){ return degreeSeq(k, [[0,'I'],[2,'I'],[3,'IV'],[4,'I'],[5,'IV'],[7,'I']]); }
 function chordList(seq){ return [...new Set(seq.map(st => NAMES[st.root] + ' ' + st.name + ' (' + PLAIN[st.role] + ', ' + st.label + ')'))].join(', '); }
 function seqNoteText(seq, pattern){
   const H = HOUSES[Number(scaleSel.value)];
@@ -4116,12 +4118,12 @@ function renderFifth(){
   }).join('');
 }
 
-// Tonic to subdominant (1-4): melody notes C E F G A B C, each with the chord that fits it.
+// Tonic to subdominant (1-4): melody notes C E F G A C, each with the chord that fits it.
 function fourSequenceMajor(k){
-  // Offsets from the tonic: 0 C, 4 E, 5 F, 7 G, 9 A, 11 B, 12 top C
-  const PLAN = [[0,'I'],[4,'I'],[5,'IV'],[7,'I'],[9,'IV'],[11,'V'],[12,'I']];
+  // Offsets from the tonic: 0 C, 4 E, 5 F, 7 G, 9 A, 12 top C
+  const PLAN = [[0,'I'],[4,'I'],[5,'IV'],[7,'I'],[9,'IV'],[12,'I']];
   const tonic = 60 + k;
-  const ROOT = { I: k, IV: (k + 5) % 12, V: (k + 7) % 12 };
+  const ROOT = { I: k, IV: (k + 5) % 12 };
   return PLAN.map(([off, role]) => {
     const m = tonic + off;
     const v = fifthVoice(ROOT[role], [0,4,7], m);
