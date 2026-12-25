@@ -29,11 +29,11 @@ window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && 
   var pub = function (c) { return { id: c.id, token: c.token, name: c.name, email: c.email, starts: c.starts, status: c.status, join: 'discovery-call.html#' + c.id + '.' + c.token }; };
   var one = function (v, tok) { return v.calls.filter(function (c) { return c.token === tok; })[0] || fail('gone'); };
   var calls = {
-    times: function (v) { return free(v, 30, 24, 21); },
-    schedule: function (v, a) { var e = a.email.toLowerCase(); if (a.site) fail('email'); if (v.calls.some(function (c) { return c.email === e && c.status === 'set' && Date.parse(c.starts) > now(); })) fail('already'); if (free(v, 30, 24, 21).indexOf(a.starts) < 0) fail('taken'); var c = { id: id(), token: id(), name: a.name, email: e, phone: a.phone, who: a.who, level: a.level, wish: a.wish, zone: a.zone, starts: a.starts, status: 'set' }; v.calls.push(c); return pub(c); },
+    times: function (v) { return free(v, 30, 24, 7); },
+    schedule: function (v, a) { var e = a.email.toLowerCase(); if (a.site) fail('email'); if (v.calls.some(function (c) { return c.email === e && c.status === 'set' && Date.parse(c.starts) > now(); })) fail('already'); if (free(v, 30, 24, 7).indexOf(a.starts) < 0) fail('taken'); var c = { id: id(), token: id(), name: a.name, email: e, phone: a.phone, who: a.who, level: a.level, wish: a.wish, zone: a.zone, starts: a.starts, status: 'set' }; v.calls.push(c); return pub(c); },
     look: function (v, a) { return pub(one(v, a.token)); },
     cancel: function (v, a) { var c = one(v, a.token); if (c.status !== 'set') fail('gone'); c.status = 'off'; return true; },
-    move: function (v, a) { var c = one(v, a.token); if (c.status !== 'set') fail('gone'); if (free(v, 30, 24, 21, c.id).indexOf(a.starts) < 0) fail('taken'); c.starts = a.starts; c.zone = a.zone; return pub(c); },
+    move: function (v, a) { var c = one(v, a.token); if (c.status !== 'set') fail('gone'); if (free(v, 30, 24, 7, c.id).indexOf(a.starts) < 0) fail('taken'); c.starts = a.starts; c.zone = a.zone; return pub(c); },
     room: function (v, a) { var k = String(a.key || '').split('.'), c = v.calls.filter(function (x) { return a.key ? x.id === k[0] && x.token === k[1] : x.email === String(a.email).toLowerCase() && x.status === 'set'; })[0] || fail(a.key ? 'gone' : 'early'), t = Date.parse(c.starts) - now(), open = c.status === 'set' && t < 15 * M && t > -60 * M; if (a.go) fail('early'); return { call: pub(c), open: open }; },
     me: function (v) { return { students: MINE.map(function (k) { return { id: k, name: STUDENTS[k][0], minutes: STUDENTS[k][1] }; }), asked: v.weekly.filter(function (r) { return MINE.indexOf(r.student) >= 0 && r.status !== 'back'; }).reverse() }; },
     week_times: function (v, a) { return weekFree(v, a.minutes); },
