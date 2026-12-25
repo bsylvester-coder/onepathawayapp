@@ -78,7 +78,7 @@ addEventListener('resize', inside);
 // ---- What the teacher sees. Sent as small changes to the page, never as a video.
 const mirror = (() => {
   // Not sent: sign-in, account, plans and the teacher's own page, what's typed into a box, and this window itself.
-  const PRIVATE = ['#account', '#plans', '#teacher'], SKIP = new Set(['SCRIPT', 'NOSCRIPT', 'TEMPLATE', 'AUDIO', 'LINK', 'META']), SOLO = new Set(['IFRAME', 'VIDEO', 'CANVAS', 'OBJECT', 'EMBED']);
+  const PRIVATE = ['#account', '#plans', '#teacher', '#messages'], SKIP = new Set(['SCRIPT', 'NOSCRIPT', 'TEMPLATE', 'AUDIO', 'LINK', 'META']), SOLO = new Set(['IFRAME', 'VIDEO', 'CANVAS', 'OBJECT', 'EMBED']);
   const PIECE = 3000, BEAT = 120;
   let on = false, obs, beat = 0, ids, alive, kids, next, list, attrs, texts, fresh, scrolls, vals, taps, view, hid, whole, epoch = 0, no = 0, open = new Map, busy = false, last = 0;
   const reset = () => { ids = new WeakMap; alive = new Set; kids = new Map; next = 1; list = new Set; attrs = new Map; texts = new Set; fresh = new WeakSet; scrolls = new Set; vals = new Map; taps = []; };
