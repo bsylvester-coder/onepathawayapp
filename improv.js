@@ -156,7 +156,7 @@ const IM_SIG = { 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 5: -1, 10: -2, 3: -3, 8: -
 function imSig(pg, pc){ const n = pg.key ? IM_SIG[pc] || 0 : 0; return (n > 0 ? [[3, 8], [0, 5], [4, 9], [1, 6], [5, 3], [2, 7]] : [[6, 4], [2, 7], [5, 3], [1, 6], [4, 2]]).slice(0, Math.abs(n)).map(([l, s]) => [l, n > 0 ? 1 : -1, s]); }
 // The music: two measures, right hand over left hand, with the finger over each right-hand note and its number in the key under it
 function imStaff(){
-  const host = imEl('imStaff'), r = IMP.run || IMP.done, pg = imPg(), pc = pg.pcs[0], N = pg.N, les = imLes(), hs = ['rh', 'lh'].filter(h => N.some(n => n.hand === h)), box = host.clientWidth - 20 || 330, wide = box > 640, sp = 10, k = wide ? Math.min(hs[1] ? 1.5 : 1.8, box / 560) : Math.min(1, box / 372), W = box / k, ink = '#1b1f4b';
+  const host = imEl('imStaff'), r = IMP.run || IMP.done, pg = imPg(), pc = pg.pcs[0], N = pg.N, les = imLes(), hs = ['rh', 'lh'].filter(h => N.some(n => n.hand === h)), box = (host.clientWidth > 120 ? host.clientWidth : Math.min(innerWidth - 40, 960)) - 20, wide = box > 640, sp = 10, k = wide ? Math.min(hs[1] ? 1.5 : 1.8, box / 560) : Math.min(1, box / 372), W = box / k, ink = '#1b1f4b';
   const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', T = 'font-family="Montserrat,system-ui,sans-serif"', sig = imSig(pg, pc), clef = 44 + sig.length * 8.5, x0 = clef + 20, bw = (W - x0 - 4) / pg.nb, chords = N.some(n => n.ms.length > 2), pad = 18, xOf = n => x0 + n.b * bw + pad + n.t * (bw - pad - 4) / 4;
   // room for the notes this key needs above, between and under the staves
   const st = N.map(n => n.dia.map(d => d - (n.hand === 'rh' ? 30 : 18))), of = h => st.filter((_, i) => N[i].hand === h).flat(), rTop = Math.max(8, ...of('rh')), rLow0 = Math.min(0, ...of('rh')), lTop = Math.max(8, ...of('lh')), lLow0 = Math.min(0, ...of('lh')), two = hs.length > 1, one = hs[0];
@@ -401,7 +401,9 @@ imEl('imKb').addEventListener('pointerdown', e => {
   const k = e.target.closest('rect[data-m],text[data-m]'); if (!k) return; e.preventDefault(); const m = Number(k.dataset.m); try { tone(m, audio().currentTime + .005, .7); } catch (er) {} IMP.input(m, 0);
 });
 addEventListener('hashchange', () => { if (location.hash !== '#lickplay' && imEl('imSheet')) { if (IMP.run) imStop(true); imSheet(''); } });
-{ let w = 0, T = 0; addEventListener('resize', () => { if (location.hash !== '#lickplay' || innerWidth === w) return; w = innerWidth; clearTimeout(T); T = setTimeout(() => { if (IMP.mode === 'lick') imStaff(); imKb(); }, 80); }); }
+// drawn again whenever its card gets another width: a turned phone, a resized window, or a page that opened behind the sign-in
+if (window.ResizeObserver) { const W = new WeakMap(); let T = 0; const see = new ResizeObserver(L => { let ch = false; L.forEach(e => { const w = Math.round(e.contentRect.width); if (w && Math.abs(w - (W.get(e.target) || 0)) > 2) { W.set(e.target, w); ch = true; } });
+  if (ch && location.hash === '#lickplay') { clearTimeout(T); T = setTimeout(() => { if (location.hash !== '#lickplay') return; if (IMP.mode === 'lick') imStaff(); imKb(); }, 30); } }); see.observe(imEl('imStaff')); see.observe(imEl('imKb')); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (location.hash === '#lickplay' && IMP.mode === 'lick') imStaff(); });
 if (!imEl('libImprov').hidden) imEnter();
 try { renderMenu(); } catch (e) {}
