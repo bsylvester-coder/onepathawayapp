@@ -8569,7 +8569,7 @@ function introIn(){
 function introDue(){ return !INTRO.shown && INTRO.fresh && !(window.opaLive && opaLive.on); } // this opening has the intro in a moment
 function introFirst(){ return INTRO.on || introDue(); } // on now, or in a moment (INTRO itself can't be seen from opaPlaceBack, further down)
 function introMaybe(){
-  if (INTRO.on || !introDue()) return;
+  if (INTRO.on || !introDue() || (typeof opaAsking !== 'undefined' && opaAsking)) return;
   const gated = document.documentElement.classList.contains('gated');
   if (gated || (typeof OPA_VIEW !== 'undefined' && OPA_VIEW)) { introHold(false); return; }
   if (!introIn()) { if (typeof opaUser !== 'undefined' && opaUser && document.getElementById('opaGate').hidden) introHold(true); return; }
@@ -17460,7 +17460,7 @@ function opaPlaceSave(){
     if (h === 'library' || h === 'arps') p.q = libSearch.value;
     if (h === 'pathplay') { p.o = opaCopy(TPA, OPA_TPA); p.tc = opaChecks(null, OPA_TP_CHK); }
     if (h === 'progplay') p.o = opaCopy(PG, OPA_PG);
-    if ((h === 'songplay' || h === 'songs') && window.SONGS) p.o = opaCopy(SONGS, ['book', 'n', 'pc', 'bpm', 'tab']);
+    if ((h === 'songplay' || h === 'songs') && window.SONGS) { p.o = opaCopy(SONGS, ['book', 'n', 'pc', 'bpm', 'tab']); p.sg = SONGS.placeId(); }
     if (h === 'lickplay' && window.IMP) p.o = opaCopy(IMP, ['lick', 'pc', 'bpm', 'mode', 'all']);
     if (h === 'progressions') p.q = document.getElementById('pgSearch').value;
     if (h === 'notes') { p.o = opaCopy(NG, OPA_NG); if (!opaShut('ngDrill') && NG.lastGo) p.lv = [NG.lastGo[0], NG.level, NG.lastGo[2]]; }
@@ -17502,7 +17502,7 @@ function opaPlaceBack(){
     [scaleSel, keySel].forEach(x => x.dispatchEvent(new Event('change'))); syncPicks(); showParams();
     if (p.h === 'pathplay') { Object.assign(TPA, p.o); opaChecks(p.tc, OPA_TP_CHK); }
     if (p.h === 'progressions' && p.o) p.h = 'progplay'; // a place kept before Progressions had a front page
-    if ((p.h === 'songplay' || p.h === 'songs') && window.SONGS) Object.assign(SONGS, p.o);
+    if ((p.h === 'songplay' || p.h === 'songs') && window.SONGS) SONGS.placeBack(p.o, p.sg);
     if (p.h === 'lickplay' && window.IMP) Object.assign(IMP, p.o);
     if (p.h === 'progplay') { Object.assign(PG, p.o); document.getElementById('pgPick').value = String(PG.prog); }
     if (p.h === 'progressions') document.getElementById('pgSearch').value = p.q || '';
@@ -17725,7 +17725,7 @@ function opaProfLoad(){
     // Someone who bought a plan has one username, made from their name, and nobody gave it to them to type (Dec 23):
     // they go straight in under it. Students still type theirs.
     const own = kept || list.length !== 1 ? Promise.resolve(null) : opaPlanLoad();
-    own.then(pl => {
+    own.then(pl => pl && pl.buyer && pl.active !== false ? opaWelcome(uid).then(() => pl) : pl).then(pl => {
       opaProfLoading = false;
       if (!opaUser || opaUser.id !== uid) { if (opaUser && !opaUser.code) opaProfLoad(); return; }
       opaProfiles = list; opaProfile = kept || (pl && pl.buyer ? list[0] : null);
@@ -17735,6 +17735,24 @@ function opaProfLoad(){
       opaProfShow(opaProfiles.length > 0 && !opaProfile);
     });
   });
+}
+// Bryant (Dec 25): the questions people answer on their first Hub sign-in "should be in the app when people sign up for the app". A new member who bought
+// a plan answers them once, on the way in (start.js has the questions). The server says who is due: never his students, a QR code, a family with several
+// students, the teacher or Apple's reviewer. No answer from the server, or no start.js, and they just go in.
+var opaAsking = false;
+async function opaWelcome(uid){
+  if (OPA_IN_APP) return;
+  const slow = ms => new Promise(r => setTimeout(() => r(null), ms));
+  try {
+    const due = await Promise.race([opaSb.rpc('opa_welcome_due'), slow(5000)]);
+    if (!due || due.error || due.data !== true) return;
+    if (!window.OPA_START) await Promise.race([opaLib('start.js?v=1'), slow(8000)]);
+    if (!window.OPA_START || !opaUser || opaUser.id !== uid) return;
+    await OPA_START.app({ email: String(opaUser.email || '').toLowerCase(), out: () => { opaSignOut(); setTimeout(() => location.reload(), 900); },
+      on: () => { opaAsking = true; introHold(false); }, // the intro comes after them
+      ask: (f, a) => opaSb.rpc(f, a).then(r => { if (r.error) throw r.error; return r.data; }) });
+  } catch (e) { console.warn('welcome questions', e && e.message); }
+  opaAsking = false;
 }
 // The signed-in person's own plan, from the server: { buyer, active, plan, paid_through, stripe, renews, renews_on, late }. Students without one get { buyer: false }.
 var opaPlan = null, opaPlanFor = null, opaPlanAsk = null;
@@ -18492,6 +18510,7 @@ function opaGate(){
     const was = opaPlan && opaPlan.buyer && opaPlan.paid_through ? opaPlanDay(opaPlan.paid_through) : '';
     document.getElementById('gateMeWho').textContent = "You're signed in as " + opaUser.email + '. ' + (opaInApp() ? 'Subscribe below to start practicing.'
       : was ? 'Your plan ended ' + was + '. Choose a plan to pick up where you left off. Your stars and scores are still here.' : 'Choose a plan to start practicing.');
+    if (was) try { sessionStorage.setItem('opaAsked', '1'); } catch (e) {} // a member before: plans.html doesn't ask the welcome questions again
     if (!opaInApp()) { OPA_PAY.email(opaUser.email); if (!opaPlan) opaPlanLoad().then(p => { if (p && opaUser && opaMember === false) opaGate(); }); }
     let bl = document.getElementById('gateMeBuy');
     if (!bl && !opaInApp()) { bl = document.createElement('a'); bl.id = 'gateMeBuy'; bl.className = 'opa-btn'; bl.href = 'plans.html'; bl.textContent = 'Choose Plan'; bl.style.display = 'grid'; bl.style.placeItems = 'center'; bl.style.textDecoration = 'none'; document.getElementById('gateMeWho').after(bl);
