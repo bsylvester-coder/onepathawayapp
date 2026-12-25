@@ -45,7 +45,7 @@ window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && 
     answer: function (v, a) { var c = v.calls.filter(function (x) { return x.id === a.id && x.status === 'asked'; })[0] || fail('done'); if (a.as !== 'time') c.status = a.as === 'yes' ? 'set' : 'no'; return {}; },
     call_off: function (v, a) { v.calls.forEach(function (c) { if (c.id === a.id) c.status = 'off'; }); return true; }
   };
-  var TABS = [['schedule', 'New student', 'schedule.html'], ['join', 'Join link', 'discovery-call.html#c1.made-up-jordan'], ['weekly', 'Current student', 'weekly.html'], ['requests', 'Your side', 'requests.html'], ['emails', 'Emails', 'try-emails.html']];
+  var TABS = [['schedule', 'New student', 'schedule.html'], ['join', 'Join link', 'discovery-call.html#c1.made-up-jordan'], ['weekly', 'Current student', 'weekly.html'], ['requests', 'Your side', 'requests.html']];
   return {
     now: now, load: load, students: STUDENTS, zone: function () { return new URLSearchParams(location.search).get('zone'); }, // ?zone=Africa/Lagos tries the page as someone there
     bar: function (page) { return '<div class="demo"><p><b>Preview.</b> Every name and lesson here is made up, and no email goes out. Try it as:</p><nav aria-label="Preview">' + TABS.map(function (t) { return '<a href="' + t[2] + '"' + (t[0] === page ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('') + '<button type="button" id="fresh">Start over</button></nav></div>'; },
