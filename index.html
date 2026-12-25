@@ -1010,7 +1010,18 @@ html.home-still .hm-path{touch-action:pan-x}
 /* Bryant (Dec 25): "too many steps ... this could be overwhelming". Home shows a few steps, and a step opens to the sections in it */
 .hm-num{position:absolute;left:-6px;top:-6px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;font:700 15px/1 Montserrat,system-ui,sans-serif;color:#14152a;background:var(--c);box-shadow:0 0 0 4px #0f1020}
 .low .hm-num{left:-8px;width:23px;height:23px;font-size:13px}
-.hm-path.in-step :is(.hm-end,.he-more),body.in-step .mi-home{display:none}
+.hm-path.in-step :is(.hm-end,.he-more){display:none}
+/* Bryant (Dec 25): the main theme is One Path Away, so its name is the biggest thing on Home */
+#hmTitle#hmTitle{font-size:clamp(44px,14.4vw,60px);line-height:1;text-shadow:0 0 44px rgba(217,180,106,.28)}.lib-head-top{gap:0;margin-top:58px}
+.hm-line{margin:9px 0 0;font:500 16px/1.35 Montserrat,system-ui,sans-serif;color:rgba(236,236,241,.86)}.hm-line[hidden]{display:none}.hm-line span{display:block}
+@media (min-width:700px){#hmTitle#hmTitle{font-size:clamp(64px,6.6vw,104px)}.lib-head-top{margin-top:34px}.hm-line{margin-top:14px;font-size:20px}.hm-line span{display:inline}}
+@media (min-width:700px) and (max-width:1023px){.lib-head-top{margin-top:62px}}
+@media (min-width:1024px) and (max-height:760px){#hmTitle#hmTitle{font-size:64px}.lib-head-top{margin-top:20px}.hm-line{margin-top:8px;font-size:17px}}
+@media (max-height:600px){#hmTitle#hmTitle{font-size:44px}.hm-line{margin-top:4px;font-size:15px}}
+@media (max-height:460px){#hmTitle#hmTitle{font-size:34px}.lib-head-top{margin-top:16px}.hm-line{display:none}}
+/* the four steps lead: bigger names, and the one to go on with says so in gold */
+.hm-step.hm-stop .hm-lab{font-size:20px}.snug .hm-step.hm-stop .hm-lab{font-size:17px;letter-spacing:.05em}.big:not(.low) .hm-step.hm-stop .hm-lab{font-size:23px}.big:not(.low) .hm-step .hm-why{font-size:16.5px}.low .hm-step.hm-stop .hm-lab{font-size:15px}
+.hm-step .hm-why.go{font-weight:700;color:#ffe39a;margin-bottom:5px}.hm-num{z-index:2}.hm-step.here .hm-ic::after{inset:-10px;border-width:2px}.big .hm-num{width:32px;height:32px;font-size:17px;left:-4px;top:-4px}
 .hm-up{display:inline-flex;align-items:center;gap:9px;width:max-content;min-height:44px;margin:8px auto 0;padding:0 19px 0 15px;box-sizing:border-box;border-radius:999px;font:600 15px Montserrat,system-ui,sans-serif;color:#fff;text-decoration:none;background:rgba(29,28,51,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 4px 12px -4px rgba(0,0,0,.6)}
 .hm-up[hidden]{display:none}.hm-up:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .hm-row.hm-stop{padding:0;gap:0}
@@ -2351,11 +2362,11 @@ html.lv-list .rh-walk .kp{display:block}
 <main id="libView" hidden>
   <header class="lib-head lib-head-top">
     <h1 class="lib-title" id="hmTitle">One Path Away</h1>
+    <p class="hm-line" id="hmLine"><span>Stop feeling stuck.</span> <span>One path leads to progress.</span></p>
     <a class="hm-up" id="hmUp" href="#home" hidden><svg width="10" height="17" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a>
     <a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a>
   </header>
   <nav id="libMenu" class="hm" aria-label="Sections" hidden>
-    <div class="mi-home" id="hmMine" hidden></div>
     <div class="hm-walk" id="hmWalk">
     <div class="hm-path" id="hmPath">
       <svg class="hm-road" id="hmRoad" aria-hidden="true"></svg>
@@ -8331,7 +8342,7 @@ function hrShown(){ const x = HR_STEPS.find(q => q.id === HR.step), at = a => x 
 // The path shows Home's steps, or the sections of the step that is open
 function hrOpen(step){
   const id = step ? step.id : '', secs = step ? step.secs : []; document.body.classList.toggle('in-step', !!step);
-  document.getElementById('hmTitle').textContent = step ? step.name : 'One Path Away'; document.getElementById('hmUp').hidden = !step;
+  document.getElementById('hmTitle').textContent = step ? step.name : 'One Path Away'; document.getElementById('hmUp').hidden = !step; document.getElementById('hmLine').hidden = !!step;
   document.querySelectorAll('#hmPath .hm-stop').forEach(a => { a.hidden = a.classList.contains('hm-step') ? !!step : !secs.includes(a.hash.slice(1)); });
   document.getElementById('hmPath').classList.toggle('in-step', !!step);
   if (HR.step === id) return;
@@ -8346,7 +8357,7 @@ function hrCSS(a){ return 'rgb(' + a.map(v => Math.round(v)).join(',') + ')'; }
 // stops of Home, and of a step, are in view at once. On a phone the keyboard at the end of Home is one swipe further.
 function hrPlaces(n, W, H, inStep){
   const mid = (a, x, b) => Math.max(a, Math.min(b, x)), small = W < 700, low = H < 330;
-  const med = low ? 56 : W < 350 ? 62 : small ? (n > 3 ? 70 : 80) : W > 1000 && H > 600 ? 112 : H > 640 ? 96 : 86, r = med / 2, txt = low ? (small ? 66 : 54) : small && n > 2 ? 84 : 74, up = 12, dn = low ? 16 : 20;
+  const med = low ? 56 : W < 350 ? 62 : small ? (n > 3 ? 76 : 84) : W > 1000 && H > 520 ? 124 : H > 640 ? 96 : 86, r = med / 2, txt = low ? (small ? 66 : 54) : small && n > 2 ? 84 : 74, up = 12, dn = low ? 16 : 20;
   const bw = 239, gap = small ? 128 : mid(112, W * .11, 132), tail = small ? 22 : mid(24, W * .055, 80), side = small ? mid(56, W * .174, 74) : mid(92, W * .104, 150);
   const D = small ? mid(66, (W - side * 2) / Math.max(1, n - 1), 170) : inStep ? mid(108, (W - side * 2) / Math.max(1, n - 1), 340) : mid(108, (W - side - gap - bw - tail) / Math.max(1, n - 1), 420);
   const x0 = inStep ? Math.max(side, (W - (n - 1) * D) / 2) : side;
@@ -8355,7 +8366,7 @@ function hrPlaces(n, W, H, inStep){
   // the words may be as wide as the stops on their own side leave room for, and never go past the edge of the screen
   for (let i = 0; i < n; i++) { const x = x0 + i * D, edge = Math.min(x, (inStep || small) && i === n - 1 && x < W ? W - x : 1e4); let w = Math.min(250, 2 * D - 14, 2 * edge - 8), dx = 0; const k = W < 350 ? 118 : 142; if (w < k && edge < 1e4) { dx = Math.max(0, k / 2 + 4 - x) - Math.max(0, x + k / 2 + 4 - W); w = k; } P.push({ x, y: top + V[i % V.length] * A, side: i % 2 ? 'b' : 't', w, dx }); } // at the edge of a narrow phone the words move in a little
   const last = P[n - 1], ex = last.x + gap, ey = Math.max(80, Math.min(H - 122, top + A * .5));
-  const L = { P, med, D, road: small ? 29 : med > 100 ? 40 : 36, txt, snug: small && n > 2, start: { x: -40, y: P[0].y + A * .4 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.max(W, Math.floor(ex + bw + tail)), height: Math.max(H, Math.ceil(all + 8)) };
+  const L = { P, med, D, road: small ? 29 : med > 100 ? 42 : 36, txt, snug: small && n > 2, start: { x: -40, y: P[0].y + A * .4 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.max(W, Math.floor(ex + bw + tail)), height: Math.max(H, Math.ceil(all + 8)) };
   if (inStep) { L.end = { x: Math.max(W, last.x + side) + 40, y: last.y + (last.side === 'b' ? -A : A) * .4 }; L.width = Math.max(W, Math.ceil(last.x + side)); }
   return L;
 }
@@ -8415,7 +8426,7 @@ function hrMarks(){
   // a section with stars or best scores counts as visited too, so students who practiced before today see it
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); for (const s in HR_SEC) if (HR_SEC[s].test(k)) been.add(s); } } catch (e) {}
   hrSecs().forEach(a => { const s = a.hash.slice(1); a.classList.toggle('been', been.has(s)); a.classList.toggle('here', s === o.last); });
-  HR_STEPS.forEach(x => { const a = document.querySelector('#hmPath .hm-step[href="#step-' + x.id + '"]'); a.classList.toggle('been', x.secs.some(s => been.has(s))); a.classList.toggle('here', x.secs.includes(o.last)); });
+  HR_STEPS.forEach(x => { const a = document.querySelector('#hmPath .hm-step[href="#step-' + x.id + '"]'); a.classList.toggle('been', x.secs.some(s => been.has(s))); const on = x.secs.includes(o.last), w = a.querySelector('.hm-why'), first = !been.size && x === HR_STEPS[0]; a.classList.toggle('here', on || first); w.textContent = first ? 'Start here' : on ? 'Keep going' : x.why; w.classList.toggle('go', on || first); });
 }
 // how much height the path may take, so that Home fits the screen and only moves sideways
 function hrRoom(box){
