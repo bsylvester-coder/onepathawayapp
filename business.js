@@ -87,10 +87,11 @@
   sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
   function box(html) { sheet.innerHTML = '<div class="sheet"><button type="button" class="x" aria-label="Close">&times;</button>' + html + '</div>'; $('.x', sheet).addEventListener('click', close); if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; wire(sheet); }
   function who(id) {
-    var p = D.people.filter(function (x) { return x.id === id; })[0], left = p.invoices.reduce(function (n, i) { return n + +i.left; }, 0), Q = D.questions.filter(function (q) { return q.signed && p.emails.indexOf(q.email) >= 0; }), S = { late: "Card didn't go through " + (p.plan ? date(p.plan.day) : ''), renews: 'Renews ' + (p.plan ? date(p.plan.day) : ''), ending: 'Ends ' + (p.plan ? date(p.plan.day) : ''), ended: 'Ended ' + (p.plan ? date(p.plan.day) : '') };
+    var p = D.people.filter(function (x) { return x.id === id; })[0], left = p.invoices.reduce(function (n, i) { return n + +i.left; }, 0), W = D.welcome.filter(function (w) { return p.emails.indexOf(w.email) >= 0; })[0], Q = D.questions.filter(function (q) { return q.signed && p.emails.indexOf(q.email) >= 0; }), S = { late: "Card didn't go through " + (p.plan ? date(p.plan.day) : ''), renews: 'Renews ' + (p.plan ? date(p.plan.day) : ''), ending: 'Ends ' + (p.plan ? date(p.plan.day) : ''), ended: 'Ended ' + (p.plan ? date(p.plan.day) : '') };
     box('<h2 id="sheetT">' + esc(p.name) + '</h2><p class="dim" style="margin-top:6px">' + esc(p.emails.join(', ')) + '</p>' + p.students.map(function (s) { return '<h3 style="margin-top:22px">' + esc(s.name) + '</h3><dl class="facts" style="margin-top:4px"><div><dt>Next lesson</dt><dd>' + (s.next ? esc(day(s.next) + ', ' + time(s.next)) : 'Not set') + '</dd></div>' + (s.minutes ? '<div><dt>Length</dt><dd>' + s.minutes + ' minutes</dd></div>' : '') + '</dl>'; }).join('') + '<h3 style="margin-top:22px">One Path Away</h3><dl class="facts" style="margin-top:4px"><div><dt>Last played</dt><dd>' + (p.played ? esc(day(p.played)) : 'Not yet') + '</dd></div>' +
       (p.plan ? '<div><dt>Plan</dt><dd>' + plan(p).name + ', ' + plan(p).price + ' plus tax</dd></div><div><dt>Status</dt><dd>' + S[p.plan.state] + '</dd></div>' : '') + '</dl>' +
       (p.invoices.length ? '<h3 style="margin-top:22px">Invoices</h3><dl class="facts" style="margin-top:4px">' + p.invoices.map(function (i) { return '<div><dt>' + esc(i.number || 'Invoice') + ', ' + date(i.issued) + '</dt><dd>' + money(+i.total) + (+i.left ? (+i.left < +i.total ? ', ' + money(+i.left) + ' left' : '') + (i.due ? ', ' + (i.due < today() ? 'was due ' : 'due ') + date(i.due) : '') : ', paid') + '</dd></div>'; }).join('') + '</dl>' : '') +
+      (W ? '<h3 style="margin-top:22px">Their welcome answers</h3><dl class="facts" style="margin-top:4px">' + window.OPA_START.list(W.answers).map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1].map(esc).join('<br>') + '</dd></div>'; }).join('') + '</dl>' : '') +
       (Q.length ? '<h3 style="margin-top:22px">Questions</h3><div class="inbox" style="margin-top:10px">' + Q.map(function (q) { return '<button type="button" data-q="' + esc(q.id) + '"><p>' + esc(q.msgs[0].text) + '</p></button>'; }).join('') + '</div>' : ''));
   }
   var DO = {
@@ -129,7 +130,8 @@
     wire(app);
     if (moved === true) { var h = $('.right .back') && /=/.test(location.hash) && !matchMedia('(min-width:1080px)').matches ? $('.right .back') : $('h1', app); $('h1', app).focus({ preventScroll: true }); scrollTo(0, demo && scrollY > 0 ? Math.max(0, h.getBoundingClientRect().top + scrollY - 24) : 0); }
   }
-  function load() { return call('biz').then(function (d) { D = d; }); }
+  // the welcome answers come on their own, so the page opens without them too
+  function load() { return Promise.all([call('biz'), call('welcome').catch(function () { return null; })]).then(function (r) { D = r[0]; D.welcome = r[1] || []; }); }
   function start() {
     return (demo ? Promise.resolve(demo.me()) : api.start()).then(function (me) { if (!me) return gate(); return load().then(function () { draw(); scrollTo(0, 0); }, function (e) { gate(e.message === 'no_access' ? true : e.message === 'sign_in' ? false : 'down'); }); });
   }

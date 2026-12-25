@@ -9,6 +9,8 @@ window.OPA_PAY = {
     '6months': { name: '6 months', price: '$187', every: 'every 6 months', link: 'https://buy.stripe.com/7sY00j5xC7FJ98ycEZak001' },
     yearly: { name: 'Yearly', price: '$317', every: 'every year', link: 'https://buy.stripe.com/5kQbJ13pu4tx70qawRak002' }
   },
+  // the welcome questions (start.js). Bryant, Dec 25, 2026: "Let's make it before." 'before' = choose a plan, answer them, pay. 'after' = pay, sign in, answer them, play
+  ask: 'before',
   manage: 'https://billing.stripe.com/p/login/8x2dR93pu2lpbgGfRbak000'
 };
 (function () {
@@ -24,11 +26,13 @@ window.OPA_PAY = {
   P.email = function (e) { try { if (e) sessionStorage.setItem('opaPayEmail', e); return sessionStorage.getItem('opaPayEmail') || ''; } catch (x) { return e || ''; } };
   P.link = function (base) { var e = P.email(); return base + (e ? (base.indexOf('?') < 0 ? '?' : '&') + 'prefilled_email=' + encodeURIComponent(e) : ''); };
   // every element with data-plan (a link) gets its plan's page; every one with data-terms gets its plan's words. It opens in this tab, since Stripe brings the buyer back.
-  P.wire = function (root) {
+  // first: questions before the payment page (plans.html only, so nobody already in the app is asked). Someone whose plan ended, or who just answered and picks another plan, isn't asked again
+  P.wire = function (root, first) {
+    var ask = false; try { ask = !!first && P.ask === 'before' && !sessionStorage.getItem('opaAsked'); } catch (e) {}
     root.querySelectorAll('a[data-plan]').forEach(function (a) {
       var key = a.dataset.plan, to = P.plan(key).link;
-      a.href = P.preview ? 'welcome.html?try&plan=' + key : to;
-      if (!P.preview) a.addEventListener('click', function () { a.href = P.link(to); });
+      a.href = ask ? 'start.html?plan=' + key : P.preview ? 'welcome.html?try&plan=' + key : to;
+      if (!P.preview && !ask) a.addEventListener('click', function () { a.href = P.link(to); });
     });
     root.querySelectorAll('[data-terms]').forEach(function (t) { t.textContent = P.terms(t.dataset.terms); });
   };

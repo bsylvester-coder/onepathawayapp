@@ -15,6 +15,7 @@ window.HELP_LIVE = window.HELP_DEMO ? null : (function () {
     now: function () { return Date.now(); }, me: function () { return email; }, start: session,
     // lesson requests and app requests are answered by the same functions the student portal and the app use, so an answer in one place clears it in the other
     call: function (name, a) {
+      if (name === 'welcome') return direct('opa_welcome_list'); // new members' welcome answers: only his sign-in gets them
       if (name !== 'biz_decide') return ask(name, a);
       return a.kind === 'join' ? direct('opa_access_decide', { p_id: a.id, p_approve: a.yes, p_username: a.yes ? a.username : null }).then(function (r) { return r.ok ? true : fail(r.reason); }) : direct('portal_decide', { p_id: a.id, p_yes: a.yes }).then(function (r) { return r || fail('gone'); });
     },
