@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>Try One Path Away</title>
+<!-- TRY PAGE ONLY, comes out before going live. It opens One Path Away with made-up people, so nobody has to sign in; nothing here reaches the real server. -->
+<link rel="stylesheet" href="buyer.css"><style>main{max-width:520px;margin:0 auto;padding:40px 20px;text-align:center}h1{margin:20px 0 0;font:600 40px/1.1 Georgia,serif;color:#fff}p{margin:12px 0 0;font-size:17px;line-height:1.5}img{width:166px;height:auto}</style></head>
+<body><main id="m" hidden><img src="dma-logo-white-llc.png" width="520" height="392" alt="Durham Music Academy LLC"><h1>Open One Path Away as</h1><p>Everyone here is made up. Nothing real is opened or saved.</p>
+<a class="go" href="?as=student">Maya, a student with a QR code</a><a class="go" href="?as=parent">Dana, a parent with an email</a><a class="go" href="?as=teacher">Bryant, the teacher</a><a class="go" href="?as=buyer">A buyer without lessons (no link)</a></main>
+<script>
+(function(){
+  if (!/^deploy-preview-|^localhost$/.test(location.hostname)) { location.replace('./'); return; }
+  if (/^#(asstudent|openas=|teacher|messages|lesson)/.test(location.hash) && !location.search || !location.search && sessionStorage.getItem('portalDemoMe') === 'bryant@example.com') { location.replace('try-app.html?as=teacher' + location.hash); return; }
+  var as = (/[?&]as=(student|parent|teacher|buyer)\b/.exec(location.search) || [])[1];
+    if (!as) { document.getElementById('m').hidden = false; return; }
+  try { sessionStorage.setItem('portalDemoMe', { student: 'code:maya', parent: 'dana@example.com', teacher: 'bryant@example.com', buyer: '' }[as]); if (as === 'student') localStorage.setItem('opaCode', '{"s":"made-up","id":"try-student","u":"Maya"}'); else localStorage.removeItem('opaCode'); if (as !== 'teacher') localStorage.setItem('opaProfile:try-' + as, 'p1'); } catch (e) {}
+  fetch('index.html').then(function (r) { return r.text(); }).then(function (t) {
+    t = t.replace(/<script src="vendor\/supabase-[^"]*"[^>]*><\/script>/, function () { return '<script>window.TRY_AS=' + JSON.stringify(as) + '<\/script><script src="try-app.js"><\/script>'; });
+    document.open(); document.write(t); document.close();
+  });
+})();
+</script></body></html>
