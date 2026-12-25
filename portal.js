@@ -310,7 +310,7 @@
     watch: function (id) {
       var p = id.split('.'), s = sets[+p[0]], k = +p[1], v = s.videos[k], ok = /^\w{6,20}$/.test(v.file || '');
       show('<h2 id="sheetT" class="vt">' + esc(v.title) + '</h2><p class="dim" style="margin-top:6px">' + esc(s.title) + ', lesson ' + (k + 1) + ' of ' + s.videos.length + '</p>' +
-        (ok ? '<div class="video"><iframe src="https://app.membership.io/file/' + v.file + '/embed" title="' + esc(v.title) + '" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></div>' : '<div class="video"><p>' + (demo ? 'Anyone can open this preview, so this lesson stays closed here. Students see it once they sign in. To watch one play now, open Songs, then Engine Engine Number 9.' : 'This lesson isn\'t ready yet.') + '</p></div>') +
+        (ok ? '<div class="video"><iframe src="https://app.membership.io/file/' + v.file + '/embed" title="' + esc(v.title) + '" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></div>' : '<div class="video"><p>' + (demo ? 'Anyone can open this preview, so this lesson stays closed here. Students see it once they sign in. To watch one play now, open First Steps, then Engine Engine Number 9.' : 'This lesson isn\'t ready yet.') + '</p></div>') +
         '<div class="row">' + (k ? '<button class="soft" data-w="' + p[0] + '.' + (k - 1) + '">Lesson before</button>' : '') + (k < s.videos.length - 1 ? '<button class="soft" data-w="' + p[0] + '.' + (k + 1) + '">Next lesson</button>' : '') + '</div>');
       all('[data-w]', sheet).forEach(function (b) { b.addEventListener('click', function () { DO.watch(b.dataset.w); }); });
     },
