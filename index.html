@@ -17420,7 +17420,7 @@ function opaPlaceSave(){
     if (h === 'library' || h === 'arps') p.q = libSearch.value;
     if (h === 'pathplay') { p.o = opaCopy(TPA, OPA_TPA); p.tc = opaChecks(null, OPA_TP_CHK); }
     if (h === 'progplay') p.o = opaCopy(PG, OPA_PG);
-    if ((h === 'songplay' || h === 'songs') && window.SONGS) p.o = opaCopy(SONGS, ['book', 'n', 'pc', 'bpm', 'tab']);
+    if ((h === 'songplay' || h === 'songs') && window.SONGS) { p.o = opaCopy(SONGS, ['book', 'n', 'pc', 'bpm', 'tab']); p.sg = SONGS.placeId(); }
     if (h === 'progressions') p.q = document.getElementById('pgSearch').value;
     if (h === 'notes') { p.o = opaCopy(NG, OPA_NG); if (!opaShut('ngDrill') && NG.lastGo) p.lv = [NG.lastGo[0], NG.level, NG.lastGo[2]]; }
     if (h === 'ear') { p.o = opaCopy(EAR, OPA_EAR); p.o.key = EAR.mode === 'play' && EAR.key0 != null && !opaShut('earDrill') ? EAR.key0 : EAR.key; if (!opaShut('earDrill')) p.lv = [EAR.mode, EAR.level]; }
@@ -17461,7 +17461,7 @@ function opaPlaceBack(){
     [scaleSel, keySel].forEach(x => x.dispatchEvent(new Event('change'))); syncPicks(); showParams();
     if (p.h === 'pathplay') { Object.assign(TPA, p.o); opaChecks(p.tc, OPA_TP_CHK); }
     if (p.h === 'progressions' && p.o) p.h = 'progplay'; // a place kept before Progressions had a front page
-    if ((p.h === 'songplay' || p.h === 'songs') && window.SONGS) Object.assign(SONGS, p.o);
+    if ((p.h === 'songplay' || p.h === 'songs') && window.SONGS) SONGS.placeBack(p.o, p.sg);
     if (p.h === 'progplay') { Object.assign(PG, p.o); document.getElementById('pgPick').value = String(PG.prog); }
     if (p.h === 'progressions') document.getElementById('pgSearch').value = p.q || '';
     if (p.h === 'notes') Object.assign(NG, p.o);
