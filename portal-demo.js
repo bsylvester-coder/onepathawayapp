@@ -80,6 +80,15 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
       return { view: true, teacher: false, notice_hours: 48, students: [{ id: k, name: students[k][0], minutes: students[k][1] }], lessons: lessons.filter(my).sort(function (a, b) { return a.starts - b.starts; }).map(function (l) { return { id: l.id, student: l.student, starts: iso(l.starts), ends: iso(l.ends) }; }),
         requests: load().filter(my).filter(function (r) { return r.status !== 'withdrawn'; }).reverse(), payers: [], invoices: [], payments: [] };
     },
+    // the teacher's own week. These extra names are made up too
+    portal_view_week: function () {
+      if (me() !== 'bryant@example.com') fail('no_access');
+      var more = [[3, 14, 0, 'Iris Bell', 30], [3, 15, 0, 'Noor Haddad', 45], [4, 10, 0, 'Ruth Adeyemi', 60], [4, 18, 0, 'Eli Marsh', 30], [5, 10, 0, 'Lena Fox', 45], [5, 15, 0, 'Ivy Chen', 30], [5, 17, 0, 'Marcus Hale', 60], [6, 9, 0, 'June Park', 60], [6, 15, 30, 'Nia Brooks', 30], [6, 16, 0, 'Ben Brooks', 30], [7, 11, 0, 'Omar Haddad', 45], [7, 14, 0, 'Ada Quinn', 45], [8, 10, 0, 'Tess Wood', 60], [8, 13, 0, 'Hugo Reyes', 30]], out = [];
+      for (var w = 0; w < 4; w++) more.forEach(function (x, i) { var t = at(x[0] + w * 7, x[1], x[2]); out.push({ id: 'W' + w + '.' + i, student: 'made-up', name: x[3], starts: iso(t), ends: iso(t + x[4] * 6e4) }); });
+      lessons.forEach(function (l) { if (l.starts < at(31, 0)) out.push({ id: l.id, student: l.student, name: students[l.student][0], starts: iso(l.starts), ends: iso(l.ends) }); });
+      return { copied_at: iso(NOW - 2 * H), lessons: out.sort(function (a, b) { return a.starts < b.starts ? -1 : 1; }) };
+    },
+    opa_teach_one: function (a) { if (me() !== 'bryant@example.com') fail('no_access'); return { ok: true, list: a.p_profile === 'try-maya' ? { items: [{ id: '1', text: 'C major scale, right hand' }, { id: '2', text: 'Engine Engine Number 9' }], note: 'Slow and steady first.', done: [] } : null }; },
     portal_view_times: function (a) { return me() === 'bryant@example.com' ? free(a.p_minutes) : fail('no_access'); },
     portal_decide: function (a) { if (me() !== 'bryant@example.com') fail('no_access'); var all = load(), r = all.filter(function (x) { return x.id === a.p_id && x.status === 'waiting'; })[0]; if (r) { r.status = a.p_yes ? 'approved' : 'declined'; save(all); } return !!r; }
   };
