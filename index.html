@@ -1783,6 +1783,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .sc-watch{display:flex;align-items:center;gap:16px;width:100%;margin:0;padding:10px;border:0;border-radius:22px;background:var(--card,#1b1d2b);color:var(--fg);text-align:left;cursor:pointer;font-family:Montserrat,system-ui,sans-serif;box-shadow:0 14px 28px -22px var(--g1,#000)}
 .sc-watch[hidden]{display:none}.sc-watch img{flex:none;width:144px;height:81px;border-radius:14px;object-fit:cover;background:#0e101f}
 .sc-watch b{display:block;font-size:18px;font-weight:800}.sc-watch small{display:block;margin-top:4px;font-size:14px;font-weight:600;color:var(--muted)}
+.sc-watch[aria-current]{box-shadow:inset 0 0 0 2px var(--accent)}
 .sc-watch:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .fs-vfirst{width:100%;max-width:900px;margin:0 auto;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.fs-vfirst[hidden]{display:none}.fs-vfirst .label{grid-column:1/-1;margin:0}
 .fs-vpage #fsVNote{width:100%;max-width:900px;margin:0 auto}.fs-vpage #fsVNote b{font-size:20px;color:#fff}
@@ -2663,6 +2664,7 @@ body.hl-on::before{background:
     <p style="font-family:'Cormorant Garamond',Georgia,serif;font-size:46px;line-height:1.05;font-weight:600;letter-spacing:-.005em;color:var(--accent);margin:0">One Path Away</p>
   </header>
     <div class="lbanner" id="tpBanner"></div>
+    <button type="button" class="sc-watch" id="tpWatch" hidden><img alt="" width="144" height="81"><span><b>Watch the lesson</b><small></small></span></button>
     <section class="card path-sec pg-card" id="tpCard">
       <div class="group-title">Key and path</div>
       <div class="kb-hero">
@@ -3000,7 +3002,7 @@ body.hl-on::before{background:
   <div class="lbanner" id="pracBanner"></div>
   <!-- the scale's own video lesson (Bryant, Dec 24: put his Membership.io videos in the app where they apply); only the
        scales listed in SC_VIDEOS show it -->
-  <button type="button" class="sc-watch" id="scWatch" hidden><img id="scWatchImg" alt="" width="144" height="81"><span><b>Watch the lesson</b><small id="scWatchLen"></small></span></button>
+  <button type="button" class="sc-watch" id="scWatch" hidden><img alt="" width="144" height="81"><span><b>Watch the lesson</b><small></small></span></button>
 
   <section class="card" id="adjustCard">
     <div class="group-title">Key and scale</div>
@@ -12781,13 +12783,16 @@ const FS_LESSONS = [
 const FS_VIDEOS = [{ id: 'engine', t: 'Engine Engine', d: '5:12', f: 'engine-a' }];
 const FS_WATCH = FS_LESSONS.concat(FS_VIDEOS);
 // Scale videos: h and k are the scale and the key (0 is C) whose page shows the video. A video can name the shorter
-// lessons to learn before it (first); each of those names the one that follows it (next)
-const SC_VIDEOS = [{ id: 'c-melodic-minor', h: 'Melodic minor', k: 0, t: 'C melodic minor', d: '9:21', f: 'c-melodic-minor-b', first: ['c-minor', 'd-minor'] },
-  { id: 'c-minor', t: 'C minor', d: '8:39', f: 'c-minor-a', next: 'd-minor' }, { id: 'd-minor', t: 'D minor', d: '7:47', f: 'd-minor-a', next: 'c-melodic-minor' }];
+// lessons to learn before it (first); each of those names the one that follows it (next). ch: the lesson teaches the chords,
+// so it's on The Path of Chords in that scale and key, not on the scale's page (Bryant, Dec 24, C melodic minor)
+const SC_VIDEOS = [{ id: 'c-melodic-minor', h: 'Melodic minor', k: 0, t: 'C melodic minor', d: '9:21', f: 'c-melodic-minor-b', ch: 1, first: ['c-minor', 'd-minor'] },
+  { id: 'c-minor', t: 'C minor', d: '8:39', f: 'c-minor-a', ch: 1, next: 'd-minor' }, { id: 'd-minor', t: 'D minor', d: '7:47', f: 'd-minor-a', ch: 1, next: 'c-melodic-minor' }];
 const scVid = id => SC_VIDEOS.find(x => x.id === id);
-function scWatchPaint(){ const v = SC_VIDEOS.find(x => x.h === HOUSES[Number(scaleSel.value)].name && x.k === Number(keySel.value)), b = document.getElementById('scWatch');
-  b.hidden = !v; if (!v) return; b.dataset.fsvid = v.id; b.setAttribute('aria-label', 'Watch the ' + v.t + ' lesson, ' + v.d);
-  document.getElementById('scWatchImg').src = 'lessons/' + v.f + '.jpg'; document.getElementById('scWatchLen').textContent = v.d; }
+function watchPaint(b, house, key, ch){ const v = SC_VIDEOS.find(x => x.h === HOUSES[house].name && x.k === key && !x.ch === !ch);
+  b.hidden = !v; if (!v) return; const n = v.set && SC_VIDEOS.filter(x => x.set === v.set).length + ' videos';
+  b.dataset.fsvid = v.id; b.setAttribute('aria-label', n ? 'Watch the ' + v.set + ' lessons, ' + n : 'Watch the ' + v.t + ' lesson, ' + v.d); b.querySelector('b').textContent = n ? 'Watch the lessons' : 'Watch the lesson';
+  b.querySelector('img').src = 'lessons/' + v.f + '.jpg'; b.querySelector('small').textContent = n || v.d; }
+const scWatchPaint = () => watchPaint(document.getElementById('scWatch'), Number(scaleSel.value), Number(keySel.value));
 scaleSel.addEventListener('change', scWatchPaint); keySel.addEventListener('change', scWatchPaint); scWatchPaint();
 // the videos sit on a road like every other First Steps card (Bryant: "it needs to flow with the rest of the page")
 // a video with a lesson (a song in FS_SONGS with the same vid) shows the lesson's steps on its row and a button under the video
@@ -12816,11 +12821,12 @@ function fsVidSay(t){ const e = document.getElementById('fsVMsg'); e.textContent
 async function fsVidOpen(id){
   const i = FS_WATCH.findIndex(x => x.id === id), sc = scVid(id), v = FS_WATCH[i] || sc; if (!v) return;
   const $ = x => document.getElementById(x), vid = $('fsVPlay'), si = fsVidSong(id), b = $('fsVLesson'), nx = $('fsVNext'), next = sc ? scVid(sc.next) : FS_WATCH[i + 1], me = fsVNow = id + ':' + Date.now();
-  $('fsVBack').lastChild.data = sc ? 'Back to the scale' : 'First Steps';
+  $('fsVBack').lastChild.data = sc ? sc.ch ? 'Back to the path' : 'Back to the scale' : 'First Steps';
   $('fsVTitle').textContent = sc ? '' : v.n ? 'Lesson ' + v.n : v.t; $('fsVNote').innerHTML = sc ? '<b>' + v.t + '</b>' : v.n ? '<b>' + v.t + '</b>' : 'Watch it, then learn it: the hands take turns, a new hand on every word.';
   b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : '';
   nx.hidden = !next; nx.dataset.fsvid = next ? next.id : ''; nx.textContent = next ? 'Next: ' + (next.n ? next.n + ' ' : '') + next.t : '';
-  const pre = $('fsVFirst'); pre.hidden = !(sc && sc.first); pre.innerHTML = pre.hidden ? '' : '<p class="label">Learn these first</p>' + sc.first.map(scVid).map(x => '<button type="button" class="sc-watch" data-fsvid="' + x.id + '"><img src="lessons/' + x.f + '.jpg" alt="" width="144" height="81"><span><b>' + x.t + '</b><small>' + x.d + '</small></span></button>').join('');
+  const pre = $('fsVFirst'), list = !sc ? null : sc.set ? SC_VIDEOS.filter(x => x.set === sc.set) : sc.first && sc.first.map(scVid); pre.hidden = !list;
+  pre.innerHTML = !list ? '' : '<p class="label">' + (sc.set ? sc.set + ' lessons' : 'Learn these first') + '</p>' + list.map(x => '<button type="button" class="sc-watch" data-fsvid="' + x.id + '"' + (x === sc ? ' aria-current="true"' : '') + '><img src="lessons/' + x.f + '.jpg" alt="" width="144" height="81" loading="lazy"><span><b>' + x.t + '</b><small>' + x.d + '</small></span></button>').join('');
   vid.pause(); vid.removeAttribute('src'); vid.poster = 'lessons/' + v.f + '.jpg'; vid.load(); vid.setAttribute('aria-label', (v.n ? 'Lesson ' + v.n + ', ' : '') + v.t); fsVidSay('');
   const pg = $('fsVPage'); pg.hidden = false; pg.scrollTop = 0;
   const k = await fsVidKey(); if (fsVNow !== me) return;
@@ -16847,6 +16853,7 @@ function tpaRender(){
   document.getElementById('tpTitle').textContent = tpTitle();
   if (window.tpLib) document.getElementById('tpHouseVal').textContent = window.tpLib.libParts(HOUSES[TPA.house].name).t;
   tpRoadRender();
+  watchPaint(document.getElementById('tpWatch'), TPA.house, TPA.key, true);
   tpDrumSync();
   if (window.tpLib) { const L = window.tpLib, ban = document.getElementById('tpBanner'), g = L.libGrad(TPA.house), p = L.libParts(HOUSES[TPA.house].name);
     ban.style.setProperty('--g1', g[0]); ban.style.setProperty('--g2', g[1]);
