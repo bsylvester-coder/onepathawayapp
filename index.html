@@ -8402,7 +8402,7 @@ function homeNote(m){
   try { tone(m, a.currentTime + 0.005, 0.9); } finally { out = prev; }
 }
 const HR_NOTES = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]; // the stops go up the C major scale, one note each
-const HR_SEC = { library: /^lppc?:/, paths: /^tp:(?![^:]+:(?:lick|song):)/, songs: /^tp:[^:]+:song:/, improv: /^tp:[^:]+:lick:/, first: /^(fs1|nk1|gm1):/, notes: /^ngBest:/, ear: /^earBest:/, rhythm: /^(rhBest|ctBest|tpBest|ab1):/ };
+const HR_SEC = { library: /^lppc?:/, paths: /^tp:(?![^:]+:(?:lick:L|song:))/, songs: /^tp:[^:]+:song:/, improv: /^tp:[^:]+:lick:L/, first: /^(fs1|nk1|gm1):/, notes: /^ngBest:/, ear: /^earBest:/, rhythm: /^(rhBest|ctBest|tpBest|ab1):/ };
 function hrWho(){ return 'hmPath:' + ((typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me'); }
 function hrBeen(){ try { const o = JSON.parse(localStorage.getItem(hrWho()) || '{}'); return { been: Array.isArray(o.been) ? o.been : [], last: o.last || '' }; } catch (e) { return { been: [], last: '' }; } }
 function hrVisit(sec){ if (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) return; const o = hrBeen(); if (!o.been.includes(sec)) o.been.push(sec); o.last = sec; try { localStorage.setItem(hrWho(), JSON.stringify(o)); } catch (e) {} }
@@ -8722,7 +8722,7 @@ function renderMenu(){
   let rh = 45, listen = 7;
   try { rh = RH_LEVELS.length + CT_LEVELS.length + TP_LEVELS.length; listen = EAR_LISTEN.length; } catch (e) {}
   const lit = { notes: homeGems(notes.size, 36), rhythm: homeGems(rhythm.size, rh), ear: homeGems(ear.size, listen + 6) };
-  try { const k = homeKeys(); for (const s in k) lit[s] = homeGems(k[s].size, 12); } catch (e) {}
+  try { const k = homeKeys(); for (const s in k) lit[s] = homeGems(k[s].size, 12); if (window.imChordGems) lit.paths = imChordGems(k.paths.size); } catch (e) {}
   try { lit.first = homeFirst(); } catch (e) {}
   if (window.sgHome) lit.songs = sgHome();
   if (window.imHome) lit.improv = imHome();
@@ -17422,7 +17422,7 @@ function tpLandRender(){
     [aeol, { t: 'Natural minor', k: 'Minor' }], [at('Harmonic minor')], [at('Melodic minor')], [at('Major pentatonic')], [at('Minor pentatonic')]];
   const order = head.concat(tpHouses().map(i => [i]).filter(([i]) => !head.some(([j]) => j === i)));
   const R = kpRoad();
-  box.innerHTML = order.map(([i, name]) => {
+  box.innerHTML = (window.imChords ? imChords() : '') + order.map(([i, name]) => { // One Path Away 1.1 to 1.4 first (improv.js), then the scales
     const h = HOUSES[i], p = name || libParts(h.name);
     return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' +
       cardHTML(h, i, name).replace('data-type=', 'data-tptype=').replace(/12 keys · \d+ notes/, (h.name === 'Ionian (Major)' ? '3 paths' : '1 path') + ' · 12 keys') +
@@ -18526,7 +18526,7 @@ function opaPendFlush(){
   (opaUser.code ? opaCodeSave(a) : sb.from('practice_results').insert(a)).then(r => { opaPendBusy = false; if (!r.error) opaPendSet([]); }, () => { opaPendBusy = false; });
 }
 function opaFeed(t, cls){ const f = document.getElementById('acctFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', 'play-along': 'Play along', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'Warm-Up Zone', 'songs-play': 'The Path of Songs', 'songs-practice': 'The Path of Songs (Practice)', 'improv-play': 'The Path of Improvisation', 'improv-practice': 'The Path of Improvisation (Practice)', 'improv-call': 'Answer the call' };
+var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', 'play-along': 'Play along', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'Warm-Up Zone', 'songs-play': 'The Path of Songs', 'songs-practice': 'The Path of Songs (Practice)', 'chords-play': 'The Path of Chords', 'chords-practice': 'The Path of Chords (Practice)', 'improv-play': 'The Path of Improvisation', 'improv-practice': 'The Path of Improvisation (Practice)', 'improv-call': 'Answer the call' };
 function opaAcctRender(){
   const out = document.getElementById('acctOut'), inn = document.getElementById('acctIn');
   if (!out) return;
