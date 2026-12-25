@@ -995,6 +995,11 @@ html.home-still .hm-path{touch-action:pan-x}
 #hmPrev{left:16px}#hmNext{right:16px}
 .hm-far svg{width:26px;height:26px}.hm-far:hover{background:#34305a}
 @media (hover:hover) and (pointer:fine){.hm-far:not([hidden]){display:grid}}
+/* on a phone the path slides, and a button under it says there is more; where it has no room, the arrow at the side does */
+.hm-slide{position:absolute;z-index:2;left:50%;display:none;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 16px 0 20px;transform:translateX(-50%);border:0;border-radius:999px;cursor:pointer;font:600 15px Montserrat,system-ui,sans-serif;color:#ffe39a;background:rgba(29,28,51,.88);box-shadow:inset 0 0 0 1.5px rgba(217,180,106,.6)}
+.hm-slide svg{width:20px;height:20px}.hm-walk.slide .hm-slide:not([hidden]){display:inline-flex}.hm-walk.slide .hm-far{display:none}
+.hm-walk.tight .hm-slide:not([hidden]){display:none}.hm-walk.tight .hm-far:not([hidden]){display:grid;width:40px;height:40px;margin-top:-20px}.hm-walk.tight #hmPrev{left:4px}.hm-walk.tight #hmNext{right:4px}
+@media (prefers-reduced-motion:no-preference){.hm-slide svg{animation:hmNudge 1.8s ease-in-out infinite}}@keyframes hmNudge{0%,55%,100%{transform:none}75%{transform:translateX(6px)}}
 .hm-road{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .hr-glow{fill:none;stroke-width:15;opacity:.13}
 .hr-rail{fill:none;stroke-width:2.6}
@@ -2395,6 +2400,7 @@ html.lv-list .rh-walk .kp{display:block}
     </div>
     <button type="button" class="hm-far" id="hmPrev" tabindex="-1" aria-hidden="true" title="Back along the path" hidden><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M17.5 6 9.5 14l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="hm-far" id="hmNext" tabindex="-1" aria-hidden="true" title="Further along the path"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10.5 6l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="hm-slide" id="hmSlide" tabindex="-1" aria-hidden="true">Slide<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10.5 6l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><a class="hm-live" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a><a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a></div>
   </nav>
@@ -8353,20 +8359,32 @@ const HR_BLACK = [1, 1, 0, 1, 1, 1, 0]; // which white keys have a black key aft
 function hrRGB(c){ const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 function hrMix(a, b, t){ return a.map((v, i) => v + (b[i] - v) * t); }
 function hrCSS(a){ return 'rgb(' + a.map(v => Math.round(v)).join(',') + ')'; }
-// Where each stop sits on a screen this wide with this much height for the path: x, y and the side its words go on. All the
-// stops of Home, and of a step, are in view at once. On a phone the keyboard at the end of Home is one swipe further.
+// Where each stop sits on a screen this wide with this much height for the path: x, y and the side its words go on. On a wide
+// screen all the stops are in view at once. On a phone, Bryant (Dec 25): "we don't want the jagged lines ... you can even slide
+// across the screen to see it. They shouldn't be crammed up like that on the phone". So there the stops keep their distance, the
+// road between them is a gentle curve (never steeper than about 40 degrees), and the rest is a slide away.
 function hrPlaces(n, W, H, inStep){
   const mid = (a, x, b) => Math.max(a, Math.min(b, x)), small = W < 700, low = H < 330;
-  const med = low ? 56 : W < 350 ? 62 : small ? (n > 3 ? 76 : 84) : W > 1000 && H > 520 ? 124 : H > 640 ? 96 : 86, r = med / 2, txt = low ? (small ? 66 : 54) : small && n > 2 ? 84 : 74, up = 12, dn = low ? 16 : 20;
-  const bw = 239, gap = small ? 128 : mid(112, W * .11, 132), tail = small ? 22 : mid(24, W * .055, 80), side = small ? mid(56, W * .174, 74) : mid(92, W * .104, 150);
-  const D = small ? mid(66, (W - side * 2) / Math.max(1, n - 1), 170) : inStep ? mid(108, (W - side * 2) / Math.max(1, n - 1), 340) : mid(108, (W - side - gap - bw - tail) / Math.max(1, n - 1), 420);
+  if (small) {
+    const med = low ? 60 : W < 350 ? 78 : H < 430 ? 84 : H < 520 ? 98 : 108, r = med / 2, txt = low ? 60 : 82, up = 12, dn = low ? 16 : 20, D = mid(154, W * .5, 230), side = mid(80, W * .25, 120), bw = 239, gap = 156;
+    const A = mid(30, H - txt * 2 - up - dn - med - 66, D * .44), all = txt * 2 + up + dn + med + A, from = Math.max(4, (H - all - 58) * .5), top = from + txt + up + r, V = [.06, 1, 0, .94, .06, 1], P = [];
+    const x0 = Math.max(side, (W - (n - 1) * D) / 2);
+    for (let i = 0; i < n; i++) P.push({ x: x0 + i * D, y: top + V[i % V.length] * A, side: i % 2 ? 'b' : 't', w: Math.min(W < 350 ? 146 : 170, 2 * side - 10), dx: 0 });
+    const last = P[n - 1], ex = last.x + gap, ey = Math.max(80, Math.min(H - 122, top + A * .5));
+    const L = { P, med, D, k: .45, road: W < 350 || low ? 30 : 34, txt, snug: false, slide: true, hint: H - from - all >= 50 ? from + all + 8 : 0, start: { x: -50, y: P[0].y + A * .5 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.floor(ex + bw + 22), height: Math.max(H, Math.ceil(all + 8)) };
+    if (inStep) { L.width = Math.max(W, Math.ceil(last.x + side + (n > 2 ? 16 : 0))); L.end = { x: L.width + 50, y: last.y + (last.side === 'b' ? -A : A) * .5 }; }
+    return L;
+  }
+  const med = low ? 56 : W > 1000 && H > 520 ? 124 : H > 640 ? 96 : 86, r = med / 2, txt = low ? 54 : 74, up = 12, dn = low ? 16 : 20;
+  const bw = 239, gap = mid(112, W * .11, 132), tail = mid(24, W * .055, 80), side = mid(92, W * .104, 150);
+  const D = inStep ? mid(108, (W - side * 2) / Math.max(1, n - 1), 340) : mid(108, (W - side - gap - bw - tail) / Math.max(1, n - 1), 420);
   const x0 = inStep ? Math.max(side, (W - (n - 1) * D) / 2) : side;
-  const A = mid(44, H - txt * 2 - up - dn - med - 34, small ? 205 : Math.min(330, D * .95)), all = txt * 2 + up + dn + med + A;
+  const A = mid(44, H - txt * 2 - up - dn - med - 34, Math.min(330, D * .95)), all = txt * 2 + up + dn + med + A;
   const top = Math.max(4, (H - all) * .45) + txt + up + r, V = [.05, 1, 0, .93, .08, 1, .02, .95, .06, 1], P = [];
   // the words may be as wide as the stops on their own side leave room for, and never go past the edge of the screen
-  for (let i = 0; i < n; i++) { const x = x0 + i * D, edge = Math.min(x, (inStep || small) && i === n - 1 && x < W ? W - x : 1e4); let w = Math.min(250, 2 * D - 14, 2 * edge - 8), dx = 0; const k = W < 350 ? 118 : 142; if (w < k && edge < 1e4) { dx = Math.max(0, k / 2 + 4 - x) - Math.max(0, x + k / 2 + 4 - W); w = k; } P.push({ x, y: top + V[i % V.length] * A, side: i % 2 ? 'b' : 't', w, dx }); } // at the edge of a narrow phone the words move in a little
+  for (let i = 0; i < n; i++) { const x = x0 + i * D, edge = Math.min(x, inStep && i === n - 1 && x < W ? W - x : 1e4); let w = Math.min(250, 2 * D - 14, 2 * edge - 8), dx = 0; const k = 142; if (w < k && edge < 1e4) { dx = Math.max(0, k / 2 + 4 - x) - Math.max(0, x + k / 2 + 4 - W); w = k; } P.push({ x, y: top + V[i % V.length] * A, side: i % 2 ? 'b' : 't', w, dx }); }
   const last = P[n - 1], ex = last.x + gap, ey = Math.max(80, Math.min(H - 122, top + A * .5));
-  const L = { P, med, D, road: small ? 29 : med > 100 ? 42 : 36, txt, snug: small && n > 2, start: { x: -40, y: P[0].y + A * .4 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.max(W, Math.floor(ex + bw + tail)), height: Math.max(H, Math.ceil(all + 8)) };
+  const L = { P, med, D, road: med > 100 ? 42 : 36, txt, snug: false, start: { x: -40, y: P[0].y + A * .4 }, end: { x: ex + 12, y: ey }, box: { x: ex + bw / 2, y: ey - 72, w: bw }, width: Math.max(W, Math.floor(ex + bw + tail)), height: Math.max(H, Math.ceil(all + 8)) };
   if (inStep) { L.end = { x: Math.max(W, last.x + side) + 40, y: last.y + (last.side === 'b' ? -A : A) * .4 }; L.width = Math.max(W, Math.ceil(last.x + side)); }
   return L;
 }
@@ -8375,7 +8393,7 @@ function hrLine(L){
   const A = [L.start, ...L.P, L.end], pts = [], at = [];
   let s = 0, px = null, py = null;
   for (let i = 0; i < A.length - 1; i++) {
-    const a = A[i], b = A[i + 1], k = (b.x - a.x) * .6, N = Math.max(8, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
+    const a = A[i], b = A[i + 1], k = (b.x - a.x) * (L.k || .6), N = Math.max(8, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
     const x1 = a.x + k, y1 = a.y, x2 = b.x - k, y2 = b.y;
     for (let j = i ? 1 : 0; j <= N; j++) {
       const t = j / N, u = 1 - t, x = u * u * u * a.x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * b.x, y = u * u * u * a.y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * b.y;
@@ -8445,12 +8463,13 @@ function hrLayout(){
   const stops = hrShown(), was = HR.data && HR.w ? (HR.x + HR.w / 2 - HR.data.L.P[0].x) / HR.data.L.D : null;
   HR.w = W; HR.h = H;
   const B = hrBuild(stops.map(a => a.style.getPropertyValue('--c').trim()), W, H, !!HR.step), L = B.L, end = document.getElementById('hmEnd');
-  box.style.height = L.height + 'px'; box.style.setProperty('--med', L.med + 'px'); box.style.setProperty('--txt', L.txt + 'px'); box.classList.toggle('low', H < 330); box.classList.toggle('snug', L.snug); box.classList.toggle('big', L.med > 100);
+  box.style.height = L.height + 'px'; box.style.setProperty('--med', L.med + 'px'); box.style.setProperty('--txt', L.txt + 'px'); box.classList.toggle('low', H < 330); box.classList.toggle('snug', L.snug); walk.classList.toggle('slide', !!L.slide); walk.classList.toggle('tight', !!L.slide && !L.hint); document.getElementById('hmSlide').style.top = (L.hint || 0) + 'px'; box.classList.toggle('big', L.med > 100 && !L.slide);
   svg.setAttribute('width', L.width); svg.setAttribute('height', L.height);
   svg.innerHTML = B.keys.map(k => '<g class="hr-k">' + k.svg + '</g>').join('');
   stops.forEach((a, i) => { const p = L.P[i], r = L.med / 2, st = a.style; a.dataset.side = p.side; st.left = p.x - p.w / 2 + 'px'; st.width = p.w + 'px'; st.setProperty('--dx', p.dx + 'px'); st.top = (p.side === 't' ? p.y - r - 12 - L.txt : p.y - r) + 'px'; });
   end.style.top = L.box.y + 'px';
   HR.data = B; HR.keys = [...svg.children]; HR.stops = stops; hrEnd();
+  if (was === null && L.slide) { const i = stops.findIndex(a => a.classList.contains('here')); if (i > 0) HR.x = Math.max(0, L.P[i].x - W / 2); } // a path that slides opens at the stop to go on with
   if (was !== null && HR.x > 4) HR.x = Math.max(0, L.P[0].x + was * L.D - W / 2); // the phone was turned: the same stop stays in the middle
   box.scrollLeft = HR.x; HR.x = box.scrollLeft; hrArrows();
   if (HR.done || matchMedia('(prefers-reduced-motion:reduce)').matches) { HR.done = true; box.classList.remove('unfold'); return; }
@@ -8499,7 +8518,7 @@ function hrGlide(x){
 function hrStep(d){ const box = document.getElementById('hmPath'); hrGlide((HR.to === null ? box.scrollLeft : HR.to) + d * Math.max(HR.data.L.D, Math.floor(box.clientWidth * .7 / HR.data.L.D) * HR.data.L.D)); }
 function hrArrows(){
   const box = document.getElementById('hmPath'), max = box.scrollWidth - box.clientWidth;
-  document.getElementById('hmPrev').hidden = box.scrollLeft < 12; document.getElementById('hmNext').hidden = box.scrollLeft > max - 12;
+  document.getElementById('hmPrev').hidden = box.scrollLeft < 12; document.getElementById('hmNext').hidden = box.scrollLeft > max - 12; const more = document.getElementById('hmSlide'); if (more) more.hidden = box.scrollLeft > max - 12;
 }
 (() => {
   const box = document.getElementById('hmPath'); let d = null, drew = false;
@@ -8522,7 +8541,7 @@ function hrArrows(){
   addEventListener('pointerup', () => { if (!d) return; if (drew && performance.now() - d.t < 80 && Math.abs(d.v) > .15) hrGlide(box.scrollLeft + d.v * 260); d = null; box.classList.remove('drag'); });
   box.addEventListener('click', e => { if (drew) { drew = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true); // the end of a drag isn't a tap on a stop
   document.getElementById('hmPrev').addEventListener('click', () => hrStep(-1));
-  document.getElementById('hmNext').addEventListener('click', () => hrStep(1));
+  document.getElementById('hmNext').addEventListener('click', () => hrStep(1)); document.getElementById('hmSlide').addEventListener('click', () => hrStep(1));
   addEventListener('keydown', e => {
     const html = document.documentElement; if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.getElementById('libMenu').hidden || html.classList.contains('gated') || html.classList.contains('intro-on') || !HR.data) return;
     if (e.target.closest && e.target.closest('input,select,textarea,[contenteditable],[role=dialog]')) return;
