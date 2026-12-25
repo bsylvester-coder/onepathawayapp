@@ -97,5 +97,3 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
     call: function (name, a) { return new Promise(function (ok, no) { setTimeout(function () { try { ok(JSON.parse(JSON.stringify(calls[name](a || {})))); } catch (e) { no(e); } }, 120); }); }
   };
 })() : null;
-/* TRY PAGE ONLY, comes out before going live: from the made-up teacher account, One Path Away opens with made-up people (try-app.html). */
-if (window.PORTAL_DEMO) window.PORTAL_DEMO.go = function (u) { location.href = '/' + u.replace('index.html', 'try-app.html'); };
