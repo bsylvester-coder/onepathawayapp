@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Try it: waiting time counts</title>
+<!-- Only for the preview: the app and the waiting area together, with a made-up student. It never goes live. -->
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%}body{display:flex;flex-direction:column;background:#111219;color:#ececf1;font:600 14px/1.35 Montserrat,system-ui,sans-serif}
+header{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:#2a2340;border-bottom:2px solid #d9b46a}
+header p{margin:0;flex:1 1 90px;min-width:0}button{min-height:44px;padding:0 14px;border:0;border-radius:999px;font:700 14px Montserrat,system-ui,sans-serif;background:#d9b46a;color:#17131f;cursor:pointer}button.q{background:rgba(255,255,255,.14);color:#fff}button:disabled{opacity:.45}
+#got{flex-basis:100%;color:#7fd98c}#got:empty{display:none}iframe{flex:1;min-height:0;width:100%;border:0;background:#0b0c12}</style></head><body>
+<header><p>You're Maya, a made-up student.</p><button id="in">Let Maya in</button><button id="re" class="q">Start over</button><p id="got" role="status"></p></header>
+<iframe id="app" title="Maya's One Path Away" src="try-app.html"></iframe>
+<script>
+const app=document.getElementById('app'),got=document.getElementById('got'),btn=document.getElementById('in');let n=0;const NAMES={'first-steps':'','scale-steps':'Scale steps, ','scale-practice':'Scale practice, ','scale-play':'Scale, '};
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.tryRow)return;const r=e.data.tryRow;n++;got.textContent='Saved for Maya ('+n+'): '+(NAMES[r.section]??'')+r.level+', '+r.score+(r.of===100?'%':r.of?' of '+r.of:'')});
+function open(){const w=app.contentWindow,D=app.contentDocument;const t=setInterval(()=>{if(!w.opaProfile||!w.opaLiveLoad||D.documentElement.classList.contains('gated'))return;clearInterval(t);w.OPA_ROOM=location.origin+'/live/try-room/index.html';w.opaLiveLoad();const go=()=>w.opaLive.open(w.OPA_ROOM);w.opaLive?go():D.getElementById('opaLiveJs').addEventListener('load',go)},200)}
+app.addEventListener('load',open);
+btn.addEventListener('click',async()=>{const f=app.contentDocument.querySelector('#opaLive iframe'),k=f&&f.contentWindow.tryLetIn?await f.contentWindow.tryLetIn():0;if(!k)got.textContent='Tap Join first, so Maya is in the waiting area.'});
+document.getElementById('re').addEventListener('click',()=>location.reload());
+</script></body></html>
