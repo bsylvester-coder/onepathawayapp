@@ -129,7 +129,7 @@ SONGS.placeBack = (o, id) => {
 };
 // a composer's piece opens in the key it was written in; the key you were in comes back with the next song that has no key of its own
 function sgKeyFor(S){ if (S.k != null) { if (SONGS.mine == null) SONGS.mine = SONGS.pc; SONGS.pc = S.k; } else if (SONGS.mine != null) { SONGS.pc = SONGS.mine; SONGS.mine = null; } }
-function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); if (SG_BOOKS[b].songs[n].fs) { fsOpen('song', SG_BOOKS[b].songs[n].fs - 1); return; } sgKeyFor(SG_BOOKS[b].songs[n]); Object.assign(SONGS, { book: b, n, tab: sgTab(SG_BOOKS[b]), part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
+function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); if (SG_BOOKS[b].songs[n].fs) { fsOpen('song', SG_BOOKS[b].songs[n].fs - 1); return; } sgPiano(false); sgKeyFor(SG_BOOKS[b].songs[n]); Object.assign(SONGS, { book: b, n, tab: sgTab(SG_BOOKS[b]), part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
 // ----- the song page -----
 function sgEnter(){
   const play = location.hash === '#songplay', view = sgEl('libSongs');
@@ -302,15 +302,22 @@ function sgStaff(){
 }
 // The keyboard: the keys this song uses, the one to play now lit with its name and finger. Two keyboards on a phone, one a hand.
 function sgPal(h){ const c = SG_BOOKS[SONGS.book].c, p = h === 'rh' ? [mixHex(c, '#ffffff', .25), c] : [mixHex('#5aa7ee', '#ffffff', .25), '#3f86d8'], key = mixHex(p[0], p[1], .5); PAL_GRAD[key] = p; return key; }
+// the piano is closed when a song opens, so the eyes stay on the notes; the icon under the music opens and closes it (Bryant, Dec 25)
+function sgPiano(open){
+  SONGS.kb = open; const b = sgEl('sgKbB'); sgEl('sgKb').hidden = !open; b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Hide the piano' : 'Show the piano'); if (open) sgKb();
+}
+const sgLast = () => sgEl(SONGS.kb ? 'sgKb' : 'sgKbB');
+const sgTip = () => SONGS.kb || SONGS.mic || window.kbConnected ? '' : ' Tap the piano below to play on the screen.';
 function sgKb(){
+  if (!SONGS.kb) return;
   const host = sgEl('sgKb'), S = sgSong(), M = sgMusic(S, SONGS.pc), run = SONGS.run, part = M.ev.filter(e => sgIn(e) && sgHand(e)); if (!part.length) return;
   const t = run && run.now != null ? run.now : part[0].t, due = M.ev.filter(e => sgHand(e) && Math.abs(e.t - t) < 1e-6 && (!run || sgIn(e))), narrow = sgWide(host) < BIG_KB_NARROW;
-  const one = narrow && run && M.hands.length > 1 && innerHeight < 760; // a short phone: both hands on one keyboard while the song runs
+  const one = narrow && M.hands.length > 1 && innerHeight < 760; // a short phone: both hands on one keyboard
   const board = (hs, o) => { let use = M.ev.filter(e => hs.includes(e.hand)); if (S.k != null && Math.max(...use.map(e => e.n)) - Math.min(...use.map(e => e.n)) > (narrow ? 26 : 50) && SONGS.lineOf) { const L = SONGS.lineOf(due.length ? due[0].bar : use[0].bar, t), q = use.filter(e => SONGS.lineOf(e.bar, e.t) === L); if (q.length) use = q; } const all = use.map(e => e.n), on = due.filter(e => hs.includes(e.hand)), tags = {}, colors = {}; let lo = Math.min(...all), hi = Math.max(...all);
     while (hi - lo < 11) { hi++; if (hi - lo < 11 && lo % 12) lo--; }
     on.forEach(e => { tags[e.n] = [e.nm, String(e.f)]; colors[e.n] = sgPal(e.hand); });
-    // while a song runs the keys get shorter, so the music and both hands stay on the screen together
-    const size = {}; if (run) { let W = 0; for (let m = lo; m <= hi; m++) if (WHITE_PCS.includes(m % 12)) W += o.W; const k = narrow ? sgWide(host) / W : 1.3; size.H = Math.round(Math.max(76, Math.min(o.H, innerHeight * (!narrow ? .27 : !one && M.hands.length > 1 ? .145 : .22) / k))); size.BH = Math.round(size.H * .6); }
+    // while a song runs, and always on a phone, the keys get shorter, so the music and both hands stay on the screen together
+    const size = {}; if (run || narrow) { let W = 0; for (let m = lo; m <= hi; m++) if (WHITE_PCS.includes(m % 12)) W += o.W; const k = narrow ? sgWide(host) / W : 1.3; size.H = Math.round(Math.max(76, Math.min(o.H, innerHeight * (!narrow ? .27 : !one && M.hands.length > 1 ? .145 : .22) / k))); size.BH = Math.round(size.H * .6); }
     return keyboardSVG(on.map(e => e.n), -1, tags, colors, false, Object.assign({}, o, size, { span: [lo, hi] })); };
   if (one) host.innerHTML = board(M.hands, BIG_KB_PHONE);
   else if (narrow) host.innerHTML = M.hands.map(h => '<div class="kb-' + h + '"><div class="kb-hand">' + (h === 'rh' ? 'Right hand' : 'Left hand') + '</div>' + board([h], BIG_KB_PHONE) + '</div>').join('');
@@ -323,7 +330,7 @@ const sgAct = h => { sgEl('sgActs').innerHTML = h || ''; };
 // the music takes the room that the bar and the keys leave
 function sgFit(){
   const st = sgEl('sgStaff'); st.style.maxHeight = ''; if (!SONGS.run) return;
-  const nav = document.querySelector('#libSongs .navbar'), below = sgEl('sgKb').getBoundingClientRect().bottom - st.getBoundingClientRect().bottom;
+  const nav = document.querySelector('#libSongs .navbar'), below = sgLast().getBoundingClientRect().bottom - st.getBoundingClientRect().bottom;
   st.style.maxHeight = Math.max(130, innerHeight - nav.offsetHeight - sgEl('sgBar').offsetHeight - (innerHeight < 480 ? 0 : below) - 44) + 'px';
 }
 // follow the music down the page, a line at a time, when the music and the keys don't both fit
@@ -346,18 +353,18 @@ async function sgStart(kind){
   const S = sgSong(), M = sgMusic(S, SONGS.pc), idx = M.ev.map((e, i) => i).filter(i => sgHand(M.ev[i]) && sgIn(M.ev[i])), r = SONGS.run = { kind, M, idx, res: [], wrong: 0, hits: 0, now: null };
   r.from = SONGS.part ? M.beatOf(SONGS.part[0]) : M.beatOf(0); r.to = SONGS.part && SONGS.part[1] < M.bars - 1 ? M.beatOf(SONGS.part[1] + 1) : M.end;
   document.documentElement.classList.add('sg-on'); sgAct('');
-  if (SONGS.mic) { const ok = await lppMicOn(); if (SONGS.run !== r) return; if (!ok) { sgSay('The microphone is off. Allow it for this page, or play the keys on the screen.', 'no'); SONGS.mic = false; sgOpts(); } }
+  if (SONGS.mic) { const ok = await lppMicOn(); if (SONGS.run !== r) return; if (!ok) { sgSay('The microphone is off. Allow it for this page, or tap the piano below and play on the screen.', 'no'); SONGS.mic = false; sgOpts(); } }
   if (kind === 'wait') {
     r.groups = []; idx.forEach(i => { const g = r.groups[r.groups.length - 1]; if (g && Math.abs(M.ev[g[0]].t - M.ev[i].t) < 1e-6) g.push(i); else r.groups.push([i]); });
     r.g = 0; r.got = new Set(); r.clean = true; r.now = M.ev[r.groups[0][0]].t; sgEl('sgPlay').innerHTML = '&#9632; Stop';
-    sgAsk(r); sgStaff(); sgKb(); sgFit(); musicIntoView(sgEl('sgStaff'), sgEl('sgKb'), sgEl('sgBar')); return;
+    sgAsk(r, '', sgTip()); sgStaff(); sgKb(); sgFit(); musicIntoView(sgEl('sgStaff'), sgLast(), sgEl('sgBar')); return;
   }
   // Play: a full bar of counting, then the song with the drums, the metronome and the piano
   // the tempo counts the beat you feel: the quarter note, or the dotted quarter in 6/8 (which gets four counts, two bars)
   const bt = M.beat, q = 60 / SONGS.bpm / bt, inBar = M.m / bt, cnt = inBar === 3 || inBar === 6 ? 3 : 4, down = r.from < 0 ? 0 : r.from, lead = cnt * bt * (r.from < 0 && M.pick > bt ? 2 : 1); r.q = q; r.t0 = audio().currentTime + .35 + (lead - down) * q; r.next = Math.round((down - lead) / bt); r.k = 0;
   SONGS.gen++; SONGS.card = sgEl('sgCard'); SONGS.btn = sgEl('sgPlay'); chordNow = SONGS; SONGS.btn.innerHTML = '&#9632; Stop';
   voiceCount(r.t0 + down * q, q * bt, '', () => SONGS.run === r, cnt);
-  sgSay('Play along with the beat. 80% earns a star.'); sgStaff(); sgKb(); sgFit(); musicIntoView(sgEl('sgStaff'), sgEl('sgKb'), sgEl('sgBar'));
+  sgSay('Play along with the beat. 80% earns a star.' + sgTip()); sgStaff(); sgKb(); sgFit(); musicIntoView(sgEl('sgStaff'), sgLast(), sgEl('sgBar'));
   SONGS.tick = setInterval(() => sgTick(r), 25);
 }
 function sgTick(r){
@@ -383,10 +390,10 @@ function sgSound(e, T, q){
   N.forEach((n, i) => tone(n, T + i * s, s * 1.1)); tone(e.n, T + N.length * s, Math.max(.15, len - N.length * s));
 }
 const sgSame = (m, n) => SONGS.mic ? (m - n) % 12 === 0 : m === n;
-function sgAsk(r, pre){
+function sgAsk(r, pre, tip){
   const G = r.groups[r.g].filter(i => !r.got.has(i)).map(i => r.M.ev[i]), two = r.M.hands.length > 1;
   const by = h => { const g = G.filter(e => e.hand === h); return g.length ? g.map(e => '<b>' + sgPretty(e.nm) + '</b>').join(' ') + ' with ' + (two ? (h === 'rh' ? 'right' : 'left') + ' ' : '') + (g.length > 1 ? 'fingers ' : 'finger ') + g.map(e => e.f).join(' ') : ''; };
-  sgSay((pre || '') + 'Play ' + ['rh', 'lh'].map(by).filter(Boolean).join(' and ') + '.');
+  sgSay((pre || '') + 'Play ' + ['rh', 'lh'].map(by).filter(Boolean).join(' and ') + '.' + (tip || ''));
 }
 // the extra keys of a trill, a turn or a small note are never wrong
 const sgFree = (r, idx, m) => idx.some(i => { const x = r.M.ev[i].x; return x && [...x].some(n => sgSame(m, n)); });
@@ -451,7 +458,7 @@ function sgSheet(v){
 document.addEventListener('click', e => { const tb = e.target.closest && e.target.closest('#sgLand [data-sgtab]'); if (tb) { SONGS.tab = tb.dataset.sgtab; sgLandRender(); return; } const c = e.target.closest && e.target.closest('#sgLand [data-sgsong]'); if (c) { const [b, n] = c.dataset.sgsong.split(':').map(Number); sgOpen(b, n); } });
 sgEl('libSongs').addEventListener('click', e => {
   const q = s => e.target.closest(s), t = q('[data-sgturn],[data-sgdo],[data-sgwhole],[data-sggroup],[data-sgstar],[data-sgopt],[data-sgk],#sgPlay,#sgLearnB,#sgPracB,#sgOpt,#sgDone,#sgShade'); if (!t) return; const D = t.dataset;
-  if (D.sgturn) { const n = SONGS.n + Number(D.sgturn); if (!SG_BOOKS[SONGS.book].songs[n]) return; sgStop(true); sgKeyFor(SG_BOOKS[SONGS.book].songs[n]); Object.assign(SONGS, { n, part: null, id: '', hand: '', group: null, done: null }); sgSay(''); sgAct(''); sgRender(); const y = sgEl('sgBanner').getBoundingClientRect(); if (y.top < 60) scrollTo({ top: Math.max(0, scrollY + y.top - 90), behavior: 'smooth' }); }
+  if (D.sgturn) { const n = SONGS.n + Number(D.sgturn); if (!SG_BOOKS[SONGS.book].songs[n]) return; sgStop(true); sgPiano(false); sgKeyFor(SG_BOOKS[SONGS.book].songs[n]); Object.assign(SONGS, { n, part: null, id: '', hand: '', group: null, done: null }); sgSay(''); sgAct(''); sgRender(); const y = sgEl('sgBanner').getBoundingClientRect(); if (y.top < 60) scrollTo({ top: Math.max(0, scrollY + y.top - 90), behavior: 'smooth' }); }
   else if (D.sgdo === 'next') { const nx = sgNext(sgGet()); if (nx) { sgPick(nx.r, nx.t); SONGS.group = nx.g; sgRender(); sgStart('wait'); } }
   else if (D.sgdo) sgStart(D.sgdo);
   else if (D.sgwhole) { sgStop(true); sgPick(sgRows('performance')[0]); sgRender(); }
@@ -465,6 +472,7 @@ sgEl('libSongs').addEventListener('click', e => {
   else if (t.id === 'sgOpt') sgSheet(sgEl('sgSheet').hidden || sgEl('sgOptions').hidden ? 'opts' : '');
   else sgSheet('');
 });
+sgEl('sgKbB').addEventListener('click', () => { sgPiano(!SONGS.kb); const r = SONGS.run; if (r && r.kind === 'wait' && r.groups && r.groups[r.g]) sgAsk(r); sgFit(); if (SONGS.kb && !SONGS.run) sgEl('sgKb').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
 sgEl('sgKb').addEventListener('pointerdown', e => {
   const k = e.target.closest('rect[data-m],text[data-m]'); if (!k) return; e.preventDefault(); const m = Number(k.dataset.m);
   try { tone(m, audio().currentTime + .005, .7); } catch (er) {} SONGS.input(m, 0);
