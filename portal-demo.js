@@ -101,6 +101,8 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
       lessons.forEach(function (l) { if (l.starts < at(31, 0)) out.push({ id: l.id, student: l.student, name: students[l.student][0], starts: iso(l.starts), ends: iso(l.ends) }); });
       return { copied_at: iso(NOW - 2 * H), lessons: out.sort(function (a, b) { return a.starts < b.starts ? -1 : 1; }) };
     },
+    portal_app: function () { return me() === 'dana@example.com' ? { own: false, kids: [{ id: 'maya', name: 'Maya Rivers' }, { id: 'theo', name: 'Theo Rivers' }] } : { own: true, kids: [] }; }, // Dana's children have their usernames under another email
+    portal_app_open: function (a) { if ((sees[me()] || [[]])[0].indexOf(a.p_student) < 0) fail('no_access'); return { session: 'made-up', id: a.p_student, username: a.p_student }; },
     opa_teach_one: function (a) { if (me() !== 'bryant@example.com') fail('no_access'); return { ok: true, list: a.p_profile === 'try-maya' ? { items: [{ id: '1', text: 'C major scale, right hand' }, { id: '2', text: 'Engine Engine Number 9' }], note: 'Slow and steady first.', done: [] } : null }; },
     portal_view_times: function (a) { return me() === 'bryant@example.com' ? free(a.p_minutes) : fail('no_access'); },
     portal_decide: function (a) { if (me() !== 'bryant@example.com') fail('no_access'); var all = load(), r = all.filter(function (x) { return x.id === a.p_id && x.status === 'waiting'; })[0]; if (r) { r.status = a.p_yes ? 'approved' : 'declined'; save(all); } return !!r; }
