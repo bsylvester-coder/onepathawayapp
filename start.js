@@ -2,7 +2,7 @@
    The four questions, their answers, the order and which ones have to be answered come word for word from his Membership.io Hub (its first sign-in, "Please answer the
    following questions"). The small lines under them are not from the Hub. Change a question here and it changes in the app, on start.html and on his business page.
    k: the short name an answer is kept under; the server only takes the ones in opa_welcome__clean (change both). many: how many can be picked. skip: can be left empty.
-   Where they come is one word in pay.js, ask: 'after' (paid, signed in, then the questions) or 'before' (questions, then the payment page). */
+   Where they come is one word in pay.js, ask: 'quiz' (the questions, a path made from the answers, then the prices) or 'after' (paid, signed in, then the questions). */
 window.OPA_START = (function () {
   var Q = [
     { k: 'genre', q: 'What is your favorite genre of music?', hint: 'Pick as many as you like, or skip this one.', many: 6, skip: true, short: 'Favorite music',
@@ -56,11 +56,11 @@ window.OPA_START = (function () {
     '@media (max-width:560px){.ws-a label{padding:11px 13px;gap:11px;font-size:16px}}@media (max-width:430px){.ws-a:not(.wide){gap:9px}.ws-a:not(.wide) label{font-size:15px;gap:9px;padding:10px 11px}.ws-a:not(.wide) i{width:22px;height:22px;border-radius:7px}}@media (max-width:340px){.ws-a{grid-template-columns:1fr}}@media (prefers-reduced-motion:reduce){.ws *{transition:none}}';
   var C = ['#7fd98c', '#f5c542', '#62b8f0', '#f27bb0'], TICK = '<i aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.500l3.300 3.300L13 5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
 
+  function css() { if (!document.getElementById('wsCss')) { var s = document.createElement('style'); s.id = 'wsCss'; s.textContent = CSS; document.head.append(s); } }
   /* Shows the questions one at a time in box. o.done(answers) runs at the end and may give back a promise: false or a failure keeps the person here, with a way on.
      o.out: a way out under the first question, called o.outName. o.last: the last button's words. o.start: answers to begin with */
   function show(box, o) {
-    if (!document.getElementById('wsCss')) { var s = document.createElement('style'); s.id = 'wsCss'; s.textContent = CSS; document.head.append(s); }
-    var at = 0, A = {}, tries = 0, el = document.createElement('div'), $ = function (x) { return el.querySelector(x); };
+    css(); var at = 0, A = {}, tries = 0, el = document.createElement('div'), $ = function (x) { return el.querySelector(x); };
     Q.forEach(function (q) { A[q.k] = o.start && o.start[q.k] ? o.start[q.k].slice() : []; }); el.className = 'ws'; box.append(el);
     function draw(focus) {
       var q = Q[at], last = at === Q.length - 1, one = q.many === 1;
@@ -107,7 +107,54 @@ window.OPA_START = (function () {
       });
     });
   }
+  /* The path at the end of the quiz (Bryant, Dec 25: "like a personalized quiz ... before they even get into picking a price"). It only names sections the app really has
+     and what is really in them, so change a line here when a section changes. Every plan opens all of it, and the page says so. n, c, i: the section's name, colour and
+     drawing on Home. START: where to begin, by level. HELP: by challenge. MUSIC: by favorite music. Two answers that lead to one section share its stop. */
+  var S = {
+    first: { n: 'First Steps', c: '#7fd98c', i: '<path d="M9 25v-9.5M9 15.5V6.5a2 2 0 0 1 4 0v8M13 14.5V4.5a2 2 0 0 1 4 0v10M17 14.5V6.5a2 2 0 0 1 4 0v10.5c0 4.5-3 8-7.5 8H12c-2.5 0-4-1.2-5.2-3L4 17.5a2 2 0 0 1 3.2-2.4L9 17"/>' },
+    ear: { n: 'Ear Training', c: '#7c8cff', i: '<path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5"/>' },
+    rhythm: { n: 'Rhythm', c: '#5fd0d8', i: '<path d="M10 3h8l5 21H5zM8.5 17h11M14 17 21 6"/><circle cx="20" cy="7.5" r="2" fill="currentColor"/>' },
+    notes: { n: 'Note Reading', c: '#c58cf0', i: '<path d="M11 21V5l11-2v15"/><ellipse cx="7.5" cy="21" rx="3.2" ry="2.4" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.2" ry="2.4" fill="currentColor"/>' },
+    path: { n: 'Understanding the Path', c: '#f0a860', i: '<path d="M6 24c0-6 16-4 16-10S8 10 8 5"/><circle cx="8" cy="4.5" r="2" fill="currentColor"/><circle cx="6" cy="24" r="2" fill="currentColor"/>' },
+    scales: { n: 'The Path of Scales', c: '#6fe0b0', i: '<path d="M3 23h5v-5h5v-5h5V8h5V4"/>' },
+    chords: { n: 'The Path of Chords', c: '#e8a0f0', i: '<path d="M4 23c4 0 4-6 8-6s4 6 8 6M4 13c4 0 4-6 8-6s4 6 8 6"/><circle cx="24" cy="5" r="1.8" fill="currentColor"/>' },
+    songs: { n: 'The Path of Songs', c: '#b4dd74', i: '<path d="M14 9.5c-2.5-2-6-2.6-11-2.5v15.5c5-.1 8.5.5 11 2.5 2.5-2 6-2.6 11-2.5V7c-1.5 0-2.8 0-4 .2M14 9.5V25"/>' },
+    prog: { n: 'Progressions', c: '#f5c542', i: '<path d="M5.500 23v-6M14 23V12M22.500 23V6" stroke-width="4.500"/>' }
+  };
+  var START = { new: ['first', 'Your fingers find the keys, one note at a time.'], basics: ['first', 'Build strong, even fingers, a little at a time.'], ear: ['scales', 'Learn a scale in small pieces, one hand, then both.'],
+    lessons: ['chords', 'Put a chord under every note of the scale.'], more: ['ear', 'Hear a short pattern, then play it back in every key.'] };
+  var HELP = { theory: ['path', 'Learn the small steps, and chords and scales start to make sense.'], mistakes: ['songs', 'Practice waits for the right notes, with no clock.'], byear: ['ear', 'Hear a short pattern, then play it back in every key.'],
+    sight: ['notes', 'One note at a time, with no timer until you want one.'], memory: ['scales', 'Learn a scale in small pieces, one hand, then both.'], hands: ['rhythm', 'Tap the rhythm before your fingers play it.'],
+    time: ['rhythm', 'Tap a measure in time and feel the beat.'], tired: ['first', 'Build strong, even fingers, a little at a time.'], bored: ['first', 'Hands-on games that keep you playing.'], sound: ['scales', 'Play along on your keyboard and see your score right away.'] };
+  var MUSIC = { classical: ['songs', 'Start with Ode to Joy and grow into Canon in D.'], jazz: ['prog', 'Play the 2-5-1 in all 12 keys.'], christian: ['prog', 'Play the chords of How Great Is Our God.'], pop: ['prog', 'Play the four chords behind so much pop.'],
+    gospel: ['songs', 'Play Amazing Grace and Blessed Assurance.'], rnb: ['prog', 'Get seventh chords under your fingers.'] };
+  var WHY = { culture: 'cultural richness', mind: 'your mind', people: 'connection', feel: 'your well-being', joy: 'lifelong enjoyment', self: 'self expression' };
+  // answers -> the stops, in order: { k: the section, why: [what they said], say: [what they do there] }
+  function path(a) {
+    var out = [], put = function (x, why) { var s = out.filter(function (o) { return o.k === x[0]; })[0]; if (!s) out.push(s = { k: x[0], why: [], say: [] }); s.why.push(why); if (s.say.indexOf(x[1]) < 0) s.say.push(x[1]); };
+    var word = function (q, v) { return Q[q].a.filter(function (x) { return x[0] === v; })[0][1]; };
+    a = clean(a); if (!a) return out;
+    put(START[a.level[0]], 'Start here'); a.hard.forEach(function (h) { put(HELP[h], '“' + word(3, h) + '”'); });
+    a.genre.forEach(function (g) { put(MUSIC[g], 'You like ' + word(0, g)); }); if (!a.genre.length) put(['songs', 'Play songs you know, one hand at a time.'], 'Turn it into music');
+    return out.map(function (o) { o.n = S[o.k].n; o.c = S[o.k].c; return o; });
+  }
+  function and(l) { return l.length < 3 ? l.join(' and ') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]; }
+  var PCSS = '.wp{margin:24px 0 0;padding:0;list-style:none;text-align:left}.wp li{position:relative;display:grid;grid-template-columns:62px 1fr;gap:16px;padding:0 0 20px}.wp li:not(:last-child)::before{content:"";position:absolute;left:28px;top:66px;bottom:3px;width:6px;border-radius:3px;background:repeating-linear-gradient(#efeef8 0 9px,#0f1020 9px 11px);opacity:.75}' +
+    '.wp i{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;color:var(--c);background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--c) 34%,#2a2b44),#15162a 72%);box-shadow:0 0 0 2.5px var(--c),0 0 22px 2px color-mix(in srgb,var(--c) 34%,transparent)}.wp li:first-child i{color:#14152a;background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 62%)}.wp svg{width:32px;height:32px}' +
+    '.wp div{align-self:center;min-width:0}.wp small{display:block;font:600 14px/1.35 Montserrat,-apple-system,system-ui,sans-serif;color:var(--c)}.wp b{display:block;font-size:19px;line-height:1.25;color:#fff}.wp span{display:block;margin-top:3px;font-size:16px;line-height:1.4;color:#d9d9e6}' +
+    '.ws .wp-all{margin:2px 0 0;color:#d3d3e0;font-size:16px;text-wrap:balance}.ws .wp-all+.ws-go{margin-top:20px;text-decoration:none}';
+  // the end of the quiz: their path. o.go: on to the prices. o.again: change the answers
+  function result(box, a, o) {
+    css(); if (!document.getElementById('wpCss')) { var s = document.createElement('style'); s.id = 'wpCss'; s.textContent = PCSS; document.head.append(s); }
+    var p = path(a), w = a.why.map(function (x) { return WHY[x]; }), el = document.createElement('div'); el.className = 'ws';
+    el.innerHTML = '<img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p class="ws-n" style="margin-top:20px">Your path</p><h1 tabindex="-1">Your path starts with ' + esc(p[0].n) + '</h1>' +
+      '<p class="ws-h">' + esc(w.length > 3 ? 'You have so many reasons to play.' : 'You play for ' + and(w) + '.') + " Here's where to start and what comes next.</p>" +
+      '<ol class="wp">' + p.map(function (x) { return '<li style="--c:' + x.c + '"><i aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + S[x.k].i + '</svg></i><div><small>' + esc(x.why.join(' · ')) + '</small><b>' + esc(x.n) + '</b>' + x.say.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div></li>'; }).join('') + '</ol>' +
+      '<p class="wp-all">Every plan opens all of One Path Away, so you can go anywhere you like, any time.</p><button type="button" class="ws-go">See the plans</button><button type="button" class="ws-l">Change my answers</button>';
+    box.append(el); el.querySelector('.ws-go').addEventListener('click', o.go); el.querySelector('.ws-l').addEventListener('click', function () { el.remove(); o.again(); });
+    if (o.focus) { scrollTo(0, 0); el.querySelector('h1').focus({ preventScroll: true }); }
+  }
   // for Bryant's page: [short words, answers] in the questions' order
   function list(a) { return Q.map(function (q) { var v = a && Array.isArray(a[q.k]) ? a[q.k] : []; return [q.short, q.a.filter(function (x) { return v.indexOf(x[0]) >= 0; }).map(function (x) { return x[2] ? x[1] + x[2] : x[1]; })]; }).filter(function (x) { return x[1].length; }); }
-  return { Q: Q, clean: clean, hold: hold, held: held, show: show, app: app, list: list };
+  return { Q: Q, clean: clean, hold: hold, held: held, show: show, app: app, list: list, path: path, result: result };
 })();

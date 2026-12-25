@@ -26,6 +26,8 @@
   ol{margin:8px 0 0;padding-left:22px;color:#d9d9e6}li{margin:7px 0}
   .in{margin:0;text-align:center;color:#d6d6e4}.in a,.fine a,ol a{color:#ffe39a;font-weight:600;text-underline-offset:3px}
   .apart{margin:0;padding:14px 18px;border-radius:20px;text-align:center;text-wrap:balance;color:#e6e6f0;background:rgba(245,197,66,.1);box-shadow:inset 0 0 0 1px rgba(245,197,66,.4)}.apart b{color:#ffe39a;font-weight:700}
+  .mine{display:grid;gap:5px;padding:15px 20px 16px;border-radius:22px;text-align:center;color:#ececf1;text-decoration:none;background:linear-gradient(120deg,rgba(255,255,255,.095),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .mine small{font:600 14px/1.2 Montserrat,-apple-system,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#e5c88a}.mine b{font-weight:700;line-height:1.5;text-wrap:balance}.mine b i{font-style:normal;white-space:nowrap}.mine u{color:#ffe39a;font-weight:600;font-size:16px;text-underline-offset:3px}
   .how{padding:18px 20px;border-radius:24px;background:linear-gradient(120deg,rgba(255,255,255,.085),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
   .how>b{font-weight:700;font-size:18px;color:#fff}.how p{margin:8px 0 0;color:#d9d9e6}
   .terms{padding-top:13px;border-top:1px solid rgba(255,255,255,.12);color:#dcdcea;font-size:15px;line-height:1.4}
@@ -37,10 +39,12 @@
   .gain b{text-align:center;text-wrap:balance;font-weight:800;font-size:22px;line-height:1.16;letter-spacing:-.01em;color:#fff;text-shadow:0 1px 14px #0f1020,0 0 4px #0f1020}
   @media (max-width:560px){.gain{grid-template-columns:1fr}.gain b{font-size:27px}}
   @media (max-width:400px){a.card{padding:18px 17px 15px}.price{font-size:36px}.name{font-size:20px}}
-</style><script src="pay.js"></script><script src="start.js"></script></head>
+</style><script src="pay.js"></script><script src="start.js"></script><script>if (OPA_PAY.quiz()) location.replace('start.html');</script></head>
 <body><main>
 <!-- his logo first, in the same place on every page a buyer passes through. Here it leads back to his website, where most buyers come from. -->
 <header class="top" style="padding:0"><a href="https://durhammusicacademy.com"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"></a><p>One Path Away</p><h1>Choose your app plan</h1></header>
+<!-- the path from their quiz (start.js), or the way to the quiz for someone who went straight to the prices -->
+<a class="mine" id="mine" href="start.html" hidden></a>
 <!-- Bryant (Dec 24): the words are about the student and what they gain, for anybody, anywhere. "I call it fun work." -->
 <p class="lede">Play fun music games any place, any time. Track your progress and move your playing to the next level. From your first note to advanced, there's something for you. It's fun work.</p>
 <!-- Bryant (Dec 24): "the price of the app and the price of lessons are not the same". The website's prices section shows the same figures. -->
@@ -68,7 +72,7 @@
 <section class="how">
   <b>How it works</b>
   <ol>
-    <li>Choose your plan, answer four quick questions, and pay. Use an email you can open, because it's how you sign in. Stripe shows any sales tax before you pay.</li>
+    <li>Choose your plan and pay. Use an email you can open, because it's how you sign in. Stripe shows any sales tax before you pay.</li>
     <li>You can start playing right away. Open <a href="/">One Path Away</a>, type that email, then type the code we send to it.</li>
     <li>Your plan renews by itself. Cancel any time in My practice, and you keep the time you paid for.</li>
   </ol>
@@ -78,5 +82,9 @@
 <p class="fine">Durham Music Academy LLC · <a href="privacy.html">Privacy policy</a></p>
 </main><script>
   if (OPA_PAY.real) { var rl = document.getElementById('real'); rl.textContent = OPA_PAY.real; rl.hidden = false; }
-  OPA_PAY.wire(document, true); OPA_START.held(); // answers older than 7 days are thrown away here
+  OPA_PAY.wire(document);
+  if (OPA_PAY.ask === 'quiz') { // held() also throws away answers older than 7 days
+    var a = OPA_START.held(), m = document.getElementById('mine'); m.hidden = false;
+    m.innerHTML = a ? '<small>Your path</small><b>' + OPA_START.path(a).map(function (x) { return '<i style="color:' + x.c + '">' + x.n + '</i>'; }).join(' · ') + '</b><u>See my path</u>' : '<b>Not sure where to start?</b><u>Find your path with four quick questions</u>';
+  }
 </script></body></html>
