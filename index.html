@@ -7010,7 +7010,7 @@ function rowHTML(i, k, showType){
 let libArps = false;
 function renderHome(){
   const q = libSearch.value.trim().toLowerCase().replace(/\s+/g, ' ');
-  document.getElementById('libNavTitle').textContent = libArps ? 'Arpeggios' : 'The Path of Scales';
+  document.getElementById('libNavTitle').textContent = libArps ? 'The Path of Arpeggios' : 'The Path of Scales';
   libSearch.placeholder = libArps ? 'Search arpeggios, like E minor or seventh' : libSearch.dataset.ph;
   if (!q && libArps) {
     libGrid.className = 'lib-grid';
@@ -10486,6 +10486,8 @@ function hlRoad(line, road, W, H, cols, fade){
   return '<svg class="hl-road" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><defs>' + grad('c') + grad('w', true) + mask + '</defs><g mask="' + u('m') + '"><path class="g" d="' + mid + '" stroke="' + u('c') + '" stroke-width="' + (road + 20) + '"/><path d="' + mid + '" stroke="' + u('w') + '" stroke-width="' + road + '"/><path class="s" d="' + sep + '"/><path class="b" d="' + blk + '"/><path d="' + up + dn + '" stroke="' + u('c') + '" stroke-width="2.2"/></g></svg>';
 }
 function hlWide(){ return document.documentElement.clientWidth || innerWidth; }
+// Bryant (Dec 25): "path of arpeggios instead of just saying arpeggios". The scales and the arpeggios share a page, so its title there
+// is the page's own name.
 // the section's own stop, with the road coming in from the stop before it on Home and going on to the one after it
 function hlHero(page){
   const hero = page.querySelector('.hl-hero'); if (!hero) return;
@@ -10495,7 +10497,7 @@ function hlHero(page){
   hero.style.setProperty('--c', c(me)); hero.style.setProperty('--hh', H + 'px'); hero.style.setProperty('--hy', y + 'px');
   const P = []; for (let k = -Math.ceil((W / 2 + 40) / D); k * D <= W / 2 + 40 + D; k++) P.push({ x: W / 2 + k * D, y: k % 2 ? y + dip : y });
   const cols = [[Math.max(0, W / 2 - D), c(all[i - 1] || me)], [W / 2, c(me)], [Math.min(W, W / 2 + D), c(all[i + 1] || me)]];
-  hero.innerHTML = '<div class="hl-bleed">' + hlRoad(hrLine({ start: P[0], P: P.slice(1, -1), end: P[P.length - 1] }), mini ? 19 : small ? 27 : 32, W, H, cols, W * .2) + '<span class="hl-ic">' + me.querySelector('.hm-ic').innerHTML + '</span></div><h2>' + me.querySelector('.hm-lab').textContent + '</h2><p>' + me.querySelector('.hm-why').textContent + '</p>';
+  hero.innerHTML = '<div class="hl-bleed">' + hlRoad(hrLine({ start: P[0], P: P.slice(1, -1), end: P[P.length - 1] }), mini ? 19 : small ? 27 : 32, W, H, cols, W * .2) + '<span class="hl-ic">' + me.querySelector('.hm-ic').innerHTML + '</span></div><h2>' + (page.id === 'libHome' ? page.querySelector('.nav-title') : me.querySelector('.hm-lab')).textContent + '</h2><p>' + me.querySelector('.hm-why').textContent + '</p>';
 }
 function hlArrows(path){
   const max = path.scrollWidth - path.clientWidth; if (!path.clientWidth) return;
