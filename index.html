@@ -2657,7 +2657,7 @@ html.lv-list .rh-walk .kp{display:block}
   <div id="libTP" class="hl-page" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">The Path of Chords</span><span></span></nav>
     <header class="hl-hero" data-sec="paths"></header>
-    <p class="lib-count" id="tpaCount">Every melody note of the scale gets a chord, up the scale and back down. Tap a key on a scale's path to play its chords.</p>
+    <p class="lib-count" id="tpaCount">Every melody note gets a chord, up the scale and back down. Tap a key on a scale's path to play its chords.</p>
     <div id="tpLand" class="tp-land hl-home"></div>
     <div id="tpPlayer" class="tp-player" hidden>
     <!-- Bryant (Dec 20): The Paths is laid out exactly like a scale page, only with chords: the title, the coloured banner,
@@ -12151,8 +12151,9 @@ function lppChordIn(r, m, lat){
   const now = audio().currentTime - (lat || 0), i = r.kind === 'wait' ? r.at : r.t0 == null ? -1 : Math.round((now - r.t0) / r.beat), want = r.notes[i];
   if (!want || r.done) { lppLight(m, 'dn'); return; }
   const pc = ((m % 12) + 12) % 12;
-  // the left hand's note landing just after the right hand finished the chord before belongs to that chord
-  { const d = r.lastDone; if (d && now - d.t < 0.6 && m < d.low && lppPcEq(m, d.top)) { r.lastDone = null; lppLight(m, 'hit'); return; } }
+  // the left hand's note landing just after the right hand finished the chord before belongs to that chord (unless it is
+  // the very key this chord starts on, as from G/B down to G: that one is the right hand moving on)
+  { const d = r.lastDone; if (d && now - d.t < 0.6 && m < d.low && lppPcEq(m, d.top) && (m === d.lh || !want.ch.includes(m))) { r.lastDone = null; lppLight(m, 'hit'); return; } }
   if (!want.ch.some(x => lppPcEq(x, m))) {
     lppLight(m, 'bad'); r.wrong++;
     if (r.kind === 'wait') { r.passWrong++; lppFeed(NAMES[pc] + ' isn\'t in ' + want.n + '. Play ' + want.ch.map(x => NAMES[((x % 12) + 12) % 12]).join(' ') + ' with fingers ' + want.f + '.', 'no'); }
@@ -12171,7 +12172,7 @@ function lppChordIn(r, m, lat){
   // Playing the chord without the left hand counts as before.
   { const low = Math.min(...want.ch), ms = Object.keys(hmi).map(Number);
     if (want.st && want.st.lh != null && ms.some(x => x < low && lppPcEq(x, want.m)) && !ms.some(x => x >= low && lppPcEq(x, want.m))) return;
-    r.lastDone = want.st && want.st.lh != null && !ms.some(x => x < low && lppPcEq(x, want.m)) ? { t: now, low, top: want.m } : null;
+    r.lastDone = want.st && want.st.lh != null && !ms.some(x => x < low && lppPcEq(x, want.m)) ? { t: now, low, top: want.m, lh: want.st.lh } : null;
     hm[i] = {}; }
   r.held[i] = {};
   if (r.kind === 'wait') return lppWaitNote(r, m, true);
@@ -16661,8 +16662,10 @@ function pgJamDrumsBack(){ PG.jam.drumsAt = Math.max(PG.t0, audio().currentTime 
 // and sixteenth notes, in every key. The major scale has three paths: the two-chord walk (C, D minor, C, D minor, then
 // G with B on top, then C), the 1-4 path (C and F) and the 1-5 path (C and G). Every other scale has its own two-chord
 // path from Understanding the Path. Learn, Practice and Play sit at the bottom, as on the scale pages.
-// The 1-4 and 1-5 paths: two melody notes fit neither chord as a plain triad (D and B in 1-4, F and A in 1-5), so they
-// take that chord with one note added, keeping the same two chords: D on F6, B on Cmaj7, F on G7, A on C6.
+// Bryant (Dec 25), on the 1-4 and 1-5 paths: "if the chord tones are not in the melody or in the bass, they should not be
+// in the exercise ... that's why we call it the 1-5 exercise or the 1-4 exercise." So those two paths play only the notes
+// of their two triads, in both hands: in C the 1-4 path is C E F G A C (D and B are out) and the 1-5 path is C D E G B C
+// (F and A are out). This takes the place of the F6, Cmaj7, G7 and C6 that used to sit under those notes.
 const tpEsc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TPA = { house: 0, path: 'two', key: 0, bpm: 80, rhythm: 'quarter', gen: 0, timer: null, ui: [], card: null, btn: null, t0: 0, cur: -1,
   tab: 'learn', lbpm: 50, run: null };
@@ -16673,7 +16676,8 @@ const TP_PATHS = { two: 'Two chords', i4: '1-4 path', i5: '1-5 path' };
 function tpHouses(){ return HOUSES.map((h, i) => i).filter(i => !HOUSES[i].arp); }
 function tpIsMajor(){ return /^Ionian/.test(HOUSES[TPA.house].name); }
 function tpPaths(){ return tpIsMajor() ? ['two', 'i4', 'i5'] : ['two']; }
-// The chords going up, one for each note of the scale, from the tonic to the tonic an octave up
+// The chords going up, one for each note of the scale, from the tonic to the tonic an octave up (the 1-4 and 1-5 paths:
+// one for each note of their two chords)
 function tpUp(k){
   const H = HOUSES[TPA.house];
   // the eight-note scales (the diminished scales) take turns with their two whole family chords, sixth or seventh
@@ -16688,11 +16692,12 @@ function tpUp(k){
     const ss = scaleSel.value; scaleSel.value = String(TPA.house);
     try { return scaleSequence(k); } finally { scaleSel.value = ss; }
   }
-  const s = [0, 2, 4, 5, 7, 9, 11];
-  const C = { I: [0, [0, 4, 7], 'Major', 'I'], I6: [0, [0, 4, 7, 9], 'Major', 'I6'], Imaj7: [0, [0, 4, 7, 11], 'Major 7', 'Imaj7'],
-    IV: [5, [0, 4, 7], 'Major', 'IV'], IV6: [5, [0, 4, 7, 9], 'Major', 'IV6'], V: [7, [0, 4, 7], 'Major', 'V'], V7: [7, [0, 4, 7, 10], 'dominant 7', 'V7'] };
-  const plan = TPA.path === 'i4' ? ['I', 'IV6', 'I', 'IV', 'I', 'IV', 'Imaj7', 'I'] : ['I', 'V', 'I', 'V7', 'I', 'I6', 'V', 'I'];
-  return plan.map((id, d) => { const [r, iv, name, lab] = C[id]; return seqVoice({ root: (k + r) % 12, iv, name }, 60 + k + (d === 7 ? 12 : s[d]), id.replace(/[0-9maj]+$/, '') || 'I', lab); });
+  const s = [0, 2, 4, 5, 7, 9, 11, 12];
+  const C = { I: [0, 'I'], IV: [5, 'IV'], V: [7, 'V'] };
+  // each note of the two chords with the chord it is on, the same as One five one and One four one in Progressions (the 5th
+  // note is in both I and V; it is on V there); deg is its place in the scale, for the left hand's finger
+  const plan = TPA.path === 'i4' ? [[0, 'I'], [2, 'I'], [3, 'IV'], [4, 'I'], [5, 'IV'], [7, 'I']] : [[0, 'I'], [1, 'V'], [2, 'I'], [4, 'V'], [6, 'V'], [7, 'I']];
+  return plan.map(([deg, id]) => { const [r, lab] = C[id]; return Object.assign(seqVoice({ root: (k + r) % 12, iv: [0, 4, 7], name: 'Major' }, 60 + k + s[deg], id, lab), { deg }); });
 }
 // Up the scale and back down, like the scales: the top chord once, down to the tonic
 // Bryant (Dec 21): "we also want to make sure the left hand is in there for the path of chords ... on the left hand we're
@@ -16701,9 +16706,18 @@ function tpUp(k){
 // (the tonic from C2 to B2), up the scale and back down, with the scale page's left-hand fingers.
 const tpSeq = k => tpSeqBoth(k).map(tpOneHand);
 function tpSeqBoth(k){
-  const kk = k == null ? TPA.key : k, up = tpUp(kk), L = tpLH(kk), n = up.length;
+  const kk = k == null ? TPA.key : k, up = tpUp(kk), L = tpLH(kk), n = up.length, F = tpLhFingers(up, L.f);
   return up.concat(up.slice(0, -1).reverse()).map((st, i) => { const j = i < n ? i : 2 * n - 2 - i, off = st.m - up[0].m;
-    return Object.assign({}, st, { names: keyNames(TPA.house, kk), notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b), lh: L.t + off, lhF: L.f[j] != null ? L.f[j] : null }); });
+    return Object.assign({}, st, { names: keyNames(TPA.house, kk), notes: [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b), lh: L.t + off, lhF: F[j] != null ? F[j] : null }); });
+}
+// The left hand's finger under each chord: the scale page's finger for that note. The 1-4 and 1-5 paths skip two scale
+// notes, and in seven keys (1-4 in D flat, E flat, F sharp, A flat, B flat; 1-5 in F sharp, B) the skip would ask a finger
+// to cross over one that isn't the thumb, so there the note just before the skip takes the thumb. The path still starts
+// and ends on the scale's own finger.
+function tpLhFingers(up, f){
+  const out = up.map((st, j) => f[st.deg != null ? st.deg : j]);
+  if (up.some(st => st.deg != null)) for (let j = 0; j < out.length - 1; j++) if (out[j] > 1 && out[j + 1] >= out[j]) out[j] = 1;
+  return out;
 }
 // One hand only (Bryant, Dec 22). Right hand only: no left-hand note, but the chord keeps the name it has with both
 // hands. Left hand only: the chord is still named over each note, and only the left hand is played, drawn and lit.
@@ -16859,7 +16873,7 @@ function tpStaffSVG(seq, per){
   out += beams;
   // the blue lines stop at every chord, and right on the bar line where a measure begins
   const geo = mpGeo([{ t: 0, b: H, vt: 28, vb: hasL ? 274 : H, rh: [y0 - 4 * sp, y0], lh: hasL ? [yB - 4 * sp, yB] : null, i0: 0, x: cs.map((c, i) => i && i % (4 * per) === 0 ? bars[i / (4 * per) - 1] : c.x - 9 - (c.parts.some(p => p.showAcc) || c.lp && c.lp.showAcc ? 9 : 0)).concat([W - 6]) }]);
-  return '<svg' + geo + ' viewBox="0 0 ' + W + ' ' + H + '" data-w="' + W + '" style="min-width:' + Math.round(Math.min(W, 1400) * 0.8) + 'px;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="The path written out as chords' + (hasL ? ', with the left hand walking the scale under them' : '') + ', and the chord names above">' + out + '</svg>';
+  return '<svg' + geo + ' viewBox="0 0 ' + W + ' ' + H + '" data-w="' + W + '" style="min-width:' + Math.round(Math.min(W, 1400) * 0.8) + 'px;max-width:' + Math.round(W * 1.4) + 'px" role="img" aria-label="The path written out as chords' + (hasL ? ', with the left hand under them' : '') + ', and the chord names above">' + out + '</svg>';
 }
 function tpTitle(){ const H = HOUSES[TPA.house]; return tpKeyName(TPA.key) + ' ' + (tpIsMajor() ? 'Major' : H.name) + ': ' + (tpIsMajor() ? TP_PATHS[TPA.path] : 'Two chords'); }
 function tpaRender(){
@@ -18077,6 +18091,8 @@ function opaViewAsStudent(key){
     const v = r.section === 'scale-practice' ? (g0 && { title: g0[1], hand: g0[2], step: g0[3], ready: g0[4] !== 'untimed', path: g0[1].includes(':') }) : opaVasParse(r);
     if (!v) return; used.add(ix);
     v.step = OPA_STEP_NOW[v.step] || v.step;
+    // the 1-4 and 1-5 paths got shorter on Dec 25 (chord tones only): their first step is the same step, now 3 long
+    if (v.path && /: 1-[45] path$/.test(v.title)) v.step = v.step.replace(/^First 4 (chords|notes)$/, 'First 3 $1');
     const G = groups[v.path ? 'path' : 'scale'], t = G[v.title] || (G[v.title] = { title: v.title, rows: {}, play: {}, last: r.created_at, n: 0 });
     t.n++; if (r.created_at > t.last) t.last = r.created_at;
     if (r.section === 'scale-play') { const k = v.hand + '|' + v.bpm, p = t.play[k] || (t.play[k] = { hand: v.hand, bpm: v.bpm, best: 0, n: 0 }); p.n++; p.best = Math.max(p.best, r.score); return; }
