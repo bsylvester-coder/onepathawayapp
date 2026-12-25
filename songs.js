@@ -203,6 +203,8 @@ function sgStaff(){
     };
     function c0(n, t){ return Math.abs(n.e.t - t) > 1e-3; }
     let k = wide ? Math.min(1.3, box / 760) : box < 300 ? .8 : .86; const room = k => box / k - clef - 26, whole = Array.from({ length: M.bars }, (_, b) => column(b, M.beatOf(b), b < first ? 0 : Math.max(M.beatOf(b) + M.m, b === M.bars - 1 ? M.end : 0)));
+    // on a small phone, music with a bar too full for its line is drawn a little smaller
+    if (!own && !wide) { const n = Math.max(...whole.map((c, b) => c.need + (b === first ? 20 : 0) + (first && b === 1 ? whole[0].need : 0))); if (n > room(k)) k = Math.max(.62, Math.min(k, box / (n + clef + 26))); }
     // a bar too full for one line goes on to the next line, cut between two beats
     let cols = whole; const full = own ? whole.filter(c => c.need > room(k)).length : 0;
     if (full && wide) { const most = Math.max(...whole.map(c => c.need)); k = Math.max(.95, Math.min(k, box / (most + clef + 26))); }
@@ -211,7 +213,7 @@ function sgStaff(){
     // a clef that changes on a bar line stands before the line
     cols.forEach((c, i) => { c.pre = {}; c.post = {}; M.hands.forEach(h => { const q = M.clef[h].find(q => Math.abs(q.t - c.t0) < 1e-3 && q.t > M.beatOf(0) + 1e-3); if (q && i) { cols[i - 1].post[h] = q.v; } }); }); cols.forEach(c => { if (Object.keys(c.post).length) c.need += 17; });
     const lines = [], C = cols.length, W = box / k, rm = W - clef - 26, pickW = first ? cols[0].need : 0, sum = (a, z) => { let n = 0; for (let b = a; b <= z; b++) n += cols[b].need; return n; };
-    const fits = (a, z) => sum(a, z) + (a === first ? pickW : 0) <= rm, group = (a, z) => a === z || fits(a, z) ? lines.push([a, z]) : (z = Math.min(z, C - 1), group(a, Math.floor((a + z) / 2)), group(Math.floor((a + z) / 2) + 1, z));
+    const fits = (a, z) => sum(a, z) + (a === first ? pickW + (own || wide ? 0 : 20) : 0) <= rm, group = (a, z) => a === z || fits(a, z) ? lines.push([a, z]) : (z = Math.min(z, C - 1), group(a, Math.floor((a + z) / 2)), group(Math.floor((a + z) / 2) + 1, z));
     let per = 4; if (!wide) per = 2; else { let n = 0, bad = 0; for (let b = first; b < C; b += 4) { n++; if (!fits(b, Math.min(C, b + 4) - 1)) bad++; } if (bad > n / 3) per = 2; }
     if (cols !== whole) { let a = first; while (a < C) { let z = a; while (z + 1 < C && z + 1 - a < per && fits(a, z + 1)) z++; lines.push([a, z]); a = z + 1; } }
     else for (let b = first; b < C; b += per) group(b, Math.min(C, b + per) - 1);
