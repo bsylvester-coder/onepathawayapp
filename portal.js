@@ -4,7 +4,7 @@
   var LINKS = { portal: 'https://app.durhammusicacademy.com/portal.html', app: 'index.html', hub: 'https://hub.durhammusicacademy.com', share: 'https://www.videoask.com/frzose7wq', discovery: 'https://app.durhammusicacademy.com/schedule.html', requests: 'requests.html', room: 'https://dma-lesson-room.netlify.app/teacher.html', business: 'business.html', calendar: 'https://calendar.google.com', trial: 'https://carlyassistant.com/book/bsylvester/trial-lesson-with-bryant-sylvester', weekly: { 30: 'weekly.html?minutes=30', 45: 'weekly.html?minutes=45', 60: 'weekly.html?minutes=60' } };
   var DB = { url: 'https://uatwdodpvxfxutzzkkfz.supabase.co', key: 'sb_publishable_C4Tdvf2VBGBrRZ43LLHiIw_ZhtEJUzI' }; // the publishable key is meant to be public, as in index.html
   var demo = window.PORTAL_DEMO, sb = demo || !window.supabase ? null : window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
-  var app = document.getElementById('app'), sheet = document.getElementById('sheet'), D = null, desk = null, week = null, biz = null, mailer = null, wk = '', sets = [], tab = 'lessons', openSet = -1, book = { student: '', minutes: 0 };
+  var app = document.getElementById('app'), sheet = document.getElementById('sheet'), D = null, desk = null, week = null, biz = null, mailer = null, wk = '', sets = [], pupil = '', tab = 'lessons', openSet = -1, book = { student: '', minutes: 0 };
   var now = function () { return demo ? demo.now() : Date.now(); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   // A scanned QR code signs in one student and nothing else. The server trades the code for a key (the same one, kept in the same place, as in One Path Away),
@@ -16,7 +16,7 @@
   // Bryant's own sign-in can look at any student's account (Dec 25). It stays his sign-in the whole time: the portal_view_ functions only read, and only answer the teacher.
   var view = null, roster = null, VIEW = { portal_me: 'portal_view_me', portal_open_times: 'portal_view_times', portal_watch: 'portal_watch' };
   var call = function (name, args) {
-    if (view && !/^portal_view_/.test(name)) { if (!VIEW[name]) return Promise.reject(new Error('viewing')); if (name === 'portal_me') args = { p_student: view.id }; name = VIEW[name]; }
+    if (view && !/^portal_view_/.test(name)) { if (!VIEW[name]) return Promise.reject(new Error('viewing')); if (name === 'portal_me' || name === 'portal_watch') args = { p_student: view.id }; name = VIEW[name]; }
     if (demo) return demo.call(name, args);
     if (!code) return sb.rpc(name, args || {}).then(answer);
     var a = Object.assign({ p_session: code.s }, args); delete a.p_student; // the server knows whose code it is
@@ -136,11 +136,48 @@
     }, function () { stuck("The portal couldn't be reached. Check your internet connection, then scan again.", true); });
   }
 
+  // ---------- the lessons that come first ----------
+  // Bryant, Dec 25: the mindset videos go under First Steps, and everybody goes through them before the other video lessons. The server says which
+  // lessons those are (must), which this student has watched (done), and leaves out the address of every lesson that isn't open yet (locked).
+  function lessonsFor() {
+    var kid = D.teacher || !D.students.length ? '' : (D.students.filter(function (s) { return s.id === pupil; })[0] || D.students[0]).id; pupil = kid;
+    return call('portal_watch', kid ? { p_student: kid } : {}).then(function (v) { sets = v || []; }, function () { sets = []; });
+  }
+  function firsts() { // the required lessons in order, and the one to watch next
+    var L = []; sets.forEach(function (s, i) { s.videos.forEach(function (v, k) { if (v.must) L.push({ id: i + '.' + k, done: v.done }); }); });
+    return { all: L, done: L.filter(function (x) { return x.done; }).length, next: L.filter(function (x) { return !x.done; })[0] || null, on: !D.teacher && !!D.students.length && L.length > 0 };
+  }
+  var WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'], count = function (n) { return WORDS[n] || String(n); };
+  var LOCK = '<svg viewBox="0 0 24 24" class="lk" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="currentColor"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.8l4.6 4.6L19 7.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // Has this lesson been watched? Membership.io's player tells the page where it is (player.js messages), so skipping ahead doesn't count: nine tenths of
+  // the seconds have to play. If the player says nothing at all, the time the lesson has been open stands in for it, so nobody is ever stuck.
+  var heard = {}, stopWatch = function () {};
+  function follow(v, tell) {
+    stopWatch();
+    var f = $('.video iframe', sheet), seen = heard[v.file] || (heard[v.file] = {}), need = demo ? 5 : Math.floor(v.seconds * .9), last = null, talks = false, waited = 0, over = false;
+    var ask = function (m, x) { try { f.contentWindow.postMessage(JSON.stringify({ context: 'player.js', version: '0.0.11', method: m, value: x, listener: 'portal-' + x }), 'https://app.membership.io'); } catch (e) {} };
+    var full = function () { if (!over) { over = true; delete heard[v.file]; stopWatch(); tell('done'); } };
+    var hear = function (e) {
+      if (e.source !== f.contentWindow || e.origin !== 'https://app.membership.io') return;
+      var m = e.data; try { if (typeof m === 'string') m = JSON.parse(m); } catch (x) { return; }
+      if (!m || m.context !== 'player.js') return;
+      if (m.event === 'ready') { ask('addEventListener', 'timeupdate'); ask('addEventListener', 'ended'); }
+      if (m.event === 'timeupdate' && m.value && m.value.seconds >= 0) {
+        var t = m.value.seconds; if (t > 0) talks = true;
+        if (last !== null && t > last && t - last < 3) for (var i = Math.floor(last); i <= t; i++) seen[i] = 1;
+        last = t; if (Object.keys(seen).length >= Math.min(need, m.value.duration > 0 ? m.value.duration * .9 : need)) full();
+      }
+      if (m.event === 'ended' && !over) tell('missed');
+    };
+    var tick = setInterval(function () { if (!f.isConnected || !sheet.open) return stopWatch(); if (!talks && !document.hidden && ++waited >= (demo ? 60 : v.seconds)) full(); }, 1000);
+    addEventListener('message', hear); f.addEventListener('load', function () { ask('addEventListener', 'timeupdate'); ask('addEventListener', 'ended'); });
+    stopWatch = function () { clearInterval(tick); removeEventListener('message', hear); stopWatch = function () {}; };
+  }
+
   function open() {
     // the video lessons come from the server only after sign-in, so their addresses are not in this page
-    var watch = function () { return call('portal_watch').then(function (v) { sets = v || []; }, function () { sets = []; }); };
     var from = view;
-    return call('portal_me').then(function (d) { if (from !== view) throw new Error('moved'); D = d; return Promise.all([watch(), D.teacher || code || view || D.code ? 0 : call('portal_app').then(function (a) { d.app = a; }, function () {})]); }).then(function () { return D.teacher ? Promise.all([call('portal_desk'), call('portal_view_list').catch(function () { return null; }), homeData()]).then(function (k) { desk = k[0]; roster = k[1]; if (!/home|requests|learn|links|people|emails/.test(tab)) tab = 'home'; }) : null; }).then(function () { if (from === view) draw(); }, function (e) {
+    return call('portal_me').then(function (d) { if (from !== view) throw new Error('moved'); D = d; return Promise.all([lessonsFor(), D.teacher || code || view || D.code ? 0 : call('portal_app').then(function (a) { d.app = a; }, function () {})]); }).then(function () { return D.teacher ? Promise.all([call('portal_desk'), call('portal_view_list').catch(function () { return null; }), homeData()]).then(function (k) { desk = k[0]; roster = k[1]; if (!/home|requests|learn|links|people|emails/.test(tab)) tab = 'home'; }) : null; }).then(function () { if (from === view) draw(); }, function (e) {
       if (from !== view) return; // another account was opened meanwhile
       if (view) { var bad = view.name; view = null; if (!/sign_in|JWT|permission/i.test(e.message)) return open().then(function () { if (D) alertBar(bad + "'s account couldn't be opened just now. Check your internet connection and try again."); }); }
       if (code && /sign_in/.test(e.message)) { keep.set('opaCode', null); way = 'scan'; return gate("You're signed out. Scan your student code again. If it doesn't work, ask your teacher for a new one."); }
@@ -267,6 +304,15 @@
     return (a.own ? link : '') + a.kids.map(function (k) { return '<button type="button" class="go" data-do="childApp" data-id="' + esc(k.id) + '">Open ' + (a.own || D.students.length > 1 ? esc(first(k.name)) + "'s" : 'the') + ' app</button>'; }).join('') || '<p class="dim">Your app isn\'t set up yet. Ask your teacher for a username.</p>';
   }
 
+  // what comes first, at the top of the lessons until it's done. A family with more than one student says who is watching, since each one goes through it
+  function firstCard(F) {
+    if (!F.on) return '';
+    var n = F.all.length, kid = student(pupil), many = D.students.length > 1;
+    return (many ? '<div class="card"><h3>Who\'s watching?</h3><div class="pick" role="group" aria-label="Who\'s watching">' + D.students.map(function (s) { return '<button type="button" data-do="pupil" data-id="' + esc(s.id) + '" aria-pressed="' + (s.id === pupil) + '">' + esc(first(s.name)) + '</button>'; }).join('') + '</div></div>' : '') +
+      (F.next ? '<div class="card first"><p class="kick">Watch first' + (many ? ', ' + esc(first(kid.name)) : '') + '</p><h3>Your mindset comes first</h3><p class="dim" style="margin-top:8px">' + count(n) + ' short videos on how to approach the piano. Watch them in order, and every other video lesson opens.</p>' +
+        '<div class="steps" role="img" aria-label="' + F.done + ' of ' + n + ' watched">' + F.all.map(function (x) { return '<i' + (x.done ? ' class="on"' : '') + '></i>'; }).join('') + '</div><p class="dim">' + F.done + ' of ' + n + ' watched</p><button class="go" data-do="watch" data-id="' + F.next.id + '">' + (F.done ? 'Keep going' : 'Watch the first one') + '</button></div>' : '');
+  }
+
   var PAGE = {
     lessons: function () {
       var many = D.students.length > 1, L = D.lessons, extra = D.requests.filter(function (r) { return r.kind === 'new'; });
@@ -277,11 +323,15 @@
         '<p class="dim" style="margin-top:20px">Times are in your time zone, ' + esc(zoneName()) + '.</p>';
     },
     learn: function () {
+      var F = firsts();
       return '<div class="card app"><img src="icon-192.png" width="192" height="192" alt=""><h2>One Path Away</h2><p>Scales, note reading, ear training and music games. Every round moves your playing up the path.</p>' + (view && !view.app ? '<p class="dim">' + esc(first(view.name)) + ' has no One Path Away sign-in yet.</p>' : opens()) + '</div>' +
-        (sets.length ? '<h2 class="head">Video lessons</h2><p class="dim" style="margin-top:8px">Short lessons you can play along with. Pause, go back, and watch one as often as you like.</p>' + sets.map(function (s, i) {
-          var on = i === openSet, total = s.videos.reduce(function (n, v) { return n + v.seconds; }, 0);
-          return (s.part && (!i || sets[i - 1].part !== s.part) ? '<h3 class="part">' + esc(s.part) + '</h3>' : '') + '<div class="set"><h4><button type="button" data-do="set" data-id="' + i + '" id="set-' + i + '" aria-expanded="' + on + '"' + (on ? ' aria-controls="setL"' : '') + '><span><b>' + esc(s.title) + '</b><i>' + s.videos.length + (s.videos.length === 1 ? ' lesson, ' : ' lessons, ') + Math.max(1, Math.round(total / 60)) + ' minutes</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h4>' +
-            (on ? '<div id="setL">' + (s.note ? '<p class="dim">' + esc(s.note) + '</p>' : '') + '<ol>' + s.videos.map(function (v, k) { return '<li><button type="button" data-do="watch" data-id="' + i + '.' + k + '"><span class="num">' + (k + 1) + '</span><span class="nm">' + esc(v.title) + '</span><span class="len">' + clock(v.seconds) + '</span></button></li>'; }).join('') + '</ol></div>' : '') + '</div>';
+        (sets.length ? '<h2 class="head">Video lessons</h2><p class="dim" style="margin-top:8px">Short lessons you can play along with. Pause, go back, and watch one as often as you like.</p>' + firstCard(F) + sets.map(function (s, i) {
+          var on = i === openSet, total = s.videos.reduce(function (n, v) { return n + v.seconds; }, 0), shut = s.videos.every(function (v) { return v.locked; }), mixed = s.videos.some(function (v) { return v.must; }) && s.videos.some(function (v) { return !v.must; });
+          return (s.part && (!i || sets[i - 1].part !== s.part) ? '<h3 class="part">' + esc(s.part) + '</h3>' : '') + '<div class="set' + (shut ? ' shut' : '') + '"><h4><button type="button" data-do="set" data-id="' + i + '" id="set-' + i + '" aria-expanded="' + on + '"' + (on ? ' aria-controls="setL"' : '') + '><span><b>' + esc(s.title) + '</b><i>' + (shut ? 'Opens after the mindset videos' : s.videos.length + (s.videos.length === 1 ? ' lesson, ' : ' lessons, ') + Math.max(1, Math.round(total / 60)) + ' minutes') + '</i></span>' + (shut ? LOCK : '') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h4>' +
+            (on ? '<div id="setL">' + (s.note && !mixed ? '<p class="dim">' + esc(s.note) + '</p>' : '') + '<ol>' + s.videos.map(function (v, k) {
+              var head = !mixed ? '' : !k && v.must ? 'Mindset, watch these first' : k && !v.must && s.videos[k - 1].must ? s.note || 'Then, at the keys' : '';
+              return (head ? '<li class="sub">' + esc(head) + '</li>' : '') + '<li><button type="button" data-do="watch" data-id="' + i + '.' + k + '"' + (v.locked ? ' disabled' : '') + '><span class="num' + (v.done ? ' did' : '') + '">' + (v.done ? CHECK : v.locked ? LOCK : k + 1) + '</span><span class="nm">' + esc(v.title) + (v.done ? '<span class="sr">, watched</span>' : v.locked ? '<span class="sr">, not open yet</span>' : '') + '</span><span class="len">' + clock(v.seconds) + '</span></button></li>';
+            }).join('') + '</ol></div>' : '') + '</div>';
         }).join('') : '') +
         (view ? '' : '<div class="card"><h3>Share your playing</h3><p class="dim" style="margin-top:8px">Record yourself at the piano and send it to Bryant.</p><div class="row"><a class="soft" href="' + LINKS.share + '" target="_blank" rel="noopener">Record and send</a></div></div>');
     },
@@ -486,12 +536,27 @@
     mailWho: function (e, b) { var w = mailer.who.filter(function (x) { return x.email === e && x.student === b.dataset.s; })[0]; mailSay('portal_remind_person', { p_email: e, p_student: w.student, p_on: !w.on }, function () { w.on = !w.on; }); },
     only: function () { alertBar(SAY.viewing); },
     set: function (i) { openSet = +i === openSet ? -1 : +i; draw(); var b = $('#set-' + i); b.focus({ preventScroll: true }); if (openSet >= 0) { var y = b.getBoundingClientRect().top; if (y < 70 || y > innerHeight * .6) scrollBy(0, y - 80); } },
+    pupil: function (id) { if (id === pupil) return; pupil = id; openSet = -1; lessonsFor().then(draw); },
     watch: function (id) {
-      var p = id.split('.'), s = sets[+p[0]], k = +p[1], v = s.videos[k], ok = /^\w{6,20}$/.test(v.file || '');
+      var p = id.split('.'), s = sets[+p[0]], k = +p[1], v = s.videos[k], ok = /^\w{6,20}$/.test(v.file || ''), req = v.must && !v.done && !D.teacher && !!D.students.length, nx = s.videos[k + 1], prev = k && !s.videos[k - 1].locked;
+      if (v.locked) return;
+      stopWatch();
       show('<h2 id="sheetT" class="vt">' + esc(v.title) + '</h2><p class="dim" style="margin-top:6px">' + esc(s.title) + ', lesson ' + (k + 1) + ' of ' + s.videos.length + '</p>' +
         (ok ? '<div class="video"><iframe src="https://app.membership.io/file/' + v.file + '/embed" title="' + esc(v.title) + '" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></div>' : '<div class="video"><p>' + (demo ? 'Anyone can open this preview, so this lesson stays closed here. Students see it once they sign in. To watch one play now, open First Steps, then Engine Engine Number 9.' : 'This lesson isn\'t ready yet.') + '</p></div>') +
-        '<div class="row">' + (k ? '<button class="soft" data-w="' + p[0] + '.' + (k - 1) + '">Lesson before</button>' : '') + (k < s.videos.length - 1 ? '<button class="soft" data-w="' + p[0] + '.' + (k + 1) + '">Next lesson</button>' : '') + '</div>');
-      all('[data-w]', sheet).forEach(function (b) { b.addEventListener('click', function () { DO.watch(b.dataset.w); }); });
+        (req ? '<p class="dim" id="firstSay" role="status" style="margin-top:14px">' + (view ? 'This is what ' + esc(first(view.name)) + ' watches next. Watching it here doesn\'t count for them.' : demo ? 'On this preview, 5 seconds count as the whole video.' : 'Watch it to the end, and the next one opens.') + '</p>' : '') +
+        '<div class="row">' + (prev ? '<button class="soft" data-w="' + p[0] + '.' + (k - 1) + '">Lesson before</button>' : '') + (nx && !req && !nx.locked ? '<button class="soft" data-w="' + p[0] + '.' + (k + 1) + '">Next lesson</button>' : '') + '<span id="firstGo"></span></div>');
+      var wire = function () { all('[data-w]', sheet).forEach(function (b) { b.onclick = function () { DO.watch(b.dataset.w); }; }); }; wire();
+      if (!req || view || !ok) return;
+      var say = function (t) { var e = $('#firstSay', sheet); if (e) e.textContent = t; }, kid = pupil, mine = $('.video iframe', sheet);
+      var save = function () {
+        call('portal_watched', { p_student: kid, p_file: v.file }).then(function (r) {
+          if (kid !== pupil) return; sets = r; draw();
+          var F = firsts(), after = F.next ? F.next.id : nx ? p[0] + '.' + (k + 1) : ''; if ($('.video iframe', sheet) !== mine) return; // another lesson, or none, is open by now
+          say(F.next ? 'Watched. The next one is open.' : 'That\'s all ' + count(F.all.length).toLowerCase() + '. Every video lesson is open now.');
+          $('#firstGo', sheet).innerHTML = after ? '<button class="soft" data-w="' + after + '">' + (F.next ? 'Next lesson' : 'Go to your next lesson') + '</button>' : ''; wire();
+        }, function () { if ($('.video iframe', sheet) !== mine) return; say('That didn\'t save. Check your internet connection and try again.'); $('#firstGo', sheet).innerHTML = '<button class="soft" id="firstAgain">Try again</button>'; $('#firstAgain', sheet).onclick = function () { $('#firstGo', sheet).innerHTML = ''; save(); }; });
+      };
+      follow(v, function (what) { if (what === 'done') save(); else say('You skipped part of this one. Go back and watch the part you missed, and the next one opens.'); });
     },
     move: function (id) {
       var l = lesson(id), again = function () { times('Find a new time for ' + whose(l.student), mins(l), function (t) {

@@ -21,7 +21,8 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
   var payments = [['rivers', '2026-12-02', 450], ['rivers', '2026-11-03', 450], ['rivers', '2026-10-02', 450], ['okoro', '2027-01-02', 260], ['okoro', '2026-12-01', 260]].map(function (v, i) { return { id: 'P' + i, payer: v[0], paid_on: v[1], total: v[2], refund: false }; });
   // the video lessons' names and lengths are the real ones from the Hub. Only the video that is already open in One Path Away has its address here; the others come from the server after sign-in
   var watch = [
-    ['First Steps', 'Placement, precision and posture, the way you sit and touch the keys.', [['Feet, seat and fingertips', 89], ['Finding your fingertips', 102], ['The one note exercise', 161], ['Breath and the chromatic scale', 205], ['Playing with the drums', 259], ['Engine Engine Number 9', 311, 'w2Va5ZmRqM']], 'Start here'],
+    // STAND-INS until the edited mindset videos are ready: the names are made up, and each one plays the Engine Engine video. A 4th value of 1 means it comes first
+    ['First Steps', 'Placement, precision and posture, the way you sit and touch the keys.', [['Mindset video 1 (stand-in)', 311, 'w2Va5ZmRqM', 1], ['Mindset video 2 (stand-in)', 311, 'w2Va5ZmRqM', 1], ['Mindset video 3 (stand-in)', 311, 'w2Va5ZmRqM', 1], ['Mindset video 4 (stand-in)', 311, 'w2Va5ZmRqM', 1], ['Mindset video 5 (stand-in)', 311, 'w2Va5ZmRqM', 1], ['Feet, seat and fingertips', 89], ['Finding your fingertips', 102], ['The one note exercise', 161], ['Breath and the chromatic scale', 205], ['Playing with the drums', 259], ['Engine Engine Number 9', 311, 'w2Va5ZmRqM']], 'Start here'],
     ['First songs to play along', 'Two black keys, three black keys, then a tune you know.', [['I Love Pizza, two black keys', 133], ['I Love Making Snowballs, three black keys', 116], ['A Tisket, A Tasket', 154]], 'Start here'],
     ['Reading notes, phase one', 'From C3 to G4, the first ten notes on the staff.', [['The G and F clefs, and middle C', 172], ['C4, G4 and F3', 194], ['C4 to G4, one at a time', 274], ['C4 to G4 in 60 seconds', 102], ['Five notes in 30 seconds', 162], ['Mixed notes, 30 then 15 seconds', 119], ['Bass clef notes in 60 seconds', 200], ['Bass clef, 45 seconds', 97], ['C3 to G3 in 30 seconds', 81], ['Ten notes in 60 seconds', 110], ['Ten notes in 45 seconds', 91], ['Ten notes in 30 seconds', 113], ['Ten notes in 20 seconds', 127]], 'Read music'],
     ['Reading notes, phase two', 'More of the staff, from G3 to D5.', [['G3 to D5 in 60 seconds', 219], ['G3 to D5 in 45 seconds', 200], ['G3 to D5 in 30 seconds', 145]], 'Read music'],
@@ -43,7 +44,7 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
     ['Gospel', 'Learn a whole song, a piece at a time.', [['Oh How I Love Jesus, part 1', 323], ['Oh How I Love Jesus, part 2', 351], ['Oh How I Love Jesus, part 3', 758], ['Amazing, by Darrell Walls', 598]], 'Songs and improvising'],
     ['Piano duet: In Defense of Liberty', 'The tricky bars, one spot at a time.', [['Bars 66 to 69', 140], ['Bar 82', 143], ['Bar 86', 327]], 'Songs and improvising'],
     ['Before you play', 'Get set up, and get your mind ready.', [['Set up Zoom for your lesson', 139], ['The belief audit', 65]], 'Good to know']
-  ].map(function (s) { return { title: s[0], note: s[1], part: s[3], videos: s[2].map(function (v) { return { title: v[0], seconds: v[1], file: v[2] || '' }; }) }; });
+  ].map(function (s) { return { title: s[0], note: s[1], part: s[3], videos: s[2].map(function (v) { return { title: v[0], seconds: v[1], file: v[2] || '', must: !!v[3] }; }) }; });
   var HOURS = [[9, 20], [9, 19], [9, 20], [9, 19], [9, 17], [9, 15], null];
   var load = function () { try { return JSON.parse(sessionStorage.getItem('portalDemo')) || []; } catch (e) { return keep.r || []; } };
   var save = function (r) { keep.r = r; try { sessionStorage.setItem('portalDemo', JSON.stringify(r)); } catch (e) {} };
@@ -56,6 +57,7 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
     return out;
   };
   var mine = function (i) { return (sees[me()] || [[], []])[i]; }, fail = function (m) { throw new Error(m); };
+  var firstDone = function () { try { return JSON.parse(sessionStorage.getItem('portalDemoFirst')) || {}; } catch (e) { return keep.first || {}; } };
   var calls = {
     portal_me: function () {
       var s = mine(0), p = mine(1), has = function (a, k) { return function (x) { return a.indexOf(x[k]) >= 0; }; };
@@ -65,7 +67,13 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
         requests: load().filter(has(s, 'student')).filter(function (r) { return r.status !== 'withdrawn'; }).reverse(),
         payers: p.map(function (k) { return { id: k, name: payers[k] }; }), invoices: invoices.filter(has(p, 'payer')), payments: payments.filter(has(p, 'payer')) };
     },
-    portal_watch: function () { return sees[me()] ? watch : fail('no_access'); },
+    // the same rule as the server: a student sees the first required lesson they haven't watched, and nothing after it until all of them are done
+    portal_watch: function (a) {
+      if (!sees[me()]) fail('no_access'); var st = a.p_student || mine(0)[0], did = st ? firstDone()[st] || 0 : 99, n = 0;
+      var need = watch.reduce(function (t, s) { return t + s.videos.filter(function (v) { return v.must; }).length; }, 0);
+      return watch.map(function (s) { return { title: s.title, note: s.note, part: s.part, videos: s.videos.map(function (v) { var i = v.must ? n++ : -1, done = v.must && !!st && i < did, shut = !!st && did < need && !done && i !== did; return { title: v.title, seconds: v.seconds, must: v.must, done: done, locked: shut, file: shut ? null : v.file }; }) }; });
+    },
+    portal_watched: function (a) { var st = a.p_student || mine(0)[0], d = firstDone(); if (mine(0).indexOf(st) < 0) fail('no_access'); d[st] = (d[st] || 0) + 1; try { sessionStorage.setItem('portalDemoFirst', JSON.stringify(d)); } catch (e) { keep.first = d; } return calls.portal_watch({ p_student: st }); },
     portal_open_times: function (a) { return mine(0).length ? free(a.p_minutes) : fail('no_access'); },
     portal_ask: function (a) {
       if (mine(0).indexOf(a.p_student) < 0) fail('no_access');
