@@ -10386,7 +10386,7 @@ function lvStops(st, start){
 // extra, a picker between the name and the stops; start, a "Start here" on the next stop
 function lvCard(title, sub, color, rows, o){
   o = o || {}; rows = rows.flat();
-  const next = Math.max(0, rows.findIndex(x => !x.n)), plain = rows.every(x => x.plain), dots = plain ? [] : rows.map(x => x.n > 0);
+  const next = Math.max(0, rows.findIndex(x => !x.n)), plain = rows.every(x => x.plain), dots = plain ? [] : o.dots || rows.map(x => x.n > 0);
   setTimeout(lvScrollNext, 0);
   return '<section class="lv-card lpath lv-model" style="--c:' + color + '">' + lvHead(o.kick || '', title, dots, sub, rows[next].attrs, title + ', open ' + rows[next].label.replace(/^./, c => c.toLowerCase())) + (o.extra ? '<div class="rh-pick">' + o.extra + '</div>' : '') +
     lvStops(rows.map((x, i) => ({ attrs: x.attrs, label: x.label, in: i + 1, stars: plain ? null : x.n, next: !plain && i === next && !x.n, pill: '<span class="kp-tag w"><span>' + (o.words ? o.words[i] : x.detail) + '</span></span>' })), o.start) + '</section>';
