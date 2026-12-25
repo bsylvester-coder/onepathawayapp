@@ -21,13 +21,16 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
   var payments = [['rivers', '2026-12-02', 450], ['rivers', '2026-11-03', 450], ['rivers', '2026-10-02', 450], ['okoro', '2027-01-02', 260], ['okoro', '2026-12-01', 260]].map(function (v, i) { return { id: 'P' + i, payer: v[0], paid_on: v[1], total: v[2], refund: false }; });
   // the video lessons' names and lengths are the real ones from the Hub. Only the video that is already open in One Path Away has its address here; the others come from the server after sign-in
   var watch = [
-    ['One Finger Tip Away', 'Placement, precision and posture, the way you sit and touch the keys.', [['Feet, seat and fingertips', 89], ['Finding your fingertips', 103], ['The one note exercise', 161], ['Breath and the chromatic scale', 205], ['Playing with the drums', 260]]],
-    ['Reading notes, phase one', 'From C3 to G4, the first ten notes on the staff.', [['The G and F clefs, and middle C', 172], ['C4, G4 and F3', 194], ['C4 to G4, one at a time', 274], ['C4 to G4 in 60 seconds', 102], ['Five notes in 30 seconds', 162], ['Mixed notes, 30 then 15 seconds', 119], ['Bass clef notes in 60 seconds', 200], ['Bass clef, 45 seconds', 97], ['C3 to G3 in 30 seconds', 81], ['Ten notes in 60 seconds', 110], ['Ten notes in 45 seconds', 91], ['Ten notes in 30 seconds', 113], ['Ten notes in 20 seconds', 127]]],
-    ['Reading notes, phase two', 'More of the staff, from G3 to D5.', [['G3 to D5 in 60 seconds', 219], ['G3 to D5 in 45 seconds', 200], ['G3 to D5 in 30 seconds', 145]]],
-    ['The five note C major scale', 'Your first five notes, one hand and then both.', [['Right hand', 154], ['Left hand', 173], ['Both hands', 175]]],
-    ['C major scale mastery', 'The whole scale in small clusters.', [['Clusters, right hand', 556], ['Clusters, left hand', 607], ['Clusters, both hands', 621], ['Contrary motion: beet, cherry, jelly', 603]]],
-    ['Songs', 'Learn a whole song, a piece at a time.', [['Engine Engine Number 9', 312, 'w2Va5ZmRqM'], ['Oh How I Love Jesus, part\u00a01', 324], ['Oh How I Love Jesus, part\u00a02', 352], ['Oh How I Love Jesus, part\u00a03', 760]]]
-  ].map(function (s) { return { title: s[0], note: s[1], videos: s[2].map(function (v) { return { title: v[0], seconds: v[1], file: v[2] || '' }; }) }; });
+    ['First Steps', 'Placement, precision and posture, the way you sit and touch the keys.', [['Feet, seat and fingertips', 89], ['Finding your fingertips', 102], ['The one note exercise', 161], ['Breath and the chromatic scale', 205], ['Playing with the drums', 259], ['Engine Engine Number 9', 311, 'w2Va5ZmRqM']], 'Start here'],
+    ['Reading notes, phase one', 'From C3 to G4, the first ten notes on the staff.', [['The G and F clefs, and middle C', 172], ['C4, G4 and F3', 194], ['C4 to G4, one at a time', 274], ['C4 to G4 in 60 seconds', 102], ['Five notes in 30 seconds', 162], ['Mixed notes, 30 then 15 seconds', 119], ['Bass clef notes in 60 seconds', 200], ['Bass clef, 45 seconds', 97], ['C3 to G3 in 30 seconds', 81], ['Ten notes in 60 seconds', 110], ['Ten notes in 45 seconds', 91], ['Ten notes in 30 seconds', 113], ['Ten notes in 20 seconds', 127]], 'Read music'],
+    ['Reading notes, phase two', 'More of the staff, from G3 to D5.', [['G3 to D5 in 60 seconds', 219], ['G3 to D5 in 45 seconds', 200], ['G3 to D5 in 30 seconds', 145]], 'Read music'],
+    ['The five note C major scale', 'Your first five notes, one hand and then both.', [['Right hand', 154], ['Left hand', 173], ['Both hands', 175]], 'Scales and chords'],
+    ['C major scale mastery', 'The whole scale in small clusters.', [['Clusters, right hand', 556], ['Clusters, left hand', 607], ['Clusters, both hands', 621], ['Contrary motion: beet, cherry, jelly', 603]], 'Scales and chords'],
+    ['C melodic minor', 'Learn C minor and D minor, then put them together.', [['C minor, with pineapple', 519], ['D minor', 467], ['C melodic minor', 561]], 'Scales and chords'],
+    ['The Path: Do Re', 'Start with two notes, Do and Re.', [['One Path Away 1.1', 500]], 'Songs and improvising'],
+    ['Improvise: licks in all 12 keys', 'Blues, gospel and jazz, one lick at a time.', [['Impro Lick 1, right hand', 315], ['Impro Lick 1, left hand', 374]], 'Songs and improvising'],
+    ['Gospel', 'Learn a whole song, a piece at a time.', [['Oh How I Love Jesus, part\u00a01', 323], ['Oh How I Love Jesus, part\u00a02', 351], ['Oh How I Love Jesus, part\u00a03', 758]], 'Songs and improvising']
+  ].map(function (s) { return { title: s[0], note: s[1], part: s[3], videos: s[2].map(function (v) { return { title: v[0], seconds: v[1], file: v[2] || '' }; }) }; });
   var HOURS = [[9, 20], [9, 19], [9, 20], [9, 19], [9, 17], [9, 15], null];
   var load = function () { try { return JSON.parse(sessionStorage.getItem('portalDemo')) || []; } catch (e) { return keep.r || []; } };
   var save = function (r) { keep.r = r; try { sessionStorage.setItem('portalDemo', JSON.stringify(r)); } catch (e) {} };
@@ -66,6 +69,26 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
       return { requests: load().filter(function (r) { return r.status !== 'withdrawn'; }).reverse().map(function (r) { return Object.assign({}, r, { student: students[r.student][0] }); }),
         people: Object.keys(sees).slice(0, 3).map(function (e) { return { email: e, students: sees[e][0].map(function (k) { return students[k][0]; }), payers: sees[e][1].map(function (k) { return payers[k]; }) }; }) };
     },
+    // the teacher's student list, and one student's account read-only
+    portal_view_list: function () {
+      if (me() !== 'bryant@example.com') fail('no_access');
+      return { students: Object.keys(students).map(function (k) { return { id: k, name: students[k][0], app: k === 'sam' ? null : 'try-' + k }; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }), app_only: [{ app: 'try-alex', name: 'alexp' }] };
+    },
+    portal_view_me: function (a) {
+      if (me() !== 'bryant@example.com') fail('no_access'); if (!students[a.p_student]) fail('student');
+      var k = a.p_student, my = function (x) { return x.student === k; };
+      return { view: true, teacher: false, notice_hours: 48, students: [{ id: k, name: students[k][0], minutes: students[k][1] }], lessons: lessons.filter(my).sort(function (a, b) { return a.starts - b.starts; }).map(function (l) { return { id: l.id, student: l.student, starts: iso(l.starts), ends: iso(l.ends) }; }),
+        requests: load().filter(my).filter(function (r) { return r.status !== 'withdrawn'; }).reverse(), payers: [], invoices: [], payments: [] };
+    },
+    // the teacher's own week. These extra names are made up too
+    portal_view_week: function () {
+      if (me() !== 'bryant@example.com') fail('no_access');
+      var more = [[3, 14, 0, 'Iris Bell', 30], [3, 15, 0, 'Noor Haddad', 45], [4, 10, 0, 'Ruth Adeyemi', 60], [4, 18, 0, 'Eli Marsh', 30], [5, 10, 0, 'Lena Fox', 45], [5, 15, 0, 'Ivy Chen', 30], [5, 17, 0, 'Marcus Hale', 60], [6, 9, 0, 'June Park', 60], [6, 15, 30, 'Nia Brooks', 30], [6, 16, 0, 'Ben Brooks', 30], [7, 11, 0, 'Omar Haddad', 45], [7, 14, 0, 'Ada Quinn', 45], [8, 10, 0, 'Tess Wood', 60], [8, 13, 0, 'Hugo Reyes', 30]], out = [];
+      for (var w = 0; w < 4; w++) more.forEach(function (x, i) { var t = at(x[0] + w * 7, x[1], x[2]); out.push({ id: 'W' + w + '.' + i, student: 'made-up', name: x[3], starts: iso(t), ends: iso(t + x[4] * 6e4) }); });
+      lessons.forEach(function (l) { if (l.starts < at(31, 0)) out.push({ id: l.id, student: l.student, name: students[l.student][0], starts: iso(l.starts), ends: iso(l.ends) }); });
+      return { copied_at: iso(NOW - 2 * H), lessons: out.sort(function (a, b) { return a.starts < b.starts ? -1 : 1; }) };
+    },
+    portal_view_times: function (a) { return me() === 'bryant@example.com' ? free(a.p_minutes) : fail('no_access'); },
     portal_decide: function (a) { if (me() !== 'bryant@example.com') fail('no_access'); var all = load(), r = all.filter(function (x) { return x.id === a.p_id && x.status === 'waiting'; })[0]; if (r) { r.status = a.p_yes ? 'approved' : 'declined'; save(all); } return !!r; }
   };
   return {
