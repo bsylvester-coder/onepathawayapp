@@ -512,6 +512,7 @@
 
   // Which sign-in to open: the one the address asks for, else the one used here last, else the student's code when there is one (it shows the least).
   function start() {
+    if (demo && window.SHARE && location.hash === '#share') { history.replaceState(null, '', location.pathname + location.search); demo.setMe('code:maya'); tab = 'learn'; return open().then(function () { DO.share(''); }); } // a preview's link straight to the recorder
     if (demo) { var m = demo.me(), c = byCode(); return m && (!way || (way === 'scan' ? c : way === 'teacher' ? m === 'bryant@example.com' : !c)) ? open() : gate(); }
     var k = kept();
     if (k && (way === 'scan' || !way && keep.get('portalWay') !== 'email')) { code = k; return open(); }
