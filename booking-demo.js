@@ -3,7 +3,7 @@
 // ?real=1 on a preview talks to the real server part instead, for Bryant's own test
 window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && !/[?&]real=1/.test(location.search) ? (function () {
   var M = 6e4, H = 36e5, D = 864e5, KEY = 'bookingDemo4', HOME = 'America/New_York', mem = null, now = function () { return Date.now(); };
-  var STUDENTS = { maya: ['Maya Rivers', 30], theo: ['Theo Rivers', 45], sam: ['Sam Okoro', 60] }, MINE = ['maya', 'theo'];
+  var STUDENTS = { maya: ['Maya Rivers', 30], theo: ['Theo Rivers', 45], sam: ['Sam Okoro', 60] }, Q = new URLSearchParams(location.search), MINE = (Q.get('who') || 'maya,theo').split(',').filter(function (k) { return STUDENTS[k]; });
   var HOURS = [[9, 20], [9, 19], [9, 20], [9, 19], [9, 17], [9, 15], null], OPENS = '2027-01-03'; // Sunday first, Eastern Time; closed until then
   // Eastern wall clock -> the moment it names (n days after a date, h hours in), right on both sides of a clock change
   var at = function (day, n, h) { var u = Date.parse(day + 'T00:00:00Z') + n * D + h * H, off = function (t) { var p = {}; new Intl.DateTimeFormat('en-US', { timeZone: HOME, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(t)).forEach(function (x) { p[x.type] = +x.value; }); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - t; }, a = u - off(u); return u - off(a); };
@@ -48,6 +48,7 @@ window.BOOKING_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) && 
   var TABS = [['schedule', 'New student', 'schedule.html'], ['join', 'Join link', 'discovery-call.html#c1.made-up-jordan'], ['weekly', 'Current student', 'weekly.html'], ['requests', 'Your side', 'requests.html']];
   return {
     now: now, load: load, students: STUDENTS, zone: function () { return new URLSearchParams(location.search).get('zone'); }, // ?zone=Africa/Lagos tries the page as someone there
+    qr: Q.has('qr'),
     bar: function (page) { return '<div class="demo"><p><b>Preview.</b> Every name and lesson here is made up, and no email goes out. Try it as:</p><nav aria-label="Preview">' + TABS.map(function (t) { return '<a href="' + t[2] + '"' + (t[0] === page ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('') + '<button type="button" id="fresh">Start over</button></nav></div>'; },
     wire: function () { document.getElementById('fresh').addEventListener('click', function () { mem = null; try { localStorage.removeItem(KEY); } catch (e) {} location.href = location.pathname; }); },
     call: function (name, a) { return new Promise(function (ok, no) { setTimeout(function () { try { var v = load(), r = calls[name](v, a || {}); save(v); ok(JSON.parse(JSON.stringify(r))); } catch (e) { no(e); } }, 160); }); }
