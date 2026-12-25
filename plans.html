@@ -30,7 +30,6 @@
   .how>b{font-weight:700;font-size:18px;color:#fff}.how p{margin:8px 0 0;color:#d9d9e6}
   .terms{padding-top:13px;border-top:1px solid rgba(255,255,255,.12);color:#dcdcea;font-size:15px;line-height:1.4}
   .real{margin:0;font-weight:600}
-  .when{margin:0;display:grid;gap:10px;padding:16px 18px;border-radius:20px;text-align:center;font-size:16px;background:rgba(98,184,240,.13);box-shadow:inset 0 0 0 1.4px rgba(98,184,240,.6)}.when span{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.when a{display:inline-grid;place-items:center;min-height:44px;padding:6px 17px;border-radius:22px;font-weight:700;font-size:15.5px;color:#d9effd;text-decoration:none;box-shadow:inset 0 0 0 1.4px rgba(98,184,240,.7)}.when [aria-current]{background:#a9d9fa;color:#0f1020;box-shadow:none}
   .fine{margin:4px 0 0;color:#a9a9ba;font-size:14px;text-align:center}
   /* Bryant (Dec 24): short, bold lines about what the player gets, over a picture */
   .gain{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0;padding:0;list-style:none}
@@ -38,7 +37,7 @@
   .gain b{text-align:center;text-wrap:balance;font-weight:800;font-size:22px;line-height:1.16;letter-spacing:-.01em;color:#fff;text-shadow:0 1px 14px #0f1020,0 0 4px #0f1020}
   @media (max-width:560px){.gain{grid-template-columns:1fr}.gain b{font-size:27px}}
   @media (max-width:400px){a.card{padding:18px 17px 15px}.price{font-size:36px}.name{font-size:20px}}
-</style><script src="pay.js"></script></head>
+</style><script src="pay.js"></script><script src="start.js"></script></head>
 <body><main>
 <!-- his logo first, in the same place on every page a buyer passes through. Here it leads back to his website, where most buyers come from. -->
 <header class="top" style="padding:0"><a href="https://durhammusicacademy.com"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"></a><p>One Path Away</p><h1>Choose your app plan</h1></header>
@@ -69,7 +68,7 @@
 <section class="how">
   <b>How it works</b>
   <ol>
-    <li>Choose your plan and pay. Use an email you can open, because it's how you sign in. Stripe shows any sales tax before you pay.</li>
+    <li>Choose your plan, answer four quick questions, and pay. Use an email you can open, because it's how you sign in. Stripe shows any sales tax before you pay.</li>
     <li>You can start playing right away. Open <a href="/">One Path Away</a>, type that email, then type the code we send to it.</li>
     <li>Your plan renews by itself. Cancel any time in My practice, and you keep the time you paid for.</li>
   </ol>
@@ -79,6 +78,5 @@
 <p class="fine">Durham Music Academy LLC · <a href="privacy.html">Privacy policy</a></p>
 </main><script>
   if (OPA_PAY.real) { var rl = document.getElementById('real'); rl.textContent = OPA_PAY.real; rl.hidden = false; }
-  OPA_PAY.wire(document, true);
-  if (OPA_PAY.preview) document.getElementById('real').insertAdjacentHTML('afterend', '<p class="when"><b>Preview: when do the welcome questions come?</b><span>' + [['after', 'After paying'], ['before', 'Before paying']].map(function (x) { return '<a href="plans.html?ask=' + x[0] + '"' + (OPA_PAY.ask === x[0] ? ' aria-current="true"' : '') + '>' + x[1] + '</a>'; }).join('') + '</span></p>');
+  OPA_PAY.wire(document, true); OPA_START.held(); // answers older than 7 days are thrown away here
 </script></body></html>

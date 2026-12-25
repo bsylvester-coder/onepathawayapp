@@ -16,8 +16,8 @@
   var m = document.getElementById('m'), key = (/[?&]plan=(\w+)/.exec(location.search) || [])[1] || 'monthly', before = OPA_PAY.ask === 'before', plan = OPA_PAY.plan(key);
   if (OPA_PAY.preview) m.insertAdjacentHTML('beforeend', '<p class="demo"><b>Preview.</b> ' + (before ? 'A new person sees this after Choose Plan, before they pay.' : 'A new member sees this in the app, right after they pay and sign in.') + ' Nothing you pick here is saved.</p>');
   if (!before && !OPA_PAY.preview) location.replace('/'); // in the app itself then
-  else var s = OPA_START.show(m, { start: OPA_PAY.preview ? null : OPA_START.held(), done: function (a) {
-    if (before) { if (!OPA_PAY.preview) OPA_START.hold(a, OPA_PAY.email()); location.href = OPA_PAY.preview ? 'welcome.html?try&plan=' + encodeURIComponent(key) : OPA_PAY.link(plan.link); return; }
+  else var s = OPA_START.show(m, { start: OPA_PAY.preview ? null : OPA_START.held(), last: before ? 'Go to payment' : '', outName: 'Back to the plans', out: before ? function () { location.href = 'plans.html'; } : null, done: function (a) {
+    if (before) { if (!OPA_PAY.preview) { OPA_START.hold(a); try { sessionStorage.setItem('opaAsked', '1'); } catch (e) {} } location.href = OPA_PAY.preview ? 'welcome.html?try&plan=' + encodeURIComponent(key) : OPA_PAY.link(plan.link); return; }
     s.close(); m.innerHTML = '<div class="end"><header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p>Preview</p><h1>And they\'re in the app</h1></header><p>From here a new member goes straight to Home. They aren\'t asked again.</p><a class="go" href="start.html">See the questions again</a><p><a href="plans.html" style="color:#ffe39a;font-weight:600">Back to the plans</a></p></div>'; scrollTo(0, 0);
   } });
 </script></body></html>

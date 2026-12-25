@@ -20,7 +20,7 @@ window.OPA_START = (function () {
         ['hands', 'I struggle when I try to play different rhythms with both hands'], ['time', "It's hard to keep time with the metronome"], ['tired', 'My hands get tired'], ['bored', 'I get bored practicing'],
         ['sound', "I practice a lot, but still doesn't sound the way I want it to"]] }
   ];
-  var KEY = 'opaStart', DAYS = 30;
+  var KEY = 'opaStart', DAYS = 7;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   // only answers that can be given, in the questions' own order. Null when one that is needed is missing
   function clean(a) {
@@ -28,9 +28,10 @@ window.OPA_START = (function () {
     if (ok) Q.forEach(function (q) { var v = Array.isArray(a[q.k]) ? a[q.k] : []; v = q.a.map(function (x) { return x[0]; }).filter(function (x) { return v.indexOf(x) >= 0; }); if (v.length > q.many || !v.length && !q.skip) ok = false; out[q.k] = v; });
     return ok ? out : null;
   }
-  // Answers wait on this device only until they are saved: given before paying, or when the save didn't go through. email: whose they are, when that is known
+  // Answers wait on this device only until they are saved: given before paying, or when the save didn't go through. Someone who leaves without paying has sent
+  // nothing anywhere: no email is kept with them, and after 7 days they are thrown away. email: whose they are, once they are signed in
   function hold(a, email) { try { localStorage.setItem(KEY, JSON.stringify({ a: a, e: email || '', t: Date.now() })); } catch (e) {} }
-  function held(email) { try { var h = JSON.parse(localStorage.getItem(KEY)); return h && Date.now() - h.t < DAYS * 864e5 && (!h.e || !email || h.e === email) ? clean(h.a) : null; } catch (e) { return null; } }
+  function held(email) { try { var h = JSON.parse(localStorage.getItem(KEY)); if (h && !(Date.now() - h.t < DAYS * 864e5)) { drop(); h = null; } return h && (!h.e || !email || h.e === email) ? clean(h.a) : null; } catch (e) { return null; } }
   function drop() { try { localStorage.removeItem(KEY); } catch (e) {} }
 
   var CSS = '.ws{position:relative;width:100%;max-width:640px;margin:0 auto;padding:max(24px,4vh,env(safe-area-inset-top,0px)) 20px max(28px,env(safe-area-inset-bottom,0px));color:#ececf1;font:500 17px/1.45 Montserrat,-apple-system,system-ui,sans-serif;text-align:center;-webkit-font-smoothing:antialiased}' +
@@ -56,7 +57,7 @@ window.OPA_START = (function () {
   var C = ['#7fd98c', '#f5c542', '#62b8f0', '#f27bb0'], TICK = '<i aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.500l3.300 3.300L13 5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
 
   /* Shows the questions one at a time in box. o.done(answers) runs at the end and may give back a promise: false or a failure keeps the person here, with a way on.
-     o.out: a Sign out link, only in the app. o.start: answers to begin with */
+     o.out: a way out under the first question, called o.outName. o.last: the last button's words. o.start: answers to begin with */
   function show(box, o) {
     if (!document.getElementById('wsCss')) { var s = document.createElement('style'); s.id = 'wsCss'; s.textContent = CSS; document.head.append(s); }
     var at = 0, A = {}, tries = 0, el = document.createElement('div'), $ = function (x) { return el.querySelector(x); };
@@ -66,11 +67,11 @@ window.OPA_START = (function () {
       el.innerHTML = '<img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><div class="ws-bar" aria-hidden="true">' + Q.map(function (x, i) { return '<i style="--c:' + C[i] + '"' + (i <= at ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
         '<p class="ws-n">Question ' + (at + 1) + ' of ' + Q.length + '</p><h1 tabindex="-1" id="wsQ">' + esc(q.q) + '</h1><p class="ws-h" id="wsH">' + esc(q.hint) + '</p>' +
         '<fieldset class="ws-a' + (q.wide ? ' wide' : '') + (one ? ' one' : '') + '" aria-labelledby="wsQ" aria-describedby="wsH">' + q.a.map(function (a) {
-          return '<label><input type="' + (one ? 'radio' : 'checkbox') + '" name="ws" value="' + a[0] + '"' + (A[q.k].indexOf(a[0]) >= 0 ? ' checked' : '') + '>' + TICK + '<span>' + esc(a[1]) + (a[2] ? '<small>' + esc(a[2]) + '</small>' : '') + '</span></label>'; }).join('') + '</fieldset>' +
-        '<p class="ws-f" role="status"></p><button type="button" class="ws-go"></button>' + (at ? '<button type="button" class="ws-l" data-b>Go back</button>' : o.out ? '<button type="button" class="ws-l" data-o>Sign out</button>' : '') +
+          return '<label><input type="' + (one ? 'radio' : 'checkbox') + '" name="ws" autocomplete="off" value="' + a[0] + '"' + (A[q.k].indexOf(a[0]) >= 0 ? ' checked' : '') + '>' + TICK + '<span>' + esc(a[1]) + (a[2] ? '<small>' + esc(a[2]) + '</small>' : '') + '</span></label>'; }).join('') + '</fieldset>' +
+        '<p class="ws-f" role="status"></p><button type="button" class="ws-go"></button>' + (at ? '<button type="button" class="ws-l" data-b>Go back</button>' : o.out ? '<button type="button" class="ws-l" data-o>' + esc(o.outName || 'Sign out') + '</button>' : '') +
         '<p class="ws-p">Only Bryant at Durham Music Academy sees your answers. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>';
       var go = $('.ws-go'), say = function (t) { $('.ws-f').textContent = t || ''; };
-      var mark = function () { $('.ws-a').classList.toggle('full', !one && q.many < q.a.length && A[q.k].length >= q.many); go.textContent = last ? 'Finish' : q.skip && !A[q.k].length ? 'Skip' : 'Continue'; };
+      var mark = function () { $('.ws-a').classList.toggle('full', !one && q.many < q.a.length && A[q.k].length >= q.many); go.textContent = last ? o.last || 'Finish' : q.skip && !A[q.k].length ? 'Skip' : 'Continue'; };
       el.querySelectorAll('.ws-a input').forEach(function (i) { i.addEventListener('change', function () {
         var v = A[q.k], n = v.indexOf(i.value); say();
         if (one) A[q.k] = [i.value];
