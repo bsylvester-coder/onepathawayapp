@@ -119,7 +119,7 @@
     var m = /^#(\w+)(?:=([\w-]+))?$/.exec(location.hash) || [], tab = PAGE[m[1]] ? m[1] : 'today', n = open().length;
     document.body.className = 'biz'; nav.hidden = false;
     nav.innerHTML = '<img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC">' + TABS.map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + ico(t[2]) + '<span>' + t[1] + '</span>' + (t[0] === 'questions' && n ? '<i aria-label="' + n + ' waiting">' + n + '</i>' : '') + '</a>'; }).join('');
-    app.innerHTML = bar() + PAGE[tab](m[2]) + '<p class="foot"><button type="button" class="plain" id="out">Sign out</button></p>';
+    app.innerHTML = bar() + '<a class="back" href="portal.html#teacher">&lsaquo; Teacher account</a>' + PAGE[tab](m[2]) + '<p class="foot"><button type="button" class="plain" id="out">Sign out</button></p>';
     $('#out').addEventListener('click', function () { signOut().then(function () { location.hash = ''; gate(); scrollTo(0, 0); }); });
     if (tab === 'people') { faces(); $('#look').addEventListener('input', function () { look = $('#look').value; faces(); }); }
     var f = $('#reply'); if (f) {
