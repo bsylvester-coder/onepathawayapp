@@ -111,7 +111,7 @@ window.OPA_START = (function () {
      and what is really in them, so change a line here when a section changes. Every plan opens all of it, and the page says so. n, c, i: the section's name, colour and
      drawing on Home. START: where to begin, by level. HELP: by challenge. MUSIC: by favorite music. Two answers that lead to one section share its stop. */
   var S = {
-    first: { n: 'First Steps', c: '#7fd98c', i: '<path d="M9 25v-9.5M9 15.5V6.5a2 2 0 0 1 4 0v8M13 14.5V4.5a2 2 0 0 1 4 0v10M17 14.5V6.5a2 2 0 0 1 4 0v10.5c0 4.5-3 8-7.5 8H12c-2.5 0-4-1.2-5.2-3L4 17.5a2 2 0 0 1 3.2-2.4L9 17"/>' },
+    first: { n: 'Warm-Up Zone', c: '#7fd98c', i: '<path d="M9 25v-9.5M9 15.5V6.5a2 2 0 0 1 4 0v8M13 14.5V4.5a2 2 0 0 1 4 0v10M17 14.5V6.5a2 2 0 0 1 4 0v10.5c0 4.5-3 8-7.5 8H12c-2.5 0-4-1.2-5.2-3L4 17.5a2 2 0 0 1 3.2-2.4L9 17"/>' },
     ear: { n: 'Ear Training', c: '#7c8cff', i: '<path d="M8 19c-2-2-3-4.5-3-7.5C5 6.5 9 3 14 3s9 3.5 9 8.5c0 4-2.5 5.5-4.5 7S16 22 16 23.5 14.5 26 13 26M10 12c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.5 2.5-2.5 3.5"/>' },
     rhythm: { n: 'Rhythm', c: '#5fd0d8', i: '<path d="M10 3h8l5 21H5zM8.5 17h11M14 17 21 6"/><circle cx="20" cy="7.5" r="2" fill="currentColor"/>' },
     notes: { n: 'Note Reading', c: '#c58cf0', i: '<path d="M11 21V5l11-2v15"/><ellipse cx="7.5" cy="21" rx="3.2" ry="2.4" fill="currentColor"/><ellipse cx="18.5" cy="18" rx="3.2" ry="2.4" fill="currentColor"/>' },
