@@ -1,23 +1,39 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0f1020">
-<title>Welcome questions, One Path Away</title>
-<!-- The welcome questions on a page of their own (start.js has them). Used only when pay.js says ask: 'before': Choose Plan opens this first, and Finish goes on to that
-     plan's payment page. The answers stay on this device until the person has paid and signed in; then the app saves them. On a preview it is also the practice for ask: 'after'. -->
+<title>Find your path, One Path Away</title>
+<!-- The quiz a new person takes before they see the prices (Bryant, Dec 25, 2026: "it's like a personalized quiz, that they're answering, before they even get into picking a price").
+     plans.html sends them here first. Four questions (start.js), then a path through the app made from their answers, then the plans. Anyone can skip to the prices or sign in.
+     The answers stay on this device until the person has paid and signed in; then the app saves them. -->
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="buyer.css">
-<style>.demo{width:min(600px,calc(100% - 32px));margin:14px auto 0;padding:12px 18px;border-radius:18px;background:rgba(98,184,240,.13);box-shadow:inset 0 0 0 1.4px rgba(98,184,240,.6);font-size:15px;text-align:center}.end{max-width:520px;margin:0 auto;padding:max(28px,5vh) 22px}.end p{margin:14px 0 0;text-align:center;color:#d6d6e4}.end .top p{color:#e5c88a}</style>
+<style>
+  .demo{width:min(600px,calc(100% - 32px));margin:14px auto 0;padding:12px 18px;border-radius:18px;background:rgba(98,184,240,.13);box-shadow:inset 0 0 0 1.4px rgba(98,184,240,.6);font-size:15px;text-align:center}
+  .hi{max-width:640px;margin:0 auto;padding:max(28px,5vh,env(safe-area-inset-top,0px)) 20px max(32px,env(safe-area-inset-bottom,0px));text-align:center}
+  .hi .top{padding:0}.hi .lede{margin:12px auto 0;max-width:30em;font-size:18px;color:#e4e4ee;text-wrap:balance}
+  .hi .pic{display:block;width:100%;height:auto;aspect-ratio:1200/545;object-fit:cover;object-position:50% 0;margin:22px 0 0;border-radius:24px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .hi .also{margin:14px 0 0;color:#d6d6e4}.hi .also a{display:inline-block;padding:9px 6px;color:#ffe39a;font-weight:600;text-underline-offset:3px}
+</style>
 <script src="pay.js"></script><script src="start.js"></script></head>
-<body><main id="m"></main>
-<noscript><p style="padding:24px;text-align:center">Turn on JavaScript in your browser to answer these.</p></noscript>
+<body><main id="m">
+<div class="hi" id="hi" hidden>
+  <header class="top"><a href="https://durhammusicacademy.com"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"></a><p>One Path Away</p><h1>Find your path at the piano</h1></header>
+  <p class="lede">Answer four quick questions. See where to start and what to play next.</p>
+  <img class="pic" src="site/headline-everyone.jpg" width="1200" height="800" alt="">
+  <a class="go" id="go" href="#" role="button">Find my path</a>
+  <p class="also"><a class="skip" href="plans.html">Just show me the prices</a></p>
+  <p class="also" style="margin-top:0">Already have a plan, or taking lessons? <a href="/">Sign in</a></p>
+</div></main>
+<noscript><p style="padding:24px;text-align:center"><a href="plans.html" style="color:#ffe39a">See the plans</a></p></noscript>
 <script>
-  var m = document.getElementById('m'), key = (/[?&]plan=(\w+)/.exec(location.search) || [])[1] || 'monthly', before = OPA_PAY.ask === 'before', plan = OPA_PAY.plan(key);
-  if (OPA_PAY.preview) m.insertAdjacentHTML('beforeend', '<p class="demo"><b>Preview.</b> ' + (before ? 'A new person sees this after Choose Plan, before they pay.' : 'A new member sees this in the app, right after they pay and sign in.') + ' Nothing you pick here is saved.</p>');
-  if (!before && !OPA_PAY.preview) location.replace('/'); // in the app itself then
-  else var s = OPA_START.show(m, { start: OPA_PAY.preview ? null : OPA_START.held(), last: before ? 'Go to payment' : '', outName: 'Back to the plans', out: before ? function () { location.href = 'plans.html'; } : null, done: function (a) {
-    if (before) { if (!OPA_PAY.preview) { OPA_START.hold(a); try { sessionStorage.setItem('opaAsked', '1'); } catch (e) {} } location.href = OPA_PAY.preview ? 'welcome.html?try&plan=' + encodeURIComponent(key) : OPA_PAY.link(plan.link); return; }
-    s.close(); m.innerHTML = '<div class="end"><header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p>Preview</p><h1>And they\'re in the app</h1></header><p>From here a new member goes straight to Home. They aren\'t asked again.</p><a class="go" href="start.html">See the questions again</a><p><a href="plans.html" style="color:#ffe39a;font-weight:600">Back to the plans</a></p></div>'; scrollTo(0, 0);
-  } });
+  var m = document.getElementById('m'), hi = document.getElementById('hi'), $go = document.getElementById('go');
+  if (OPA_PAY.preview) m.insertAdjacentHTML('afterbegin', '<p class="demo"><b>Preview.</b> A new person sees this before the prices. Nothing you pick is sent anywhere.</p>');
+  function prices() { OPA_PAY.asked(); location.href = 'plans.html'; }
+  function quiz(start) { hi.hidden = true; var s = OPA_START.show(m, { focus: true, start: start, last: 'See my path', outName: 'Just show me the prices', out: prices, done: function (a) { OPA_START.hold(a); s.close(); mine(a, true); } }); }
+  function mine(a, focus) { OPA_START.result(m, a, { focus: focus, go: prices, again: function () { quiz(a); } }); }
+  var had = OPA_START.held(); if (had) mine(had); else hi.hidden = false;
+  $go.addEventListener('click', function (e) { e.preventDefault(); quiz(); });
+  document.querySelector('.skip').addEventListener('click', OPA_PAY.asked);
 </script></body></html>
