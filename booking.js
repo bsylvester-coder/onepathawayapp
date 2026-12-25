@@ -7,9 +7,12 @@
   var $ = function (s, r) { return (r || document).querySelector(s); }, all = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var now = function () { return demo ? demo.now() : Date.now(); };
+  // A student who came in with a QR code has no email sign-in: their weekly time is asked for with the code's own key, by the same rule as portal.js
+  var qr = (function () { if (demo) return demo.qr; try { var c = JSON.parse(localStorage.getItem('opaCode')); return PAGE === 'weekly' && localStorage.getItem('portalWay') !== 'email' && c && typeof c.s === 'string' ? c.s : ''; } catch (e) { return ''; } })();
   function call(name, args) {
     if (demo) return demo.call(name, args);
-    return (sb ? sb.auth.getSession().then(function (r) { return r.data && r.data.session ? r.data.session.access_token : ''; }) : Promise.resolve('')).then(function (t) {
+    if (qr) args = Object.assign({ code: qr }, args);
+    return (sb && !qr ? sb.auth.getSession().then(function (r) { return r.data && r.data.session ? r.data.session.access_token : ''; }) : Promise.resolve('')).then(function (t) {
       var h = { 'Content-Type': 'application/json', apikey: DB.key }; if (t) h['x-signed-in'] = t;
       return fetch(DB.url + '/functions/v1/booking', { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ do: name }, args)) });
     }).then(function (r) { return r.json(); }).then(function (r) { if (!r || r.error) throw new Error(r && r.error || 'failed'); return r.data; });
@@ -138,7 +141,7 @@
   }
 
   // ---------- current students: ask for a weekly time ----------
-  var W = { student: '', minutes: '', wd: '' };
+  var W = { student: '', minutes: '', wd: '' }, told = qr ? 'The answer shows here, and your family gets an email.' : "You'll get an email with the answer.";
   var gate = function (what) { put(top('', what) + '<p class="lead">Sign in to your student portal to see this page.</p><a class="go" href="portal.html">Open the student portal</a>', true); };
   var WTAG = { waiting: '<span class="tag">Waiting for an answer</span>', approved: '<span class="tag good">Approved</span>', declined: '<span class="tag no">This time didn\'t work out. Pick another one</span>' };
   function weekly(say) {
@@ -148,7 +151,7 @@
       var s = d.students.filter(function (x) { return x.id === W.student; })[0], asked = d.asked.filter(function (r) { return r.student === s.id; }), wait = asked.some(function (r) { return r.status === 'waiting'; }), many = d.students.length > 1; W.minutes = +(W.minutes || (new URLSearchParams(location.search).get('minutes')) || s.minutes); if ([30, 45, 60].indexOf(W.minutes) < 0) W.minutes = s.minutes;
       put(top('For current students', 'Pick your weekly time') + '<p class="lead">The same time each week keeps your playing moving.</p><p class="say" id="say" role="status" style="text-align:center">' + esc(say || '') + '</p>' + (many ? '<fieldset><legend>Who is it for?</legend>' + picks('student', d.students.map(function (x) { return [x.id, first(x.name)]; }), W.student) + '</fieldset>' : '') +
         asked.map(function (r) { return '<article class="card"><p class="when">' + esc(weekday(r.first)) + 's at ' + esc(time(r.first)) + '</p><p>' + r.minutes + ' minutes, starting ' + esc(day(r.first)) + '</p>' + WTAG[r.status] + (r.status === 'waiting' ? '<div class="row"><button class="soft" data-take="' + esc(r.id) + '">Take back my request</button></div>' : '') + '</article>'; }).join('') +
-        (wait ? '<p class="dim" style="margin-top:18px">You\'ll get an email with the answer.</p>' : '<fieldset><legend>How long?</legend>' + picks('minutes', [[30, '30 minutes'], [45, '45 minutes'], [60, '60 minutes']], W.minutes) + '</fieldset><div id="wk"><p class="lead">Finding open times...</p></div>'), true);
+        (wait ? '<p class="dim" style="margin-top:18px">' + told + '</p>' : '<fieldset><legend>How long?</legend>' + picks('minutes', [[30, '30 minutes'], [45, '45 minutes'], [60, '60 minutes']], W.minutes) + '</fieldset><div id="wk"><p class="lead">Finding open times...</p></div>'), true);
       pickers(app, W, function () { weekly(); });
       all('[data-take]').forEach(function (b) { b.addEventListener('click', function () { b.disabled = true; call('week_back', { id: b.dataset.take }).then(function () { weekly(); }, function (e) { b.disabled = false; $('#say').textContent = why(e); }); }); });
       if (!wait) call('week_times', { student: s.id, minutes: W.minutes }).then(function (l) { if ($('#wk')) weekTimes(l, s, many); }, function (e) { if ($('#wk')) { $('#wk').innerHTML = ''; $('#say').textContent = why(e); } });
@@ -169,7 +172,7 @@
     var far = zoneName() !== zoneName(HOME);
     put(top('For current students', weekday(t) + 's at ' + esc(time(t))) + '<div class="card">' + (many ? '<p class="dim">For</p><p class="when" style="margin-bottom:12px">' + esc(s.name) + '</p>' : '') + '<p class="dim">First lesson</p><p class="when">' + esc(day(t)) + '</p><p>' + W.minutes + ' minutes, ' + esc(zoneName()) + '</p>' + (far ? '<p class="dim" style="margin-top:10px">Lessons follow US Eastern Time, so yours can shift by an hour when clocks change.</p>' : '') + '<label class="field">Anything to add? <small>(optional)</small><textarea id="note" maxlength="300" placeholder="For example: this replaces my Tuesday lesson"></textarea></label><button class="go" id="send">Ask for this time</button><p class="say" id="say" role="alert"></p><p class="dim">Bryant approves each weekly time.</p><div class="row mid"><button class="plain" id="no">Pick a different time</button></div></div>', true); land();
     $('#no').addEventListener('click', function () { weekly(); land(); });
-    $('#send').addEventListener('click', function () { var b = $('#send'); b.disabled = true; call('week_ask', { student: s.id, minutes: W.minutes, starts: t, note: $('#note').value.trim(), zone: zone }).then(function () { put('<div class="done">' + TICK + '<h2 tabindex="-1">Your request is in</h2><p class="when">' + esc(weekday(t)) + 's at ' + esc(time(t)) + '</p><p class="lead">Bryant approves each weekly time. You\'ll get an email with the answer.</p><div class="row mid"><button class="soft yes" id="ok">Done</button></div></div>', true); land(); $('#ok').addEventListener('click', function () { weekly(); land(); }); }, function (e) { if (e.message === 'taken') { weekly(why(e)); return land(); } b.disabled = false; $('#say').textContent = why(e); }); });
+    $('#send').addEventListener('click', function () { var b = $('#send'); b.disabled = true; call('week_ask', { student: s.id, minutes: W.minutes, starts: t, note: $('#note').value.trim(), zone: zone }).then(function () { put('<div class="done">' + TICK + '<h2 tabindex="-1">Your request is in</h2><p class="when">' + esc(weekday(t)) + 's at ' + esc(time(t)) + '</p><p class="lead">Bryant approves each weekly time. ' + told + '</p><div class="row mid"><button class="soft yes" id="ok">Done</button></div></div>', true); land(); $('#ok').addEventListener('click', function () { weekly(); land(); }); }, function (e) { if (e.message === 'taken') { weekly(why(e)); return land(); } b.disabled = false; $('#say').textContent = why(e); }); });
   }
 
   // ---------- Bryant's side ----------
@@ -192,7 +195,7 @@
   function requests(say) {
     call('desk').then(function (d) {
       var wait = d.weekly.filter(function (r) { return r.status === 'waiting'; }), old = d.weekly.filter(function (r) { return r.status !== 'waiting'; }), ask = d.calls.filter(function (c) { return c.status === 'asked'; }), next = d.calls.filter(function (c) { return c.status === 'set' && +new Date(c.starts) + 18e5 > now(); });
-      put('<header class="hello"><img src="dma-logo-white-llc.png" width="520" height="392" alt="Durham Music Academy LLC"><div><p>Your side</p><h1 tabindex="-1">Requests</h1></div></header><p class="say" id="say" role="alert">' + esc(say || '') + '</p>' +
+      put('<a class="plain" style="text-decoration:none;margin:0 0 10px -4px;display:inline-block" href="portal.html#teacher">&lsaquo; Teacher account</a><header class="hello"><img src="dma-logo-white-llc.png" width="520" height="392" alt="Durham Music Academy LLC"><div><p>Your side</p><h1 tabindex="-1">Requests</h1></div></header><p class="say" id="say" role="alert">' + esc(say || '') + '</p>' +
         '<h2>' + (ask.length ? ask.length + (ask.length > 1 ? ' applications' : ' application') + ' to answer' : 'No applications waiting') + '</h2>' + ask.map(card).join('') +
         '<h2 class="head">' + (wait.length ? wait.length + ' weekly ' + (wait.length > 1 ? 'times' : 'time') + ' to approve' : 'No weekly times waiting') + '</h2>' + wait.map(function (r) {
           return '<article class="card" data-r="' + esc(r.id) + '"><h3>' + esc(r.name) + '</h3><p class="when">' + esc(weekday(r.first)) + 's at ' + esc(time(r.first)) + '</p><p>' + r.minutes + ' minutes, starting ' + esc(day(r.first)) + '</p>' + (r.note ? '<p class="dim" style="margin-top:8px">"' + esc(r.note) + '"</p>' : '') + '<p class="dim" style="margin-top:8px">Asked by ' + esc(r.asked_by) + '</p><div class="more"></div><div class="row"><button class="soft yes" data-yes="' + esc(r.id) + '">Approve</button><button class="soft" data-no="' + esc(r.id) + '">Turn down</button></div></article>'; }).join('') +

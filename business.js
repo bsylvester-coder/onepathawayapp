@@ -61,7 +61,7 @@
         '<h2 class="head">One Path Away plans</h2><ul class="list">' + P.map(function (p) { var s = S[p.plan.state]; return '<li><div class="a"><b>' + esc(p.name) + '</b><span>' + plan(p).name + ', ' + plan(p).price + ' plus tax</span><span class="tag ' + s[0] + '" style="display:inline-block;margin-top:6px;font-size:13.5px;color:' + (({ no: '#ffc0b0', good: '#a9e8b3', warn: '#ffdc7c' })[s[0]] || 'inherit') + '">' + s[1] + (p.plan.state === 'late' ? '' : date(p.plan.day)) + '</span></div></li>'; }).join('') + '</ul>' + (P.length ? '' : '<div class="card"><h3>No plans yet</h3></div>') + '<div class="row"><a class="soft" href="https://dashboard.stripe.com" target="_blank" rel="noopener">Open Stripe</a></div></section></div>';
     },
     tools: function () {
-      var G = [['Teach', [['Lesson room', 'Go live with a student', ROOM], ['Students\' practice', 'Scores, stars and QR codes', 'https://app.durhammusicacademy.com/#teacher'], ['Student portal', 'What families see', 'https://app.durhammusicacademy.com/portal.html']]], ['Run', [['Calendar', 'Google Calendar', 'https://calendar.google.com'], ['Email', 'Gmail', 'https://mail.google.com'], ['QuickBooks', 'Lesson invoices', 'https://qbo.intuit.com'], ['Stripe', 'App plans', 'https://dashboard.stripe.com']]], ['Grow', [['Plans page', 'The link to share', 'https://app.durhammusicacademy.com/plans.html'], ['Website', 'Where new families start', 'https://durhammusicacademy.com']]]];
+      var G = [['Teach', [['Lesson room', 'Go live with a student', ROOM], ['Students\' practice', 'Scores, stars and QR codes', 'index.html#teacher'], ['Student portal', 'What families see', 'portal.html']]], ['Run', [['Calendar', 'Google Calendar', 'https://calendar.google.com'], ['Email', 'Gmail', 'https://mail.google.com'], ['QuickBooks', 'Lesson invoices', 'https://qbo.intuit.com'], ['Stripe', 'App plans', 'https://dashboard.stripe.com']]], ['Grow', [['Plans page', 'The link to share', 'https://app.durhammusicacademy.com/plans.html'], ['Website', 'Where new families start', 'https://durhammusicacademy.com']]]];
       return '<header class="hi"><h1 tabindex="-1">Tools</h1><p class="dim">' + (demo ? 'These open your real ones.' : 'Everything you use, one tap away.') + '</p></header>' + G.map(function (g) { return '<h2 class="head">' + g[0] + '</h2><div class="tools">' + g[1].map(function (t) { return '<a href="' + t[2] + '" target="_blank" rel="noopener"><b>' + t[0] + '</b><span>' + t[1] + '</span></a>'; }).join('') + '</div>'; }).join('');
     }
   };
@@ -87,10 +87,11 @@
   sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
   function box(html) { sheet.innerHTML = '<div class="sheet"><button type="button" class="x" aria-label="Close">&times;</button>' + html + '</div>'; $('.x', sheet).addEventListener('click', close); if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; wire(sheet); }
   function who(id) {
-    var p = D.people.filter(function (x) { return x.id === id; })[0], left = p.invoices.reduce(function (n, i) { return n + +i.left; }, 0), Q = D.questions.filter(function (q) { return q.signed && p.emails.indexOf(q.email) >= 0; }), S = { late: "Card didn't go through " + (p.plan ? date(p.plan.day) : ''), renews: 'Renews ' + (p.plan ? date(p.plan.day) : ''), ending: 'Ends ' + (p.plan ? date(p.plan.day) : ''), ended: 'Ended ' + (p.plan ? date(p.plan.day) : '') };
+    var p = D.people.filter(function (x) { return x.id === id; })[0], left = p.invoices.reduce(function (n, i) { return n + +i.left; }, 0), W = D.welcome.filter(function (w) { return p.emails.indexOf(w.email) >= 0; })[0], Q = D.questions.filter(function (q) { return q.signed && p.emails.indexOf(q.email) >= 0; }), S = { late: "Card didn't go through " + (p.plan ? date(p.plan.day) : ''), renews: 'Renews ' + (p.plan ? date(p.plan.day) : ''), ending: 'Ends ' + (p.plan ? date(p.plan.day) : ''), ended: 'Ended ' + (p.plan ? date(p.plan.day) : '') };
     box('<h2 id="sheetT">' + esc(p.name) + '</h2><p class="dim" style="margin-top:6px">' + esc(p.emails.join(', ')) + '</p>' + p.students.map(function (s) { return '<h3 style="margin-top:22px">' + esc(s.name) + '</h3><dl class="facts" style="margin-top:4px"><div><dt>Next lesson</dt><dd>' + (s.next ? esc(day(s.next) + ', ' + time(s.next)) : 'Not set') + '</dd></div>' + (s.minutes ? '<div><dt>Length</dt><dd>' + s.minutes + ' minutes</dd></div>' : '') + '</dl>'; }).join('') + '<h3 style="margin-top:22px">One Path Away</h3><dl class="facts" style="margin-top:4px"><div><dt>Last played</dt><dd>' + (p.played ? esc(day(p.played)) : 'Not yet') + '</dd></div>' +
       (p.plan ? '<div><dt>Plan</dt><dd>' + plan(p).name + ', ' + plan(p).price + ' plus tax</dd></div><div><dt>Status</dt><dd>' + S[p.plan.state] + '</dd></div>' : '') + '</dl>' +
       (p.invoices.length ? '<h3 style="margin-top:22px">Invoices</h3><dl class="facts" style="margin-top:4px">' + p.invoices.map(function (i) { return '<div><dt>' + esc(i.number || 'Invoice') + ', ' + date(i.issued) + '</dt><dd>' + money(+i.total) + (+i.left ? (+i.left < +i.total ? ', ' + money(+i.left) + ' left' : '') + (i.due ? ', ' + (i.due < today() ? 'was due ' : 'due ') + date(i.due) : '') : ', paid') + '</dd></div>'; }).join('') + '</dl>' : '') +
+      (W ? '<h3 style="margin-top:22px">Their welcome answers</h3><dl class="facts" style="margin-top:4px">' + window.OPA_START.list(W.answers).map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1].map(esc).join('<br>') + '</dd></div>'; }).join('') + '</dl>' : '') +
       (Q.length ? '<h3 style="margin-top:22px">Questions</h3><div class="inbox" style="margin-top:10px">' + Q.map(function (q) { return '<button type="button" data-q="' + esc(q.id) + '"><p>' + esc(q.msgs[0].text) + '</p></button>'; }).join('') + '</div>' : ''));
   }
   var DO = {
@@ -118,7 +119,7 @@
     var m = /^#(\w+)(?:=([\w-]+))?$/.exec(location.hash) || [], tab = PAGE[m[1]] ? m[1] : 'today', n = open().length;
     document.body.className = 'biz'; nav.hidden = false;
     nav.innerHTML = '<img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC">' + TABS.map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + ico(t[2]) + '<span>' + t[1] + '</span>' + (t[0] === 'questions' && n ? '<i aria-label="' + n + ' waiting">' + n + '</i>' : '') + '</a>'; }).join('');
-    app.innerHTML = bar() + PAGE[tab](m[2]) + '<p class="foot"><button type="button" class="plain" id="out">Sign out</button></p>';
+    app.innerHTML = bar() + '<a class="back" href="portal.html#teacher">&lsaquo; Teacher account</a>' + PAGE[tab](m[2]) + '<p class="foot"><button type="button" class="plain" id="out">Sign out</button></p>';
     $('#out').addEventListener('click', function () { signOut().then(function () { location.hash = ''; gate(); scrollTo(0, 0); }); });
     if (tab === 'people') { faces(); $('#look').addEventListener('input', function () { look = $('#look').value; faces(); }); }
     var f = $('#reply'); if (f) {
@@ -129,7 +130,8 @@
     wire(app);
     if (moved === true) { var h = $('.right .back') && /=/.test(location.hash) && !matchMedia('(min-width:1080px)').matches ? $('.right .back') : $('h1', app); $('h1', app).focus({ preventScroll: true }); scrollTo(0, demo && scrollY > 0 ? Math.max(0, h.getBoundingClientRect().top + scrollY - 24) : 0); }
   }
-  function load() { return call('biz').then(function (d) { D = d; }); }
+  // the welcome answers come on their own, so the page opens without them too
+  function load() { return Promise.all([call('biz'), call('welcome').catch(function () { return null; })]).then(function (r) { D = r[0]; D.welcome = r[1] || []; }); }
   function start() {
     return (demo ? Promise.resolve(demo.me()) : api.start()).then(function (me) { if (!me) return gate(); return load().then(function () { draw(); scrollTo(0, 0); }, function (e) { gate(e.message === 'no_access' ? true : e.message === 'sign_in' ? false : 'down'); }); });
   }

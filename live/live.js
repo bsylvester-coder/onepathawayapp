@@ -18,11 +18,14 @@ const CSS = `.ol{position:fixed;z-index:12000;display:flex;flex-direction:column
 .ol-eye{display:flex;align-items:center;gap:9px;margin:0;padding:8px 12px;min-height:44px;cursor:pointer;background:#1d1c33;font-size:13px}.ol-eye input{flex:none;width:20px;height:20px;margin:0;accent-color:#62c27e}
 .ol-rec{display:flex;align-items:center;gap:8px;padding:0 14px 10px;font-size:13px}.ol-rec::before{content:'';width:10px;height:10px;border-radius:50%;background:#ff6b6b}.ol-rec.w::before{background:#5fbf8a}
 .ol-help{padding:20px;display:grid;gap:14px;justify-items:center;text-align:center}.ol-help a{color:#c9bdff}
-.ol-say{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12001;max-width:min(92vw,440px);padding:12px 18px;border-radius:18px;background:#f5f2ff;color:#1b1f4b;font:600 15px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 34px -12px #000}`;
-let box = null, frame, title, bApp, bBack, bHide, bOut, eye, eyeBox, eyeText, help, recLine, mode = 'full', state = 'out', share = true, seen = false, rec = false, wr = false, ready = 0, sayAt = 0;
+.ol-say{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12001;box-sizing:border-box;width:max-content;max-width:min(92vw,440px);padding:12px 18px;border-radius:18px;background:#f5f2ff;color:#1b1f4b;font:600 15px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 34px -12px #000;pointer-events:none}`;
+let box = null, frame, title, bApp, bBack, bHide, bOut, eye, eyeBox, eyeText, help, recLine, mode = 'full', state = 'out', share = true, seen = false, rec = false, wr = false, ready = 0, sayAt = 0, who = '', want = '';
+const kept = new Set;
 const post = (k, more) => frame && frame.contentWindow && frame.contentWindow.postMessage({ opa: 1, k, ...more }, ROOM);
-function say(t){ document.querySelector('.ol-say')?.remove(); const e = mk('div', 'ol-say', t); e.setAttribute('role', 'status'); document.body.append(e); clearTimeout(sayAt); sayAt = setTimeout(() => e.remove(), 5000); }
+function say(t, ms){ document.querySelector('.ol-say')?.remove(); const e = mk('div', 'ol-say', t); e.setAttribute('role', 'status'); document.body.append(e); clearTimeout(sayAt); sayAt = setTimeout(() => e.remove(), ms || 5000); }
 function size(v){
+  if (v === 'full' && mode !== 'full' && state !== 'in') hold(); // the lesson screen covers the app: nothing plays on under it
+  document.querySelector('.ol-say')?.remove();
   mode = v; box.className = 'ol ' + (v === 'full' ? 'full' : 'small') + (v === 'bare' ? ' bare' : '');
   if (v === 'full') { box.style.left = box.style.top = box.style.right = box.style.bottom = ''; }
   else if (!box.style.left) { box.style.right = 'max(10px,env(safe-area-inset-right,0px))'; box.style.bottom = 'calc(14px + env(safe-area-inset-bottom,0px))'; }
@@ -37,6 +40,41 @@ function words(){
   recLine.textContent = rec ? wr ? 'Recording, transcript on' : 'Recording' : 'Transcript on'; recLine.classList.toggle('w', !rec);
   eyeBox.hidden = mode !== 'small' || state !== 'in'; eyeText.textContent = !share ? 'Only you see the app' : seen ? 'Teacher sees your app' : 'Teacher can see your app';
 }
+// ---- While they wait to be let in (Bryant, Dec 25): Path of Scales and Path of Chords in the waiting area "should bring you right
+// into the app", and "anything that you complete while you're waiting counts". Same day: everything in the Warm-Up Zone (#first) too, and a button to the whole path. The room says which student it belongs to (from their
+// ticket), and nothing is opened or saved for anyone else who may be signed in on this device.
+const PLACE = { warm: 'first', scales: 'library', chords: 'paths', home: 'home' };
+const signedIn = () => typeof opaUser !== 'undefined' && !!opaUser && !OPA_VIEW && !!opaProfile && !document.documentElement.classList.contains('gated');
+const mine = () => signedIn() && !!who && opaProfile.id === who;
+function tellMine(){ if (who) post('me', { ok: mine(), gm: mine() ? gmGet() : null }); }
+// A family's sign-in holds a few students. The room's student is the one practicing.
+function align(){ if (!who || typeof opaProfiles === 'undefined' || !opaUser || opaUser.code || OPA_VIEW || !opaProfiles || (opaProfile && opaProfile.id === who)) return; const p = opaProfiles.find(x => x.id === who); if (p) opaProfPick(p); }
+function into(at){
+  align(); want = '';
+  if (mine()) { size('small'); if (PLACE[at]) go(PLACE[at]); say('Your place is kept. Your lesson opens by itself when your teacher lets you in.', 7000); }
+  else if (signedIn()) { size('small'); go('account'); say('Someone else is signed in here. Sign out, then sign in as yourself to earn your stars. Your place is kept.', 9000); }
+  else { want = PLACE[at] || ''; size('small'); say('Sign in to earn stars. Your place in the waiting area is kept.', 7000); }
+}
+// The app calls this when someone signs in or out, or changes student
+function changed(){
+  if (!box || !who) return;
+  if (!opaProfile) align(); // just signed in to the family's account: no need to type the username too
+  if (mine() && want) { const h = want; want = ''; setTimeout(() => { if (box && mode !== 'full') go(h); }, 60); } // after the app has put them back where they were
+  tellMine();
+}
+// A game finished in the waiting area: the same stars and the same saved round as a game finished in the app
+function round(d){
+  const G = GM_GAMES.find(g => g.id === d.g), int = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
+  if (!mine() || d.who !== who || typeof d.id !== 'string' || !G || !int(d.lv, 0, G.levels.length - 1) || !int(d.score, 0, 100) || !int(d.secs, 0, 36000) || !int(d.wrong, 0, 9999)) return;
+  if (!kept.has(d.id)) {
+    kept.add(d.id); gmPut1(x => { x[G.id] = x[G.id] || {}; x[G.id][d.lv] = Math.max(x[G.id][d.lv] || 0, d.score, 1); });
+    opaRoundSave('first-steps', gmRoundName(G, d.lv), d.score, 100, { seconds: d.secs, wrong: d.wrong });
+    try { if (!document.getElementById('libMenu').hidden) renderMenu(); if (!document.getElementById('libFirst').hidden && !GM.run) gmHome(); } catch (e) {}
+  }
+  post('kept', { id: d.id });
+}
+// Quiet, with a round of questions paused where it is, until the next tap in the app
+function hold(){ try { opaAwayP = performance.now(); opaHold(); } catch (e) { try { stopAllSound(); } catch (x) {} } }
 // The small window can be moved by its bar, and always stays on the screen
 function at(x, y){ const r = box.getBoundingClientRect(); box.style.right = box.style.bottom = 'auto'; box.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, x)) + 'px'; box.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, y)) + 'px'; }
 function inside(){ if (!box || mode === 'full') return; const r = box.getBoundingClientRect(); if (box.style.left && box.style.left !== 'auto') at(r.left, r.top); }
@@ -57,15 +95,18 @@ function open(url){
   recLine = mk('div', 'ol-rec', 'Recording'); recLine.setAttribute('role', 'status'); recLine.hidden = true;
   frame = mk('iframe'); frame.title = 'Lesson room'; frame.allow = 'camera; microphone; midi; autoplay; display-capture; fullscreen; screen-wake-lock; speaker-selection; clipboard-write'; frame.src = url;
   help = mk('div', 'ol-help'); help.hidden = true; const p = mk('p', '', "The lesson room didn't open here."), a = mk('a', '', 'Open it in its own tab'); a.target = '_blank'; a.rel = 'noopener'; a.href = '#lesson'; help.append(p, a);
-  a.addEventListener('click', e => { const g = document.getElementById('rmGo'); if (g && g.href) a.href = g.href; else e.preventDefault(); setTimeout(close, 300); });
-  box.append(bar, recLine, eyeBox, help, frame); document.body.append(box); state = 'out'; seen = rec = wr = false; size('full');
+  a.addEventListener('click', e => { const g = document.getElementById('rmGo'); a.href = g && g.href || url; setTimeout(close, 300); });
+  box.append(bar, recLine, eyeBox, help, frame); document.body.append(box); state = 'out'; who = want = ''; seen = rec = wr = false; mode = 'full'; size('full');
   ready = setTimeout(() => { help.hidden = false; }, 12000);
 }
 function close(){ if (!box) return; mirror.stop(); clearTimeout(ready); box.remove(); box = frame = null; }
 addEventListener('message', e => {
   const d = e.data; if (!frame || e.source !== frame.contentWindow || e.origin !== ROOM || !d || d.opa !== 1) return;
-  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share }); }
-  else if (d.k === 'state') { state = ['in', 'wait'].includes(d.v) ? d.v : 'out'; if (state === 'out') { rec = wr = false; mirror.stop(); if (mode !== 'full') size('full'); } words(); }
+  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share, can: 1, warm: 1 }); }
+  else if (d.k === 'who') { who = typeof d.id === 'string' ? d.id.slice(0, 64) : ''; align(); tellMine(); }
+  else if (d.k === 'open') into(d.at);
+  else if (d.k === 'round') round(d);
+  else if (d.k === 'state') { const was = state; state = ['in', 'wait'].includes(d.v) ? d.v : 'out'; if (was === 'wait' && state === 'in') letIn(); if (state === 'out') { rec = wr = false; mirror.stop(); if (mode !== 'full') size('full'); } words(); }
   else if (d.k === 'rec') { rec = !!d.on; wr = !!d.w; words(); }
   else if (d.k === 'big') size('full');
   else if (d.k === 'say') say(String(d.x || '').slice(0, 200));
@@ -73,6 +114,8 @@ addEventListener('message', e => {
   else if (d.k === 'ack') mirror.ack(d.f);
   else if (d.k === 'again') mirror.again();
 });
+// Let in while they were in the app: the lesson comes up by itself. What they finished is already saved.
+function letIn(){ want = ''; if (mode === 'full') return; hold(); size('full'); say("You're in! Your lesson has started. Everything you finished is saved.", 7000); }
 addEventListener('resize', inside);
 
 // ---- What the teacher sees. Sent as small changes to the page, never as a video.
@@ -150,5 +193,5 @@ const mirror = (() => {
     ack(f){ open.delete(f); }, again(){ if (on) { open.clear(); whole = true; } }
   };
 })();
-window.opaLive = { open, close, get on(){ return !!box; } };
+window.opaLive = { open, close, changed, get on(){ return !!box; } };
 })();

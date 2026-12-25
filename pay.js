@@ -9,6 +9,9 @@ window.OPA_PAY = {
     '6months': { name: '6 months', price: '$187', every: 'every 6 months', link: 'https://buy.stripe.com/7sY00j5xC7FJ98ycEZak001' },
     yearly: { name: 'Yearly', price: '$317', every: 'every year', link: 'https://buy.stripe.com/5kQbJ13pu4tx70qawRak002' }
   },
+  // the welcome questions (start.js). Bryant, Dec 25, 2026: "a personalized quiz ... before they even get into picking a price". 'quiz' = the quiz (start.html), their path,
+  // the plans, pay, sign in, play. 'after' = the plans, pay, sign in, answer them, play
+  ask: 'quiz',
   manage: 'https://billing.stripe.com/p/login/8x2dR93pu2lpbgGfRbak000'
 };
 (function () {
@@ -23,6 +26,9 @@ window.OPA_PAY = {
   // the email they typed or signed in with goes along, so they pay with the one they sign in with
   P.email = function (e) { try { if (e) sessionStorage.setItem('opaPayEmail', e); return sessionStorage.getItem('opaPayEmail') || ''; } catch (x) { return e || ''; } };
   P.link = function (base) { var e = P.email(); return base + (e ? (base.indexOf('?') < 0 ? '?' : '&') + 'prefilled_email=' + encodeURIComponent(e) : ''); };
+  // plans.html: a new person takes the quiz first. Not someone who took it, chose to see the prices, or whose plan ended (index.html sets opaAsked), and not a search engine
+  P.quiz = function () { try { return P.ask === 'quiz' && !sessionStorage.getItem('opaAsked') && !OPA_START.held() && !/bot|crawl|spider|preview/i.test(navigator.userAgent); } catch (e) { return false; } };
+  P.asked = function () { try { sessionStorage.setItem('opaAsked', '1'); } catch (e) {} };
   // every element with data-plan (a link) gets its plan's page; every one with data-terms gets its plan's words. It opens in this tab, since Stripe brings the buyer back.
   P.wire = function (root) {
     root.querySelectorAll('a[data-plan]').forEach(function (a) {
