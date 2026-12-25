@@ -8,4 +8,4 @@ Sound (Bryant, Dec 25): "one note for each icon", then the same four notes rolle
   Piano    the app's own stereo recordings in piano/mid: Salamander Grand Piano by Alexander Holm, CC BY 3.0 (credited on the About page)
   No sound effects.
 
-11.8 seconds.
+10.4 seconds, one step a second (60 to the minute).
