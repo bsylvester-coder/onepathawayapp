@@ -1078,10 +1078,9 @@ html.home-still .hm-path{touch-action:pan-x}
 .opa-intro[hidden]{display:none}
 .opa-intro.out{opacity:0;pointer-events:none}
 .opa-intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s} /* the picture fills any screen: the names stay inside the part that always shows */
-/* Bryant, Dec 24: "it's too small or you can't see it ... we need to zoom in": close in on one stop at a time. Upright, at the end the picture moves to the top, so its last one lies right on top of Home */
-@media (orientation:portrait){.opa-intro video{transition:opacity .25s,object-position 1.4s ease-in-out}.opa-intro.end video{object-position:50% 0}}
+/* Bryant, Dec 24: "it's too small or you can't see it ... we need to zoom in": close in on one stop at a time. Dec 25: "design the video again with just these 4 steps" (Warm Up, Read, Play, Create) */
 .opa-intro.playing video{opacity:1}
-@media (orientation:landscape){.opa-intro.out.out video{opacity:0;transition-duration:.18s}} /* a computer's Home is seldom the video's shape: the last picture goes before Home shows through */
+.opa-intro.out.out video{opacity:0;transition-duration:.18s} /* the last picture goes before Home shows through, so the two paths never lie over each other */
 /* DMA's logo (Bryant, Dec 24): big for the first moment, before the road is long, then small at the bottom left, level with Skip, until the end */
 .intro-logo{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .25s}
 .intro-logo::before,.intro-logo::after{content:"";position:absolute;background:url(brand/dma-logo-header.png) left center/auto 100% no-repeat}
@@ -1090,7 +1089,7 @@ html.home-still .hm-path{touch-action:pan-x}
 .opa-intro.playing .intro-logo,.opa-intro.lg .intro-logo::after{opacity:1}
 .opa-intro.lg .intro-logo::before{opacity:0}
 .intro-logo::before{transition-duration:.2s} /* gone before the first name comes up */
-@media (orientation:portrait) and (min-aspect-ratio:7/10){.opa-intro:not(.end) video{object-position:50% 47%}} /* an upright tablet: the title stays whole */
+@media (orientation:portrait) and (min-aspect-ratio:7/10){.opa-intro video{object-position:50% 47%}} /* an upright tablet: the title stays whole */
 @media (max-width:699px),(max-height:500px){.intro-logo::before{width:298px;height:66px}.intro-logo::after{left:max(18px,env(safe-area-inset-left,0px));bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 6px));width:149px;height:33px}}
 @media (orientation:landscape) and (max-height:500px){.intro-logo::after{width:29px}} /* a phone held sideways: just the D, the name needs the room */
 @media (min-width:700px) and (orientation:portrait) and (min-aspect-ratio:7/10){.intro-logo::after{width:44px}} /* an upright tablet: the same */
@@ -8592,7 +8591,7 @@ function introLoad(){
 function introFile(){
   const w = innerWidth, h = innerHeight, touch = matchMedia('(pointer:coarse)').matches, o = (screen.orientation && screen.orientation.type) || '';
   const up = h > w || (touch && (o ? /^portrait/.test(o) : (!w || !h) && screen.height > screen.width));
-  return up ? 'intro/intro-phone.mp4?v=18' : 'intro/intro-wide.mp4?v=18';
+  return up ? 'intro/intro-phone.mp4?v=19' : 'intro/intro-wide.mp4?v=19';
 }
 // Turned while it plays: the other video goes on from the same moment (both have the same 15 seconds and the same piano).
 function introTurn(){
@@ -8686,7 +8685,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) v.pause(); else if (v.paused) introTap();
 });
 document.getElementById('introVid').addEventListener('ended', () => { introClose(); });
-document.getElementById('introVid').addEventListener('timeupdate', e => { document.getElementById('opaIntro').classList.toggle('lg', e.target.currentTime > .45); document.getElementById('opaIntro').classList.toggle('end', e.target.currentTime > 13.3); }); // the logo goes small, to the bottom left; near the end the upright picture moves up to where Home is
+document.getElementById('introVid').addEventListener('timeupdate', e => { document.getElementById('opaIntro').classList.toggle('lg', e.target.currentTime > .45); }); // the logo goes small, to the bottom left; near the end the upright picture moves up to where Home is
 // no video at all: the title stays up for a moment, then Home
 document.getElementById('introVid').addEventListener('error', () => { if (INTRO.on && document.getElementById('introVid').getAttribute('src')) { introState('auto'); setTimeout(introClose, 1800); } });
 document.addEventListener('keydown', e => {
