@@ -1783,6 +1783,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .sc-watch{display:flex;align-items:center;gap:16px;width:100%;margin:0;padding:10px;border:0;border-radius:22px;background:var(--card,#1b1d2b);color:var(--fg);text-align:left;cursor:pointer;font-family:Montserrat,system-ui,sans-serif;box-shadow:0 14px 28px -22px var(--g1,#000)}
 .sc-watch[hidden]{display:none}.sc-watch img{flex:none;width:144px;height:81px;border-radius:14px;object-fit:cover;background:#0e101f}
 .sc-watch b{display:block;font-size:18px;font-weight:800}.sc-watch small{display:block;margin-top:4px;font-size:14px;font-weight:600;color:var(--muted)}
+.sc-watch[aria-current]{box-shadow:inset 0 0 0 2px var(--accent)}
 .sc-watch:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .fs-vfirst{width:100%;max-width:900px;margin:0 auto;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.fs-vfirst[hidden]{display:none}.fs-vfirst .label{grid-column:1/-1;margin:0}
 .fs-vpage #fsVNote{width:100%;max-width:900px;margin:0 auto}.fs-vpage #fsVNote b{font-size:20px;color:#fff}
@@ -12784,10 +12785,18 @@ const FS_WATCH = FS_LESSONS.concat(FS_VIDEOS);
 // lessons to learn before it (first); each of those names the one that follows it (next)
 const SC_VIDEOS = [{ id: 'c-melodic-minor', h: 'Melodic minor', k: 0, t: 'C melodic minor', d: '9:21', f: 'c-melodic-minor-b', first: ['c-minor', 'd-minor'] },
   { id: 'c-minor', t: 'C minor', d: '8:39', f: 'c-minor-a', next: 'd-minor' }, { id: 'd-minor', t: 'D minor', d: '7:47', f: 'd-minor-a', next: 'c-melodic-minor' }];
+// a scale with many lessons is a set: its page shows one button for all of them, and the player lists the set in order
+const scSet = (set, h, k, rows) => rows.forEach(([t, d, f], i) => SC_VIDEOS.push({ id: f, set, t, d, f, next: (rows[i + 1] || [])[2], ...(i ? {} : { h, k }) }));
+scSet('C major', 'Ionian (Major)', 0, [
+  ['Five notes, right hand', '2:14', 'c-major-five-right-a'], ['Five notes, left hand', '2:49', 'c-major-five-left-a'], ['Five notes, both hands', '2:47', 'c-major-five-both-a'],
+  ['Clusters, right hand', '9:07', 'c-major-clusters-right-a'], ['Clusters, left hand', '9:55', 'c-major-clusters-left-a'], ['Clusters, both hands', '9:54', 'c-major-clusters-both-a'],
+  ['Contrary motion', '9:54', 'c-major-contrary-a'], ['The scale with finger 3', '10:29', 'c-major-finger-3-a'], ['Finger 3, start to end', '0:52', 'c-major-finger-3-demo-a'],
+  ['Pischna, left hand', '4:49', 'c-major-pischna-left-a'], ['Pischna, right hand', '7:36', 'c-major-pischna-right-a']]);
 const scVid = id => SC_VIDEOS.find(x => x.id === id);
 function scWatchPaint(){ const v = SC_VIDEOS.find(x => x.h === HOUSES[Number(scaleSel.value)].name && x.k === Number(keySel.value)), b = document.getElementById('scWatch');
-  b.hidden = !v; if (!v) return; b.dataset.fsvid = v.id; b.setAttribute('aria-label', 'Watch the ' + v.t + ' lesson, ' + v.d);
-  document.getElementById('scWatchImg').src = 'lessons/' + v.f + '.jpg'; document.getElementById('scWatchLen').textContent = v.d; }
+  b.hidden = !v; if (!v) return; const n = v.set && SC_VIDEOS.filter(x => x.set === v.set).length + ' videos';
+  b.dataset.fsvid = v.id; b.setAttribute('aria-label', n ? 'Watch the ' + v.set + ' lessons, ' + n : 'Watch the ' + v.t + ' lesson, ' + v.d); b.querySelector('b').textContent = n ? 'Watch the lessons' : 'Watch the lesson';
+  document.getElementById('scWatchImg').src = 'lessons/' + v.f + '.jpg'; document.getElementById('scWatchLen').textContent = n || v.d; }
 scaleSel.addEventListener('change', scWatchPaint); keySel.addEventListener('change', scWatchPaint); scWatchPaint();
 // the videos sit on a road like every other First Steps card (Bryant: "it needs to flow with the rest of the page")
 // a video with a lesson (a song in FS_SONGS with the same vid) shows the lesson's steps on its row and a button under the video
@@ -12820,7 +12829,8 @@ async function fsVidOpen(id){
   $('fsVTitle').textContent = sc ? '' : v.n ? 'Lesson ' + v.n : v.t; $('fsVNote').innerHTML = sc ? '<b>' + v.t + '</b>' : v.n ? '<b>' + v.t + '</b>' : 'Watch it, then learn it: the hands take turns, a new hand on every word.';
   b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : '';
   nx.hidden = !next; nx.dataset.fsvid = next ? next.id : ''; nx.textContent = next ? 'Next: ' + (next.n ? next.n + ' ' : '') + next.t : '';
-  const pre = $('fsVFirst'); pre.hidden = !(sc && sc.first); pre.innerHTML = pre.hidden ? '' : '<p class="label">Learn these first</p>' + sc.first.map(scVid).map(x => '<button type="button" class="sc-watch" data-fsvid="' + x.id + '"><img src="lessons/' + x.f + '.jpg" alt="" width="144" height="81"><span><b>' + x.t + '</b><small>' + x.d + '</small></span></button>').join('');
+  const pre = $('fsVFirst'), list = !sc ? null : sc.set ? SC_VIDEOS.filter(x => x.set === sc.set) : sc.first && sc.first.map(scVid); pre.hidden = !list;
+  pre.innerHTML = !list ? '' : '<p class="label">' + (sc.set ? sc.set + ' lessons' : 'Learn these first') + '</p>' + list.map(x => '<button type="button" class="sc-watch" data-fsvid="' + x.id + '"' + (x === sc ? ' aria-current="true"' : '') + '><img src="lessons/' + x.f + '.jpg" alt="" width="144" height="81" loading="lazy"><span><b>' + x.t + '</b><small>' + x.d + '</small></span></button>').join('');
   vid.pause(); vid.removeAttribute('src'); vid.poster = 'lessons/' + v.f + '.jpg'; vid.load(); vid.setAttribute('aria-label', (v.n ? 'Lesson ' + v.n + ', ' : '') + v.t); fsVidSay('');
   const pg = $('fsVPage'); pg.hidden = false; pg.scrollTop = 0;
   const k = await fsVidKey(); if (fsVNow !== me) return;
