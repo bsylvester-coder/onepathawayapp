@@ -12143,8 +12143,9 @@ function lppChordIn(r, m, lat){
   const now = audio().currentTime - (lat || 0), i = r.kind === 'wait' ? r.at : r.t0 == null ? -1 : Math.round((now - r.t0) / r.beat), want = r.notes[i];
   if (!want || r.done) { lppLight(m, 'dn'); return; }
   const pc = ((m % 12) + 12) % 12;
-  // the left hand's note landing just after the right hand finished the chord before belongs to that chord
-  { const d = r.lastDone; if (d && now - d.t < 0.6 && m < d.low && lppPcEq(m, d.top)) { r.lastDone = null; lppLight(m, 'hit'); return; } }
+  // the left hand's note landing just after the right hand finished the chord before belongs to that chord (unless it is
+  // the very key this chord starts on, as from G/B down to G: that one is the right hand moving on)
+  { const d = r.lastDone; if (d && now - d.t < 0.6 && m < d.low && lppPcEq(m, d.top) && (m === d.lh || !want.ch.includes(m))) { r.lastDone = null; lppLight(m, 'hit'); return; } }
   if (!want.ch.some(x => lppPcEq(x, m))) {
     lppLight(m, 'bad'); r.wrong++;
     if (r.kind === 'wait') { r.passWrong++; lppFeed(NAMES[pc] + ' isn\'t in ' + want.n + '. Play ' + want.ch.map(x => NAMES[((x % 12) + 12) % 12]).join(' ') + ' with fingers ' + want.f + '.', 'no'); }
@@ -12163,7 +12164,7 @@ function lppChordIn(r, m, lat){
   // Playing the chord without the left hand counts as before.
   { const low = Math.min(...want.ch), ms = Object.keys(hmi).map(Number);
     if (want.st && want.st.lh != null && ms.some(x => x < low && lppPcEq(x, want.m)) && !ms.some(x => x >= low && lppPcEq(x, want.m))) return;
-    r.lastDone = want.st && want.st.lh != null && !ms.some(x => x < low && lppPcEq(x, want.m)) ? { t: now, low, top: want.m } : null;
+    r.lastDone = want.st && want.st.lh != null && !ms.some(x => x < low && lppPcEq(x, want.m)) ? { t: now, low, top: want.m, lh: want.st.lh } : null;
     hm[i] = {}; }
   r.held[i] = {};
   if (r.kind === 'wait') return lppWaitNote(r, m, true);
