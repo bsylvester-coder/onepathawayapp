@@ -1066,7 +1066,8 @@ html.home-still .hm-path{touch-action:pan-x}
 .opa-intro[hidden]{display:none}
 .opa-intro.out{opacity:0;pointer-events:none}
 .opa-intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s}
-@media (orientation:portrait){.opa-intro video{object-position:50% 0}} /* so its last picture lies right on top of Home */
+/* upright, the picture fills the screen (Bryant, Dec 24: "on the phone, it's very, very small ... zoom in on each one"); at the end it moves to the top, so its last picture lies right on top of Home */
+@media (orientation:portrait){.opa-intro video{object-fit:cover;object-position:50% 50%;transition:opacity .25s,object-position 1.4s ease-in-out}.opa-intro.end video{object-position:50% 0}}
 .opa-intro.playing video{opacity:1}
 @media (orientation:landscape){.opa-intro.out.out video{opacity:0;transition-duration:.18s}} /* a computer's Home is seldom the video's shape: the last picture goes before Home shows through */
 /* DMA's logo (Bryant, Dec 24): big for the first moment, before the road is long, then small at the bottom left, level with Skip, until the end */
@@ -1076,6 +1077,9 @@ html.home-still .hm-path{touch-action:pan-x}
 .intro-logo::after{left:max(26px,env(safe-area-inset-left,0px));bottom:max(15px,calc(env(safe-area-inset-bottom,0px) - 3px));width:225px;height:50px;opacity:0;transition:opacity .6s .25s}
 .opa-intro.playing .intro-logo,.opa-intro.lg .intro-logo::after{opacity:1}
 .opa-intro.lg .intro-logo::before{opacity:0}
+@media (orientation:portrait){.intro-logo::before{transition-duration:.2s}}
+@media (orientation:portrait) and (min-aspect-ratio:7/10){.opa-intro:not(.end) video{object-position:50% 62%}} /* an upright tablet: the names stay clear of the logo */
+@media (orientation:portrait) and (max-width:699px){.intro-logo::before{top:81%}} /* under the first stop's name */
 @media (max-width:699px),(max-height:500px){.intro-logo::before{width:298px;height:66px}.intro-logo::after{left:max(18px,env(safe-area-inset-left,0px));bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 6px));width:149px;height:33px}}
 .intro-start{position:relative;display:grid;justify-items:center;gap:30px;padding:24px;text-align:center;transition:opacity .25s}
 .opa-intro.playing .intro-start{opacity:0;pointer-events:none}
@@ -8396,9 +8400,24 @@ addEventListener('pagehide', () => { try { sessionStorage.setItem('opaLeft', '1'
 addEventListener('pageshow', e => { if (e.persisted) try { sessionStorage.removeItem('opaLeft'); } catch (x) {} });
 function introAgain(){ INTRO.shown = false; INTRO.fresh = true; } // someone is about to enter the app anew
 function introLoad(){
-  const v = document.getElementById('introVid'); if (v.getAttribute('src')) return;
-  v.src = innerHeight > innerWidth ? 'intro/intro-phone.mp4?v=13' : 'intro/intro-wide.mp4?v=13'; v.preload = 'auto'; v.load();
+  const v = document.getElementById('introVid'), f = introFile(); if (v.getAttribute('src') === f) return;
+  v.src = f; v.preload = 'auto'; v.load();
 }
+// The upright video for a phone or tablet held upright, else the wide one. A phone can say its page is wider than tall when it
+// isn't (still opening, or with the keyboard up after the sign-in code), and then the wide video played as a thin strip.
+function introFile(){
+  const w = innerWidth, h = innerHeight, touch = matchMedia('(pointer:coarse)').matches, o = (screen.orientation && screen.orientation.type) || '';
+  const up = h > w || (touch && (o ? /^portrait/.test(o) : (!w || !h) && screen.height > screen.width));
+  return up ? 'intro/intro-phone.mp4?v=14' : 'intro/intro-wide.mp4?v=13';
+}
+// Turned while it plays: the other video goes on from the same moment (both have the same 15 seconds and the same piano).
+function introTurn(){
+  const v = document.getElementById('introVid'); if (!v.getAttribute('src') || v.getAttribute('src') === introFile()) return;
+  if (!INTRO.on) { if (document.getElementById('opaIntro').hidden) introLoad(); return; }
+  const at = v.currentTime, going = !v.paused; introLoad();
+  v.addEventListener('loadedmetadata', () => { if (!INTRO.on) return; v.currentTime = at; if (going) v.play().catch(() => { if (INTRO.on) introPlay(true); }); }, { once: true });
+}
+addEventListener('resize', () => { clearTimeout(INTRO.turn); INTRO.turn = setTimeout(introTurn, 250); });
 function introState(c){ const box = document.getElementById('opaIntro'); box.classList.remove('auto', 'playing', 'quiet'); if (c) box.classList.add(...c.split(' ')); }
 function introTap(){ introState(''); document.getElementById('introGo').focus({ preventScroll: true }); } // the play button, waiting for a tap
 function introOpen(own){
@@ -8483,7 +8502,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) v.pause(); else if (v.paused) introTap();
 });
 document.getElementById('introVid').addEventListener('ended', () => { introClose(); });
-document.getElementById('introVid').addEventListener('timeupdate', e => { document.getElementById('opaIntro').classList.toggle('lg', e.target.currentTime > .6); }); // the logo goes small, to the bottom left
+document.getElementById('introVid').addEventListener('timeupdate', e => { document.getElementById('opaIntro').classList.toggle('lg', e.target.currentTime > (innerHeight > innerWidth ? .4 : .6)); document.getElementById('opaIntro').classList.toggle('end', e.target.currentTime > 13); }); // the logo goes small, to the bottom left; near the end the upright picture moves up to where Home is
 // no video at all: the title stays up for a moment, then Home
 document.getElementById('introVid').addEventListener('error', () => { if (INTRO.on && document.getElementById('introVid').getAttribute('src')) { introState('auto'); setTimeout(introClose, 1800); } });
 document.addEventListener('keydown', e => {
