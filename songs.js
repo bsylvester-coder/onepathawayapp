@@ -15,7 +15,7 @@ const sgEl = id => document.getElementById(id), sgSong = () => SG_BOOKS[SONGS.bo
 const sgEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const sgPretty = nm => nm.replace('b', '♭').replace('#', '♯');
 const sgNames = S => keyNames(HOUSES.findIndex(h => h.name === (S.minor ? 'Aeolian (natural minor)' : 'Ionian (Major)')), SONGS.pc);
-const sgSec = B => B.sec || 'Book ' + B.id, sgTabs = () => ['', ...SG_BOOKS.filter(B => B.sec).map(B => B.id)];
+const sgTab = B => B.tab || (B.sec ? B.id : ''), sgSec = B => (B.tab ? B.tab + ', ' : '') + (B.sec || 'Book ' + B.id), sgTabs = () => [...new Set(SG_BOOKS.map(sgTab))];
 const SG_LEN = { '': 1, h: 2, d: 3, w: 4, q: 1.5, t: .75, e: .5, s: .25, x: 1 / 3, y: 2 / 3 };
 const sgHandsOf = S => ['rh', 'lh'].filter(h => S[h]);
 // Every note and rest of a song in the key on screen: hand, bar, beat t (0 is the first full bar's downbeat), length, key, finger,
@@ -58,7 +58,9 @@ function sgMusic(S, pc){
 }
 // ----- stars, kept on the device and sent along with the other stars -----
 const sgWho = () => (typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me';
-const sgKey = (b, n) => 'tp:' + sgWho() + ':song:' + SG_BOOKS[b].id + '-' + (n + 1);
+// a piece keeps its stars when it moves to another level: key is its name for good
+const sgId = (b, n) => { const B = SG_BOOKS[b], S = B && (B.songs || [])[n]; return S ? S.key || B.id + '-' + (n + 1) : ''; };
+const sgKey = (b, n) => 'tp:' + sgWho() + ':song:' + sgId(b, n);
 function sgGet(b = SONGS.book, n = SONGS.n){ let d = null; try { d = JSON.parse(localStorage.getItem(sgKey(b, n))); } catch (e) {} d = d && typeof d === 'object' ? d : {}; d.s = d.s || {}; return d; }
 function sgPut(d){ if (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) return; try { localStorage.setItem(sgKey(SONGS.book, SONGS.n), JSON.stringify(d)); } catch (e) {} }
 const sgStep = (hand, id) => hand + (id ? '@' + id : '');
@@ -83,13 +85,20 @@ const SG_TUTOR_ON = false; // the videos aren't on the private lesson list yet, 
 if (SG_TUTOR_ON) [['Part 1', '5:23'], ['Part 2', '5:52'], ['Part 3', '12:39']].forEach(([t, d], i) => { const id = 'oh-how-i-love-jesus-' + (i + 1); SC_VIDEOS.push({ id, set: SG_TUTOR, t, d, f: id, hub: 1, back: 'The Path of Songs', next: i < 2 ? 'oh-how-i-love-jesus-' + (i + 2) : undefined }); });
 function sgLandRender(){
   const box = sgEl('sgLand'); if (!box) return; if (!sgTabs().includes(SONGS.tab)) SONGS.tab = '';
-  const card = (B, b) => lvCard(sgSec(B), B.songs.length + (B.sec ? ' ' + B.what : ' folk songs · ' + B.what), B.c, B.songs.map((S, i) => { const n = sgBest(b, i); return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + SG_BY[S.by].toLowerCase() + ', ' + n + (n === 1 ? ' star' : ' stars') }); }), { kick: B.sec ? 'Songs' : 'Song Book', start: true });
-  const here = SG_BOOKS.map((B, b) => B.songs && (B.sec ? B.id : '') === SONGS.tab ? card(B, b) : '').join(''), soon = SONGS.tab ? [] : SG_BOOKS.filter(B => !B.songs);
+  const card = (B, b) => lvCard(B.tab ? B.sec : sgSec(B), B.songs.length + (B.tab ? ' pieces · ' : B.sec ? ' ' : ' folk songs · ') + B.what, B.c, B.songs.map((S, i) => { const n = sgBest(b, i); return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + SG_BY[S.by].toLowerCase() + ', ' + n + (n === 1 ? ' star' : ' stars') }); }), { kick: B.tab || (B.sec ? 'Songs' : 'Song Book'), start: true });
+  const here = SG_BOOKS.map((B, b) => B.songs && sgTab(B) === SONGS.tab ? card(B, b) : '').join(''), soon = SG_BOOKS.filter(B => !B.songs && sgTab(B) === SONGS.tab);
   const tut = !SG_TUTOR_ON || SONGS.tab !== 'Gospel' ? '' : lvCard(SG_TUTOR, 'Watch, then play it', '#b06ad6', SC_VIDEOS.filter(v => v.set === SG_TUTOR).map((v, i) => lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t + ' <b>' + v.d + '</b>', '', 0, { plain: true, label: SG_TUTOR + ', ' + v.t.toLowerCase() + ', ' + v.d })), { kick: 'Video lessons' });
   box.innerHTML = '<div class="sg-tabs" role="tablist" aria-label="Song books and sections">' + sgTabs().map(t => '<button type="button" role="tab" data-sgtab="' + t + '" aria-selected="' + (t === SONGS.tab) + '"' + (t === SONGS.tab ? ' class="on"' : '') + '>' + (t || 'Books') + '</button>').join('') + '</div>' + tut + here +
-    (soon.length ? '<section class="sg-soon" aria-label="Books on the way"><h3>Next on your path</h3><div class="sg-books">' + soon.map(B => '<div class="sg-book" style="--c:' + B.c + '"><small>Song Book</small><b>' + B.id + '</b><span>Coming soon</span></div>').join('') + '</div></section>' : '');
+    (soon.length ? '<section class="sg-soon" aria-label="Books on the way"><h3>Next on your path</h3><div class="sg-books">' + soon.map(B => '<div class="sg-book" style="--c:' + B.c + '"><small>' + (B.tab || 'Song Book') + '</small><b>' + (B.sec || B.id) + '</b><span>Coming soon</span></div>').join('') + '</div></section>' : '');
 }
-function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); Object.assign(SONGS, { book: b, n, tab: SG_BOOKS[b].sec ? SG_BOOKS[b].id : '', part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
+// the place kept for a reload holds the piece by name, so it opens the same one after pieces move
+SONGS.placeId = () => sgId(SONGS.book, SONGS.n);
+SONGS.placeBack = (o, id) => {
+  o = Object.assign({}, o); if (!id) id = ['1A', '1B', '1C', '1D', '1E', '2A', '2B', '2C', '2D', '2E', 'Gospel', 'Classical', 'Christmas'][o.book] + '-' + (o.n + 1);
+  let at = null; SG_BOOKS.forEach((B, b) => (B.songs || []).forEach((S, n) => { if (sgId(b, n) === id) at = [b, n]; }));
+  o.book = at ? at[0] : 0; o.n = at ? at[1] : 0; Object.assign(SONGS, o);
+};
+function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); Object.assign(SONGS, { book: b, n, tab: sgTab(SG_BOOKS[b]), part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
 // ----- the song page -----
 function sgEnter(){
   const play = location.hash === '#songplay', view = sgEl('libSongs');
@@ -100,7 +109,7 @@ function sgEnter(){
 function sgRender(){
   const S = sgSong(), B = SG_BOOKS[SONGS.book], nm = sgNames(S)[SONGS.pc], d = sgGet(), n = sgStars(d, SONGS.pc), last = B.songs.length - 1;
   const ban = sgEl('sgBanner'); ban.style.setProperty('--g1', mixHex(B.c, '#1b1f4b', .28)); ban.style.setProperty('--g2', mixHex(B.c, '#ffffff', .12));
-  ban.innerHTML = '<span class="lkick">' + sgSec(B) + ' · Song ' + (SONGS.n + 1) + '</span><span class="lname">' + sgEsc(S.t) + '</span><span class="sg-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span><span class="lfam">' + S.from + ' · ' + SG_BY[S.by] + '</span>' +
+  ban.innerHTML = '<span class="lkick">' + sgSec(B) + ' · Song ' + (SONGS.n + 1) + '</span><span class="lname">' + sgEsc(S.t) + '</span><span class="sg-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span><span class="lfam">' + S.from + (S.how ? ' · ' + S.how : '') + ' · ' + SG_BY[S.by] + '</span>' +
     '<button type="button" class="sg-turn l" data-sgturn="-1" aria-label="Song before"' + (SONGS.n ? '' : ' disabled') + '>&lsaquo;</button><button type="button" class="sg-turn r" data-sgturn="1" aria-label="Next song"' + (SONGS.n < last ? '' : ' disabled') + '>&rsaquo;</button>';
   sgEl('sgKey').textContent = sgPretty(nm) + (S.minor ? 'm' : ''); sgEl('sgBpm').textContent = SONGS.bpm;
   const pct = Math.round(SG_GROUPS.reduce((a, g) => a + sgRowPct(d, g), 0) / 3); sgEl('sgPct').textContent = pct; sgEl('sgRing').setAttribute('stroke-dasharray', pct * .9425 + ' 100');
