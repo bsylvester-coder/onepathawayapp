@@ -12,7 +12,8 @@
 const IM_LICKS = [
   { id: '1', t: 'Impro Lick #1', style: 'Blues · Gospel · Jazz', c: '#3f86d8', rh: [[3, 0, -3, -5], [3, 0, -3, -5]], lh: [[0, -8, -7, -6], [-5, -3, -2, -1]], rf: [5, 3, 2, 1] }
 ];
-// ----- One Path Away 1.1 to 1.4 (Bryant, Dec 25: digital lessons under this path). What each one plays is read from his four videos:
+// ----- One Path Away 1.1 to 1.4 (Bryant, Dec 25: digital lessons; later that day: "These video lessons right here should be under the
+// path of chords"). Their card is on The Path of Chords, at the top, and their stars count there. Their pages stay in this file. What each one plays is read from his four videos:
 // 1.1 his own sheet, The Path: Do Re, with its fingers; 1.2 the house and its two families, in the order of his handout;
 // 1.3 the first six notes, each with its family under it; 1.4 the whole scale, C Dm C Dm C Dm G C, up and back down.
 // A piece gives pages; a page is the music on the screen at one time: bars of notes {hand, b, t, d, ms, f, word, ch, fam}
@@ -111,7 +112,9 @@ function imGet(n = IMP.lick){ let d = null; try { d = JSON.parse(localStorage.ge
 function imPut(d){ if (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) return; try { localStorage.setItem(imKey(IMP.lick), JSON.stringify(d)); } catch (e) {} }
 const imStars = (d, pc) => IM_T.filter(t => (d.s[pc + ':all:' + t] || 0) >= IM_PASS).length;
 // for the stars on Home: how many keys have a star
-window.imHome = () => { let n = 0; IM_LICKS.forEach((L, i) => { const d = imGet(i); for (let pc = 0; pc < 12; pc++) if (imStars(d, pc)) n++; }); IM_LESSONS.forEach((L, i) => { if (imLesStars(IM_LICKS.length + i)) n++; }); return homeGems(n, IM_LICKS.length * 12 + IM_LESSONS.length); };
+window.imHome = () => { let n = 0; IM_LICKS.forEach((L, i) => { const d = imGet(i); for (let pc = 0; pc < 12; pc++) if (imStars(d, pc)) n++; }); return homeGems(n, IM_LICKS.length * 12); };
+// The Path of Chords: its keys and these lessons together. The lessons can add to its stars, never take one away
+window.imChordGems = keys => Math.max(homeGems(keys, 12), homeGems(keys + IM_LESSONS.filter((L, i) => imLesStars(IM_LICKS.length + i)).length, 12 + IM_LESSONS.length));
 const imLesStars = n => { const d = imGet(n); return Math.max(...IM_HALF.map(pc => imStars(d, pc))); }; // a lesson's stars: the best key
 // Learn's steps: part is the measures it uses, played twice
 const IM_ROWS = {
@@ -122,24 +125,25 @@ const IM_ONE = { hand: '', id: 'one', name: 'One key', part: null }, imRows = ()
 const imBest = (d, r, t) => d.s[(imLick().flow && r.id !== 'one' ? 0 : IMP.pc) + ':' + r.id + ':' + t] || 0;
 function imNext(d, groups){ for (const g of groups || IM_GROUPS) for (const r of imRows()[g]) for (const t of IM_T) if (imBest(d, r, t) < IM_PASS) return { g, r, t }; return null; }
 const imPct = (d, g) => { const R = imRows()[g]; let n = 0; R.forEach(r => IM_T.forEach(t => { if (imBest(d, r, t) >= IM_PASS) n++; })); return Math.round(100 * n / (R.length * 3)); };
+// ----- the lessons' card, drawn at the top of The Path of Chords -----
+window.imChords = () => lvCard('One Path Away', 'Find your way around every key', '#d9822b', IM_LESSONS.map((L, i) => lvRow('data-imlick="' + (IM_LICKS.length + i) + ':0"', i, L.t, L.n + ' ' + L.t, '', 0, { label: 'Lesson ' + L.n + ', ' + L.t }).map(x => Object.assign(x, { n: imLesStars(IM_LICKS.length + i) }))), { kick: 'Lessons 1.1 to 1.4' });
 // ----- the front page -----
 function imLandRender(){
   const box = imEl('imLand'); if (!box) return;
   const R = kpRoad(), licks = IM_LICKS.map((L, n) => { const d = imGet(n);
     return '<section class="lv-card lpath im-lick" style="--c:' + L.c + ';--kc:' + L.c + '">' + lvHead(L.style, L.t, Array.from({ length: 12 }, (_, pc) => imStars(d, pc) > 0), '4 notes and a walking bassline · 12 keys', 'data-imlick="' + n + ':0"', L.t + ', open the key of C') +
       '<div class="kp"><div class="kp-in" style="width:' + R.w + 'px">' + R.svg + Array.from({ length: 12 }, (_, pc) => '<button type="button" class="kp-stop" style="left:' + R.P[pc][0] + 'px;top:' + R.P[pc][1] + 'px" data-imlick="' + n + ':' + pc + '" aria-label="' + L.t + ' in ' + imKeyName(pc) + ', ' + imStars(d, pc) + ' of 3 stars">' + stopStars(imStars(d, pc)) + imKeyName(pc).replace(/(♭|♯)/, '<small>$1</small>') + '<i>' + kpTag(pc + 1) + '</i></button>').join('') + '</div></div></section>'; }).join('');
-  const path = lvCard('One Path Away', 'Find your way around every key', '#d9822b', IM_LESSONS.map((L, i) => lvRow('data-imlick="' + (IM_LICKS.length + i) + ':0"', i, L.t, L.n + ' ' + L.t, '', 0, { label: 'Lesson ' + L.n + ', ' + L.t }).map(x => Object.assign(x, { n: imLesStars(IM_LICKS.length + i) }))), { kick: 'Lessons 1.1 to 1.4' });
   const yours = lvCard('Make it yours', 'Take those four notes further', '#8a5fd0', Object.entries(IM_MODES).map(([k, M], i) => lvRow('data-immode="' + k + '"', i, M.t, M.t, '', 0, { plain: true, label: M.t + '. ' + M.line })), { kick: 'Improvise' });
   const on = imVids('1');
   const vids = on.length ? lvCard('Video lessons', 'Watch, then try it', '#2f9a86', on.map((v, i) => lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t + ' <b>' + v.d + '</b>', '', 0, { plain: true, label: 'Lesson ' + (i + 1) + ', ' + v.t + ', ' + v.d })), { kick: 'Impro Lick #1' })
     : '<section class="im-soon" aria-label="Video lessons"><small>Impro Lick #1</small><b>Video lessons</b><span>Coming soon</span></section>';
-  box.innerHTML = path + licks + yours + vids;
+  box.innerHTML = licks + yours + vids;
 }
 function imOpen(o){ imStop(true); Object.assign(IMP, { lick: 0, mode: 'lick', hand: '', part: null, id: '', group: null, done: null, lit: {}, all: false }, o); if (imLick().flow) IMP.all = true; imSay(''); if (location.hash === '#lickplay') imEnter(); else go('lickplay'); }
 // ----- the page of a lick -----
 function imEnter(){
   const play = location.hash === '#lickplay';
-  imEl('imLand').hidden = play; imEl('imPlayer').hidden = !play; navDeep(imEl('libImprov'), play, '#improv', 'The Path of Improvisation'); imEl('imNav').textContent = play ? (IMP.mode === 'lick' ? imLick().t : IM_MODES[IMP.mode].t) : 'The Path of Improvisation';
+  imEl('imLand').hidden = play; imEl('imPlayer').hidden = !play; navDeep(imEl('libImprov'), play, imLes() ? '#paths' : '#improv', imLes() ? 'The Path of Chords' : 'The Path of Improvisation'); imEl('imNav').textContent = play ? (IMP.mode === 'lick' ? imLick().t : IM_MODES[IMP.mode].t) : 'The Path of Improvisation';
   if (play) { try { pianoLoad(); imLoad(); } catch (e) {} imRender(); imFitSoon(); } else { imStop(true); imSheet(''); imLandRender(); }
 }
 function imRender(){
@@ -347,7 +351,7 @@ function imCallMark(r, p){
 function imWaitDone(r){
   imStop(true); r.now = null; IMP.done = r; const N = r.groups.length, ok = r.first.filter(Boolean).length; imRender();
   imSay(ok === N ? 'Every note right the first time!' : ok + ' of ' + N + ' right the first time.', 'ok'); imAct('<button type="button" class="id-main" data-imdo="play">Now play it with the beat</button><button type="button" class="id-plain" data-imdo="wait">Practice again</button>');
-  try { opaRecord('improv-practice', imLevel(), Math.round(100 * ok / N), 100, { wrong: r.wrong }); } catch (e) {}
+  try { opaRecord((imLes() ? 'chords-' : 'improv-') + 'practice', imLevel(), Math.round(100 * ok / N), 100, { wrong: r.wrong }); } catch (e) {}
 }
 const imLevel = pc => { const w = imNow(), L = imLick(); return (L.n ? 'One Path Away ' + L.n + ', ' : '') + L.t + (w === imWhole() || w === IM_ONE ? '' : ', ' + w.name.toLowerCase()) + (imPath() ? ', all 12 keys' : ', key of ' + imKeyName(pc == null ? IMP.pc : pc)); };
 const imAgain = (kind, main, rest) => imAct('<button type="button" class="id-main" data-imdo="' + kind + '">' + main + '</button>' + (rest || ''));
@@ -368,7 +372,7 @@ function imFinish(r){
   imSay('<b>' + s + '%.</b> ' + (many ? runs.filter((x, i) => scores[i] >= IM_PASS && i < 12).length + ' of 12 keys at 80% or better.' : got.length ? (got.length > 2 ? got.slice(0, -1).join(', ') + ' and ' + got[got.length - 1] : got.join(' and ')) + (got.length > 1 ? ' stars earned!' : ' star earned!') : s >= IM_PASS ? 'You already have this star.' : IMP.bpm < IM_T[0] ? 'Stars start at ' + IM_T[0] + '.' : '80% earns the star.'), s >= IM_PASS ? 'ok' : '');
   imAct(s < IM_PASS ? '<button type="button" class="id-main" data-imdo="play">Try again</button><button type="button" class="id-plain" data-imdo="wait">Practice</button>'
     : (many ? '' : (w === imWhole() || w === IM_ONE) && !imPath() ? '<button type="button" class="id-main" data-imkey="1">' + (imLes() ? 'Next key' : 'Up a half step') + '</button>' : nx ? '<button type="button" class="id-main" data-imdo="next">Next: ' + (nx.r === w ? IM_SPEED[IM_T.indexOf(nx.t)] : nx.r.name) + '</button>' : '') + '<button type="button" class="id-plain" data-imdo="play">Play again</button>');
-  try { opaRecord('improv-play', imLevel() + (many ? ' and on through all 12 keys' : '') + ', ' + IMP.bpm + ' BPM', s, 100, { wrong: r.wrong }); } catch (e) {}
+  try { opaRecord((imLes() ? 'chords-' : 'improv-') + 'play', imLevel() + (many ? ' and on through all 12 keys' : '') + ', ' + IMP.bpm + ' BPM', s, 100, { wrong: r.wrong }); } catch (e) {}
 }
 // ----- Learn and Options, in the sheet from the bottom -----
 function imPick(r, t){ Object.assign(IMP, { hand: r.hand, part: r.part, id: r.id, done: null, all: !!imLick().flow }); if (t) IMP.bpm = t; imSay(''); imAct(''); }
@@ -389,7 +393,7 @@ function imSheet(v){
   imEl('imOpt').setAttribute('aria-expanded', String(v === 'opts')); imEl('imLearnB').setAttribute('aria-expanded', String(v === 'learn'));
 }
 const imPlayKind = () => IMP.mode === 'lick' ? 'play' : IMP.mode;
-document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('#imLand [data-imlick],#imLand [data-immode]'); if (!c) return; if (c.dataset.immode) return imOpen({ mode: c.dataset.immode, pc: 0 }); const [n, pc] = c.dataset.imlick.split(':').map(Number); imOpen({ lick: n, pc }); });
+document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('#imLand [data-imlick],#imLand [data-immode],#tpLand [data-imlick]'); if (!c) return; if (c.dataset.immode) return imOpen({ mode: c.dataset.immode, pc: 0 }); const [n, pc] = c.dataset.imlick.split(':').map(Number); imOpen({ lick: n, pc }); });
 imEl('libImprov').addEventListener('click', e => {
   const t = e.target.closest('[data-imdo],[data-imgo],[data-imkey],[data-imwhole],[data-imall],[data-imgroup],[data-imstar],[data-imopt],[data-imk],#imPlay,#imLearnB,#imPracB,#imOpt,#imDone,#imShade'); if (!t) return; const D = t.dataset;
   const fresh = () => { imStop(true); IMP.done = null; imSay(''); };
@@ -426,4 +430,5 @@ if (window.ResizeObserver) { const see = new ResizeObserver(imFitSoon); see.obse
 addEventListener('resize', imFitSoon); addEventListener('pageshow', imFitSoon);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (location.hash === '#lickplay' && IMP.mode === 'lick') imStaff(); });
 if (!imEl('libImprov').hidden) imEnter();
+if (window.tpReady && location.hash === '#paths') tpLandRender(); // opened straight on The Path of Chords
 try { renderMenu(); } catch (e) {}

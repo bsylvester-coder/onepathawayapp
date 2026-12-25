@@ -7010,7 +7010,7 @@ function rowHTML(i, k, showType){
 let libArps = false;
 function renderHome(){
   const q = libSearch.value.trim().toLowerCase().replace(/\s+/g, ' ');
-  document.getElementById('libNavTitle').textContent = libArps ? 'Arpeggios' : 'The Path of Scales';
+  document.getElementById('libNavTitle').textContent = libArps ? 'The Path of Arpeggios' : 'The Path of Scales';
   libSearch.placeholder = libArps ? 'Search arpeggios, like E minor or seventh' : libSearch.dataset.ph;
   if (!q && libArps) {
     libGrid.className = 'lib-grid';
@@ -8402,7 +8402,7 @@ function homeNote(m){
   try { tone(m, a.currentTime + 0.005, 0.9); } finally { out = prev; }
 }
 const HR_NOTES = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]; // the stops go up the C major scale, one note each
-const HR_SEC = { library: /^lppc?:/, paths: /^tp:(?![^:]+:(?:lick|song):)/, songs: /^tp:[^:]+:song:/, improv: /^tp:[^:]+:lick:/, first: /^(fs1|nk1|gm1):/, notes: /^ngBest:/, ear: /^earBest:/, rhythm: /^(rhBest|ctBest|tpBest|ab1):/ };
+const HR_SEC = { library: /^lppc?:/, paths: /^tp:(?![^:]+:(?:lick:L|song:))/, songs: /^tp:[^:]+:song:/, improv: /^tp:[^:]+:lick:L/, first: /^(fs1|nk1|gm1):/, notes: /^ngBest:/, ear: /^earBest:/, rhythm: /^(rhBest|ctBest|tpBest|ab1):/ };
 function hrWho(){ return 'hmPath:' + ((typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me'); }
 function hrBeen(){ try { const o = JSON.parse(localStorage.getItem(hrWho()) || '{}'); return { been: Array.isArray(o.been) ? o.been : [], last: o.last || '' }; } catch (e) { return { been: [], last: '' }; } }
 function hrVisit(sec){ if (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) return; const o = hrBeen(); if (!o.been.includes(sec)) o.been.push(sec); o.last = sec; try { localStorage.setItem(hrWho(), JSON.stringify(o)); } catch (e) {} }
@@ -8722,7 +8722,7 @@ function renderMenu(){
   let rh = 45, listen = 7;
   try { rh = RH_LEVELS.length + CT_LEVELS.length + TP_LEVELS.length; listen = EAR_LISTEN.length; } catch (e) {}
   const lit = { notes: homeGems(notes.size, 36), rhythm: homeGems(rhythm.size, rh), ear: homeGems(ear.size, listen + 6) };
-  try { const k = homeKeys(); for (const s in k) lit[s] = homeGems(k[s].size, 12); } catch (e) {}
+  try { const k = homeKeys(); for (const s in k) lit[s] = homeGems(k[s].size, 12); if (window.imChordGems) lit.paths = imChordGems(k.paths.size); } catch (e) {}
   try { lit.first = homeFirst(); } catch (e) {}
   if (window.sgHome) lit.songs = sgHome();
   if (window.imHome) lit.improv = imHome();
@@ -10486,6 +10486,8 @@ function hlRoad(line, road, W, H, cols, fade){
   return '<svg class="hl-road" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><defs>' + grad('c') + grad('w', true) + mask + '</defs><g mask="' + u('m') + '"><path class="g" d="' + mid + '" stroke="' + u('c') + '" stroke-width="' + (road + 20) + '"/><path d="' + mid + '" stroke="' + u('w') + '" stroke-width="' + road + '"/><path class="s" d="' + sep + '"/><path class="b" d="' + blk + '"/><path d="' + up + dn + '" stroke="' + u('c') + '" stroke-width="2.2"/></g></svg>';
 }
 function hlWide(){ return document.documentElement.clientWidth || innerWidth; }
+// Bryant (Dec 25): "path of arpeggios instead of just saying arpeggios". The scales and the arpeggios share a page, so its title there
+// is the page's own name.
 // the section's own stop, with the road coming in from the stop before it on Home and going on to the one after it
 function hlHero(page){
   const hero = page.querySelector('.hl-hero'); if (!hero) return;
@@ -10495,7 +10497,7 @@ function hlHero(page){
   hero.style.setProperty('--c', c(me)); hero.style.setProperty('--hh', H + 'px'); hero.style.setProperty('--hy', y + 'px');
   const P = []; for (let k = -Math.ceil((W / 2 + 40) / D); k * D <= W / 2 + 40 + D; k++) P.push({ x: W / 2 + k * D, y: k % 2 ? y + dip : y });
   const cols = [[Math.max(0, W / 2 - D), c(all[i - 1] || me)], [W / 2, c(me)], [Math.min(W, W / 2 + D), c(all[i + 1] || me)]];
-  hero.innerHTML = '<div class="hl-bleed">' + hlRoad(hrLine({ start: P[0], P: P.slice(1, -1), end: P[P.length - 1] }), mini ? 19 : small ? 27 : 32, W, H, cols, W * .2) + '<span class="hl-ic">' + me.querySelector('.hm-ic').innerHTML + '</span></div><h2>' + me.querySelector('.hm-lab').textContent + '</h2><p>' + me.querySelector('.hm-why').textContent + '</p>';
+  hero.innerHTML = '<div class="hl-bleed">' + hlRoad(hrLine({ start: P[0], P: P.slice(1, -1), end: P[P.length - 1] }), mini ? 19 : small ? 27 : 32, W, H, cols, W * .2) + '<span class="hl-ic">' + me.querySelector('.hm-ic').innerHTML + '</span></div><h2>' + (page.id === 'libHome' ? page.querySelector('.nav-title') : me.querySelector('.hm-lab')).textContent + '</h2><p>' + me.querySelector('.hm-why').textContent + '</p>';
 }
 function hlArrows(path){
   const max = path.scrollWidth - path.clientWidth; if (!path.clientWidth) return;
@@ -17420,7 +17422,7 @@ function tpLandRender(){
     [aeol, { t: 'Natural minor', k: 'Minor' }], [at('Harmonic minor')], [at('Melodic minor')], [at('Major pentatonic')], [at('Minor pentatonic')]];
   const order = head.concat(tpHouses().map(i => [i]).filter(([i]) => !head.some(([j]) => j === i)));
   const R = kpRoad();
-  box.innerHTML = order.map(([i, name]) => {
+  box.innerHTML = (window.imChords ? imChords() : '') + order.map(([i, name]) => { // One Path Away 1.1 to 1.4 first (improv.js), then the scales
     const h = HOUSES[i], p = name || libParts(h.name);
     return '<section class="lv-card lpath" style="--c:' + libPathColor(i) + ';--kc:' + libPathColor(i) + '">' +
       cardHTML(h, i, name).replace('data-type=', 'data-tptype=').replace(/12 keys · \d+ notes/, (h.name === 'Ionian (Major)' ? '3 paths' : '1 path') + ' · 12 keys') +
@@ -18524,7 +18526,7 @@ function opaPendFlush(){
   (opaUser.code ? opaCodeSave(a) : sb.from('practice_results').insert(a)).then(r => { opaPendBusy = false; if (!r.error) opaPendSet([]); }, () => { opaPendBusy = false; });
 }
 function opaFeed(t, cls){ const f = document.getElementById('acctFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', 'play-along': 'Play along', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'Warm-Up Zone', 'songs-play': 'The Path of Songs', 'songs-practice': 'The Path of Songs (Practice)', 'improv-play': 'The Path of Improvisation', 'improv-practice': 'The Path of Improvisation (Practice)', 'improv-call': 'Answer the call' };
+var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', 'play-along': 'Play along', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'Warm-Up Zone', 'songs-play': 'The Path of Songs', 'songs-practice': 'The Path of Songs (Practice)', 'chords-play': 'The Path of Chords', 'chords-practice': 'The Path of Chords (Practice)', 'improv-play': 'The Path of Improvisation', 'improv-practice': 'The Path of Improvisation (Practice)', 'improv-call': 'Answer the call' };
 function opaAcctRender(){
   const out = document.getElementById('acctOut'), inn = document.getElementById('acctIn');
   if (!out) return;
