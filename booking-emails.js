@@ -14,11 +14,11 @@
     var z = d.zone || HOME, on = d.starts && day(d.starts, z), at = d.starts && time(d.starts, z), min = (d.minutes || 30) + ' minutes', zn = d.starts && zoneName(z, d.starts);
     var mine = d.starts && day(d.starts) + ', ' + time(d.starts) + ' Eastern', wd = d.starts && fmt(d.starts, z, { weekday: 'long' });
     var kid = d.who === 'child' ? ["your child's playing", 'your child is', 'your child would'] : d.who === 'other' ? ["the student's playing", 'the student is', 'they would'] : ['your playing', "you're", 'you would'];
-    var P = [], subject = '', sign = true, p = function (t) { P.push(['p', t]); }, big = function (a, b) { P.push(['big', a, b]); }, btn = function (t, u) { if (u) P.push(['btn', t, u]); }, link = function (a, t, u) { if (u) P.push(['link', a, t, u]); };
+    var P = [], subject = '', sign = true, p = function (t) { P.push(['p', t]); }, big = function (a, b) { P.push(['big', a, b]); }, btn = function (t, u) { if (u) P.push(['btn', t, u]); }, link = function (a, t, u) { if (u) P.push(['link', a, t, u]); }, cals = function () { var c = root.bookingCal(d); P.push(['cals', c.google, c.apple]); };
     var hi = 'Hi ' + first(d.name) + ',';
     if (kind === 'call_set' || kind === 'call_moved') {
       subject = (kind === 'call_set' ? 'Your Discovery Call is set: ' : 'Your new Discovery Call time: ') + on + ' at ' + at;
-      p(hi); p(kind === 'call_set' ? 'Your Discovery Call is set.' : 'Your Discovery Call has a new time.'); big(on + ', ' + at, zn + ', ' + min); btn('Join your Discovery Call', d.join); p('We meet online. The button opens in your web browser, 15 minutes before your call, and there is nothing to install.');
+      p(hi); p(kind === 'call_set' ? 'Your Discovery Call is set.' : 'Your Discovery Call has a new time.'); big(on + ', ' + at, zn + ', ' + min); btn('Join your Discovery Call', d.join); p('We meet online. The button opens in your web browser, 15 minutes before your call, and there is nothing to install.'); cals(); if (kind === 'call_moved') p('Saved the old time before? Take it off your calendar.');
       p('This is where you find out where ' + kid[0] + ' can go, and whether ' + kid[1] + ' a good fit for the program. Have a song in mind that ' + kid[2] + ' love to play.'); link('Need a different time?', 'Change or cancel your call', d.change);
     } else if (kind === 'call_day' || kind === 'call_hour') {
       subject = kind === 'call_day' ? 'Tomorrow at ' + at + ': your Discovery Call' : 'At ' + at + ' today: your Discovery Call';
@@ -40,19 +40,19 @@
       }
     }
     var S = ['Sincerely,', 'Bryant Sylvester', 'Durham Music Academy LLC', '919-374-1988', 'www.durhammusicacademy.com'], font = "font-family:Georgia,'Times New Roman',serif";
-    var text = P.map(function (x) { return x[0] === 'p' ? x[1] : x[0] === 'big' ? x[1] + '\n' + x[2] : x[0] === 'btn' ? x[1] + ': ' + x[2] : x[1] + ' ' + x[2] + ': ' + x[3]; }).join('\n\n') + (sign ? '\n\n' + S.join('\n') : '');
+    var text = P.map(function (x) { return x[0] === 'p' ? x[1] : x[0] === 'big' ? x[1] + '\n' + x[2] : x[0] === 'btn' ? x[1] + ': ' + x[2] : x[0] === 'cals' ? 'Add it to your calendar\nGoogle Calendar: ' + x[1] + '\nApple Calendar: ' + x[2] : x[1] + ' ' + x[2] + ': ' + x[3]; }).join('\n\n') + (sign ? '\n\n' + S.join('\n') : '');
     var html = '<div style="max-width:560px;margin:0 auto;padding:28px 22px;' + font + ';font-size:19px;line-height:1.5;color:#1c1530;background:#ffffff">' + P.map(function (x) {
       if (x[0] === 'p') return '<p style="margin:0 0 18px">' + esc(x[1]).replace(/\n/g, '<br>') + '</p>';
       if (x[0] === 'big') return '<p style="margin:0 0 18px;padding:16px 20px;border-left:4px solid #f0b645;background:#fbf6ea"><b style="font-size:23px;line-height:1.3">' + esc(x[1]) + '</b><br>' + esc(x[2]) + '</p>';
       if (x[0] === 'btn') return '<p style="margin:0 0 22px"><a href="' + esc(x[2]) + '" style="display:inline-block;padding:13px 26px;border-radius:26px;background:#f5c542;color:#1c1530;font-weight:bold;text-decoration:none">' + esc(x[1]) + '</a></p>';
+      if (x[0] === 'cals') return '<p style="margin:0 0 18px"><b>Add it to your calendar</b><br>' + [['Google Calendar', x[1]], ['Apple Calendar', x[2]]].map(function (y) { return '<a href="' + esc(y[1]) + '" style="display:inline-block;margin:10px 10px 0 0;padding:10px 20px;border-radius:23px;border:2px solid #f0b645;color:#1c1530;font-weight:bold;text-decoration:none">' + y[0] + '</a>'; }).join('') + '</p>';
       return '<p style="margin:0 0 18px">' + esc(x[1]) + ' <a href="' + esc(x[3]) + '" style="color:#6b4a00">' + esc(x[2]) + '</a></p>';
     }).join('') + (sign ? '<p style="margin:26px 0 0">' + S[0] + '<br><b>' + S[1] + '</b><br>' + S[2] + '<br>' + S[3] + '<br><a href="https://www.durhammusicacademy.com" style="color:#6b4a00">' + S[4] + '</a></p>' : '') + '</div>';
     return { subject: subject.replace(/[\r\n]+/g, ' ').slice(0, 180), text: text, html: html };
   };
-  // the calendar file that comes with a confirmation, so the call lands on the visitor's own calendar
-  root.bookingIcs = function (d) {
-    var t = function (x) { return new Date(x).toISOString().replace(/[-:]|\.\d{3}/g, ''); }, f = function (s) { return String(s).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n'); };
-    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Durham Music Academy//Schedule//EN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + d.id + '@durhammusicacademy.com', 'SEQUENCE:' + (d.seq || 0), 'DTSTAMP:' + t(d.now || Date.now()), 'DTSTART:' + t(d.starts), 'DTEND:' + t(+new Date(d.starts) + (d.minutes || 30) * 6e4),
-      'SUMMARY:' + f('Discovery Call, Durham Music Academy'), 'DESCRIPTION:' + f(d.join ? 'Join your Discovery Call: ' + d.join : 'The link to join is in your confirmation email.'), 'LOCATION:' + f(d.join || 'Online'), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  // the two calendar buttons: Google opens with the call filled in; Apple's address sends a calendar file that an iPhone opens in its own calendar (netlify/functions/discovery-call-ics.mjs)
+  root.bookingCal = function (d) {
+    var t = function (x) { return new Date(x).toISOString().replace(/[-:]|\.\d{3}/g, ''); }, e = encodeURIComponent, a = t(d.starts), b = t(+new Date(d.starts) + 18e5), j = String(d.join || ''), k = j.split('#')[1] || '', at = (/^https?:\/\/[^\/]+/.exec(j) || [''])[0];
+    return { google: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + e('Discovery Call, Durham Music Academy') + '&dates=' + a + '/' + b + '&details=' + e(j ? 'Join your Discovery Call: ' + j : 'The link to join is in your confirmation email.') + '&location=' + e(j || 'Online'), apple: at + '/discovery-call.ics?t=' + a + '&k=' + e(k) + '&n=' + (d.moves || 0) };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
