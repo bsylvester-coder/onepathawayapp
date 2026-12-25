@@ -122,7 +122,7 @@
   function join(say) {
     var key = (/^#([\w-]+\.[\w-]+)$/.exec(location.hash) || [])[1], T = 'Your Discovery Call';
     var enter = function (b, a) { b.disabled = true; b.textContent = 'One moment...'; call('room', Object.assign({ go: true }, a)).then(function (r) {
-      if (r.ticket) { location.href = 'https://dma-lesson-room.netlify.app/#t=' + r.ticket; return; } b.disabled = false; b.textContent = 'Join my call'; $('#say').textContent = SAY.early;
+      if (r.ticket) { location.href = 'https://lessons.durhammusicacademy.com/#t=' + r.ticket; return; } b.disabled = false; b.textContent = 'Join my call'; $('#say').textContent = SAY.early;
     }, function (e) { b.disabled = false; b.textContent = 'Join my call'; $('#say').textContent = why(e); }); };
     if (!key) {
       put(top('', T) + '<p class="lead">Type the email you applied with.</p><form id="f" novalidate><label class="field">Your email<input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254"></label><button class="go" id="in">Join my call</button><p class="say" id="say" role="alert">' + esc(say || '') + '</p></form><div class="row mid"><a class="plain" href="schedule.html">Apply to join the program</a></div>', true);
