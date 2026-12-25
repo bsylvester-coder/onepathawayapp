@@ -114,9 +114,11 @@ const sgHand = e => !SONGS.hand || SONGS.hand === 'all' || e.hand === SONGS.hand
 const sgIn = (e, M) => !SONGS.part || (e.bar >= SONGS.part[0] && e.bar <= SONGS.part[1]);
 // The music, in lines that fit the screen: two bars to a line on a phone, four on a computer, fewer where a bar has many notes.
 // One staff for a song in one hand.
+// The card's width. An empty music box is hidden (.kb-staff:empty), so before the first drawing it measures 0: the box around it has the width.
+const sgWide = host => host.clientWidth || host.parentNode.clientWidth || Math.min(innerWidth, 980) - 40;
 const SG_WIDE = d => d < .3 ? 17 : d < .4 ? 18 : d < .7 ? 20 : d < 1 ? 23 : d < 1.4 ? 27 : d < 1.8 ? 33 : d < 2.5 ? 40 : d < 3.5 ? 48 : 56;
 function sgStaff(){
-  const host = sgEl('sgStaff'), S = sgSong(), M = sgMusic(S, SONGS.pc), box = host.clientWidth - 20 || 330, wide = box > 640, sp = 10, k = wide ? Math.min(1.3, box / 760) : box < 300 ? .8 : .86, W = box / k, ink = '#1b1f4b', wf = wide ? 12.5 : 11.5, w = 11.8;
+  const host = sgEl('sgStaff'), S = sgSong(), M = sgMusic(S, SONGS.pc), box = Math.max(200, sgWide(host) - 20), wide = box > 640, sp = 10, k = wide ? Math.min(1.3, box / 760) : box < 300 ? .8 : .86, W = box / k, ink = '#1b1f4b', wf = wide ? 12.5 : 11.5, w = 11.8;
   const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', clef = 46, first = M.pick ? 1 : 0, T = 'font-family="Montserrat,system-ui,sans-serif"', B = SG_BOOKS[SONGS.book], near = (a, b) => Math.abs(a - b) < 1e-6, starter = SONGS.book === 0;
   const stepOf = e => e.dia - (e.hand === 'rh' ? 30 : 18), wordW = e => (e.w || '').length * wf * .56;
   M.dr.forEach(c => { c.st = c.notes.map(n => stepOf(n.e)); c.lo = Math.min(...c.st); c.hi = Math.max(...c.st); });
@@ -216,13 +218,13 @@ function sgStaff(){
 function sgPal(h){ const c = SG_BOOKS[SONGS.book].c, p = h === 'rh' ? [mixHex(c, '#ffffff', .25), c] : [mixHex('#5aa7ee', '#ffffff', .25), '#3f86d8'], key = mixHex(p[0], p[1], .5); PAL_GRAD[key] = p; return key; }
 function sgKb(){
   const host = sgEl('sgKb'), S = sgSong(), M = sgMusic(S, SONGS.pc), run = SONGS.run, part = M.ev.filter(e => sgIn(e) && sgHand(e)); if (!part.length) return;
-  const t = run && run.now != null ? run.now : part[0].t, due = M.ev.filter(e => sgHand(e) && Math.abs(e.t - t) < 1e-6 && (!run || sgIn(e))), narrow = (host.clientWidth || innerWidth) < BIG_KB_NARROW;
+  const t = run && run.now != null ? run.now : part[0].t, due = M.ev.filter(e => sgHand(e) && Math.abs(e.t - t) < 1e-6 && (!run || sgIn(e))), narrow = sgWide(host) < BIG_KB_NARROW;
   const one = narrow && run && M.hands.length > 1 && innerHeight < 760; // a short phone: both hands on one keyboard while the song runs
   const board = (hs, o) => { const all = M.ev.filter(e => hs.includes(e.hand)).map(e => e.n), on = due.filter(e => hs.includes(e.hand)), tags = {}, colors = {}; let lo = Math.min(...all), hi = Math.max(...all);
     while (hi - lo < 11) { hi++; if (hi - lo < 11 && lo % 12) lo--; }
     on.forEach(e => { tags[e.n] = [e.nm, String(e.f)]; colors[e.n] = sgPal(e.hand); });
     // while a song runs the keys get shorter, so the music and both hands stay on the screen together
-    const size = {}; if (run) { let W = 0; for (let m = lo; m <= hi; m++) if (WHITE_PCS.includes(m % 12)) W += o.W; const k = narrow ? (host.clientWidth || 320) / W : 1.3; size.H = Math.round(Math.max(76, Math.min(o.H, innerHeight * (!narrow ? .27 : !one && M.hands.length > 1 ? .145 : .22) / k))); size.BH = Math.round(size.H * .6); }
+    const size = {}; if (run) { let W = 0; for (let m = lo; m <= hi; m++) if (WHITE_PCS.includes(m % 12)) W += o.W; const k = narrow ? sgWide(host) / W : 1.3; size.H = Math.round(Math.max(76, Math.min(o.H, innerHeight * (!narrow ? .27 : !one && M.hands.length > 1 ? .145 : .22) / k))); size.BH = Math.round(size.H * .6); }
     return keyboardSVG(on.map(e => e.n), -1, tags, colors, false, Object.assign({}, o, size, { span: [lo, hi] })); };
   if (one) host.innerHTML = board(M.hands, BIG_KB_PHONE);
   else if (narrow) host.innerHTML = M.hands.map(h => '<div class="kb-' + h + '"><div class="kb-hand">' + (h === 'rh' ? 'Right hand' : 'Left hand') + '</div>' + board([h], BIG_KB_PHONE) + '</div>').join('');
@@ -371,7 +373,9 @@ sgEl('sgKb').addEventListener('pointerdown', e => {
   try { tone(m, audio().currentTime + .005, .7); } catch (er) {} SONGS.input(m, 0);
 });
 addEventListener('hashchange', () => { if (location.hash !== '#songplay' && sgEl('sgSheet')) { if (SONGS.run) sgStop(true); sgSheet(''); } });
-{ let w = 0, T = 0; addEventListener('resize', () => { if (location.hash !== '#songplay' || innerWidth === w) return; w = innerWidth; clearTimeout(T); T = setTimeout(() => { sgStaff(); sgKb(); sgFit(); }, 80); }); }
+// drawn again whenever the room for it changes: the window, a browser's side panel, a phone turned round, or a page that was hidden when it was drawn
+{ let w = 0, h = 0, T = 0; const box = sgEl('sgStaff').parentNode, fit = () => { const n = box.clientWidth; if (location.hash !== '#songplay' || !n || Math.abs(n - w) < 2 && innerHeight === h) return; const same = Math.abs(n - w) < 2; w = n; h = innerHeight; clearTimeout(T); T = setTimeout(() => { if (!same) sgStaff(); sgKb(); sgFit(); }, 80); };
+  addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe(box); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (location.hash === '#songplay') sgStaff(); });
 if (!sgEl('libSongs').hidden) sgEnter();
 try { renderMenu(); } catch (e) {}
