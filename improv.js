@@ -130,7 +130,7 @@ function imOpen(o){ imStop(true); Object.assign(IMP, { lick: 0, mode: 'lick', ha
 function imEnter(){
   const play = location.hash === '#lickplay';
   imEl('imLand').hidden = play; imEl('imPlayer').hidden = !play; navDeep(imEl('libImprov'), play, '#improv', 'The Path of Improvisation'); imEl('imNav').textContent = play ? (IMP.mode === 'lick' ? imLick().t : IM_MODES[IMP.mode].t) : 'The Path of Improvisation';
-  if (play) { try { pianoLoad(); imLoad(); } catch (e) {} imRender(); } else { imStop(true); imSheet(''); imLandRender(); }
+  if (play) { try { pianoLoad(); imLoad(); } catch (e) {} imRender(); imFitSoon(); } else { imStop(true); imSheet(''); imLandRender(); }
 }
 function imRender(){
   const L = imLick(), M = IM_MODES[IMP.mode], d = imGet(), n = imStars(d, imSpc(IMP.pc)), c = M ? '#8a5fd0' : L.c, ban = imEl('imBanner');
@@ -157,6 +157,7 @@ function imSig(pg, pc){ const n = pg.key ? IM_SIG[pc] || 0 : 0; return (n > 0 ? 
 // The music: two measures, right hand over left hand, with the finger over each right-hand note and its number in the key under it
 function imStaff(){
   const host = imEl('imStaff'), r = IMP.run || IMP.done, pg = imPg(), pc = pg.pcs[0], N = pg.N, les = imLes(), hs = ['rh', 'lh'].filter(h => N.some(n => n.hand === h)), box = (host.clientWidth > 120 ? host.clientWidth : Math.min(innerWidth - 40, 960)) - 20, wide = box > 640, sp = 10, k = wide ? Math.min(hs[1] ? 1.5 : 1.8, box / 560) : Math.min(1, box / 372), W = box / k, ink = '#1b1f4b';
+  IMP.staffW = host.clientWidth;
   const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', T = 'font-family="Montserrat,system-ui,sans-serif"', sig = imSig(pg, pc), clef = 44 + sig.length * 8.5, x0 = clef + 20, bw = (W - x0 - 4) / pg.nb, chords = N.some(n => n.ms.length > 2), pad = 18, xOf = n => x0 + n.b * bw + pad + n.t * (bw - pad - 4) / 4;
   // room for the notes this key needs above, between and under the staves
   const st = N.map(n => n.dia.map(d => d - (n.hand === 'rh' ? 30 : 18))), of = h => st.filter((_, i) => N[i].hand === h).flat(), rTop = Math.max(8, ...of('rh')), rLow0 = Math.min(0, ...of('rh')), lTop = Math.max(8, ...of('lh')), lLow0 = Math.min(0, ...of('lh')), two = hs.length > 1, one = hs[0];
@@ -196,6 +197,7 @@ function imStaff(){
 // Answer the call and Your turn: the lick's four keys stay lit, with room on both sides to play around them
 function imPal(h){ const c = IMP.mode !== 'lick' ? '#8a5fd0' : IM_FAM[h] ? IM_FAM[h] : h === 'rh' ? '#e08a3c' : '#3f86d8', p = [mixHex(c, '#ffffff', .25), c], key = mixHex(p[0], p[1], .5); PAL_GRAD[key] = p; return key; }
 function imKb(){
+  IMP.kbW = imEl('imKb').clientWidth;
   const host = imEl('imKb'), r = IMP.run, pc = r && r.pc != null ? r.pc : IMP.pc, narrow = (host.clientWidth || innerWidth) < BIG_KB_NARROW, nm = imNames(pc), size = o => narrow || innerWidth < 700 ? o : Object.assign({}, o, {});
   if (IMP.mode !== 'lick') {
     const T = imTones(pc), tags = {}, colors = {}, col = imPal('rh'); T.forEach(m => { tags[m] = [imPretty(nm[m % 12]), '']; colors[m] = col; });
@@ -401,9 +403,16 @@ imEl('imKb').addEventListener('pointerdown', e => {
   const k = e.target.closest('rect[data-m],text[data-m]'); if (!k) return; e.preventDefault(); const m = Number(k.dataset.m); try { tone(m, audio().currentTime + .005, .7); } catch (er) {} IMP.input(m, 0);
 });
 addEventListener('hashchange', () => { if (location.hash !== '#lickplay' && imEl('imSheet')) { if (IMP.run) imStop(true); imSheet(''); } });
-// drawn again whenever its card gets another width: a turned phone, a resized window, or a page that opened behind the sign-in
-if (window.ResizeObserver) { const W = new WeakMap(); let T = 0; const see = new ResizeObserver(L => { let ch = false; L.forEach(e => { const w = Math.round(e.contentRect.width); if (w && Math.abs(w - (W.get(e.target) || 0)) > 2) { W.set(e.target, w); ch = true; } });
-  if (ch && location.hash === '#lickplay') { clearTimeout(T); T = setTimeout(() => { if (location.hash !== '#lickplay') return; if (IMP.mode === 'lick') imStaff(); imKb(); }, 30); } }); see.observe(imEl('imStaff')); see.observe(imEl('imKb')); }
+// Drawn again whenever its card has another width than it was drawn for: a turned phone, a resized window, or a page
+// that was drawn while still hidden behind the sign-in, when it has no width at all
+let imFitT = 0;
+function imFit(){
+  const wide = id => imEl(id).clientWidth, off = (id, w) => wide(id) && Math.abs(wide(id) - (w || 0)) > 2; if (location.hash !== '#lickplay') return;
+  if (IMP.mode === 'lick' && off('imStaff', IMP.staffW)) imStaff(); if (off('imKb', IMP.kbW)) { imKb(); imKeyLit(); }
+}
+const imFitSoon = () => { clearTimeout(imFitT); imFitT = setTimeout(imFit, 30); };
+if (window.ResizeObserver) { const see = new ResizeObserver(imFitSoon); see.observe(imEl('imStaff')); see.observe(imEl('imKb')); }
+addEventListener('resize', imFitSoon); addEventListener('pageshow', imFitSoon);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (location.hash === '#lickplay' && IMP.mode === 'lick') imStaff(); });
 if (!imEl('libImprov').hidden) imEnter();
 try { renderMenu(); } catch (e) {}
