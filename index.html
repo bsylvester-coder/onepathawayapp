@@ -1764,7 +1764,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .fs-vid i{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#f08a4b,#7b5bd6);box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .fs-vid i::before{content:attr(data-t);position:absolute;left:10px;right:10px;top:8px;font:900 15px/1.1 Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
 .fs-vid i::after{content:'';position:absolute;right:10px;bottom:9px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='%23c2410c'/%3E%3C/svg%3E") center/18px no-repeat}
-.fs-vpage{position:fixed;inset:0;z-index:80;background:var(--bg,#0f1018);overflow-y:auto;padding:max(12px,env(safe-area-inset-top,0px)) 16px 24px;display:grid;gap:16px;align-content:start}
+.fs-vpage{position:fixed;inset:0;z-index:80;background:var(--bg,#0f1018);overflow-y:auto;padding:max(12px,env(safe-area-inset-top,0px)) 16px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}
 .fs-vpage[hidden]{display:none}
 /* Bryant (Dec 17): the top bar covered the top of the video. On the video page the bar stays in place above the
    video instead of floating over it when the page scrolls */
@@ -1775,6 +1775,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 .sc-watch[hidden]{display:none}.sc-watch img{flex:none;width:144px;height:81px;border-radius:14px;object-fit:cover;background:#0e101f}
 .sc-watch b{display:block;font-size:18px;font-weight:800}.sc-watch small{display:block;margin-top:4px;font-size:14px;font-weight:600;color:var(--muted)}
 .sc-watch:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.fs-vfirst{width:100%;max-width:900px;margin:0 auto;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.fs-vfirst[hidden]{display:none}.fs-vfirst .label{grid-column:1/-1;margin:0}
 .fs-vpage #fsVNote{width:100%;max-width:900px;margin:0 auto}.fs-vpage #fsVNote b{font-size:20px;color:#fff}
 .fs-stars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 /* the step path in the First Steps pop-up (Bryant, Dec 16: Learn, Practice, Play was confusing): one row per hand,
@@ -12770,8 +12771,11 @@ const FS_LESSONS = [
 // Song videos (Bryant, Dec 17)
 const FS_VIDEOS = [{ id: 'engine', t: 'Engine Engine', d: '5:12', f: 'engine-a' }];
 const FS_WATCH = FS_LESSONS.concat(FS_VIDEOS);
-// Scale videos: h and k are the scale and the key (0 is C) whose page shows the video
-const SC_VIDEOS = [{ id: 'c-melodic-minor', h: 'Melodic minor', k: 0, t: 'C melodic minor', d: '2:30', f: 'c-melodic-minor-a' }];
+// Scale videos: h and k are the scale and the key (0 is C) whose page shows the video. A video can name the shorter
+// lessons to learn before it (first); each of those names the one that follows it (next)
+const SC_VIDEOS = [{ id: 'c-melodic-minor', h: 'Melodic minor', k: 0, t: 'C melodic minor', d: '9:21', f: 'c-melodic-minor-b', first: ['c-minor', 'd-minor'] },
+  { id: 'c-minor', t: 'C minor', d: '8:39', f: 'c-minor-a', next: 'd-minor' }, { id: 'd-minor', t: 'D minor', d: '7:47', f: 'd-minor-a', next: 'c-melodic-minor' }];
+const scVid = id => SC_VIDEOS.find(x => x.id === id);
 function scWatchPaint(){ const v = SC_VIDEOS.find(x => x.h === HOUSES[Number(scaleSel.value)].name && x.k === Number(keySel.value)), b = document.getElementById('scWatch');
   b.hidden = !v; if (!v) return; b.dataset.fsvid = v.id; b.setAttribute('aria-label', 'Watch the ' + v.t + ' lesson, ' + v.d);
   document.getElementById('scWatchImg').src = 'lessons/' + v.f + '.jpg'; document.getElementById('scWatchLen').textContent = v.d; }
@@ -12801,12 +12805,13 @@ async function fsVidKey(){
 }
 function fsVidSay(t){ const e = document.getElementById('fsVMsg'); e.textContent = t; e.hidden = !t; }
 async function fsVidOpen(id){
-  const i = FS_WATCH.findIndex(x => x.id === id), sc = SC_VIDEOS.find(x => x.id === id), v = FS_WATCH[i] || sc; if (!v) return;
-  const $ = x => document.getElementById(x), vid = $('fsVPlay'), si = fsVidSong(id), b = $('fsVLesson'), nx = $('fsVNext'), next = sc ? null : FS_WATCH[i + 1], me = fsVNow = id + ':' + Date.now();
+  const i = FS_WATCH.findIndex(x => x.id === id), sc = scVid(id), v = FS_WATCH[i] || sc; if (!v) return;
+  const $ = x => document.getElementById(x), vid = $('fsVPlay'), si = fsVidSong(id), b = $('fsVLesson'), nx = $('fsVNext'), next = sc ? scVid(sc.next) : FS_WATCH[i + 1], me = fsVNow = id + ':' + Date.now();
   $('fsVBack').lastChild.data = sc ? 'Back to the scale' : 'First Steps';
   $('fsVTitle').textContent = sc ? '' : v.n ? 'Lesson ' + v.n : v.t; $('fsVNote').innerHTML = sc ? '<b>' + v.t + '</b>' : v.n ? '<b>' + v.t + '</b>' : 'Watch it, then learn it: the hands take turns, a new hand on every word.';
   b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : '';
   nx.hidden = !next; nx.dataset.fsvid = next ? next.id : ''; nx.textContent = next ? 'Next: ' + (next.n ? next.n + ' ' : '') + next.t : '';
+  const pre = $('fsVFirst'); pre.hidden = !(sc && sc.first); pre.innerHTML = pre.hidden ? '' : '<p class="label">Learn these first</p>' + sc.first.map(scVid).map(x => '<button type="button" class="sc-watch" data-fsvid="' + x.id + '"><img src="lessons/' + x.f + '.jpg" alt="" width="144" height="81"><span><b>' + x.t + '</b><small>' + x.d + '</small></span></button>').join('');
   vid.pause(); vid.removeAttribute('src'); vid.poster = 'lessons/' + v.f + '.jpg'; vid.load(); vid.setAttribute('aria-label', (v.n ? 'Lesson ' + v.n + ', ' : '') + v.t); fsVidSay('');
   const pg = $('fsVPage'); pg.hidden = false; pg.scrollTop = 0;
   const k = await fsVidKey(); if (fsVNow !== me) return;
@@ -18613,5 +18618,6 @@ addEventListener('load', opaStartOnce);
   <p class="label" id="fsVNote"></p>
   <button type="button" class="id-main fs-vlesson" id="fsVLesson" hidden></button>
   <button type="button" class="id-main fs-vlesson" id="fsVNext" hidden></button>
+  <div class="fs-vfirst" id="fsVFirst" hidden></div>
 </div>
 </body></html>
