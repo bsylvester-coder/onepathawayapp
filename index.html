@@ -18,7 +18,9 @@
 <script src="vendor/supabase-2.120.1.js" defer></script>
 <script>/* An assignment from the lesson room (#list=...): taken out of the address at once and kept for the teacher's Students page, see mine.js */try{if(/^#list=/.test(location.hash)){sessionStorage.setItem('opaList',location.hash.slice(6,40000));sessionStorage.setItem('opaNoIntro','1');history.replaceState(null,'',location.pathname+location.search+'#teacher')}
 /* a student picked in the teacher's portal (#openas=...): kept until the server has said this really is the teacher, see opaAsGo */
-var opaAsM=/^#openas=([0-9a-z-]{2,40})$/.exec(location.hash);if(opaAsM){sessionStorage.setItem('opaAs',opaAsM[1]);sessionStorage.setItem('opaNoIntro','1');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}</script>
+var opaAsM=/^#openas=([0-9a-z-]{2,40})$/.exec(location.hash);if(opaAsM){sessionStorage.setItem('opaAs',opaAsM[1]);sessionStorage.setItem('opaNoIntro','1');history.replaceState(null,'',location.pathname+location.search)}
+/* Bryant's own practice as a student, from his teacher account (#asstudent): see opaMeCheck */
+if(location.hash==='#asstudent'){sessionStorage.setItem('opaMe','1');sessionStorage.setItem('opaNoIntro','1');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}</script>
 <link rel="stylesheet" href="songs.css">
 <link rel="stylesheet" href="improv.css">
 <script src="mine.js" defer></script>
@@ -723,6 +725,10 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .opa-aswait{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;background:#0f1020;color:#fff;font:600 18px/1.4 Montserrat,-apple-system,system-ui,sans-serif;text-align:center}
 #opaViewBar button{all:unset;flex:none;white-space:nowrap;cursor:pointer;font-weight:700;padding:8px 18px;border-radius:999px;background:#fff;color:#c2410c}
 html.opa-viewing body{padding-bottom:64px}
+/* Bryant practicing as a student: its own color, since here everything is saved. It stays under the lesson room, so nothing of a lesson is covered */
+#opaMeBar{position:fixed;left:0;right:0;bottom:0;z-index:11990;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 16px calc(9px + env(safe-area-inset-bottom));background:#1d4f8f;color:#fff;font:15px/1.3 system-ui,-apple-system,sans-serif}
+#opaMeBar b{display:block}#opaMeBar a{flex:none;display:grid;place-items:center;min-height:44px;box-sizing:border-box;padding:6px 18px;border-radius:999px;background:#fff;color:#173f73;font-weight:700;text-decoration:none}
+html.opa-me body{padding-bottom:66px}
 .tch-vas{all:unset;box-sizing:border-box;justify-self:start;cursor:pointer;font-weight:700;font-size:15px;padding:9px 16px;border-radius:999px;background:#1f2a5a;color:#fff}
 .vas-wrap{position:fixed;inset:0;z-index:2000;background:var(--bg);color:var(--fg);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .vas-in{max-width:760px;margin:0 auto;display:grid;gap:16px}
@@ -2379,6 +2385,7 @@ html.lv-list .rh-walk .kp{display:block}
       <h2>Ready to play?</h2>
       <p>Get your piano ready, and headphones if you have them. Your teacher sees your name and lets you in.</p>
       <a class="id-main rm-go" id="rmGo" target="_blank" rel="noopener">Join live session</a>
+      <p class="label" id="rmMe" hidden>To let yourself in, open <a id="rmMeRoom" target="_blank" rel="noopener">your lesson room</a> in another tab or on another device.</p>
       <p class="label" id="rmWhere" hidden></p>
       <p class="label" id="rmFeed" role="status" hidden></p>
     </section>
@@ -17623,6 +17630,7 @@ function opaKeep(code, name){
 }
 function opaCodeForget(){ opaScanDone(); try { localStorage.removeItem('opaCode'); } catch (e) {} opaRoomStay(); location.reload(); }
 function opaSignOut(){
+  try { sessionStorage.removeItem('opaMe'); } catch (e) {}
   const sb = opaClient(); if (!sb) return;
   if (!opaCode) { sb.auth.signOut(); return; }
   Promise.race([sb.rpc('opa_code_close', { p_session: opaCode.s }), new Promise(r => setTimeout(r, 4000))]).then(opaCodeForget, opaCodeForget);
@@ -17696,6 +17704,7 @@ var opaTeacher = false, opaTeachChecked = null;
 function opaSignedIn(){
   const tl = document.getElementById('hmTeach');
   opaMemberCheck();
+  if (!opaUser || opaUser.code) opaMeBar(false);
   if (!opaUser) { if (opaPlaceFor !== null) introAgain(); opaTeacher = false; opaTeachChecked = null; if (tl) tl.hidden = true; opaProfile = null; opaProfiles = null; opaPlan = opaPlanFor = opaPlanAsk = null; opaPlanShow(); opaProfShow(); return; }
   document.getElementById('hmPlans').hidden = !!opaUser.code;
   if (opaUser.code) { opaProfile = { id: opaCode.id, username: opaCode.u }; opaProfiles = [opaProfile]; opaProfShow(); }
@@ -17713,7 +17722,23 @@ function opaSignedIn(){
   if (opaTeachChecked === opaUser.id) return;
   opaTeachChecked = opaUser.id;
   // the server decides who is the teacher; the page only shows the link
-  opaSb.rpc('opa_is_teacher').then(r => { opaTeacher = !r.error && r.data === true; if (tl) tl.hidden = !opaTeacher; opaRoomCheck(); opaPortCheck(); opaAsGo(); });
+  opaSb.rpc('opa_is_teacher').then(r => { opaTeacher = !r.error && r.data === true; opaMeCheck(); if (tl) tl.hidden = !opaTeacher; opaRoomCheck(); opaPortCheck(); opaAsGo(); });
+}
+// Bryant (Dec 25): "I should be able to log on and as a student, even from my teacher account." Be a student on his teacher page opens the app with
+// #asstudent: the same sign-in and his own username, but with a student's Home (Join live session, practice list, messages) in place of the teacher's.
+// Everything he plays is saved, to his own username only, so no student's stars or records are touched. The server still says who the teacher is, so
+// this does nothing for anyone else, and it lasts only in this tab, until he goes back.
+var opaMe = false;
+function opaMeCheck(){
+  let on = false; try { on = sessionStorage.getItem('opaMe') === '1'; } catch (e) {}
+  opaMe = on && opaTeacher; if (opaMe) opaTeacher = false; opaMeBar(opaMe);
+}
+function opaMeBar(on){
+  let b = document.getElementById('opaMeBar'); if (!on) opaMe = false; if (!on && !b) return;
+  document.documentElement.classList.toggle('opa-me', on); if (!on) { b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'opaMeBar'; b.setAttribute('role', 'status'); b.innerHTML = '<span><b>You\'re a student here</b>Your stars and scores are saved</span><a href="portal.html#teacher">Teacher account</a>'; document.body.appendChild(b);
+    b.querySelector('a').addEventListener('click', () => { try { sessionStorage.removeItem('opaMe'); } catch (e) {} }); }
+  try { hrLayout(); homeFit(); } catch (e) {}
 }
 // Bryant (Dec 15): families share one sign-in, and each student has their own profile (a username, no password).
 // After sign-in the student picks their profile; it shows at the bottom right on every page, and a tap changes it.
@@ -17729,10 +17754,12 @@ function opaProfLoad(){
     // Someone who bought a plan has one username, made from their name, and nobody gave it to them to type (Dec 23):
     // they go straight in under it. Students still type theirs.
     const own = kept || list.length !== 1 ? Promise.resolve(null) : opaPlanLoad();
-    own.then(pl => pl && pl.buyer && pl.active !== false ? opaWelcome(uid).then(() => pl) : pl).then(pl => {
+    // Bryant has one username too, and typed it on every new device before his own app would open. The server says it's him (Dec 25).
+    const his = kept || list.length !== 1 ? Promise.resolve(false) : Promise.race([opaSb.rpc('opa_is_teacher').then(q => !q.error && q.data === true, () => false), new Promise(ok => setTimeout(() => ok(false), 5000))]);
+    own.then(pl => pl && pl.buyer && pl.active !== false ? opaWelcome(uid).then(() => pl) : pl).then(pl => his.then(h => [pl, h])).then(([pl, boss]) => {
       opaProfLoading = false;
       if (!opaUser || opaUser.id !== uid) { if (opaUser && !opaUser.code) opaProfLoad(); return; }
-      opaProfiles = list; opaProfile = kept || (pl && pl.buyer ? list[0] : null);
+      opaProfiles = list; opaProfile = kept || (boss || pl && pl.buyer ? list[0] : null);
       if (!kept && opaProfile) { try { localStorage.setItem(opaProfKey(), opaProfile.id); } catch (e) {} opaAcctRender(); }
       // Bryant (Dec 16): each student types the username he gave them, once per device; after that this device goes
       // straight in. A family he hasn't given a username yet goes in under its sign-in, so nobody is stuck.
@@ -17861,6 +17888,7 @@ function opaRoomPage(){
   te.hidden = !(opaUser && opaTeacher); st.hidden = !opaUser || opaTeacher;
   if (!te.hidden) { document.getElementById('rmOpen').href = OPA_TEACH_PAGE; if (!was || !opaRoomKids.length) opaRoomList(); return; }
   if (st.hidden) return;
+  document.getElementById('rmMe').hidden = !opaMe; document.getElementById('rmMeRoom').href = OPA_TEACH_PAGE;
   opaLiveLoad();
   const wh = document.getElementById('rmWhere'); wh.hidden = !OPA_IN_APP; wh.textContent = OPA_IOS ? 'It opens in Safari, where your camera works.' : 'It opens in your browser, where your camera works.';
   opaRoomTicket();
@@ -17897,15 +17925,15 @@ setInterval(() => { if (location.hash === '#lesson' && document.visibilityState 
 // people who only bought the app, and students who aren't on it yet, see no link. Each one goes back to their own side, on the sign-in
 // they already have: a student's QR code opens that student's page, which never holds payments, and an email opens the family's page.
 // Not in the iPhone app: Apple is looking at that one without it.
-var OPA_PORT_ON = false; // Off for everyone until Bryant says to make My portal live (Dec 25); true shows it
+var OPA_PORT_ON = false; // Off for families until Bryant says to make My portal live (Dec 25); true shows it. His own sign-in always has it, as Teacher account
 var opaPortFor = null;
 function opaPortShow(on){
   const to = 'portal.html' + (opaUser && opaUser.code ? '#scan' : opaTeacher ? '#teacher' : '#email'); let moved = false;
-  document.querySelectorAll('.hm-port').forEach(a => { a.href = to; if (a.hidden === on) { a.hidden = !on; moved = true; } });
+  document.querySelectorAll('.hm-port').forEach(a => { a.href = to; a.querySelector('span').textContent = opaTeacher ? 'Teacher account' : 'My portal'; if (a.hidden === on) { a.hidden = !on; moved = true; } });
   if (moved && !document.getElementById('libMenu').hidden) hrLayout(); // the path of keys gives it room
 }
 function opaPortCheck(){
-  if (!opaUser || OPA_IN_APP || OPA_VIEW || !OPA_PORT_ON) { opaPortShow(false); if (!opaUser) opaPortFor = null; return; }
+  if (!opaUser || OPA_IN_APP || OPA_VIEW || !(OPA_PORT_ON || opaTeacher)) { opaPortShow(false); if (!opaUser) opaPortFor = null; return; }
   const id = opaUser.id, key = 'opaPortal:' + id;
   let was = null; try { was = localStorage.getItem(key); } catch (e) {} // the last answer is kept on the device, so the link is there from the start
   opaPortShow(was === '1');
