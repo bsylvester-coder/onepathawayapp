@@ -200,7 +200,7 @@
   function look(who) { if (who === view || who && view && who.id === view.id) return; view = who; tab = who ? 'lessons' : 'requests'; openSet = -1; book = { student: '', minutes: 0 }; close(); app.innerHTML = '<p class="lead" role="status">Opening ' + (who ? esc(who.name) + "'s" : 'your') + ' account...</p>'; open().then(function () { scrollTo(0, 0); }); }
   // One Path Away opens the QR code first when one is signed in here, so Bryant's own app, or a student he picks, would not open
   function toApp(url) {
-    if (demo && demo.go) return demo.go(url); var k = demo ? null : kept(); if (!k) { location.href = url; return; }
+    var k = demo ? null : kept(); if (!k) { location.href = url; return; }
     show('<h2 id="sheetT">A student\'s code is signed in here</h2><p style="margin-top:12px">One Path Away on this device opens as ' + esc(k.u || 'that student') + ', from a QR code scanned earlier. Sign that out here to open it as yourself. The code itself keeps working.</p><button class="go" id="drop">Sign it out and open</button>');
     $('#drop').addEventListener('click', function () { this.disabled = true; var go = function () { keep.set('opaCode', null); keep.set('portalWay', 'email'); location.href = url; }; pub.rpc('opa_code_close', { p_session: k.s }).then(go, go); });
   }
@@ -230,7 +230,7 @@
         '<p class="dim" style="margin-top:20px">Times are in your time zone, ' + esc(zoneName()) + '.</p>';
     },
     learn: function () {
-      return '<div class="card app"><img src="icon-192.png" width="192" height="192" alt=""><h2>One Path Away</h2><p>Scales, note reading, ear training and music games. Every round moves your playing up the path.</p>' + (view && !view.app ? '<p class="dim">' + esc(first(view.name)) + ' has no One Path Away sign-in yet.</p>' : '<a class="go"' + (D.teacher || view ? ' data-app' : '') + ' href="' + appUrl() + '">Open the app</a>') + '</div>' +
+      return '<div class="card app"><img src="icon-192.png" width="192" height="192" alt=""><h2>One Path Away</h2><p>Scales, note reading, ear training and music games. Every round moves your playing up the path.</p>' + (view && !view.app ? '<p class="dim">' + esc(first(view.name)) + ' has no One Path Away sign-in yet.</p>' : '<a class="go"' + (D.teacher || view ? ' data-app' : ' target="_blank" rel="noopener"') + ' href="' + appUrl() + '">Open the app</a>') + '</div>' +
         (sets.length ? '<h2 class="head">Video lessons</h2><p class="dim" style="margin-top:8px">Short lessons you can play along with. Pause, go back, and watch one as often as you like.</p>' + sets.map(function (s, i) {
           var on = i === openSet, total = s.videos.reduce(function (n, v) { return n + v.seconds; }, 0);
           return '<div class="set"><h3><button type="button" data-do="set" data-id="' + i + '" id="set-' + i + '" aria-expanded="' + on + '"' + (on ? ' aria-controls="setL"' : '') + '><span><b>' + esc(s.title) + '</b><i>' + s.videos.length + (s.videos.length === 1 ? ' lesson, ' : ' lessons, ') + Math.max(1, Math.round(total / 60)) + ' minutes</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h3>' +

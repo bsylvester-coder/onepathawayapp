@@ -17793,7 +17793,7 @@ setInterval(() => { if (location.hash === '#lesson' && document.visibilityState 
 // people who only bought the app, and students who aren't on it yet, see no link. Each one goes back to their own side, on the sign-in
 // they already have: a student's QR code opens that student's page, which never holds payments, and an email opens the family's page.
 // Not in the iPhone app: Apple is looking at that one without it.
-var OPA_PORT_ALL = true; // false: only Bryant sees My portal, families don't yet
+var OPA_PORT_ON = false; // Off for everyone until Bryant says to make My portal live (Dec 25); true shows it
 var opaPortFor = null;
 function opaPortShow(on){
   const to = 'portal.html' + (opaUser && opaUser.code ? '#scan' : opaTeacher ? '#teacher' : '#email'); let moved = false;
@@ -17801,7 +17801,7 @@ function opaPortShow(on){
   if (moved && !document.getElementById('libMenu').hidden) hrLayout(); // the path of keys gives it room
 }
 function opaPortCheck(){
-  if (!opaUser || OPA_IN_APP || OPA_VIEW || !OPA_PORT_ALL && !opaTeacher) { opaPortShow(false); if (!opaUser) opaPortFor = null; return; }
+  if (!opaUser || OPA_IN_APP || OPA_VIEW || !OPA_PORT_ON) { opaPortShow(false); if (!opaUser) opaPortFor = null; return; }
   const id = opaUser.id, key = 'opaPortal:' + id;
   let was = null; try { was = localStorage.getItem(key); } catch (e) {} // the last answer is kept on the device, so the link is there from the start
   opaPortShow(was === '1');
