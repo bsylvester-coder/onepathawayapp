@@ -1,7 +1,7 @@
 Intro video shown before Home (intro-phone.mp4 upright, intro-wide.mp4 sideways)
 
-Pictures: the app's own icons and path, drawn in code. The road runs from left to right, like Home's.
-  Home's four steps (Dec 25), one at a time, 1.3 seconds each, with room around each to see the path: Warm Up, Create, Read, Play (his order), the name and its line big under it. Then the keyboard under "You're one path away from learning your favorite songs.", and back to see all four on one path.
+Pictures: the app's own icons and path, drawn in code. The road runs from left to right, like Home's, as a smooth trail with long, gentle curves (Bryant, Dec 25: "It shouldn't look like a mountain. It should look more like a trail").
+  Home's four steps (Dec 25), one at a time, one second each, with room around each to see the path: Warm Up, Create, Read, Play (his order), the name and its line big under it. Then the keyboard under "You're one path away from learning your favorite songs.", and back to see all four on one path.
   If a step's name, line, color or icon changes on Home (HR_STEPS in index.html), the video has to be made again.
   Upright 972x2106, sideways 1920x1080. Both fill the screen, so what matters stays inside the middle: an upright tablet cuts off the top and bottom, a square-ish screen the sides.
 Sound (Bryant, Dec 25): "each note, create, warm up, play, gets one note. Then when you get to the last piano icon, that's when you get the arpeggio". C E G C, one as each of the four circles lights, then C E G C rolled as the closing keyboard lands, each on the frame its key lights, from middle C, no bass, ringing to the end.
