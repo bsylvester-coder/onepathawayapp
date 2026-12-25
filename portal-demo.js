@@ -66,6 +66,18 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
       return { requests: load().filter(function (r) { return r.status !== 'withdrawn'; }).reverse().map(function (r) { return Object.assign({}, r, { student: students[r.student][0] }); }),
         people: Object.keys(sees).slice(0, 3).map(function (e) { return { email: e, students: sees[e][0].map(function (k) { return students[k][0]; }), payers: sees[e][1].map(function (k) { return payers[k]; }) }; }) };
     },
+    // the teacher's student list, and one student's account read-only
+    portal_view_list: function () {
+      if (me() !== 'bryant@example.com') fail('no_access');
+      return { students: Object.keys(students).map(function (k) { return { id: k, name: students[k][0], app: k === 'sam' ? null : 'try-' + k }; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }), app_only: [{ app: 'try-alex', name: 'alexp' }] };
+    },
+    portal_view_me: function (a) {
+      if (me() !== 'bryant@example.com') fail('no_access'); if (!students[a.p_student]) fail('student');
+      var k = a.p_student, my = function (x) { return x.student === k; };
+      return { view: true, teacher: false, notice_hours: 48, students: [{ id: k, name: students[k][0], minutes: students[k][1] }], lessons: lessons.filter(my).sort(function (a, b) { return a.starts - b.starts; }).map(function (l) { return { id: l.id, student: l.student, starts: iso(l.starts), ends: iso(l.ends) }; }),
+        requests: load().filter(my).filter(function (r) { return r.status !== 'withdrawn'; }).reverse(), payers: [], invoices: [], payments: [] };
+    },
+    portal_view_times: function (a) { return me() === 'bryant@example.com' ? free(a.p_minutes) : fail('no_access'); },
     portal_decide: function (a) { if (me() !== 'bryant@example.com') fail('no_access'); var all = load(), r = all.filter(function (x) { return x.id === a.p_id && x.status === 'waiting'; })[0]; if (r) { r.status = a.p_yes ? 'approved' : 'declined'; save(all); } return !!r; }
   };
   return {

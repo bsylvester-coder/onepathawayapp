@@ -16,7 +16,10 @@
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <!-- Dec 21: the sign-in library is kept with the app (one fixed version), so the app no longer waits on an outside site to open -->
 <script src="vendor/supabase-2.120.1.js" defer></script>
-<script>/* An assignment from the lesson room (#list=...): taken out of the address at once and kept for the teacher's Students page, see mine.js */try{if(/^#list=/.test(location.hash)){sessionStorage.setItem('opaList',location.hash.slice(6,40000));sessionStorage.setItem('opaNoIntro','1');history.replaceState(null,'',location.pathname+location.search+'#teacher')}}catch(e){}</script>
+<script>/* An assignment from the lesson room (#list=...): taken out of the address at once and kept for the teacher's Students page, see mine.js */try{if(/^#list=/.test(location.hash)){sessionStorage.setItem('opaList',location.hash.slice(6,40000));sessionStorage.setItem('opaNoIntro','1');history.replaceState(null,'',location.pathname+location.search+'#teacher')}
+/* a student picked in the teacher's portal (#openas=...): kept until the server has said this really is the teacher, see opaAsGo */
+var opaAsM=/^#openas=([0-9a-z-]{2,40})$/.exec(location.hash);if(opaAsM){sessionStorage.setItem('opaAs',opaAsM[1]);sessionStorage.setItem('opaNoIntro','1');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}</script>
+<link rel="stylesheet" href="songs.css">
 <link rel="stylesheet" href="improv.css">
 <script src="mine.js" defer></script>
 <script src="pay.js"></script>
@@ -717,7 +720,8 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 #opaPrint{display:none}
 @media print{html.opa-printing body>*:not(#opaPrint){display:none!important}html.opa-printing #opaPrint{display:block;color:#000;background:#fff;text-align:center;font-family:Georgia,"Times New Roman",serif;padding-top:20mm}html.opa-printing #opaPrint svg{width:55mm;height:55mm}html.opa-printing #opaPrint h1{font:600 26pt Georgia,serif;margin:0 0 6mm}html.opa-printing #opaPrint p{font-size:13pt;margin:4mm 0 0}}
 #opaViewBar{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#c2410c;color:#fff;font:15px/1.3 system-ui,-apple-system,sans-serif}
-#opaViewBar button{all:unset;cursor:pointer;font-weight:700;padding:8px 18px;border-radius:999px;background:#fff;color:#c2410c}
+.opa-aswait{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;background:#0f1020;color:#fff;font:600 18px/1.4 Montserrat,-apple-system,system-ui,sans-serif;text-align:center}
+#opaViewBar button{all:unset;flex:none;white-space:nowrap;cursor:pointer;font-weight:700;padding:8px 18px;border-radius:999px;background:#fff;color:#c2410c}
 html.opa-viewing body{padding-bottom:64px}
 .tch-vas{all:unset;box-sizing:border-box;justify-self:start;cursor:pointer;font-weight:700;font-size:15px;padding:9px 16px;border-radius:999px;background:#1f2a5a;color:#fff}
 .vas-wrap{position:fixed;inset:0;z-index:2000;background:var(--bg);color:var(--fg);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
@@ -957,6 +961,9 @@ html.home-still #libView{gap:14px}
 .hm-live:active{transform:scale(.96)}
 .hm-live:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (max-width:380px){.hm-live{gap:6px;padding:4px 10px 4px 9px;font-size:12px}}
+/* My portal (Bryant, Dec 24): the way back to the student portal. Beside Join live session where there's room, under the title on a phone held upright */
+.hm-port svg{width:9px;height:15px}.lib-head-top .hm-port{width:max-content;min-height:40px;margin:10px auto 0;padding:4px 18px 4px 15px;font-size:14px}
+@media (min-width:700px){.lib-head-top .hm-port{display:none}}@media (max-width:699px){.hm-conn .hm-port{display:none}}
 /* while class is on: a red dot and LIVE beside it (Bryant, Dec 23) */
 .on-air{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 7px;border-radius:999px;background:#fff;color:#a8142b;font:800 11px/1 Montserrat,system-ui,sans-serif;letter-spacing:.06em}
 .on-air[hidden]{display:none}
@@ -2329,6 +2336,7 @@ html.lv-list .rh-walk .kp{display:block}
 <main id="libView" hidden>
   <header class="lib-head lib-head-top">
     <h1 class="lib-title">One Path Away</h1>
+    <a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a>
   </header>
   <nav id="libMenu" class="hm" aria-label="Sections" hidden>
     <div class="mi-home" id="hmMine" hidden></div>
@@ -2343,6 +2351,7 @@ html.lv-list .rh-walk .kp{display:block}
       <a class="hm-row hm-stop" href="#path" style="--c:#f0a860"><span class="hm-ic" style="color:#f0a860"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 24c0-6 16-4 16-10S8 10 8 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="8" cy="4.5" r="2.6" fill="currentColor"/><circle cx="6" cy="24" r="2.6" fill="currentColor"/></svg></span><span class="hm-txt"><span class="hm-lab">Understanding the Path</span><span class="hm-why">See where the notes lead</span></span></a>
       <a class="hm-row hm-stop" href="#library" style="--c:#6fe0b0"><span class="hm-ic" style="color:#6fe0b0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 23h5v-5h5v-5h5V8h5V4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hm-gems" data-gems="library"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Scales</span><span class="hm-why">Notes line up into a road</span></span></a>
       <a class="hm-row hm-stop" href="#paths" style="--c:#e8a0f0"><span class="hm-ic" style="color:#e8a0f0"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 23c4 0 4-6 8-6s4 6 8 6M4 13c4 0 4-6 8-6s4 6 8 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="5" r="2.4" fill="currentColor"/><circle cx="4" cy="23" r="2.4" fill="currentColor"/></svg><span class="hm-gems" data-gems="paths"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Chords</span><span class="hm-why">Scales grow into chords</span></span></a>
+      <a class="hm-row hm-stop" href="#songs" style="--c:#b4dd74"><span class="hm-ic" style="color:#b4dd74"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 9.5c-2.5-2-6-2.6-11-2.5v15.5c5-.1 8.5.5 11 2.5 2.5-2 6-2.6 11-2.5V7c-1.5 0-2.8 0-4 .2M14 9.5V25" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.3 15.5V3.5l4 2.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="16.3" cy="15.8" rx="2.6" ry="2.100" fill="currentColor"/></svg><span class="hm-gems" data-gems="songs"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Songs</span><span class="hm-why">Turn it all into music</span></span></a>
       <a class="hm-row hm-stop" href="#arps" style="--c:#ff8f70"><span class="hm-ic" style="color:#ff8f70"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22 9 14l6 6 10-15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3.5" cy="22" r="2.4" fill="currentColor"/><circle cx="9" cy="14" r="2.4" fill="currentColor"/><circle cx="15" cy="20" r="2.4" fill="currentColor"/><circle cx="24.5" cy="5.5" r="2.4" fill="currentColor"/></svg><span class="hm-gems" data-gems="arps"></span></span><span class="hm-txt"><span class="hm-lab">Arpeggios</span><span class="hm-why">Chords, one note at a time</span></span></a>
       <a class="hm-row hm-stop" href="#progressions" style="--c:#f5c542"><span class="hm-ic" style="color:#f5c542"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="15" width="5" height="9" rx="1.5" fill="currentColor"/><rect x="11.5" y="10" width="5" height="14" rx="1.5" fill="currentColor"/><rect x="20" y="5" width="5" height="19" rx="1.5" fill="currentColor"/><path d="M5.5 11 14 6l8.5-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/></svg><span class="hm-gems" data-gems="progressions"></span></span><span class="hm-txt"><span class="hm-lab">Progressions</span><span class="hm-why">Chords become songs</span></span></a>
       <a class="hm-row hm-stop" href="#improv" style="--c:#6d9bff"><span class="hm-ic" style="color:#6d9bff"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 19.5c3.200 0 3.200-9 6.400-9s2.800 11 6 11 3-15.500 6.200-15.500" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M23.500 1.800l1 2.700 2.700 1-2.700 1-1 2.700-1-2.700-2.700-1 2.700-1z" fill="currentColor"/><circle cx="3.600" cy="19.500" r="2.300" fill="currentColor"/></svg><span class="hm-gems" data-gems="improv"></span></span><span class="hm-txt"><span class="hm-lab">The Path of Improvisation</span><span class="hm-why">Make up your own music</span></span></a>
@@ -2360,7 +2369,7 @@ html.lv-list .rh-walk .kp{display:block}
     <button type="button" class="hm-far" id="hmPrev" tabindex="-1" aria-hidden="true" title="Back along the path" hidden><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M17.5 6 9.5 14l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="hm-far" id="hmNext" tabindex="-1" aria-hidden="true" title="Further along the path"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10.5 6l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
-    <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><a class="hm-live" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a></div>
+    <div class="hm-conn"><button type="button" id="hmMidi" class="hm-pi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><a class="hm-live" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a><a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a></div>
   </nav>
   <div id="libMine" style="display:grid;gap:18px" hidden></div>
   <div id="libLesson" style="display:grid;gap:18px" hidden>
@@ -2712,6 +2721,34 @@ html.lv-list .rh-walk .kp{display:block}
       <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="tpKeyPath"></div></div>
     </section>
     </div>
+  </div>
+  <!-- The Path of Songs (Bryant, Dec 24): ten song books, 1A to 1E and 2A to 2E, with Gospel, Classical and Christmas beside them. Everything on these two pages is drawn by songs.js, and the songs are in songbooks.js -->
+  <div id="libSongs" class="hl-page" style="display:grid;gap:18px" hidden>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title" id="sgNav">The Path of Songs</span><span></span></nav>
+    <header class="hl-hero" data-sec="songs"></header>
+    <div id="sgLand" class="hl-home"></div>
+    <div id="sgPlayer" hidden>
+      <div class="lbanner" id="sgBanner"></div>
+      <section class="card path-sec pg-card" id="sgCard">
+        <div class="pbar pbar-lpp" id="sgBar">
+          <div class="lpp-bar"><button type="button" class="lpp-tab" id="sgLearnB" aria-expanded="false"><span class="lpp-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="lpp-ring-on" id="sgRing" cx="18" cy="18" r="15" stroke-dasharray="0 100"/></svg><b id="sgPct">0</b></span>Learn</button><button type="button" class="lpp-tab" id="sgPracB"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg>Practice</button></div>
+          <div class="pbar-play"><button class="play-big" id="sgPlay" type="button">&#9654; Play</button></div>
+          <div class="pbar-step"><button type="button" data-sgk="key:-1" aria-label="Lower key">&lsaquo;</button><span><small>Key</small><b id="sgKey">C</b></span><button type="button" data-sgk="key:1" aria-label="Higher key">&rsaquo;</button></div>
+          <div class="pbar-step"><button type="button" data-sgk="bpm:-5" aria-label="Lower tempo">&lsaquo;</button><span><small>Tempo</small><b id="sgBpm">60</b></span><button type="button" data-sgk="bpm:5" aria-label="Higher tempo">&rsaquo;</button></div>
+          <button type="button" class="pbar-opt" id="sgOpt" aria-expanded="false" aria-controls="sgSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Options</button>
+        </div>
+        <div class="kb-hero">
+          <div id="sgStepNow" hidden></div>
+          <div class="kb-staff" id="sgStaff"></div>
+          <p class="ng-feed" id="sgFeed" aria-live="polite"></p>
+          <div id="sgActs"></div>
+          <div class="kb-big" id="sgKb"></div>
+        </div>
+        <div class="kp-wrap"><div class="lv-viewrow"><span class="field-label">Key path</span></div><div class="kp" id="sgKeyPath"></div></div>
+      </section>
+    </div>
+    <div class="lpp-shade" id="sgShade" hidden></div>
+    <div class="psheet" id="sgSheet" hidden><div class="psheet-head"><b id="sgSheetT">Options</b><button type="button" class="id-main" id="sgDone">Done</button></div><div class="psheet-body"><div id="sgLearn" hidden></div><div id="sgOptions" class="tiles-params" style="display:grid;gap:12px" hidden></div></div></div>
   </div>
   <!-- The Path of Improvisation (Bryant, Dec 25): his own licks. Everything on these two pages is drawn by improv.js -->
   <div id="libImprov" class="hl-page" style="display:grid;gap:18px" hidden>
@@ -8181,6 +8218,8 @@ function route(){
   const libFirst = document.getElementById('libFirst'), first = h === 'first';
   const libTP = document.getElementById('libTP'), tpaths = h === 'paths' || h === 'pathplay';
   libTP.hidden = !tpaths;
+  const libSongs = document.getElementById('libSongs'), songs = h === 'songs' || h === 'songplay'; // The Path of Songs (songs.js)
+  libSongs.hidden = !songs;
   const libImprov = document.getElementById('libImprov'), improv = h === 'improv' || h === 'lickplay'; // The Path of Improvisation (improv.js)
   libImprov.hidden = !improv;
   libFirst.hidden = !first;
@@ -8227,11 +8266,12 @@ function route(){
   else if (ear) { libHome.hidden = true; libType.hidden = true; if (window.earReady) earEnter(); }
   else if (prog) { libHome.hidden = true; libType.hidden = true; if (window.pgReady) pgEnter(); }
   else if (tpaths) { libHome.hidden = true; libType.hidden = true; if (window.tpReady) tpEnter(); }
+  else if (songs) { libHome.hidden = true; libType.hidden = true; if (window.SONGS) sgEnter(); }
   else if (improv) { libHome.hidden = true; libType.hidden = true; if (window.IMP) imEnter(); }
   else if (first) { libHome.hidden = true; libType.hidden = true; if (window.fsReady) fsRender(); if (window.nkReady) nkRender(); if (window.gmReady) gmHome(); }
   else if (m && HOUSES[Number(m[1])]) { libHome.hidden = true; libType.hidden = false; renderType(Number(m[1])); }
   else { const was = libArps; libArps = h === 'arps'; if (was !== libArps) libSearch.value = ''; libHome.hidden = false; libType.hidden = true; const top = libHome.querySelector('.hl-hero'), sec = libArps ? 'arps' : 'library'; if (top.dataset.sec !== sec) { top.dataset.sec = sec; libHome.hlSeen = false; } renderHome(); }
-  const shown = practice ? pracView : home ? libMenu : about ? libAbout : plans ? libPlans : account ? libAccount : lesson ? libLesson : mine ? libMine : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : tpaths ? libTP : improv ? libImprov : first ? libFirst : (libType.hidden ? libHome : libType);
+  const shown = practice ? pracView : home ? libMenu : about ? libAbout : plans ? libPlans : account ? libAccount : lesson ? libLesson : mine ? libMine : teacher ? libTeacher : ident ? libIdent : path ? libPath : arp ? libArp : notes ? libNotes : rhythm ? libRhythm : ear ? libEar : prog ? libProg : tpaths ? libTP : songs ? libSongs : improv ? libImprov : first ? libFirst : (libType.hidden ? libHome : libType);
   // Leaving a section stops every sound in it: the scale player, chord players, drums, metronome, drones and the microphone
   if (window.lastShown && window.lastShown !== shown) { stopAllSound(); if (ear && window.earReady) earEnter(); if (rhythm && window.rhReady) rhEnter(); }
   window.lastShown = shown;
@@ -8308,8 +8348,8 @@ function homeNote(m){
   g.gain.value = Number(vol.value); g.connect(masterOut()); out = g;
   try { tone(m, a.currentTime + 0.005, 0.9); } finally { out = prev; }
 }
-const HR_NOTES = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77]; // the stops go up the C major scale, one note each
-const HR_SEC = { library: /^lppc?:/, paths: /^tp:(?![^:]+:lick:)/, improv: /^tp:[^:]+:lick:/, first: /^(fs1|nk1|gm1):/, notes: /^ngBest:/, ear: /^earBest:/, rhythm: /^(rhBest|ctBest|tpBest|ab1):/ };
+const HR_NOTES = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]; // the stops go up the C major scale, one note each
+const HR_SEC = { library: /^lppc?:/, paths: /^tp:(?![^:]+:(?:lick|song):)/, songs: /^tp:[^:]+:song:/, improv: /^tp:[^:]+:lick:/, first: /^(fs1|nk1|gm1):/, notes: /^ngBest:/, ear: /^earBest:/, rhythm: /^(rhBest|ctBest|tpBest|ab1):/ };
 function hrWho(){ return 'hmPath:' + ((typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me'); }
 function hrBeen(){ try { const o = JSON.parse(localStorage.getItem(hrWho()) || '{}'); return { been: Array.isArray(o.been) ? o.been : [], last: o.last || '' }; } catch (e) { return { been: [], last: '' }; } }
 function hrVisit(sec){ if (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) return; const o = hrBeen(); if (!o.been.includes(sec)) o.been.push(sec); o.last = sec; try { localStorage.setItem(hrWho(), JSON.stringify(o)); } catch (e) {} }
@@ -8424,7 +8464,7 @@ function hrArrows(){
 new MutationObserver(() => { if (!HR.done) hrUnfold(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 // The end of the road (Bryant, Dec 23: "figure out a creative way to deal with the bottom of the page"): the road of keys runs
 // into a small keyboard, and the pages that used to be lines of text are its upright white keys. Each one plays, then opens.
-const HR_END_NOTES = [79, 81, 83, 84, 86]; // on up the scale from the last stop
+const HR_END_NOTES = [81, 83, 84, 86, 88]; // on up the scale from the last stop
 const HR_END_KEY = 57; // how wide one key is, with the gap beside it
 function hrSeen(q){ return [...document.querySelectorAll(q)].filter(a => !a.hidden && getComputedStyle(a).display !== 'none'); }
 function hrEndKeys(){ return hrSeen('#hmEnd .he-k'); }
@@ -8629,6 +8669,7 @@ function renderMenu(){
   const lit = { notes: homeGems(notes.size, 36), rhythm: homeGems(rhythm.size, rh), ear: homeGems(ear.size, listen + 6) };
   try { const k = homeKeys(); for (const s in k) lit[s] = homeGems(k[s].size, 12); } catch (e) {}
   try { lit.first = homeFirst(); } catch (e) {}
+  if (window.sgHome) lit.songs = sgHome();
   if (window.imHome) lit.improv = imHome();
   document.querySelectorAll('#libMenu [data-gems]').forEach(g => {
     const n = lit[g.dataset.gems] || 0;
@@ -12165,6 +12206,7 @@ function lppPartner(r, m){ const p = r.hand === 'both' && r.at > 0 ? r.notes[r.a
 const lppAsk = x => x.n2 != null ? x.n + ' with right finger ' + x.f + ' and ' + x.n2 + ' with left finger ' + x.f2 : x.n + ' with finger' + (x.ch ? 's ' : ' ') + x.f;
 function lppMark(r, want, ok){ r.marks = r.marks || {}; [want.m, want.m2].filter(v => v != null).forEach(x => { r.marks[x] = ok ? 'ok' : 'bad'; }); }
 function lppInput(m, lat){
+  if (window.SONGS && SONGS.run) return SONGS.input(m, lat);
   if (window.IMP && IMP.run) return IMP.input(m, lat);
   if (window.NK && NK.run) return nkPlayed(m);
   if (window.FS && FS.run) return fsInput(m, lat);
@@ -12346,7 +12388,7 @@ async function lppMicOn(){
       navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }),
       new Promise((ok, no) => setTimeout(() => no({ name: 'Timeout' }), 12000))
     ]);
-    if (!LPP.run && !(window.FS && FS.run) && !(window.NK && NK.run) && !(window.IMP && IMP.run)) { stream.getTracks().forEach(t => t.stop()); return false; }
+    if (!LPP.run && !(window.FS && FS.run) && !(window.NK && NK.run) && !(window.SONGS && SONGS.run) && !(window.IMP && IMP.run)) { stream.getTracks().forEach(t => t.stop()); return false; }
     const c = audio(), src = c.createMediaStreamSource(stream), an = c.createAnalyser(), sink = c.createGain();
     an.fftSize = 2048; sink.gain.value = 0; src.connect(an); an.connect(sink); sink.connect(c.destination);
     const buf = new Float32Array(an.fftSize);
@@ -12382,6 +12424,7 @@ function lppMicOff(){
 // A note from a plugged-in keyboard always counts: if the input was set to something else, switch it to the keyboard.
 function lppMidiNote(m){
   if (typeof tpMidiNote === 'function' && tpMidiNote(m)) return;
+  if (window.SONGS && SONGS.midi(m)) return; // a song is on the page
   if (window.IMP && IMP.midi(m)) return; // a lick is on the page
   if (window.GM && GM.run) { gmPlayed(m); return; } // a First Steps game is open
   if (window.NK && NK.run) { nkPlayed(m); return; }
@@ -12869,7 +12912,7 @@ function fsVidSay(t){ const e = document.getElementById('fsVMsg'); e.textContent
 async function fsVidOpen(id){
   const i = FS_WATCH.findIndex(x => x.id === id), sc = scVid(id), v = FS_WATCH[i] || sc; if (!v) return;
   const $ = x => document.getElementById(x), vid = $('fsVPlay'), si = fsVidSong(id), b = $('fsVLesson'), nx = $('fsVNext'), next = sc ? scVid(sc.next) : FS_WATCH[i + 1], me = fsVNow = id + ':' + Date.now();
-  $('fsVBack').lastChild.data = sc ? sc.ch ? 'Back to the path' : 'Back to the scale' : 'First Steps';
+  $('fsVBack').lastChild.data = sc ? sc.back || (sc.ch ? 'Back to the path' : 'Back to the scale') : 'First Steps';
   $('fsVTitle').textContent = sc ? '' : v.n ? 'Lesson ' + v.n : v.t; $('fsVNote').innerHTML = sc ? '<b>' + v.t + '</b>' : v.n ? '<b>' + v.t + '</b>' : 'Watch it, then learn it: the hands take turns, a new hand on every word.';
   b.hidden = si < 0; b.dataset.fsvsong = si; b.textContent = si >= 0 ? 'Learn it: ' + FS_SONGS[si].t : '';
   nx.hidden = !next; nx.dataset.fsvid = next ? next.id : ''; nx.textContent = next ? 'Next: ' + (next.n ? next.n + ' ' : '') + next.t : '';
@@ -12878,6 +12921,7 @@ async function fsVidOpen(id){
   fsVidFrame(null); vid.pause(); vid.removeAttribute('src'); vid.poster = 'lessons/' + v.f + '.jpg'; vid.load(); vid.setAttribute('aria-label', (v.n ? 'Lesson ' + v.n + ', ' : '') + v.t); fsVidSay('');
   const pg = $('fsVPage'); pg.hidden = false; pg.scrollTop = 0;
   const home = await fsVidHome(v.f); if (fsVNow !== me) return; if (home) return fsVidFrame(home, vid.getAttribute('aria-label'));
+  if (sc && sc.hub) return fsVidSay(opaUser ? 'This lesson isn’t ready yet.' : 'Sign in to watch this lesson.'); // only kept in Membership.io
   const k = await fsVidKey(); if (fsVNow !== me) return;
   if (!k) return fsVidSay(opaUser ? 'This lesson didn’t load. Check your connection, go back and tap it again.' : 'Sign in to watch this lesson.');
   document.cookie = 'lk=' + k + '; path=/lessons/play; max-age=43200; samesite=strict' + (location.protocol === 'https:' ? '; secure' : '');
@@ -17370,6 +17414,7 @@ function opaDropTimed(){
   try { if (LPP.run && LPP.run.kind !== 'wait') lppStop(); } catch (e) {}
   try { if (FS.run && FS.run.kind !== 'wait') fsStop(); } catch (e) {}
   try { if (TPA.run) tpRunStop(); } catch (e) {}
+  try { if (window.SONGS && SONGS.run && SONGS.run.kind === 'play') sgStop(); } catch (e) {}
   try { if (window.IMP && IMP.run && IMP.run.kind !== 'wait') imStop(); } catch (e) {}
   try { if (TP.on || TP.prep) { tpStop(); tpDraw(); tpFeed('Paused. Press Resume to bring the click back.'); } } catch (e) {}
   try { if (EAR.on && (EAR.mode === 'sing' || earUseMic())) earHold(); } catch (e) {}
@@ -17377,7 +17422,7 @@ function opaDropTimed(){
 // Pause everything where it stands, and keep the app silent until the next tap (or a note on a connected keyboard)
 function opaHold(){
   opaDropTimed();
-  opaMicWas = opaMicWas || !!(LPP.mic && (LPP.run || FS.run || NK.run || (window.IMP && IMP.run))); try { lppMicOff(); } catch (e) {}
+  opaMicWas = opaMicWas || !!(LPP.mic && (LPP.run || FS.run || NK.run || (window.SONGS && SONGS.run) || (window.IMP && IMP.run))); try { lppMicOff(); } catch (e) {}
   try { tpaStop(); pgStop(); } catch (e) {}
   try { if (RH.on && RH.target) { rhSoundGen++; rhClickStop(); rhGoBtn(false); const f = document.getElementById('rhFeed'); f.className = 'ng-feed'; f.textContent = 'Paused. Press Resume to bring the click back.'; } } catch (e) {}
   try { if (CT.on) { ctClickStop(); ctGoBtn(false); const f = document.getElementById('ctFeed'); f.className = 'ng-feed'; f.textContent = 'Paused. Press Resume to bring the click back.'; } } catch (e) {}
@@ -17395,7 +17440,7 @@ function opaLet(){
   // the time away isn't practice time
   const d = performance.now() - opaAwayP;
   [[NK.run, 't0'], [GM.run, 't0'], [LPP.run, 'tw0'], [NG.on && !NG.paused ? NG : null, 't0']].forEach(([r, k]) => { if (r && r[k]) r[k] += d; });
-  if (opaMicWas) { opaMicWas = false; setTimeout(() => { if (NK.run) nkListen(); else if (LPP.run || FS.run || (window.IMP && IMP.run)) lppMicOn(); }, 0); }
+  if (opaMicWas) { opaMicWas = false; setTimeout(() => { if (NK.run) nkListen(); else if (LPP.run || FS.run || (window.SONGS && SONGS.run) || (window.IMP && IMP.run)) lppMicOn(); }, 0); }
 }
 ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(ev => window.addEventListener(ev, opaLet, { capture: true, passive: true }));
 
@@ -17415,6 +17460,7 @@ function opaPlaceSave(){
     if (h === 'library' || h === 'arps') p.q = libSearch.value;
     if (h === 'pathplay') { p.o = opaCopy(TPA, OPA_TPA); p.tc = opaChecks(null, OPA_TP_CHK); }
     if (h === 'progplay') p.o = opaCopy(PG, OPA_PG);
+    if ((h === 'songplay' || h === 'songs') && window.SONGS) p.o = opaCopy(SONGS, ['book', 'n', 'pc', 'bpm', 'tab']);
     if (h === 'lickplay' && window.IMP) p.o = opaCopy(IMP, ['lick', 'pc', 'bpm', 'mode', 'all']);
     if (h === 'progressions') p.q = document.getElementById('pgSearch').value;
     if (h === 'notes') { p.o = opaCopy(NG, OPA_NG); if (!opaShut('ngDrill') && NG.lastGo) p.lv = [NG.lastGo[0], NG.level, NG.lastGo[2]]; }
@@ -17456,6 +17502,7 @@ function opaPlaceBack(){
     [scaleSel, keySel].forEach(x => x.dispatchEvent(new Event('change'))); syncPicks(); showParams();
     if (p.h === 'pathplay') { Object.assign(TPA, p.o); opaChecks(p.tc, OPA_TP_CHK); }
     if (p.h === 'progressions' && p.o) p.h = 'progplay'; // a place kept before Progressions had a front page
+    if ((p.h === 'songplay' || p.h === 'songs') && window.SONGS) Object.assign(SONGS, p.o);
     if (p.h === 'lickplay' && window.IMP) Object.assign(IMP, p.o);
     if (p.h === 'progplay') { Object.assign(PG, p.o); document.getElementById('pgPick').value = String(PG.prog); }
     if (p.h === 'progressions') document.getElementById('pgSearch').value = p.q || '';
@@ -17662,7 +17709,7 @@ function opaSignedIn(){
   if (opaTeachChecked === opaUser.id) return;
   opaTeachChecked = opaUser.id;
   // the server decides who is the teacher; the page only shows the link
-  opaSb.rpc('opa_is_teacher').then(r => { opaTeacher = !r.error && r.data === true; if (tl) tl.hidden = !opaTeacher; opaRoomCheck(); });
+  opaSb.rpc('opa_is_teacher').then(r => { opaTeacher = !r.error && r.data === true; if (tl) tl.hidden = !opaTeacher; opaRoomCheck(); opaPortCheck(); opaAsGo(); });
 }
 // Bryant (Dec 15): families share one sign-in, and each student has their own profile (a username, no password).
 // After sign-in the student picks their profile; it shows at the bottom right on every page, and a tap changes it.
@@ -17729,7 +17776,7 @@ function opaProfShow(pick){
   who.hidden = !show;
   badge.hidden = !(opaUser && opaProfile && !show);
   if (opaProfile) { document.getElementById('whoBadgeName').textContent = opaProfile.username; document.getElementById('whoBadgeDot').textContent = opaProfile.username.trim().charAt(0); const own = !!(opaUser && opaUser.code); badge.setAttribute('aria-label', 'Practicing as ' + opaProfile.username + (own ? '. My practice' : '. Change profile')); badge.title = 'Practicing as ' + opaProfile.username + (own ? '' : ' · tap to change'); }
-  opaWhoPlace(); opaRoomCheck();
+  opaWhoPlace(); opaRoomCheck(); opaPortCheck();
   document.documentElement.classList.toggle('gated', !opaUser || show);
   if (!show) { opaPlaceBack(); introMaybe(); if (window.opaLive) opaLive.changed(); return; }
   try { if (typeof stopAllSound === 'function') stopAllSound(); } catch (e) {}
@@ -17823,6 +17870,35 @@ addEventListener('hashchange', () => { if (opaRoomGrab()) { go('home'); opaRoomE
 function opaRoomAgain(){ if (document.visibilityState !== 'visible' || !opaUser) return; opaRoomFor = null; opaRoomCheck(); }
 document.addEventListener('visibilitychange', opaRoomAgain);
 setInterval(() => { if (location.hash === '#lesson' && document.visibilityState === 'visible' && opaUser && !opaTeacher) opaRoomTicket(); }, 60000);
+// ===== My portal (Bryant, Dec 24): "when students are in one pathway, they should be able to get back to the student portal", and parents to theirs =====
+// The server decides who has one: it opens the portal's video list only for a student, parent or teacher who is on the portal, so
+// people who only bought the app, and students who aren't on it yet, see no link. Each one goes back to their own side, on the sign-in
+// they already have: a student's QR code opens that student's page, which never holds payments, and an email opens the family's page.
+// Not in the iPhone app: Apple is looking at that one without it.
+var OPA_PORT_ON = false; // Off for everyone until Bryant says to make My portal live (Dec 25); true shows it
+var opaPortFor = null;
+function opaPortShow(on){
+  const to = 'portal.html' + (opaUser && opaUser.code ? '#scan' : opaTeacher ? '#teacher' : '#email'); let moved = false;
+  document.querySelectorAll('.hm-port').forEach(a => { a.href = to; if (a.hidden === on) { a.hidden = !on; moved = true; } });
+  if (moved && !document.getElementById('libMenu').hidden) hrLayout(); // the path of keys gives it room
+}
+function opaPortCheck(){
+  if (!opaUser || OPA_IN_APP || OPA_VIEW || !OPA_PORT_ON) { opaPortShow(false); if (!opaUser) opaPortFor = null; return; }
+  const id = opaUser.id, key = 'opaPortal:' + id;
+  let was = null; try { was = localStorage.getItem(key); } catch (e) {} // the last answer is kept on the device, so the link is there from the start
+  opaPortShow(was === '1');
+  if (opaPortFor === id) return;
+  opaPortFor = id;
+  (opaUser.code ? opaSb.rpc('portal_code_watch', { p_session: opaCode.s }) : opaSb.rpc('portal_watch')).then(r => {
+    if (!opaUser || opaUser.id !== id) return;
+    const no = !!r.error && /no_access|not_linked|sign_in/.test(r.error.message || '');
+    if (r.error && !no) { opaPortFor = null; return; } // no answer: keep the last one and ask again next time
+    try { if (no) localStorage.removeItem(key); else localStorage.setItem(key, '1'); } catch (e) {}
+    if (!OPA_VIEW) opaPortShow(!no);
+  }, () => { opaPortFor = null; });
+}
+// in a live session the portal opens in its own tab, so the lesson stays on
+document.querySelectorAll('.hm-port').forEach(a => a.addEventListener('click', () => { if (window.opaLive && opaLive.on) { a.target = '_blank'; a.rel = 'noopener'; } else a.removeAttribute('target'); }));
 // Bryant's side: a switch for each student. One he turns off stays off until he turns it, or everyone, back on; new students start on.
 // A username that signs in from two family emails is one student here.
 var opaRoomKids = [], opaRoomAll = false;
@@ -17931,7 +18007,24 @@ async function opaOpenAs(key){
   location.hash = '#';
   try { renderMenu(); } catch (e) {}
 }
-function opaViewExit(){ try { sessionStorage.setItem('opaNoIntro', '1'); } catch (e) {} opaViewRestore(); location.hash = '#teacher'; location.reload(); }
+function opaViewExit(){
+  try { sessionStorage.setItem('opaNoIntro', '1'); } catch (e) {} opaViewRestore();
+  if (opaAsFrom) { try { sessionStorage.removeItem('opaNoIntro'); } catch (e) {} location.href = 'portal.html#teacher'; return; }
+  location.hash = '#teacher'; location.reload();
+}
+// Bryant (Dec 25): "give me the ability to log in to any student's account." He picks a student from his name in the portal, and the app
+// opens as that student with the same read-only view as the button on the Students page. Back to my account goes to his portal.
+var opaAsFrom = false;
+async function opaAsGo(){
+  let id = null; try { id = sessionStorage.getItem('opaAs'); sessionStorage.removeItem('opaAs'); } catch (e) {}
+  if (!id || !opaTeacher || !opaUser || opaUser.code || OPA_VIEW) return; // anyone else's sign-in just opens their own app
+  const w = document.createElement('div'); w.className = 'opa-aswait'; w.setAttribute('role', 'status'); w.textContent = "Opening your student's app..."; document.body.appendChild(w);
+  try {
+    await opaTeacherRender(); const s = OPA_T && OPA_T.find(x => x.pids.includes(id));
+    if (s) await opaOpenAs(s.key);
+    if (OPA_VIEW) { opaAsFrom = true; document.getElementById('opaViewExit').textContent = 'Back to my account'; } else if (!s) alert("That student's app couldn't be opened just now. You're in your own.");
+  } finally { w.remove(); }
+}
 // Bryant (Dec 15): his view of every student: each activity, how many times, every score, and when they practiced.
 // The database lets only the teacher's account read other students' rows, so nobody else can see this.
 function opaWhen(t){ const d = new Date(t); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
@@ -18348,7 +18441,7 @@ function opaPendFlush(){
   (opaUser.code ? opaCodeSave(a) : sb.from('practice_results').insert(a)).then(r => { opaPendBusy = false; if (!r.error) opaPendSet([]); }, () => { opaPendBusy = false; });
 }
 function opaFeed(t, cls){ const f = document.getElementById('acctFeed'); f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.textContent = t; }
-var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', 'play-along': 'Play along', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'First Steps', 'improv-play': 'The Path of Improvisation', 'improv-practice': 'The Path of Improvisation (Practice)', 'improv-call': 'Answer the call' };
+var OPA_SECTION = { 'rhythm-add': 'Add the beats', 'scale-check': 'Check my playing', 'play-along': 'Play along', notes: 'Note Reading', 'rhythm-hear': 'Hear the rhythm', 'rhythm-count': 'Write the counts', 'rhythm-tap': 'Tap the rhythm', 'ear-listen': 'Ear Training, Listen', 'ear-sing': 'Ear Training, Sing', 'ear-play': 'Ear Training, Play it back', 'scale-steps': 'Scale steps (Learn)', 'scale-practice': 'Scale steps (Practice)', 'scale-play': 'Scale (Play)', 'key-names': 'Name the Key', 'first-steps': 'First Steps', 'songs-play': 'The Path of Songs', 'songs-practice': 'The Path of Songs (Practice)', 'improv-play': 'The Path of Improvisation', 'improv-practice': 'The Path of Improvisation (Practice)', 'improv-call': 'Answer the call' };
 function opaAcctRender(){
   const out = document.getElementById('acctOut'), inn = document.getElementById('acctIn');
   if (!out) return;
@@ -18716,6 +18809,8 @@ function opaStartOnce(){ if (opaStarted) return; opaStarted = true; opaStart(); 
 if (document.readyState !== 'loading') opaStartOnce(); else addEventListener('DOMContentLoaded', opaStartOnce);
 addEventListener('load', opaStartOnce);
 </script>
+<script src="songbooks.js"></script>
+<script src="songs.js"></script>
 <script src="improv.js"></script>
 
 <div class="fs-vpage" id="fsVPage" hidden role="dialog" aria-modal="true" aria-labelledby="fsVTitle">
