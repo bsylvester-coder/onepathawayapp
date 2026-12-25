@@ -38,7 +38,7 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
     ['F major scale mastery', 'One hand at a time, then every rhythm.', [['Using finger 3', 454], ['Clusters, left hand', 286], ['Clusters, left hand, demonstration', 65], ['Clusters, right hand', 361], ['Clusters, right hand, demonstration', 84], ['Right hand fingering', 394], ['Right hand fingering, demonstration', 66], ['Left hand', 454], ['Left hand, demonstration: beet', 110], ['Pineapple', 343], ['Avocado, sixteenth notes', 440], ['Beet, cherry, pineapple, avocado', 303]], 'Scales and chords'],
     ['C melodic minor', 'Learn C minor and D minor, then put them together.', [['C minor, with pineapple', 519], ['D minor', 467], ['C melodic minor', 561]], 'Scales and chords'],
     ['Chromatic scale', 'All 12 notes, with a fingering that flows.', [['Lesson 1', 496], ['Lesson 2', 427]], 'Scales and chords'],
-    ['The Path: Do Re', 'Start with two notes, Do and Re.', [['One Path Away 1.1', 500], ['One Path Away 1.2', 683], ['One Path Away 1.3', 552], ['One Path Away 1.4', 335]], 'Songs and improvising'],
+    ['The Path of Chords: Do Re', 'Start with two notes, Do and Re.', [['One Path Away 1.1', 500], ['One Path Away 1.2', 683], ['One Path Away 1.3', 552], ['One Path Away 1.4', 335]], 'Scales and chords'],
     ['Improvise: licks in all 12 keys', 'Blues, gospel and jazz, one lick at a time.', [['Impro Lick 1, right hand', 315], ['Impro Lick 1, left hand', 374], ['Impro Lick 1, slow it down and play along', 93], ['Impro Lick 1, all 12 keys', 105], ['Impro Lick 1, bass line in all 12 keys', 113], ['Blues melody 1, right hand', 100], ['Diminished to major arpeggios, all 12 keys', 304]], 'Songs and improvising'],
     ['Gospel', 'Learn a whole song, a piece at a time.', [['Oh How I Love Jesus, part 1', 323], ['Oh How I Love Jesus, part 2', 351], ['Oh How I Love Jesus, part 3', 758], ['Amazing, by Darrell Walls', 598]], 'Songs and improvising'],
     ['Piano duet: In Defense of Liberty', 'The tricky bars, one spot at a time.', [['Bars 66 to 69', 140], ['Bar 82', 143], ['Bar 86', 327]], 'Songs and improvising'],
@@ -107,6 +107,15 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
     portal_view_times: function (a) { return me() === 'bryant@example.com' ? free(a.p_minutes) : fail('no_access'); },
     portal_decide: function (a) { if (me() !== 'bryant@example.com') fail('no_access'); var all = load(), r = all.filter(function (x) { return x.id === a.p_id && x.status === 'waiting'; })[0]; if (r) { r.status = a.p_yes ? 'approved' : 'declined'; save(all); } return !!r; }
   };
+  // the automatic lesson emails: the same choices as on the server, kept in this tab. No email is ever sent from a preview
+  var ROWS = [['maya', 'dana@example.com', 'Dana'], ['theo', 'dana@example.com', 'Dana'], ['theo', 'theo@example.com', null], ['sam', 'sam@example.com', 'Sam']], set = { on: false, kinds: ['day', 'eight', 'hour', 'soon'], meet: 'zoom' }, off = {}, greet = {};
+  var boss = function () { if (me() !== 'bryant@example.com') fail('no_access'); };
+  calls.portal_remind_view = function () {
+    boss(); return { on: set.on, kinds: set.kinds, meet: set.meet, zoom: true, who: ROWS.map(function (r) { return { student: r[0], name: students[r[0]][0], email: r[1], greet: r[1] in greet ? greet[r[1]] : r[2], on: !off[r[1] + r[0]] }; }),
+      sent: [['Sam Okoro', 'hour', 'sam@example.com', at(-2, 13)], ['Sam Okoro', 'day', 'sam@example.com', at(-2, 13)]].map(function (x) { return { student: x[0], kind: x[1], email: x[2], starts: iso(x[3]), at: iso(x[3]) }; }) };
+  };
+  calls.portal_remind_set = function (a) { boss(); if ('p_on' in a) set.on = a.p_on; if (a.p_kinds) set.kinds = a.p_kinds; if (a.p_meet) set.meet = a.p_meet; return true; };
+  calls.portal_remind_person = function (a) { boss(); if ('p_name' in a) greet[a.p_email] = a.p_name || null; if (a.p_student) off[a.p_email + a.p_student] = !a.p_on; return true; };
   return {
     now: function () { return NOW; }, me: me, setMe: setMe, zone: ZONE,
     people: [['dana@example.com', 'Dana, a parent', 'Two children, and the one who pays'], ['theo@example.com', 'Theo, a student', 'A child\'s own sign-in. Lessons only, no payments'], ['sam@example.com', 'Sam, an adult student', 'Pays for their own lessons'], ['code:maya', 'Maya, a student', 'Signed in with a QR code. Lessons, new times and videos, no payments'], ['bryant@example.com', 'Bryant, the teacher', 'Requests to approve, and all the booking links']],
