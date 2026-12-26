@@ -1,0 +1,58 @@
+/* The Path of Songs (songs.js): the pages use the app's own cards, bar, keys and stars; only what is new is here */
+#sgPlayer{display:grid;gap:18px}#sgPlayer[hidden],#sgLand[hidden],#sgStepNow[hidden],#sgLearn[hidden],#sgOptions[hidden]{display:none}
+#libSongs .pbar .play-big{min-height:0;width:100%;margin:0;padding:11px 10px;font-size:17px;white-space:nowrap}
+#sgBanner{padding:26px 56px}
+#sgBanner .lname{text-wrap:balance}
+#sgBanner .kp-stars{position:static;transform:none;display:inline-flex;gap:3px}
+#sgBanner .kp-stars svg{width:22px;height:22px;fill:rgba(255,255,255,.3)}#sgBanner .kp-stars svg.on{fill:#ffe08a}
+#sgBanner .sg-turn{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border:0;border-radius:50%;padding:0 0 4px;background:rgba(0,0,0,.22);color:#fff;font:700 28px/1 Montserrat,system-ui,sans-serif;cursor:pointer}
+#sgBanner .sg-turn.l{left:8px}#sgBanner .sg-turn.r{right:8px}#sgBanner .sg-turn[disabled]{visibility:hidden}
+#sgBar .lpp-bar{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;background:rgba(255,255,255,.06)}
+#sgBar .lpp-tab{padding:7px 4px;font-size:14px}#sgBar .lpp-ring{width:24px;height:24px}
+#sgStaff{box-sizing:border-box;overflow-x:hidden;overflow-y:auto;text-align:left}
+#sgStaff svg{width:100%;height:auto}
+/* while a song plays, the music gives the keyboard room: both stay on the screen and the music moves down by itself */
+html.sg-on #sgFeed{min-height:45px}html.sg-on #sgCard .kb-hero{gap:8px}html.sg-on #sgKb{margin-top:0;padding-top:0}
+#sgKb{width:100%;min-width:0}#sgKb svg{margin:0 auto;height:auto;touch-action:manipulation}#sgKb rect,#sgKb text{cursor:pointer}
+#sgKb text{pointer-events:none}
+#sgKb rect.sg-hit{fill:#62c27e!important}#sgKb rect.sg-bad{fill:#e05656!important}
+#sgStepNow{display:flex;align-items:center;justify-content:center;gap:12px;font:800 16px Montserrat,system-ui,sans-serif}#sgStepNow button{padding:6px 14px;font-size:13px}
+#sgFeed{margin:0;min-height:24px;text-align:center;font:600 16px/1.4 Montserrat,system-ui,sans-serif}
+#sgActs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#sgActs:empty{display:none}#sgActs button{padding:11px 20px;font-size:15px}
+#sgSheet.tall{z-index:69;max-height:min(86vh,720px)}
+#sgOptions .ng-row{margin:0}#sgOptions .field-label{flex:1}
+@media (max-width:480px){#libSongs .pbar .play-big{font-size:15px;padding:11px 6px}#sgBanner{padding:22px 50px}}
+/* Books, Gospel, Classical, Christmas: one at a time, so the page stays short */
+#sgLand .sg-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:560px;margin:0 auto 4px;padding:4px;border-radius:16px;background:rgba(255,255,255,.07)}
+#sgLand .sg-tabs button{min-height:44px;margin:0;padding:8px 2px;border:0;border-radius:12px;background:none;color:var(--fg);font:700 clamp(12px,3.5vw,15px) Montserrat,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+#sgLand .sg-tabs button.on{background:#f6c768;color:#1b1f4b}
+.sg-watch{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px 8px 14px;border:0;border-radius:999px;background:var(--kc);color:#17171d;font:700 14px Montserrat,system-ui,sans-serif;cursor:pointer}
+.sg-watch svg{width:20px;height:20px;flex:none;fill:currentColor}
+.sg-watch b{font-weight:600;opacity:.75;margin-left:4px;white-space:nowrap}
+.sg-watch:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* the piano's icon under a song: tap it and the piano drops down */
+.kb-show{display:flex;align-items:center;justify-content:center;width:52px;height:44px;margin:2px auto 0;padding:0;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+/* it stays at the bottom of the screen while a long song scrolls; a running song leaves it its own room */
+.kb-dock{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;width:100%;min-width:0;justify-self:center}html.sg-on .kb-dock{position:static}
+.kb-dock .kb-show{background:#34344a;box-shadow:0 6px 18px rgba(0,0,0,.45)}.kb-dock .kb-show[aria-expanded=true]{background:#f6c768}
+#sgKb{margin-top:8px}html:not(.sg-on) #sgKb{padding:10px 6px;border-radius:16px;background:#1c1c25;box-shadow:0 -6px 24px rgba(0,0,0,.5)}
+.kb-show[hidden],#sgKb[hidden]{display:none}.kb-show svg{width:30px;height:23px}
+.kb-show[aria-expanded=true]{background:#f6c768;color:#1b1f4b}.kb-show:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* the star case: a box of night sky with a gold rail; every finished book is a big lit star in it, from the left */
+.sg-case{position:relative;margin:0 0 14px;padding:12px 12px 14px;border-radius:22px;overflow:hidden;color:#fff;background:radial-gradient(1.5px 1.5px at 12% 30%,#fff9,transparent),radial-gradient(1.5px 1.5px at 34% 18%,#fff7,transparent),radial-gradient(1.5px 1.5px at 58% 34%,#fff8,transparent),radial-gradient(1.5px 1.5px at 79% 16%,#fff9,transparent),radial-gradient(1.5px 1.5px at 93% 44%,#fff6,transparent),linear-gradient(180deg,#232a63,#131638 72%);box-shadow:inset 0 0 0 2px #d9b25c,inset 0 0 0 6px #1a1d46,inset 0 0 0 7px #d9b25c55,0 14px 30px -18px #000}
+.sg-case-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 8px 4px}.sg-case h3{margin:0;font:800 18px Montserrat,system-ui,sans-serif}.sg-case-top span{font:600 13px Montserrat,system-ui,sans-serif;color:#cfd3f5;text-align:right}
+.sg-case ul{display:flex;gap:2px;margin:0;padding:4px 4px 0;list-style:none;overflow-x:auto;scrollbar-width:none}.sg-case ul::-webkit-scrollbar{display:none}
+.sg-case li{flex:0 0 auto;width:clamp(62px,19.5vw,76px)}.sg-case button{display:grid;justify-items:center;gap:2px;width:100%;min-height:76px;padding:4px 0;border:0;border-radius:14px;background:none;color:#aab0dc;font:inherit;cursor:pointer}
+.sg-case svg{width:46px;height:44px;fill:rgba(255,255,255,.05);stroke:#8d95cf;stroke-width:1.6;stroke-dasharray:4 3.4;stroke-linejoin:round;overflow:visible}.sg-case .go svg{fill:rgba(246,199,104,.16);stroke:#f6c768}
+.sg-case b{font:700 12.5px/1.15 Montserrat,system-ui,sans-serif;text-align:center}
+.sg-case .on button{color:#fff}.sg-case .on svg{width:56px;height:54px;margin-top:-6px;fill:#ffcf4d;stroke:#fff3c4;stroke-width:1.2;stroke-dasharray:none;filter:drop-shadow(0 0 9px #ffc94799)}
+.sg-case button:focus-visible,.sg-lvs button:focus-visible,.sg-row button:focus-visible{outline:3px solid #fff;outline-offset:1px}
+@media (min-width:560px){.sg-case li{width:104px}.sg-case svg{width:60px;height:58px}.sg-case .on svg{width:74px;height:71px;margin-top:-8px}.sg-case button{min-height:98px}.sg-case b{font-size:14px}.sg-case h3{font-size:21px}.sg-case-top span{font-size:15px}}
+/* pick a level, then a book */
+.sg-lvs{display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,12px);margin:12px 0 2px}.sg-lvs span{font:700 14px Montserrat,system-ui,sans-serif;color:var(--fg);margin-right:4px}
+.sg-lvs button{width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:var(--fg);font:800 17px Montserrat,system-ui,sans-serif;cursor:pointer}.sg-lvs button[aria-pressed=true]{background:#f6c768;color:#1b1f4b}
+.sg-row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(6px,2vw,12px);max-width:620px;margin:12px auto 16px}
+.sg-row button{display:grid;justify-items:center;align-content:center;gap:7px;min-height:70px;margin:0;padding:8px 4px;border:0;border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 46%,#1c1c25),color-mix(in srgb,var(--c) 22%,#1c1c25));color:#fff;cursor:pointer}
+.sg-row b{font:800 22px/1 Montserrat,system-ui,sans-serif}.sg-row i{display:grid;place-items:center;width:78%;height:14px}.sg-row u{width:100%;height:6px;border-radius:6px;background:linear-gradient(90deg,#ffd569 var(--p),rgba(255,255,255,.2) var(--p))}.sg-row svg{width:20px;height:20px;fill:#ffcf4d}
+.sg-row button[aria-pressed=true]{background:linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 76%,#fff));box-shadow:0 0 0 2.5px #fff}
+@media (max-width:350px){.sg-case b{font-size:11.5px;letter-spacing:-.02em}}

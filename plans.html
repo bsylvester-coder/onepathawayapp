@@ -1,45 +1,90 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0f1020">
 <title>One Path Away Plans</title>
-<!-- Bryant (Dec 20, 2026): offer One Path Away plans through his QuickBooks payment links (no Stripe).
-     QuickBooks emails the receipt. Once the payment shows in QuickBooks, the buyer's email is added to the member list
-     (opa_add_paid_member) and they sign in at the app with that email. -->
+<meta property="og:type" content="website"><meta property="og:site_name" content="Durham Music Academy"><meta property="og:title" content="One Path Away Plans"><meta property="og:description" content="Pick your plan and start playing today.">
+<meta property="og:image" content="https://app.durhammusicacademy.com/link-app.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Durham Music Academy LLC logo"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<!-- Bryant (Dec 24, 2026): all three plans go through Stripe and renew by themselves (pay.js). Stripe's notice adds the buyer within seconds, and Stripe
+     brings them back to welcome.html. They sign in with the email they paid with. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="buyer.css">
 <style>
-  body{margin:0;background:#0b0b10;color:#ececf1;font:16px/1.5 Montserrat,-apple-system,system-ui,sans-serif}
-  main{max-width:620px;margin:0 auto;padding:40px 20px 60px;display:grid;gap:16px}
-  h1{margin:0;font:800 28px/1.2 Montserrat,-apple-system,system-ui,sans-serif;text-align:center}
-  .lede{margin:0 0 6px;text-align:center;color:#b4b4c2}
-  a.card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:22px;border-radius:26px;background:#121218;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1);color:inherit;text-decoration:none}
-  a.card.hi{box-shadow:inset 0 0 0 2px #6fd6b8,0 0 26px -8px rgba(111,214,184,.55)}
-  .left{display:grid;gap:8px}.top{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-  .name{font-weight:800;font-size:23px}.badge{padding:5px 10px;border-radius:8px;background:#357a66;color:#fff;font-weight:800;font-size:14px}
-  .sub{color:#b4b4c2;font-weight:600}.right{display:grid;gap:8px;justify-items:end}
-  .price{font:800 38px/1 Montserrat,-apple-system,system-ui,sans-serif;color:#e8a54a;white-space:nowrap}.price small{font-size:17px;color:#a6a6b4}
-  .buy{padding:9px 16px;border-radius:999px;background:#e8a54a;color:#14110b;font-weight:800;font-size:15px}
-  ol{margin:6px 0 0;padding-left:22px;color:#d6d6e0}li{margin:6px 0}
-  .fine{color:#8e8e9c;font-size:14px;text-align:center}.fine a{color:#9fd8c6}
-</style></head>
+  main{max-width:640px;margin:0 auto;padding:max(28px,5vh,env(safe-area-inset-top,0px)) 20px max(56px,env(safe-area-inset-bottom,0px));display:grid;gap:16px}
+  .lede{margin:-2px 0 0;text-align:center;color:#d6d6e4;text-wrap:balance}
+  a.card{display:grid;gap:14px;padding:20px 22px 17px;border-radius:26px;background:linear-gradient(120deg,rgba(255,255,255,.095),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 14px 30px -20px #000;color:inherit;text-decoration:none;transition:transform .15s,background .15s}
+  .line{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  a.card:active{transform:scale(.985)}
+  @media (hover:hover){a.card:hover{background:linear-gradient(120deg,rgba(255,255,255,.14),rgba(255,255,255,.08))}}
+  a.card.hi{box-shadow:inset 0 0 0 2px #f5c542,0 0 40px -10px rgba(245,197,66,.55)}
+  .left{display:grid;gap:7px}.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+  .name{font-weight:700;font-size:22px;color:#fff}.badge{padding:5px 10px;border-radius:999px;background:#7fd98c;color:#10211a;font-weight:700;font-size:13px}
+  .sub{color:#c3c3d2;font-weight:500;font-size:16px}.right{display:grid;gap:10px;justify-items:end}
+  .price{font:600 42px/1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:lining-nums;color:#ffe39a;white-space:nowrap}.price small{font:600 14px Montserrat,-apple-system,system-ui,sans-serif;color:#b4b4c4}
+  .buy{padding:10px 17px;border-radius:999px;background:linear-gradient(#ffdc7c,#f0b645);color:#1c1530;font-weight:700;font-size:15px;white-space:nowrap}
+  ol{margin:8px 0 0;padding-left:22px;color:#d9d9e6}li{margin:7px 0}
+  .in{margin:0;text-align:center;color:#d6d6e4}.in a,.fine a,ol a{color:#ffe39a;font-weight:600;text-underline-offset:3px}
+  .apart{margin:0;padding:14px 18px;border-radius:20px;text-align:center;text-wrap:balance;color:#e6e6f0;background:rgba(245,197,66,.1);box-shadow:inset 0 0 0 1px rgba(245,197,66,.4)}.apart b{color:#ffe39a;font-weight:700}
+  .mine{display:grid;gap:5px;padding:15px 20px 16px;border-radius:22px;text-align:center;color:#ececf1;text-decoration:none;background:linear-gradient(120deg,rgba(255,255,255,.095),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .mine small{font:600 14px/1.2 Montserrat,-apple-system,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#e5c88a}.mine b{font-weight:700;line-height:1.5;text-wrap:balance}.mine b i{font-style:normal;white-space:nowrap}.mine u{color:#ffe39a;font-weight:600;font-size:16px;text-underline-offset:3px}
+  .how{padding:18px 20px;border-radius:24px;background:linear-gradient(120deg,rgba(255,255,255,.085),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  .how>b{font-weight:700;font-size:18px;color:#fff}.how p{margin:8px 0 0;color:#d9d9e6}
+  .terms{padding-top:13px;border-top:1px solid rgba(255,255,255,.12);color:#dcdcea;font-size:15px;line-height:1.4}
+  .real{margin:0;font-weight:600}
+  .fine{margin:4px 0 0;color:#a9a9ba;font-size:14px;text-align:center}
+  /* Bryant (Dec 24): short, bold lines about what the player gets, over a picture */
+  .gain{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0;padding:0;list-style:none}
+  .gain li{margin:0;aspect-ratio:3/2;display:grid;align-content:end;padding:16px;border-radius:24px;overflow:hidden;background:#0f1020 center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .gain b{text-align:center;text-wrap:balance;font-weight:800;font-size:22px;line-height:1.16;letter-spacing:-.01em;color:#fff;text-shadow:0 1px 14px #0f1020,0 0 4px #0f1020}
+  @media (max-width:560px){.gain{grid-template-columns:1fr}.gain b{font-size:27px}}
+  @media (max-width:400px){a.card{padding:18px 17px 15px}.price{font-size:36px}.name{font-size:20px}}
+</style><script src="pay.js"></script><script src="start.js"></script><script>if (OPA_PAY.quiz()) location.replace('start.html');</script></head>
 <body><main>
-<h1>Choose your plan</h1>
-<p class="lede">Scales, chords, rhythm, note reading and ear training from Durham Music Academy.</p>
-<a class="card" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-ff76f02f69ca489fbddfe552d9451ea8400a10a4abcc42fda8b0d350beed739a88df7d029872476cb8405a06914e1da5-0?locale=EN_US" target="_blank" rel="noopener">
-  <span class="left"><span class="top"><b class="name">Monthly</b></span><span class="sub">1 month of access</span></span>
-  <span class="right"><span class="price">$47 <small>USD</small></span><span class="buy">Choose Plan</span></span></a>
-<a class="card hi" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-eaf8b1b28d984644a0c922f5e84b38cbc66483867c42442ab4cad47e48e66f5cb55a8065a0604ecfb2bc1ca3dc69056b-0?locale=EN_US" target="_blank" rel="noopener">
-  <span class="left"><span class="top"><b class="name">6 months</b><span class="badge">save 34%</span></span><span class="sub">$31/mo</span></span>
-  <span class="right"><span class="price">$187 <small>USD</small></span><span class="buy">Choose Plan</span></span></a>
-<a class="card" href="https://connect.intuit.com/pay/dmaelitepiano/scs-v1-b2182025ed694ccd95ab0746f15376da32ecf7ff688246608f76a6ef82e971f5d82dc2d766b24b0789fdb244da457bda-0?locale=EN_US" target="_blank" rel="noopener">
-  <span class="left"><span class="top"><b class="name">Yearly</b><span class="badge">save 44%</span></span><span class="sub">$26/mo</span></span>
-  <span class="right"><span class="price">$317 <small>USD</small></span><span class="buy">Choose Plan</span></span></a>
-<section>
+<!-- his logo first, in the same place on every page a buyer passes through. Here it leads back to his website, where most buyers come from. -->
+<header class="top" style="padding:0"><a href="https://durhammusicacademy.com"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"></a><p>One Path Away</p><h1>Choose your app plan</h1></header>
+<!-- the path from their quiz (start.js), or the way to the quiz for someone who went straight to the prices -->
+<a class="mine" id="mine" href="start.html" hidden></a>
+<!-- Bryant (Dec 24): the words are about the student and what they gain, for anybody, anywhere. "I call it fun work." -->
+<p class="lede">Play fun music games any place, any time. Track your progress and move your playing to the next level. From your first note to advanced, there's something for you. It's fun work.</p>
+<!-- Bryant (Dec 24): "the price of the app and the price of lessons are not the same". The website's prices section shows the same figures. -->
+<p class="apart"><b>These prices are for the app.</b> Piano sessions with me are priced separately, and are not included.</p>
+<p class="in">Already have a plan, or taking lessons? <a href="/">Sign in</a></p>
+<p class="real" id="real" role="note" hidden></p>
+<a class="card" data-plan="monthly" href="https://buy.stripe.com/8x2dR93pu2lpbgGfRbak000">
+  <span class="line"><span class="left"><span class="row"><b class="name">Monthly</b></span><span class="sub">Renews every month</span></span>
+  <span class="right"><span class="price">$47 <small>USD + tax</small></span><span class="buy">Choose Plan</span></span></span>
+  <span class="terms" data-terms="monthly">$47 plus tax today, then the same every month until you cancel in My practice.</span></a>
+<a class="card hi" data-plan="6months" href="https://buy.stripe.com/7sY00j5xC7FJ98ycEZak001">
+  <span class="line"><span class="left"><span class="row"><b class="name">6 months</b><span class="badge">save 34%</span></span><span class="sub">$31/mo, renews every 6 months</span></span>
+  <span class="right"><span class="price">$187 <small>USD + tax</small></span><span class="buy">Choose Plan</span></span></span>
+  <span class="terms" data-terms="6months">$187 plus tax today, then the same every 6 months until you cancel in My practice.</span></a>
+<a class="card" data-plan="yearly" href="https://buy.stripe.com/5kQbJ13pu4tx70qawRak002">
+  <span class="line"><span class="left"><span class="row"><b class="name">Yearly</b><span class="badge">save 44%</span></span><span class="sub">$26/mo, renews every year</span></span>
+  <span class="right"><span class="price">$317 <small>USD + tax</small></span><span class="buy">Choose Plan</span></span></span>
+  <span class="terms" data-terms="yearly">$317 plus tax today, then the same every year until you cancel in My practice.</span></a>
+<ul class="gain" aria-label="What you get">
+  <li style="background-image:url(site/headline-games.jpg)"><b>Fun music games that keep you playing</b></li>
+  <li style="background-image:url(site/headline-progress.jpg)"><b>Track your progress, reach your next level</b></li>
+  <li style="background-image:url(site/headline-anywhere.jpg)"><b>Play on your phone or your digital piano</b></li>
+  <li style="background-image:url(site/headline-everyone.jpg)"><b>Something for every pianist, at every level</b></li>
+</ul>
+<section class="how">
   <b>How it works</b>
   <ol>
-    <li>Choose your plan.</li>
-    <li>We add your email to One Path Away, usually within the hour.</li>
-    <li>Sign in to <a href="/" style="color:#9fd8c6">One Path Away</a> with the email you paid with.</li>
+    <li>Choose your plan and pay. Use an email you can open, because it's how you sign in. Stripe shows any sales tax before you pay.</li>
+    <li>You can start playing right away. Open <a href="/">One Path Away</a>, type that email, then type the code we send to it.</li>
+    <li>Your plan renews by itself. Cancel any time in My practice, and you keep the time you paid for.</li>
   </ol>
-  <p style="margin:8px 0 0;color:#d6d6e0">Works on iPhone, iPad, Android and any computer.</p>
+  <!-- APPLE: until Apple accepts the iPhone app (Bryant, Dec 24). Then put back: Works on iPhone, iPad, Android and any computer. -->
+  <p>Play by touch on your phone, or on any computer. To connect your digital piano, use Chrome or Edge on a computer.</p>
 </section>
 <p class="fine">Durham Music Academy LLC · <a href="privacy.html">Privacy policy</a></p>
-</main></body></html>
+</main><script>
+  if (OPA_PAY.real) { var rl = document.getElementById('real'); rl.textContent = OPA_PAY.real; rl.hidden = false; }
+  OPA_PAY.wire(document);
+  if (OPA_PAY.ask === 'quiz') { // held() also throws away answers older than 7 days
+    var a = OPA_START.held(), m = document.getElementById('mine'); m.hidden = false;
+    m.innerHTML = a ? '<small>Your path</small><b>' + OPA_START.path(a).map(function (x) { return '<i style="color:' + x.c + '">' + x.n + '</i>'; }).join(' · ') + '</b><u>See my path</u>' : '<b>Not sure where to start?</b><u>Find your path with four quick questions</u>';
+  }
+</script></body></html>

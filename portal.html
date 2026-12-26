@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><base href="/"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0f1020">
+<title>Student portal, Durham Music Academy</title>
+<!-- What a texted portal link shows: his logo (Bryant, Dec 24) -->
+<meta property="og:type" content="website"><meta property="og:site_name" content="Durham Music Academy"><meta property="og:title" content="Student portal"><meta property="og:description" content="Your lessons, videos and app in one place.">
+<meta property="og:image" content="https://app.durhammusicacademy.com/link-app.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Durham Music Academy LLC logo"><meta name="twitter:card" content="summary_large_image">
+<!-- One link for current students (Bryant, Dec 24, 2026): their lessons, asking to move or cancel one, video lessons and the app, their invoices and past payments, and the 48 hour notice.
+     portal.js runs the page. Sign-in is the same emailed code as the app. On a preview, portal-demo.js answers with made-up students and nothing real is asked for or shown. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="buyer.css">
+<style>
+  :root{--gold:#f5c542;--sand:#e5c88a;--dim:rgba(236,236,241,.78);--line:rgba(255,255,255,.1);--glass:linear-gradient(120deg,rgba(255,255,255,.085),rgba(255,255,255,.045));--edge:inset 0 0 0 1px rgba(255,255,255,.08)}
+  main{width:100%;max-width:640px;margin:0 auto;padding:max(26px,env(safe-area-inset-top,0px)) 20px max(56px,env(safe-area-inset-bottom,0px))}
+  h2{margin:0;font:600 30px/1.12 "Cormorant Garamond",Georgia,serif;color:#fff}
+  h3{margin:0;font-size:17px;font-weight:700;color:#fff}
+  p{margin:0}
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .lead{margin-top:12px;font-size:17px;color:#e4e4ee;text-align:center;text-wrap:balance}
+  .top img{width:166px}.top h1{margin:18px 0 0;font:600 14px/1.2 Montserrat,-apple-system,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#e5c88a}
+  .card{margin-top:16px;padding:20px;border-radius:22px;background:var(--glass);box-shadow:var(--edge)}
+  .dim{color:var(--dim);font-size:15px}
+  .go{border:0;cursor:pointer;min-height:54px;margin-top:16px}
+  .go:disabled{filter:grayscale(.7);opacity:.6;cursor:default}
+  .soft{display:inline-grid;place-items:center;min-height:46px;padding:9px 18px;border-radius:23px;font-weight:700;font-size:15.5px;color:#fff;box-shadow:inset 0 0 0 1.6px rgba(229,200,138,.75);text-decoration:none}
+  .soft:hover{background:rgba(229,200,138,.13)}
+  .plain{min-height:44px;padding:8px 10px;color:var(--sand);font-weight:600;font-size:15.5px;text-decoration:underline;text-underline-offset:4px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .field{display:block;margin-top:14px;text-align:left;font-weight:600;font-size:15px}
+  .field input,.field textarea{display:block;width:100%;margin-top:7px;min-height:54px;padding:12px 16px;border-radius:16px;border:1.5px solid rgba(255,255,255,.28);background:rgba(8,9,20,.55);font-size:18px;font-weight:500}
+  .field textarea{min-height:84px;font-size:16px;resize:vertical}
+  .say{min-height:24px;margin-top:12px;font-size:15.5px;color:#ffd9cf}.say.ok{color:#bfe9c6}
+  .demo{margin:0 0 20px;padding:14px 18px;border-radius:16px;background:rgba(98,184,240,.13);box-shadow:inset 0 0 0 1.4px rgba(98,184,240,.6);font-size:15px;line-height:1.45}
+  .who{display:grid;gap:10px;margin-top:12px}
+  .who button{display:grid;gap:2px;padding:14px 18px;border-radius:16px;text-align:left;background:var(--glass);box-shadow:var(--edge)}
+  .who button:hover{box-shadow:inset 0 0 0 1.6px var(--sand)}
+  .who span{font-size:14.5px;color:var(--dim)}
+  .hello{display:flex;align-items:center;gap:14px}
+  .hello img{width:62px;height:auto;flex:none}.hello div{min-width:0;flex:1}
+  .hello p{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--sand)}
+  .hello h1{margin:2px 0 0;font:600 34px/1.05 "Cormorant Garamond",Georgia,serif;color:#fff;overflow-wrap:anywhere}
+  .tabs{position:sticky;top:max(8px,env(safe-area-inset-top,0px));z-index:2;display:flex;gap:4px;margin:20px 0 0;padding:6px;border-radius:29px;background:rgba(31,31,49,.9);box-shadow:var(--edge);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .tabs button{flex:1;min-height:46px;padding:6px 4px;border-radius:23px;font-weight:700;font-size:15.5px;color:var(--dim)}
+  .tabs button[aria-selected=true]{color:#1c1530;background:linear-gradient(#ffdc7c,#f0b645)}
+  .notice{display:flex;gap:14px;margin-top:14px;padding:16px 18px;border-radius:18px;box-shadow:inset 0 0 0 1.4px rgba(245,197,66,.5);background:rgba(245,197,66,.08);font-size:15.5px;line-height:1.45}
+  .notice svg{flex:none;width:26px;height:26px;margin-top:1px;color:var(--gold)}
+  .when{margin-top:4px;font:600 27px/1.15 "Cormorant Garamond",Georgia,serif;color:#fff}
+  .tag{display:inline-block;margin-top:12px;padding:5px 12px;border-radius:14px;font-size:14px;font-weight:700;background:rgba(98,184,240,.18);color:#a9d9fa}
+  .tag.good{background:rgba(127,217,140,.17);color:#a9e8b3}.tag.no{background:rgba(255,138,115,.16);color:#ffc0b0}.tag.warn{background:rgba(245,197,66,.17);color:#ffdc7c}
+  .head{margin-top:30px}
+  .list{margin:14px 0 0;padding:2px 20px;list-style:none;border-radius:22px;background:var(--glass);box-shadow:var(--edge)}
+  .list li{display:flex;align-items:center;gap:12px;padding:15px 0}.list li+li{border-top:1px solid var(--line)}
+  .list .a{flex:1;min-width:0;overflow-wrap:anywhere}.list b{font-weight:700;color:#fff}.list .a span{display:block;font-size:14.5px;color:var(--dim)}
+  .list .b{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.list .b span{display:block;font-size:13.5px;font-weight:700;color:#a9e8b3}.list .b span.due{color:#ffdc7c}
+  .total{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap}.total strong{font:600 44px/1 "Cormorant Garamond",Georgia,serif;color:#fff}
+  .pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .pick button{min-height:46px;padding:8px 18px;border-radius:23px;font-weight:600;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.24)}
+  .pick button[aria-pressed=true]{color:#1c1530;background:linear-gradient(#ffdc7c,#f0b645);box-shadow:none;font-weight:700}
+  dialog{width:min(600px,100vw);max-width:none;max-height:min(92dvh,860px);margin:auto auto 0;padding:0;border:0;border-radius:26px 26px 0 0;background:#191a30;color:#ececf1;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 -20px 70px rgba(0,0,0,.6);overflow:auto;overscroll-behavior:contain}
+  dialog::backdrop{background:rgba(6,7,16,.72)}
+  @media (min-width:640px){dialog{margin:auto;border-radius:26px}}
+  .sheet{padding:24px 20px max(24px,env(safe-area-inset-bottom,0px))}
+  .sheet .x{float:right;width:44px;height:44px;margin:-8px -8px 0 8px;border-radius:50%;font-size:26px;line-height:1;color:var(--dim)}
+  .days{display:flex;gap:8px;margin:16px -20px 0;padding:4px 20px 10px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
+  .days button{flex:none;width:66px;padding:10px 0;border-radius:18px;text-align:center;font-size:13.5px;font-weight:600;line-height:1.3;color:var(--dim);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}
+  .days button b{display:block;font-size:21px;color:#fff}
+  .days button[aria-pressed=true]{background:linear-gradient(#ffdc7c,#f0b645);color:#1c1530;box-shadow:none}.days button[aria-pressed=true] b{color:#1c1530}
+  .times{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px;margin-top:10px}
+  .times button{min-height:48px;border-radius:15px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1.5px rgba(229,200,138,.6)}
+  .times button:hover{background:rgba(229,200,138,.14)}
+  .swap{margin-top:16px;padding:4px 18px;border-radius:18px;background:rgba(255,255,255,.06)}
+  .swap div{padding:13px 0}.swap div+div{border-top:1px solid var(--line)}.swap span{display:block;font-size:14px;color:var(--dim)}.swap b{font-size:18px;color:#fff}
+  .foot{margin-top:34px;text-align:center}
+  .app{display:grid;grid-template-columns:64px 1fr;gap:12px 16px;align-items:center}.app img{width:64px;height:64px;border-radius:15px}.app p{grid-column:1/-1;line-height:1.5}.app .go{grid-column:1/-1;margin-top:4px}
+  .part{margin:26px 0 0;font:600 14px/1.4 Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--sand)}.set h4{margin:0;font:inherit}
+  .set{margin-top:12px;border-radius:22px;background:var(--glass);box-shadow:var(--edge)}
+  .set h4 button{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:14px 18px 14px 20px;text-align:left;border-radius:22px}
+  .set h4 span{flex:1;min-width:0}.set h4 b{display:block;font-size:17px;line-height:1.3}.set h4 i{display:block;margin-top:3px;font:500 14.5px/1.4 Montserrat,sans-serif;color:var(--dim)}
+  .set h4 svg{flex:none;width:24px;height:24px;color:var(--sand)}.set [aria-expanded=true] svg{transform:rotate(180deg)}
+  #setL{padding:0 20px 10px}.set ol{margin:10px 0 0;padding:0;list-style:none}.set li{border-top:1px solid var(--line)}
+  .set li button{display:flex;align-items:center;gap:13px;width:100%;min-height:58px;padding:9px 0;text-align:left;font-size:16px;line-height:1.35}
+  .set li button:hover .nm{text-decoration:underline;text-underline-offset:4px}
+  .num{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:700;font-size:15px;color:#1c1530;background:linear-gradient(#ffdc7c,#f0b645)}.nm{flex:1;min-width:0;font-weight:600;color:#fff}.len{color:var(--dim);font-size:14.5px;font-variant-numeric:tabular-nums}
+  .vt{font-size:27px;padding-right:44px}.video{display:grid;place-items:center;margin:16px -20px 0;aspect-ratio:16/9;background:#05060d}.video iframe{width:100%;height:100%;border:0}.video p{padding:16px 26px;text-align:center;font-size:15.5px;line-height:1.45;text-wrap:balance}
+  @media (min-width:640px){.video{margin:16px 0 0;border-radius:16px;overflow:hidden}dialog:has(.video){width:min(860px,94vw)}}
+  .qr{text-align:center}.qr svg{width:58px;height:58px;margin:4px 0 12px;color:var(--sand)}.qr .dim{margin-top:6px}.qr .say:empty{display:none}.or{margin-top:18px;text-align:center}
+  .cam{margin-top:16px;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#05060d}.cam video{width:100%;height:100%;object-fit:cover}.cam[hidden]{display:none}
+  /* Bryant's own top row, and the bar that says whose account is open (the same orange bar as in One Path Away) */
+  .mine{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 22px}
+  .mine .opa,.mine #meBtn{display:flex;align-items:center;gap:9px;min-height:46px;padding:6px 16px 6px 7px;border-radius:23px;font-weight:700;font-size:15.5px;color:#fff;text-decoration:none;box-shadow:inset 0 0 0 1.6px rgba(229,200,138,.75);min-width:0}
+  .mine .opa:hover,.mine #meBtn:hover{background:rgba(229,200,138,.13)}.mine .opa img{flex:none;width:32px;height:32px;border-radius:50%}
+  .mine .opa span,.mine #meBtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mine .none{padding-left:16px;box-shadow:none;color:var(--dim);font-weight:600}
+  .wide{display:none}@media (min-width:480px){.mine .wide,.as .wide{display:inline}}
+  .who-am{margin-left:auto;min-width:0;flex:0 1 auto}.mine #meBtn{max-width:100%;padding:6px 12px 6px 18px}.mine #meBtn svg{flex:none;width:20px;height:20px;color:var(--sand)}.mine #meBtn[aria-expanded=true] svg{transform:rotate(180deg)}
+  #meBox{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,100%);max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain;padding:10px;border-radius:22px;background:#191a30;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 24px 60px rgba(0,0,0,.6)}
+  #meBox ul{margin:0;padding:0;list-style:none}#meBox .field{margin:4px 4px 10px}#meBox .field input{min-height:48px;font-size:16px}
+  #meBox .kind{margin:4px 14px 8px;font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--sand)}#meBox .last{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}#meBox .plain{text-decoration:none}
+  #meBox li button,#meBox li a{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:8px 14px;border-radius:14px;text-align:left;text-decoration:none}#meBox li button:hover,#meBox li a:hover{background:rgba(229,200,138,.13)}
+  #meBox li b{min-width:0;overflow-wrap:anywhere;font-weight:600;color:#fff}#meBox li i{flex:none;font-style:normal;font-size:13.5px;color:var(--dim)}#meBox [aria-current]{background:rgba(245,197,66,.16)}#meBox #meNone{padding:6px 14px 12px}
+  .as{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:12px 18px;padding:11px 16px calc(11px + env(safe-area-inset-bottom,0px));background:#c2410c;color:#fff;font-size:14.5px;line-height:1.35}
+  .as span{min-width:0}.as b{display:block;font-size:16px;overflow-wrap:anywhere}.as button{flex:none;min-height:46px;padding:8px 18px;border-radius:23px;background:#fff;color:#9a3412;font-weight:700}
+  body.viewing main{padding-bottom:120px}
+  /* the teacher account's front page: everything of Bryant's in one spot (Dec 25) */
+  .back{margin:18px 0 0 -10px;font-size:16.5px;text-decoration:none}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+  .tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:16px;border-radius:22px;text-align:left;text-decoration:none;color:#fff;background:var(--glass);box-shadow:var(--edge)}
+  .tile svg{width:30px;height:30px;margin-bottom:8px;color:var(--gold)}.tile b{font-size:17px;line-height:1.25}.tile span{font-size:14.5px;line-height:1.35;color:var(--dim)}
+  .tile:hover,.lines .ln:hover,.nums a:hover{box-shadow:inset 0 0 0 1.6px var(--sand)}
+  .tile.gold{color:#1c1530;background:linear-gradient(#ffdc7c,#f0b645);box-shadow:none}.tile.gold svg,.tile.gold span{color:#3a2a10}.tile.gold:hover{filter:brightness(1.06)}
+  .picks{margin:14px 0 0;padding:0;list-style:none}.picks li+li{border-top:1px solid var(--line)}.picks button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:8px 4px;text-align:left}.picks b{min-width:0;color:#fff;overflow-wrap:anywhere}.picks small{flex:none;font-size:14px;color:var(--dim)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.chips[hidden]{display:none}.chips button{min-height:46px;max-width:100%;padding:8px 16px;border-radius:23px;font-weight:600;color:#fff;box-shadow:inset 0 0 0 1.4px rgba(255,255,255,.3);overflow-wrap:anywhere}.chips.small{margin-top:10px}.chips.small button{font-size:15px;padding:8px 14px}
+  .chips [aria-pressed=true]{color:#1c1530;background:linear-gradient(#ffdc7c,#f0b645);box-shadow:none}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#rmText{min-height:190px;max-height:46vh;field-sizing:content}[aria-invalid=true]{box-shadow:inset 0 0 0 2px #ffb4a2!important}
+  .letter{margin-top:14px;padding:0 0 6px;border-radius:22px;overflow:hidden;color:#1c1530;background:#fff}.letter #mailSubj{margin:0;padding:14px 22px;font-size:16px;overflow-wrap:anywhere;background:#efe9f7}.letter b{color:#5b4b85}.sw.on{box-shadow:inset 0 0 0 2px #a9e8b3}
+  .to .field{display:flex;align-items:center;gap:10px;margin-top:8px}.to .field input{flex:1;min-width:0;width:auto;margin:0;min-height:46px;font-size:16px}.to .field input.ok{border-color:#a9e8b3}.to .chips [aria-pressed=false]{color:var(--dim)}
+  .head .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:15px;vertical-align:4px;font:700 16px/1 Montserrat,sans-serif;color:#1c1530;background:linear-gradient(#ffdc7c,#f0b645)}
+  .lines{margin:14px 0 0;padding:0;list-style:none;border-radius:22px;background:var(--glass);box-shadow:var(--edge);overflow:hidden}.lines li+li{border-top:1px solid var(--line)}
+  .lines .ln{display:flex;align-items:center;gap:14px;width:100%;min-height:66px;padding:11px 14px 11px 18px;text-align:left;text-decoration:none;color:#fff;border-radius:22px}
+  .lines svg{flex:none;width:25px;height:25px;color:var(--sand)}.lines .chev{width:20px;height:20px;color:var(--dim)}
+  .lines .t{flex:1;min-width:0}.lines b{display:block;font-size:16.5px;line-height:1.3;overflow-wrap:anywhere}.lines i{display:block;font-style:normal;font-size:13.5px;font-weight:700;color:#a9d9fa}
+  .lines small{display:block;font-size:14.5px;line-height:1.4;color:var(--dim);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  .lines em{flex:none;min-width:28px;padding:4px 8px;border-radius:14px;text-align:center;font-style:normal;font-weight:700;font-size:15px;line-height:20px;color:#1c1530;background:linear-gradient(#ffdc7c,#f0b645)}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.nums a{min-width:0;padding:14px 10px 14px 14px;border-radius:20px;text-decoration:none;color:#fff;background:var(--glass);box-shadow:var(--edge)}
+  .nums strong{display:block;font:600 clamp(24px,7.200vw,34px)/1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:lining-nums}.nums span{display:block;margin-top:6px;font-size:13.5px;line-height:1.35;color:var(--dim)}
+  .in{color:#a9d9fa;font-weight:700}
+  .cal{margin-top:14px;padding:16px}.calhead{display:flex;align-items:center;justify-content:space-between;gap:10px}.calhead p{text-align:center;min-width:0}.calhead b{display:block;font-size:17px;color:#fff}.calhead span{font-size:14.5px;color:var(--dim)}
+  .arr{width:46px;padding:0;font-size:24px;line-height:1}.arr:disabled{opacity:.3;cursor:default}
+  .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}
+  .wk .d{grid-row:1;grid-column:var(--i);padding:9px 0 7px;border-radius:16px;text-align:center;box-shadow:inset 0 0 0 1.4px rgba(255,255,255,.16)}.wk .d small{display:block;font-size:13px;font-weight:600;color:var(--dim)}.wk .d b{display:block;font-size:19px;line-height:1.3;color:#fff}
+  .wk .d i{display:block;min-height:18px;font:700 13px/18px Montserrat,sans-serif;color:var(--gold)}.wk .now{box-shadow:inset 0 0 0 2px var(--gold)}
+  .wk .d[aria-pressed=true]{background:linear-gradient(#ffdc7c,#f0b645);box-shadow:none}.wk .d[aria-pressed=true] *{color:#1c1530}
+  .wk ul{display:none;grid-row:2;grid-column:1/-1;margin:6px 0 0;padding:0;list-style:none;min-width:0}.wk ul.on{display:grid;gap:8px;align-content:start}
+  .wk li>*{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:9px 14px;border-radius:16px;text-align:left;background:rgba(255,255,255,.06)}.wk li>button:hover{box-shadow:inset 0 0 0 1.6px var(--sand)}
+  .wk time{flex:none;width:82px;font-weight:700;color:var(--sand);font-variant-numeric:tabular-nums}.wk li b{display:block;font-size:16.5px;line-height:1.3;color:#fff;overflow-wrap:anywhere}.wk li small{font-size:14px;color:var(--dim)}
+  .wk .next>*{box-shadow:inset 0 0 0 2px var(--gold)}.wk .past{opacity:.55}.wk .none{padding:12px 4px;color:var(--dim)}.cal>.dim{margin-top:14px}
+  @media (min-width:1000px){
+    body.desk main{max-width:1160px}body.desk .tiles{grid-template-columns:repeat(3,1fr);gap:14px}body.desk .tile{padding:20px}
+    .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}.cal{padding:20px}.wk{gap:10px}
+    .wk ul,.wk ul.on{display:grid;gap:8px;align-content:start;grid-column:var(--i)}.wk .d{cursor:default}.wk .d[aria-pressed=true]{background:none;box-shadow:inset 0 0 0 1.4px rgba(255,255,255,.16)}.wk .d[aria-pressed=true] small{color:var(--dim)}.wk .d[aria-pressed=true] b{color:#fff}.wk .d[aria-pressed=true] i{color:var(--gold)}.wk .d.now{box-shadow:inset 0 0 0 2px var(--gold)}
+    .wk li>*{display:block;padding:10px 12px}.wk time{display:block;font-size:14.5px}.wk li b{font-size:15.5px}.wk .none{visibility:hidden}
+  }
+  @media (max-width:360px){.mine .opa,.mine #meBtn{font-size:14.5px}.mine .opa img{display:none}.mine .opa{padding-left:14px;padding-right:14px}.mine #meBtn{padding:6px 9px 6px 14px;gap:5px}.as button{padding:8px 13px;font-size:15px}main{padding-left:14px;padding-right:14px}.tabs button{font-size:14.5px}.list .a span{font-size:14px}}
+</style></head>
+<body><main id="app" aria-live="off"><p class="lead">Opening your portal...</p></main>
+<dialog id="sheet" aria-labelledby="sheetT"></dialog>
+<noscript><p class="lead">Turn on JavaScript in your browser to open the portal.</p></noscript>
+<script src="vendor/supabase-2.120.1.js"></script><script src="portal-demo.js"></script><script src="support-demo.js"></script><script src="portal.js"></script>
+</body></html>

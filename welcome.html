@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0f1020">
+<title>Welcome to One Path Away</title>
+<!-- Stripe brings a buyer here after they pay, with ?plan=6months or ?plan=yearly (nothing means monthly). On a preview, ?try stops first: practice, or open the real Stripe page, which charges real money.
+     Bryant (Dec 24): "improve design page". It has Home's night sky and road of piano keys, and the three stops are the buyer's own steps. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="buyer.css">
+<style>
+  main{min-height:100vh;min-height:100dvh;display:grid;align-content:start;padding:max(28px,5vh,env(safe-area-inset-top,0px)) 0 max(32px,env(safe-area-inset-bottom,0px));text-align:center}
+  #paid,#try{display:grid;justify-items:center}
+  .in p{margin:0}
+  .in{width:100%;max-width:520px;padding:0 22px}
+  /* the road: from one edge of the screen to the other, with a stop for each step */
+  .walk{position:relative;width:100%;height:186px;margin-top:14px;overflow:hidden;list-style:none;padding:0}
+  .walk svg.road{position:absolute;left:0;top:0;overflow:visible}
+  .walk .k{transition:opacity .22s}.walk.unroll .k:not(.on){opacity:0}
+  .stop{position:absolute;width:124px;margin-left:-62px;display:grid;justify-items:center;transition:opacity .4s}
+  .walk.unroll .stop:not(.on){opacity:0}
+  .dot{position:relative;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;color:var(--c);background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--c) 34%,#2a2b44),#15162a 72%);box-shadow:0 0 0 3px var(--c),0 0 0 7px #0f1020,0 0 26px 4px color-mix(in srgb,var(--c) 42%,transparent);transition:transform .5s cubic-bezier(.2,1.7,.4,1)}
+  .walk.unroll .stop:not(.on) .dot{transform:scale(.3)}
+  .dot svg{width:40px;height:40px}
+  .done .dot{color:#14152a;background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 62%,color-mix(in srgb,var(--c) 78%,#14152a))}
+  .next .dot::after{content:"";position:absolute;inset:-11px;border-radius:50%;border:2.5px solid #ffe39a;animation:here 2.4s ease-in-out infinite}
+  @keyframes here{0%,100%{opacity:.35;transform:scale(.97)}50%{opacity:1;transform:scale(1.05)}}
+  .stop b{margin-top:18px;font:600 16px/1.2 Montserrat,-apple-system,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#fff}
+  .stop span.why{white-space:nowrap;margin-top:3px;font-size:14px;line-height:1.3;color:rgba(236,236,241,.8)}
+  .in .say{margin-top:10px;font-size:18px;color:#e4e4ee;text-wrap:balance}
+  .facts{width:100%;margin:24px 0 0;padding:4px 20px;list-style:none;text-align:left;border-radius:24px;background:linear-gradient(120deg,rgba(255,255,255,.085),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  .facts li{display:flex;align-items:center;gap:15px;padding:13px 0;font-size:15.5px;line-height:1.4;color:#d9d9e6}
+  .facts li+li{border-top:1px solid rgba(255,255,255,.09)}
+  .facts svg{flex:none;width:24px;height:24px;color:#e5c88a}
+  .in .note,.in .real{margin-top:20px}
+  .note{padding:18px 20px;border-radius:20px;background:linear-gradient(120deg,rgba(255,255,255,.085),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  .alt{display:grid;place-items:center;min-height:54px;margin-top:14px;padding:10px 18px;border-radius:27px;box-shadow:inset 0 0 0 2px #ff8a73;color:#ffb9a8;font-weight:700;text-decoration:none}
+  .in .fine{margin-top:18px;font-size:15px}.fine a{color:#e5c88a;display:inline-block;padding:8px}
+  @media (max-width:360px){.stop{width:104px;margin-left:-52px}.stop span.why{font-size:12.5px}.stop b{font-size:14px}.dot{width:66px;height:66px}.walk{height:176px}}
+  @media (prefers-reduced-motion:reduce){.next .dot::after{animation:none;opacity:1}.dot,.stop,.walk .k{transition:none}}
+</style><script src="pay.js"></script></head>
+<body><main>
+<div id="try" hidden><header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p>One Path Away</p><h1>Payment goes here</h1></header><div class="in">
+  <p class="note">This is a preview, and nothing is charged on this page. On the live app, the plan goes straight to Stripe.</p>
+  <a class="go" id="tryGo" href="welcome.html">Practice: go on as if I paid</a>
+  <p class="real"><b>The real Stripe page takes real money:</b> <span id="realNote">$47 plus tax right away, then the same every month</span> until canceled.</p>
+  <a class="alt" id="realGo" href="plans.html">Open the real Stripe page</a>
+  <p class="fine"><a href="plans.html">Back to the plans</a></p>
+</div></div>
+<div id="paid">
+  <header class="top"><img src="dma-logo-white.png" width="520" height="392" alt="Durham Music Academy LLC"><p>One Path Away</p><h1>You're all set. Now the fun work starts.</h1></header>
+  <ol class="walk" id="walk" aria-label="What happens now">
+    <li class="stop done" style="--c:#7fd98c"><span class="dot"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 14.5l5 5L21.5 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Paid</b><span class="why">That's done</span></li>
+    <li class="stop next" style="--c:#f5c542"><span class="dot"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="7" width="20" height="14.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M5 9l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Sign in</b><span class="why">We email a code</span></li>
+    <li class="stop" style="--c:#62b8f0"><span class="dot"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="7" width="22" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9.5 7v9M14 7v9M18.5 7v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><b>Play</b><span class="why">Hear yourself grow</span></li>
+  </ol>
+  <div class="in">
+    <p class="say">Sign in with the email you just paid with. We'll send a code to it, and you can start playing.</p>
+    <a class="go" id="go" href="/">Sign in to One Path Away</a>
+    <ul class="facts">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4.500V9h4.500M4 13a8 8 0 0 0 14.3 4L20 15M20 19.500V15h-4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="renews">Your plan renews at $47 plus tax every month.</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4 10h16M8.5 3.500v4M15.5 3.500v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>To cancel, open My practice in the app. You keep the time you paid for.</span></li>
+      <!-- APPLE: until Apple accepts the iPhone app (Bryant, Dec 24). Then put back: Works on iPhone, iPad, Android and any computer. -->
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M2.5 19h19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Play by touch on your phone, or on any computer.</span></li>
+    </ul>
+  </div>
+</div>
+</main><script>
+  var tr = OPA_PAY.preview && /[?&]try\b/.test(location.search), key = (/[?&]plan=(\w+)/.exec(location.search) || [])[1] || 'monthly', plan = OPA_PAY.plan(key);
+  document.getElementById('renews').textContent = 'Your plan renews at ' + OPA_PAY.renews(key) + '.';
+  document.getElementById('try').hidden = !tr; document.getElementById('paid').hidden = tr;
+  if (tr) {
+    document.getElementById('tryGo').href = 'welcome.html?plan=' + encodeURIComponent(key); document.getElementById('realGo').href = OPA_PAY.link(plan.link);
+    document.getElementById('realNote').textContent = plan.price + ' plus tax right away, then the same ' + plan.every;
+  }
+  // the questions come right after sign-in, so say so. On a preview the button shows them, since a sign-in there would need a real plan
+  if (OPA_PAY.ask === 'after') document.querySelector('.say').textContent = "Sign in with the email you just paid with. We'll send a code to it. Answer four quick questions, and you can start playing.";
+  if (OPA_PAY.preview && OPA_PAY.ask === 'after') document.getElementById('go').href = 'start.html';
+  if (!tr) try { sessionStorage.setItem('opaPaid', '1'); } catch (e) {}
+</script><script>
+/* The road is drawn for the width of the screen, the same way Home draws its own (hrBuild in index.html). Only a picture: signing in doesn't need it. */
+(function () {
+  var walk = document.getElementById('walk'), stops = [].slice.call(walk.querySelectorAll('.stop')), last = 0, BLACK = [1, 1, 0, 1, 1, 1, 0], RGB = [[127, 217, 140], [245, 197, 66], [98, 184, 240]];
+  var mix = function (a, b, t) { return a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }); }, css = function (c) { return 'rgb(' + c + ')'; };
+  function draw() {
+    var W = walk.clientWidth; if (!W || W === last) return false; last = W;
+    var small = W <= 360, med = small ? 66 : 76, gap = Math.min(W * .32, 300), top = med / 2 + 14, dip = W > 700 ? 34 : 24, road = small ? 32 : 38;
+    var P = [[W / 2 - gap * 2, top], [W / 2 - gap, top + dip], [W / 2, top], [W / 2 + gap, top + dip], [W / 2 + gap * 2, top]];
+    while (P[0][0] > -40) P.unshift([P[0][0] - gap, P[1][1]]); while (P[P.length - 1][0] < W + 40) P.push([P[P.length - 1][0] + gap, P[P.length - 2][1]]);
+    var y = function (x) { for (var i = 0; i < P.length - 2 && P[i + 1][0] < x; i++); var a = P[i], b = P[i + 1], t = (x - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * (1 - Math.cos(Math.PI * t)) / 2; };
+    var x0 = W / 2 - gap, col = function (x) { var t = (x - x0) / gap; return t <= 0 ? RGB[0] : t >= 2 ? mix(RGB[2], [255, 244, 214], Math.min(.7, (t - 2) * .7)) : mix(RGB[Math.floor(t)], RGB[Math.floor(t) + 1], t % 1); };
+    var at = function (x, d) { var s = (y(x + 1) - y(x - 1)) / 2, l = Math.sqrt(1 + s * s); return (x - s / l * d).toFixed(1) + ' ' + (y(x) + d / l).toFixed(1); };
+    var h = road / 2, g = h + 4.5, step = road * .5, out = '', n = Math.ceil(W / step) + 2, fade = Math.min(W * .16, 150);
+    for (var i = -1; i < n; i++) {
+      var a = i * step, b = a + step, c = col((a + b) / 2), rail = 'M' + at(a - .4, g) + 'L' + at(b + .4, g) + 'M' + at(a - .4, -g) + 'L' + at(b + .4, -g), o = Math.max(.12, Math.min(1, (a + step) / fade));
+      out += '<g class="k"><g opacity="' + o.toFixed(2) + '"><path d="' + rail + '" fill="none" stroke-width="15" opacity=".13" stroke="' + css(c) + '"/><path d="M' + at(a + .7, h) + 'L' + at(b - .7, h) + 'L' + at(b - .7, -h) + 'L' + at(a + .7, -h) + 'Z" fill="' + css(mix(c, [255, 255, 255], .34)) + '"/><path d="' + rail + '" fill="none" stroke-width="2.6" stroke="' + css(c) + '"/>' +
+        (BLACK[(i + 7) % 7] ? '<path d="M' + at(a - step * .3, -h) + 'L' + at(a + step * .3, -h) + 'L' + at(a + step * .3, h * .12) + 'L' + at(a - step * .3, h * .12) + 'Z" fill="#0c0d18"/>' : '') + '</g></g>';
+    }
+    walk.style.height = top + dip + med / 2 + 64 + 'px';
+    var old = walk.querySelector('.road'); if (old) old.remove();
+    walk.insertAdjacentHTML('afterbegin', '<svg class="road" aria-hidden="true" width="' + W + '" height="' + (top * 2 + dip) + '">' + out + '</svg>');
+    stops.forEach(function (s, i) { var x = W / 2 + (i - 1) * gap; s.style.left = x + 'px'; s.style.top = y(x) - med / 2 + 'px'; });
+    return true;
+  }
+  if (tr || !draw()) return;
+  addEventListener('resize', draw);
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  // the road unrolls key by key and lights each stop as it gets there, once
+  walk.classList.add('unroll'); var t0 = 0, W = last;
+  function roll(t) {
+    if (!t0) t0 = t; var x = (t - t0) / 1100 * (W + 60), ks = walk.querySelectorAll('.k'), i;
+    for (i = 0; i < ks.length; i++) if (i / ks.length * W < x) ks[i].classList.add('on');
+    stops.forEach(function (s) { if (parseFloat(s.style.left) < x) s.classList.add('on'); });
+    if (x < W + 60) requestAnimationFrame(roll); else setTimeout(function () { walk.classList.remove('unroll'); }, 600);
+  }
+  requestAnimationFrame(roll);
+  setTimeout(function () { walk.classList.remove('unroll'); }, 3000); // whatever happens, the steps show
+})();
+</script></body></html>
