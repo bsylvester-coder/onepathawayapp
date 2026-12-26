@@ -10,8 +10,9 @@
   root.lessonEmail = function (kind, d) {
     var L = d.lessons, names = L.map(function (l) { return first(l.name); }).filter(function (n, i, a) { return a.indexOf(n) === i; }), own = names.length === 1 && String(d.greet || '').toLowerCase() === names[0].toLowerCase();
     var many = L.length > 1, whose = own ? 'Your' : and(names) + "'s", what = whose + (many ? ' lessons' : ' lesson'), low = own ? what.replace('Your', 'your') : what, at = time(L[0].starts), is = many ? ' are ' : ' is ';
+    var sun = kind === 'day' && fmt(L[0].starts, { weekday: 'long' }) === 'Sunday'; // Saturday is off, so a Sunday lesson's first email goes on Friday
     var W = {
-      day: ['Tomorrow at ' + at + ': ' + low, what + is + 'tomorrow.', 'A little time at the piano today makes tomorrow even better.'],
+      day: [(sun ? 'Sunday' : 'Tomorrow') + ' at ' + at + ': ' + low, what + is + (sun ? 'this Sunday.' : 'tomorrow.'), 'A little time at the piano today makes ' + (sun ? 'Sunday' : 'tomorrow') + ' even better.'],
       eight: ['Today at ' + at + ': ' + low, what + is + 'today.', "There's still time to play through this week's music once."],
       hour: ['At ' + at + ' today: ' + low, what + (many ? ' start' : ' starts') + ' in about an hour.', 'Have the piano and music ready.'],
       soon: ['Starting soon: ' + low + ' at ' + at, what + (many ? ' start' : ' starts') + ' in about 15 minutes.', 'Press the button and come on in.']
