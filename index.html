@@ -1240,6 +1240,12 @@ tr.on td{color:#f0b86a}
 .count-big span{display:block;margin-top:6px;font:700 15px Montserrat,system-ui,sans-serif;color:#f6c768}
 .count-big.pop b{animation:cbPop .28s ease-out}
 .count-big b.ann{font-size:30px;line-height:1.15}
+/* Bryant (Dec 26): "THE SCALE NAME IS COVERING THE SHEET MUSIC". The name and the count now sit over the page's own top bar
+   (back link and title), so the music, the fingering and the keyboard stay in view on phone, iPad and computer */
+.count-big.on-bar{margin:0;max-width:none;min-width:0;width:auto;border-radius:18px;padding:3px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;box-shadow:0 8px 22px -12px #000;background:rgba(17,18,25,.94)}
+.count-big.on-bar b{font-size:34px;line-height:1;white-space:nowrap}
+.count-big.on-bar b.ann{font-size:20px;line-height:1.1}
+.count-big.on-bar span{margin-top:2px;font-size:12px;line-height:1.1;white-space:nowrap}
 @keyframes cbPop{from{transform:scale(1.35);opacity:.4}to{transform:scale(1);opacity:1}}
 /* the diminished chart (Step 5), laid out like Bryant's chart: one row per move, one column per inversion */
 .dc-fams .ng-chip.on{background:var(--c);color:#fff}
@@ -5259,8 +5265,33 @@ function vcSpeak(word, at, alive){
 }
 function vcBox(){
   let el = document.getElementById('countBig');
-  if (!el) { el = document.createElement('div'); el.id = 'countBig'; el.className = 'count-big'; el.hidden = true; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'countBig'; el.className = 'count-big'; el.hidden = true; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
+    // each time it shows or its words change, it moves onto the top bar of the page in view
+    try { new MutationObserver(() => { if (!el.hidden) cbPlace(el); }).observe(el, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true, characterData: true }); } catch (e) {}
+    window.addEventListener('resize', () => { if (!el.hidden) cbPlace(el); });
+  }
   return el;
+}
+// Bryant (Dec 26): the scale's name and the count words go over the top bar of the page in view (its back link and title),
+// never over the music, the fingering or the keyboard; the words shrink to fit the bar's width
+function cbPlace(el){
+  try {
+    const H = window.innerHeight || 800, W = window.innerWidth || 400;
+    let best = null;
+    document.querySelectorAll('.navbar').forEach(n => {
+      const r = n.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H && (!best || r.top < best.top)) best = r;
+    });
+    const top = best ? best.top : 8, left = best ? best.left : 8, wid = best ? best.width : W - 16, hgt = best ? Math.max(48, best.height) : 56;
+    el.classList.add('on-bar');
+    Object.assign(el.style, { top: Math.max(0, top) + 'px', left: left + 'px', right: 'auto', width: wid + 'px', minHeight: hgt + 'px' });
+    el.querySelectorAll('b, span').forEach(t => {
+      t.style.fontSize = '';
+      let px = parseFloat(getComputedStyle(t).fontSize) || 20;
+      while (t.scrollWidth > el.clientWidth - 24 && px > 11) { px -= 1; t.style.fontSize = px + 'px'; }
+    });
+  } catch (e) {}
 }
 // Bryant (Dec 21): the count word on screen and Imogen's voice "are out of sync". A word on screen now waits for the audio
 // clock itself (the clock the voice and the click play on), plus the phone's own output delay, instead of a wall-clock
@@ -5485,6 +5516,16 @@ function annBeats(txt, q, say){
   const secs = seq ? annClipSecs(seq) : annSecs(say || txt);
   return 4 * Math.max(1, Math.ceil((secs + 0.3) / (4 * q) - 1e-6));
 }
+// Bryant (Dec 26): the intro's "timing" was off. When you press Play nothing else is playing yet, so the wait after the name
+// was rounded up to whole measures for no reason: at 90, "G dominant diminished scale, quarter notes" took 2.9 s and then
+// 2.4 s of silence came before "1". Now the count starts on the first beat after the name ends (at least 0.3 s after it).
+// Between keys, scales and rhythms the drums keep going, so that wait stays whole measures, as before.
+function annStartBeats(txt, q, say){
+  if (!txt || !annReady()) return 0;
+  const seq = typeof annClipSeq === 'function' ? annClipSeq(say || txt) : null;
+  const secs = seq ? annClipSecs(seq) : annSecs(say || txt);
+  return Math.max(1, Math.ceil((secs + 0.3) / q - 1e-6));
+}
 function annEsc(s){ return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 // Bryant (Dec 20): the names in the Imogen voice, like the count. Each name was recorded on Higgsfield (keys, scales,
 // arpeggios, rhythms and exercise names) and cut into its own clip; voice/imogen-names.mp3 holds them all with silence
@@ -5534,10 +5575,16 @@ function announce(at, txt, alive, say){
       t += d + ANN_GAP;
     });
   }, Math.max(0, ms - 400));
-  setTimeout(() => {
-    if (!alive() || !annOn) return;
+  const show = () => {
     el.innerHTML = '<b class="ann">' + annEsc(txt.split(' · ')[0]) + '</b>' + (txt.indexOf(' · ') > 0 ? '<span>' + annEsc(txt.split(' · ').slice(1).join(' · ')) + '</span>' : '');
     el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  };
+  // Bryant (Dec 26, timing): with Imogen's clips the words show the moment she starts saying them (the audio clock),
+  // not up to a fifth of a second early, which the phone's own voice needed
+  if (seq && annBuf) { onAudioTime(Math.max(at, a.currentTime + 0.02), () => { if (alive() && annOn) show(); }); return; }
+  setTimeout(() => {
+    if (!alive() || !annOn) return;
+    show();
     if (seq && annBuf) return; // the Imogen clips are saying it
     const v = annVoice(); if (!v) return;
     try {
@@ -6001,7 +6048,7 @@ function playPattern(kind, at){
   // Bryant (Dec 20): before it starts, the voice says what you're about to play ("D major scale. Eighth notes."),
   // then counts you in, the same as before each new key or rhythm
   const startAnn = at === undefined && !skipCount && annReady() ? scaleNowText(kind) : '';
-  countPad = startAnn ? annBeats(startAnn, TEMPO_Q_()) * TEMPO_Q_() : 0;
+  countPad = startAnn ? annStartBeats(startAnn, TEMPO_Q_()) * TEMPO_Q_() : 0;
   const lead = at === undefined ? countIn() : 0;
   countPad = 0;
   if (startAnn) { const lg1 = litGen; announce(audio().currentTime + 0.1, startAnn, () => playing && litGen === lg1); }
@@ -6337,7 +6384,7 @@ function setupChordPlayer(box){
     let lead = 0, cq = 0;
     // Bryant (Dec 20): first the voice says what's about to play, then the count-in
     const sAnn = withCount && annReady() ? chordAnnText(box.dataset.play, Number(keySel.value), p.rhythm) : '';
-    if (withCount) { const saved = bpm; bpm = p.bpm; cq = TEMPO_Q_(); countPad = sAnn ? annBeats(sAnn, cq) * cq : 0; lead = intoChordOut(() => countIn()); countPad = 0; bpm = saved; }
+    if (withCount) { const saved = bpm; bpm = p.bpm; cq = TEMPO_Q_(); countPad = sAnn ? annStartBeats(sAnn, cq) * cq : 0; lead = intoChordOut(() => countIn()); countPad = 0; bpm = saved; }
     p.t0 = a.currentTime + 0.05 + lead;
     if (sAnn) { const g1 = p.gen; announce(a.currentTime + 0.1, sAnn, () => chordNow === p && p.gen === g1); }
     if (lead > 0) { const g0 = p.gen; voiceCount(p.t0, cq, '', () => chordNow === p && p.gen === g0); }
@@ -16165,7 +16212,7 @@ function pgStart(){
   if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('pgStaff'), document.getElementById('pgKb'), document.getElementById('pgBar') || PG.btn);
   const a = audio(), q = 60 / PG.bpm;
   // the name first (Bryant, Dec 20), then a count-in of four clicks, then bar 1
-  const sTxt = annReady() ? pgAnnText(PG.key) : '', pad = sTxt ? annBeats(sTxt, q, pgAnnSay(PG.key)) * q : 0;
+  const sTxt = annReady() ? pgAnnText(PG.key) : '', pad = sTxt ? annStartBeats(sTxt, q, pgAnnSay(PG.key)) * q : 0;
   if (sTxt) { const g1 = PG.gen; announce(a.currentTime + 0.1, sTxt, () => chordNow === PG && PG.gen === g1, pgAnnSay(PG.key)); }
   const c0 = a.currentTime + 0.1 + pad;
   intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(c0 + i * q, i, q); });
@@ -17260,7 +17307,7 @@ function tpStart(){
   try { if (document.getElementById('tpDrums').checked) drumLoad(); } catch (e) {}
   if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('tpStaff'), document.getElementById('tpKb'), TPA.btn);
   // Bryant (Dec 20): the same start as the scales: the voice says the path and rhythm, then counts in over four clicks
-  const a = audio(), q = 60 / TPA.bpm, nx = annReady() ? tpAnnFor(TPA.key, TPA.rhythm) : null, pad = nx ? annBeats(nx.txt, q, nx.say) * q : 0;
+  const a = audio(), q = 60 / TPA.bpm, nx = annReady() ? tpAnnFor(TPA.key, TPA.rhythm) : null, pad = nx ? annStartBeats(nx.txt, q, nx.say) * q : 0;
   vcPrime();
   if (nx) { const g1 = TPA.gen; announce(a.currentTime + 0.1, nx.txt, () => chordNow === TPA && TPA.gen === g1, nx.say); }
   const c0 = a.currentTime + 0.1 + pad;
@@ -17327,7 +17374,7 @@ function tpDo(id){
   const a = audio();
   if (r.kind === 'learn') {
     // slowly, at 60: four clicks, then each chord on a click, lit on the keyboard and named
-    const nx = annReady() ? tpAnnFor(TPA.key, '') : null, pad = nx ? annBeats(nx.txt, 1, nx.say) : 0;
+    const nx = annReady() ? tpAnnFor(TPA.key, '') : null, pad = nx ? annStartBeats(nx.txt, 1, nx.say) : 0;
     vcPrime(); if (nx) announce(a.currentTime + 0.1, nx.txt, () => TPA.run === r, nx.say);
     const q = 1, c0 = a.currentTime + 0.15 + pad; chordNow = r;
     voiceCount(c0 + 4 * q, q, '', () => TPA.run === r);
@@ -17339,7 +17386,7 @@ function tpDo(id){
   }
   if (r.kind === 'practice') { tpRunKb(chords[0]); tpaFeed('Play ' + tpSym(chords[0]) + '. Take your time.'); return; }
   // Play: four clicks, then a chord on each click
-  const q = 60 / TPA.lbpm, nx = annReady() ? tpAnnFor(TPA.key, '') : null, pad = nx ? annBeats(nx.txt, q, nx.say) * q : 0;
+  const q = 60 / TPA.lbpm, nx = annReady() ? tpAnnFor(TPA.key, '') : null, pad = nx ? annStartBeats(nx.txt, q, nx.say) * q : 0;
   vcPrime(); if (nx) announce(a.currentTime + 0.1, nx.txt, () => TPA.run === r, nx.say);
   const c0 = a.currentTime + 0.15 + pad; r.q = q; r.t0 = c0 + 4 * q; chordNow = r;
   voiceCount(r.t0, q, '', () => TPA.run === r);
