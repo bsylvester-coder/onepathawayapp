@@ -20,6 +20,8 @@
 /* a student picked in the teacher's portal (#openas=...): kept until the server has said this really is the teacher, see opaAsGo */
 var opaAsM=/^#openas=([0-9a-z-]{2,40})$/.exec(location.hash);if(opaAsM){sessionStorage.setItem('opaAs',opaAsM[1]);sessionStorage.setItem('opaNoIntro','1');history.replaceState(null,'',location.pathname+location.search)}
 /* Bryant's own practice as a student, from his teacher account (#asstudent): see opaMeCheck */
+/* Straight to the Session Room (durhammusicacademy.com/session comes in here): no intro in between */
+if(location.hash==='#lesson')sessionStorage.setItem('opaNoIntro','1');
 if(location.hash==='#asstudent'){sessionStorage.setItem('opaMe','1');sessionStorage.setItem('opaNoIntro','1');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}</script>
 <link rel="stylesheet" href="songs.css">
 <link rel="stylesheet" href="improv.css">
@@ -2466,20 +2468,20 @@ html.lv-list .rh-walk .kp{display:block}
   </nav>
   <div id="libMine" style="display:grid;gap:18px" hidden></div>
   <div id="libLesson" style="display:grid;gap:18px" hidden>
-    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Live session</span><span></span></nav>
+    <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title"></span><span></span></nav>
     <section class="card path-sec rm-card" id="rmStudent" hidden>
       <p class="rm-on" hidden><span class="on-air"><i></i>LIVE</span>Class is on now</p>
-      <h2>Ready to play?</h2>
-      <p>Get your piano ready, and headphones if you have them. Your teacher sees your name and lets you in.</p>
+      <h2>Durham Music Academy Session Room</h2>
+      <p>Ready to play? Get your piano ready, and headphones if you have them. Your teacher sees your name and lets you in.</p>
       <a class="id-main rm-go" id="rmGo" target="_blank" rel="noopener">Join live session</a>
-      <p class="label" id="rmMe" hidden>To let yourself in, open <a id="rmMeRoom" target="_blank" rel="noopener">your lesson room</a> in another tab or on another device.</p>
+      <p class="label" id="rmMe" hidden>To let yourself in, open <a id="rmMeRoom" target="_blank" rel="noopener">your Session Room</a> in another tab or on another device.</p>
       <p class="label" id="rmWhere" hidden></p>
       <p class="label" id="rmFeed" role="status" hidden></p>
     </section>
     <section class="card path-sec rm-card" id="rmTeacher" hidden>
       <p class="rm-on" hidden><span class="on-air"><i></i>LIVE</span>It's class time</p>
-      <h2>Your lesson room</h2>
-      <a class="id-main rm-go" id="rmOpen" target="_blank" rel="noopener">Open my lesson room</a>
+      <h2>Your Session Room</h2>
+      <a class="id-main rm-go" id="rmOpen" target="_blank" rel="noopener">Open my Session Room</a>
       <h3 class="rm-h">Who can come in</h3>
       <p class="label" id="rmHow"></p>
       <div class="rm-list" id="rmList"></div>
@@ -17925,7 +17927,7 @@ async function opaScanOpen(teach){
   const say = (t, c) => { f.className = 'ng-feed' + (c ? ' ' + c : ''); f.textContent = t; };
   const run = ++opaScanRun; // cancelled, or opened again for the other kind of code, while the camera was starting
   document.getElementById('scanTitle').textContent = teach ? 'Scan your teacher code' : 'Scan your student code';
-  document.getElementById('scanSub').textContent = teach ? "Hold your teacher QR code in front of the camera. It opens the lesson room's teacher page, where you type your passcode." : 'Hold the QR code from your teacher in front of the camera.';
+  document.getElementById('scanSub').textContent = teach ? "Hold your teacher QR code in front of the camera. It opens your Session Room's teacher page, where you type your passcode." : 'Hold the QR code from your teacher in front of the camera.';
   box.hidden = false; say('Starting the camera...');
   try {
     if (!window.jsQR) await opaLib('vendor/jsqr-1.4.0.js');
@@ -18175,7 +18177,7 @@ async function opaRoomTicket(fresh){
   opaRoomBusy = true; go.removeAttribute('href'); let r; try { r = await opaSb.rpc('opa_room_ticket', w); } catch (e) { r = { error: e }; }
   opaRoomBusy = false;
   if (!opaProfile || opaProfile.id !== pid) { opaRoomTicket(true); return; }
-  if (r.error || !r.data) { opaRoomSay('rmFeed', "The lesson room couldn't be reached. Check your internet connection, then go Home and tap Join live session again."); return; }
+  if (r.error || !r.data) { opaRoomSay('rmFeed', "The Session Room couldn't be reached. Check your internet connection, then go Home and tap Join live session again."); return; }
   if (!r.data.ok) { opaRoomSay('rmFeed', r.data.reason === 'wait' ? 'That was a lot of tries. Wait 10 minutes, then try again.' : "Live sessions aren't turned on for " + opaProfile.username + ' yet. Ask your teacher.'); return; }
   opaRoomSay('rmFeed', ''); opaRoomAt = Date.now(); go.href = OPA_IN_APP ? OPA_LIVE + '#room=' + r.data.ticket : OPA_ROOM + '#t=' + r.data.ticket;
 }

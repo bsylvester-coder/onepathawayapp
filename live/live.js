@@ -96,8 +96,8 @@ function open(url){
   eyeBox = mk('label', 'ol-eye'); eye = mk('input'); eye.type = 'checkbox'; eye.checked = share = true; eyeText = mk('span'); eyeBox.append(eye, eyeText);
   eye.addEventListener('change', () => { share = eye.checked; if (!share) mirror.stop(); post('share', { on: share }); words(); });
   recLine = mk('div', 'ol-rec', 'Recording'); recLine.setAttribute('role', 'status'); recLine.hidden = true;
-  frame = mk('iframe'); frame.title = 'Lesson room'; frame.allow = 'camera; microphone; midi; autoplay; display-capture; fullscreen; screen-wake-lock; speaker-selection; clipboard-write'; frame.src = url;
-  help = mk('div', 'ol-help'); help.hidden = true; const p = mk('p', '', "The lesson room didn't open here."), a = mk('a', '', 'Open it in its own tab'); a.target = '_blank'; a.rel = 'noopener'; a.href = '#lesson'; help.append(p, a);
+  frame = mk('iframe'); frame.title = 'Durham Music Academy Session Room'; frame.allow = 'camera; microphone; midi; autoplay; display-capture; fullscreen; screen-wake-lock; speaker-selection; clipboard-write'; frame.src = url;
+  help = mk('div', 'ol-help'); help.hidden = true; const p = mk('p', '', "The Session Room didn't open here."), a = mk('a', '', 'Open it in its own tab'); a.target = '_blank'; a.rel = 'noopener'; a.href = '#lesson'; help.append(p, a);
   a.addEventListener('click', e => { const g = document.getElementById('rmGo'); a.href = g && g.href || url; setTimeout(close, 300); });
   sound(true); // before the frame loads
   box.append(bar, recLine, eyeBox, help, frame); document.body.append(box); state = 'out'; who = want = ''; seen = rec = wr = false; mode = 'full'; size('full');
