@@ -1277,6 +1277,13 @@ tr.on td{color:#f0b86a}
 .dc-row-h span{text-align:right}
 .dc-cells{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .dc-c{border:0;border-radius:10px;padding:10px 2px;font:800 16px Montserrat,system-ui,sans-serif;color:#1b1f4b;background:var(--c);cursor:pointer;min-width:0;white-space:nowrap}
+.dc-c b{display:block;font-weight:800}
+.dc-c small{display:block;font:600 12px/1.35 Montserrat,system-ui,sans-serif;margin-top:2px;opacity:.85}
+.dc-grp{display:grid;gap:10px}
+.dc-grp+.dc-grp{border-top:1px solid rgba(255,255,255,.14);padding-top:14px;margin-top:4px}
+.dc-g{margin:0;font-size:18px;font-weight:800;color:#f2f2f7}
+.dc-g span{display:block;font-size:14px;font-weight:500;color:#c7c7cc;margin-top:2px}
+@media (max-width:560px){.dc-c{font-size:14px;white-space:normal;line-height:1.2;padding:9px 1px}.dc-c small{font-size:11px}}
 .dc-c.on{box-shadow:0 0 0 3px #fff}
 .dc-c.now{filter:brightness(1.15);box-shadow:0 0 0 3px #f2d54b}
 .dc-show{display:grid;gap:10px;background:var(--glass2);border-radius:20px;padding:16px}
@@ -2646,7 +2653,7 @@ html.lv-list .rh-walk .kp{display:block}
       <div id="upLevels" class="up-levels"></div>
       <section class="card up-card" id="dimCard" aria-labelledby="upL10" style="--h1:#5b2d8e;--h2:#3ea6d8">
         
-        <p class="label" style="margin:0">There are only three diminished 7th chords. Move one or two of their notes a half step and you reach every dominant 7th, minor 6th, major 6th and dominant 7&#9837;5 chord. Each column starts from one inversion. Pick a family, then tap any chord to see, hear and read how it is made.</p>
+        <p class="label" style="margin:0">There are only three diminished 7th chords. Put your hand on one and keep it there. Move one note a half step and you reach a dominant 7th or a minor 6th. Move two and you reach a major 6th or a dominant 7&#9837;5. Pick a family, then tap any chord to see, hear and read how it is made.</p>
         <div class="ng-row dc-fams" id="dcFams"></div>
         <div class="dc-rows" id="dcRows"></div>
         <div class="dc-show" id="dcShow" aria-live="polite"></div>
@@ -7768,8 +7775,11 @@ function renderStreet(){
   document.getElementById('stNext').disabled = step === ST_TITLES.length - 1;
 }
 // Step 5, the diminished chart (Bryant, Dec 16, from his chart): only three diminished 7th chords exist, C°7, D♭°7 and D°7.
-// Each column starts from one inversion of the family's diminished chord, and each row moves that inversion's bottom note
-// a half step, alone, with the note above it, or with the note across from it. Chord names follow his chart (flats, B and E).
+// Bryant (Dec 27): "we want to set it up so we're only moving one note. So let's just stay in the inversion that's closest to the
+// diminished seven chord." The hand sits on one inversion of the family's chord (DC.i, picked in the first row) and stays there:
+// every chord is that shape with one or two notes moved a half step, and the other notes keep their keys. Each column moves its own
+// note (C, E♭, G♭, A in the C°7 family), alone, with the next note up, or with the note across from it. The bottom note goes after the
+// slash when it isn't the root, as in Discovery Mode. Chord names follow his chart (flats, B and E).
 // His chart's two major 6th rows have their labels the wrong way round: lowering the two bottom notes of C°7 (C and E♭)
 // gives D6, raising them gives A6. Here each row says the move that really makes its chords.
 const DC_KIND = {
@@ -7779,17 +7789,22 @@ const DC_KIND = {
   maj6: { iv: [0,4,7,9], st: [0,2,4,5], suf: '6' },
   d7b5: { iv: [0,4,6,10], st: [0,2,4,6], suf: '7♭5' }
 };
-// ro: the chord's root counted from the column's bottom note, as the chart names it
+// move: which notes move, counted from the column's own note; ro: the chord's root counted from that note, as the chart names it
 const DC_ROWS = [
   { kind: 'dim7', move: [], dir: 0, ro: 0, rule: 'Inversions', scale: 'Diminished scale', col: ['#8fb0e8'] },
-  { kind: 'dom7', move: [0], dir: -1, ro: 11, rule: 'Lower the bottom note', scale: 'Dominant 7th diminished', col: ['#c9c9ce'] },
-  { kind: 'm6', move: [0], dir: 1, ro: 6, rule: 'Raise the bottom note', scale: 'Minor 6th diminished', col: ['#e6e6ea'] },
-  { kind: 'maj6', move: [0, 1], dir: -1, ro: 2, rule: 'Lower the two bottom notes', scale: 'Major 6th diminished', col: ['#f5a3a3'] },
-  { kind: 'maj6', move: [0, 1], dir: 1, ro: 9, rule: 'Raise the two bottom notes', scale: 'Major 6th diminished', col: ['#f5a3a3'] },
-  { kind: 'd7b5', move: [0, 2], dir: -1, ro: 11, rule: 'Lower the bottom note and the note across', scale: 'Dominant 7♭5 diminished', col: ['#a9d8a0', '#f3dc86'] },
-  { kind: 'd7b5', move: [0, 2], dir: 1, ro: 9, rule: 'Raise the bottom note and the note across', scale: 'Dominant 7♭5 diminished', col: ['#f6c3a2', '#93e2ea'] }
+  { kind: 'dom7', move: [0], dir: -1, ro: 11, rule: 'Lower one note', scale: 'Dominant 7th diminished', col: ['#c9c9ce'] },
+  { kind: 'm6', move: [0], dir: 1, ro: 6, rule: 'Raise one note', scale: 'Minor 6th diminished', col: ['#e6e6ea'] },
+  { kind: 'maj6', move: [0, 1], dir: -1, ro: 2, rule: 'Lower two neighboring notes', scale: 'Major 6th diminished', col: ['#f5a3a3'] },
+  { kind: 'maj6', move: [0, 1], dir: 1, ro: 9, rule: 'Raise two neighboring notes', scale: 'Major 6th diminished', col: ['#f5a3a3'] },
+  { kind: 'd7b5', move: [0, 2], dir: -1, ro: 11, rule: 'Lower a note and the note across', scale: 'Dominant 7♭5 diminished', col: ['#a9d8a0', '#f3dc86'] },
+  { kind: 'd7b5', move: [0, 2], dir: 1, ro: 9, rule: 'Raise a note and the note across', scale: 'Dominant 7♭5 diminished', col: ['#f6c3a2', '#93e2ea'] }
 ];
-const DC = { d: null, r: 1, c: 0, gen: 0, out: null };
+const DC_GROUPS = [
+  { t: 'Diminished 7th chords', s: 'Pick one for your hand and keep it there.', rows: [0] },
+  { t: 'Move one note', s: 'Three notes stay where they are.', rows: [1, 2] },
+  { t: 'Move two notes', s: 'Two notes stay where they are.', rows: [3, 4, 5, 6] }
+];
+const DC = { d: null, i: 0, r: 1, c: 0, gen: 0, out: null };
 const dcPretty = n => n.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
 // Spells a chord from its root letter, one letter per chord step; a double flat or sharp becomes the plain note (Bryant's rule)
 function dcSpell(r, kind){
@@ -7801,15 +7816,17 @@ function dcSpell(r, kind){
   });
   return oneSign(map, chordSign(NAMES_FLAT[r], r, K.iv));
 }
-// One chord of the chart: family d (0 C, 1 D♭, 2 D), row r, column c
-function dcChord(d, r, c){
-  const row = DC_ROWS[r], b = (d + 3 * c) % 12, dimV = [0,3,6,9].map(x => 60 + b + x);
-  const v = dimV.slice(); row.move.forEach(i => { v[i] += row.dir; });
+// One chord of the chart: family d (0 C, 1 D♭, 2 D), row r, column c, with the hand on inversion i (0 to 3)
+function dcChord(d, r, c, i){
+  const row = DC_ROWS[r], b = (d + 3 * c) % 12, hand = row.kind === 'dim7' ? c : i || 0, h = (d + 3 * hand) % 12, dimV = [0,3,6,9].map(x => 60 + h + x);
+  const moved = row.move.map(k => (k + c - hand + 4) % 4).sort((x, y) => x - y), v = dimV.slice(); moved.forEach(k => { v[k] += row.dir; });
   const root = (b + row.ro) % 12, want = [...new Set(v.map(m => m % 12))].sort((x, y) => x - y).join();
   const ok = DC_KIND[row.kind].iv.map(x => (root + x) % 12).sort((x, y) => x - y).join() === want;
-  const twin = row.kind === 'd7b5' ? (root + 6) % 12 : null;
-  return { b, dimV, v, root, ok, twin, name: dcPretty(NAMES_FLAT[root]) + DC_KIND[row.kind].suf, dimName: dcPretty(NAMES_FLAT[b]) + '°7',
-    map: dcSpell(root, row.kind), dimMap: dcSpell(b, 'dim7'), moved: row.move, dir: row.dir };
+  const map = dcSpell(root, row.kind), dimMap = dcSpell(h, 'dim7'), low = v[0] % 12;
+  const sym = r0 => dcPretty(NAMES_FLAT[r0]) + DC_KIND[row.kind].suf, over = r0 => r0 === low ? '' : '/' + dcPretty(map[low]);
+  const twin = row.kind === 'd7b5' ? sym((root + 6) % 12) + over((root + 6) % 12) : null;
+  return { b, h, dimV, v, root, ok, twin, sym: sym(root), over: over(root), name: sym(root) + over(root), dimName: dcPretty(NAMES_FLAT[h]) + '°7',
+    map, dimMap, moved, dir: row.dir, moves: moved.map(k => [dcPretty(dimMap[dimV[k] % 12]), dcPretty(map[v[k] % 12])]) };
 }
 // Two chords on a treble staff, as whole notes: the diminished inversion, an arrow, then the chord it becomes. Moved notes are orange.
 function dcStaffSVG(ch, dimRow){
@@ -7829,6 +7846,7 @@ function dcStaffSVG(ch, dimRow){
     // the upper note of a second sits to the right of the lower one
     ns.forEach((n, k) => { n.dx = k && n.step - ns[k - 1].step === 1 && !ns[k - 1].dx ? hw : 0; });
     const wide = ns.some(o => o.dx) ? hw : 0, cols = [];
+    let left = x;
     ns.forEach(n => {
       const y = y0 - n.step * sp / 2, col = n.mv ? '#c96f17' : ink;
       for (let k = -2; k >= n.step; k -= 2) out += '<line x1="' + (x - 4) + '" x2="' + (x + hw + 4 + wide) + '" y1="' + (y0 - k * sp / 2) + '" y2="' + (y0 - k * sp / 2) + '" stroke="' + ink + '" stroke-width="1.3"/>';
@@ -7837,16 +7855,18 @@ function dcStaffSVG(ch, dimRow){
         let c = 0; while ((cols[c] || []).some(s2 => Math.abs(s2 - n.step) < 6)) c++;
         (cols[c] = cols[c] || []).push(n.step);
         const g = ACC[n.acc];
+        left = Math.min(left, x - 4 - g[1] - c * 11);
         out += '<text x="' + (x - 4 - g[1] - c * 11) + '" y="' + y + '" ' + F + ' fill="' + col + '">' + g[0] + '</text>';
       }
       out += '<text data-m="' + n.m + '" x="' + (x + n.dx) + '" y="' + y + '" ' + F + ' fill="' + col + '">\ue0a2</text>';
     });
+    return [left, x + hw + wide];
   };
   if (dimRow) draw(ch.dimV, ch.dimMap, 126, [], ch.dimName);
   else {
-    draw(ch.dimV, ch.dimMap, 86, [], ch.dimName);
-    out += '<text x="144" y="' + (y0 - 2 * sp + 5) + '" text-anchor="middle" font-size="22" font-weight="700" fill="#c96f17">&rarr;</text>';
-    draw(ch.v, ch.map, 188, ch.moved, ch.name);
+    // the arrow sits midway between the two chords, clear of the second one's sharps and flats
+    const from = draw(ch.dimV, ch.dimMap, 80, [], ch.dimName), to = draw(ch.v, ch.map, 194, ch.moved, ch.name);
+    out += '<text x="' + (from[1] + to[0]) / 2 + '" y="' + (y0 - 2 * sp + 5) + '" text-anchor="middle" font-size="22" font-weight="700" fill="#c96f17">&rarr;</text>';
   }
   return '<svg viewBox="0 0 ' + W + ' 124" role="img" aria-label="' + (dimRow ? ch.dimName : ch.dimName + ' becomes ' + ch.name) + ' on the treble staff">' + out + '</svg>';
 }
@@ -7855,27 +7875,35 @@ function renderDim(){
   const d = DC.d;
   document.getElementById('dcFams').innerHTML = '<span class="field-label">Family</span>' + [0, 1, 2].map(x =>
     '<button type="button" class="ng-chip' + (x === d ? ' on' : '') + '" data-dcfam="' + x + '" style="--c:' + ST_DIMCOL[x] + '" aria-pressed="' + (x === d) + '">' + dcPretty(NAMES_FLAT[x]) + '°7</button>').join('');
-  document.getElementById('dcRows').innerHTML = DC_ROWS.map((row, r) => '<div class="dc-row"><div class="dc-row-h"><b>' + row.rule + '</b><span>' + row.scale + '</span></div><div class="dc-cells">' +
-    [0, 1, 2, 3].map(c => {
-      const ch = dcChord(d, r, c);
-      return '<button type="button" class="dc-c' + (r === DC.r && c === DC.c ? ' on' : '') + '" data-dcr="' + r + '" data-dcc="' + c + '" style="--c:' + row.col[c % row.col.length] + '">' + ch.name + '</button>';
-    }).join('') + '</div></div>').join('');
+  document.getElementById('dcRows').innerHTML = DC_GROUPS.map(g => '<div class="dc-grp"><h3 class="dc-g">' + g.t + '<span>' + g.s + '</span></h3>' + g.rows.map(r => {
+    const row = DC_ROWS[r], dimRow = row.kind === 'dim7';
+    return '<div class="dc-row"><div class="dc-row-h"><b>' + row.rule + '</b><span>' + row.scale + '</span></div><div class="dc-cells">' +
+      [0, 1, 2, 3].map(c => {
+        const ch = dcChord(d, r, c, DC.i), hand = dimRow && c === DC.i;
+        return '<button type="button" class="dc-c' + (r === DC.r && c === DC.c ? ' on' : '') + '" data-dcr="' + r + '" data-dcc="' + c + '" style="--c:' + row.col[c % row.col.length] + '"' + (dimRow ? ' aria-pressed="' + hand + '"' : '') + '>' +
+          '<b>' + (dimRow ? ch.dimName : ch.sym + (ch.over ? '<wbr>' + ch.over : '')) + '</b>' + (dimRow ? (hand ? '<small>Your hand</small>' : '') : ch.moves.map(m => '<small>' + m[0] + ' &rarr; ' + m[1] + '</small>').join('')) + '</button>';
+      }).join('') + '</div></div>';
+  }).join('') + '</div>').join('');
   dcShow();
 }
 function dcShow(){
-  const r = DC.r, row = DC_ROWS[r], ch = dcChord(DC.d, r, DC.c), dimRow = row.kind === 'dim7';
+  const r = DC.r, row = DC_ROWS[r], ch = dcChord(DC.d, r, DC.c, DC.i), dimRow = row.kind === 'dim7';
   const names = {}; Object.assign(names, dimRow ? ch.dimMap : ch.map);
   let sub;
-  if (dimRow) sub = ch.dimName + ' is ' + dcPretty(NAMES_FLAT[DC.d]) + '°7 with ' + dcPretty(ch.dimMap[ch.b]) + ' at the bottom. All four inversions hold the same four notes, so each family is really one chord.';
+  if (dimRow) sub = (DC.c ? ch.dimName + ' is ' + dcPretty(NAMES_FLAT[DC.d]) + '°7 with ' + dcPretty(ch.dimMap[ch.b]) + ' at the bottom. ' : '') + 'All four inversions hold the same four notes, so each family is really one chord. Your hand is on ' + ch.dimName + ' now, and every chord in the chart stays as close to it as it can.';
   else {
-    const moves = ch.moved.map(i => dcPretty(ch.dimMap[ch.dimV[i] % 12]) + ' ' + (ch.dir < 0 ? 'down' : 'up') + ' to ' + dcPretty(ch.map[ch.v[i] % 12]));
-    sub = 'Start on ' + ch.dimName + ' and move ' + moves.join(', and ') + '. ' + ch.name + ' is ' + DC_KIND[row.kind].iv.map(x => dcPretty(ch.map[(ch.root + x) % 12])).join(' ') + '.' +
-      (ch.twin != null ? ' ' + dcPretty(NAMES_FLAT[ch.twin]) + '7♭5 has the same four notes.' : '');
+    const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+    // a note that stays can change its name (G♭ in C°7 is F♯ in D7): say that it's the same key
+    const same = ch.v.map((m, k) => ch.moved.includes(k) ? null : [dcPretty(ch.map[m % 12]), dcPretty(ch.dimMap[m % 12])]).filter(x => x && x[0] !== x[1]);
+    sub = 'Keep your hand on ' + ch.dimName + ' and move ' + list(ch.moves.map(m => m[0] + ' ' + (ch.dir < 0 ? 'down' : 'up') + ' to ' + m[1])) + '. ' + ch.name + ' is ' + ch.v.map(m => dcPretty(ch.map[m % 12])).join(' ') + ', from the bottom up.' +
+      (same.length ? ' ' + list(same.map(x => x[0])) + (same.length > 1 ? ' are the same keys as ' : ' is the same key as ') + list(same.map(x => x[1])) + '.' : '') +
+      (ch.twin ? ' ' + ch.twin + ' has the same four notes.' : '');
   }
-  const notes = dimRow ? ch.dimV : ch.v;
+  const notes = dimRow ? ch.dimV : ch.v, lowKey = 59 + (DC.d + 3 * (dimRow ? DC.c : DC.i)) % 12;
+  // the keyboard shows the same keys for every chord, so nothing but the moved note changes place
   const kb = stKb(notes, { names: Object.fromEntries(Array.from({ length: 12 }, (_, pc) => [pc, names[pc] || NAMES_FLAT[pc]])),
     color: (m, i) => ch.moved.includes(i) && !dimRow ? ST_MOVE : ST_DIMCOL[DC.d],
-    tags: (m, i) => ch.moved.includes(i) && !dimRow ? [names[m % 12], ch.dir < 0 ? '↓' : '↑'] : [names[m % 12]], range: [Math.min(...ch.dimV, ...ch.v), Math.max(...ch.dimV, ...ch.v)] });
+    tags: (m, i) => ch.moved.includes(i) && !dimRow ? [names[m % 12], ch.dir < 0 ? '↓' : '↑'] : [names[m % 12]], range: [lowKey, lowKey + 11] });
   document.getElementById('dcShow').innerHTML = '<div class="dc-t">' + (dimRow ? ch.dimName : ch.dimName + ' &rarr; ' + ch.name) + '</div><div class="dc-s">' + sub + '</div>' +
     '<div class="dc-staff">' + dcStaffSVG(ch, dimRow) + '</div>' + kb +
     '<div class="dc-btns"><button type="button" class="st-play" data-dcplay="one">&#9654; ' + (dimRow ? 'Play' : 'Play both') + '</button><button type="button" class="st-play" data-dcplay="row">&#9654; Play the row</button></div>';
@@ -7902,7 +7930,7 @@ function dcPlay(btn){
   const events = [];
   const cols = btn.dataset.dcplay === 'row' ? [0, 1, 2, 3] : [DC.c];
   cols.forEach(c => {
-    const ch = dcChord(DC.d, DC.r, c), here = c === DC.c && cols.length === 1;
+    const ch = dcChord(DC.d, DC.r, c, DC.i), here = c === DC.c && cols.length === 1;
     events.push({ notes: ch.dimV, lit: here ? ch.dimV : [], cell: c, at: t, dur: dimRow ? 1.6 : 1.1 }); t += dimRow ? 1.8 : 1.25;
     if (!dimRow) { events.push({ notes: ch.v, lit: here ? ch.v : [], cell: c, at: t, dur: 1.6 }); t += 1.9; }
   });
@@ -7916,11 +7944,11 @@ function dcPlay(btn){
   });
   setTimeout(() => { if (DC.gen === gen) dcStop(); }, (t - a.currentTime) * 1000 + 300);
 }
-window.dcTest = { rows: DC_ROWS, chord: dcChord };
+window.dcTest = { rows: DC_ROWS, chord: dcChord, at: DC };
 document.getElementById('dimCard').addEventListener('click', e => {
   const play = e.target.closest('[data-dcplay]'); if (play) { dcPlay(play); return; }
   const fam = e.target.closest('[data-dcfam]'); if (fam) { stStop(); DC.d = Number(fam.dataset.dcfam); renderDim(); return; }
-  const c = e.target.closest('.dc-c'); if (c) { stStop(); DC.r = Number(c.dataset.dcr); DC.c = Number(c.dataset.dcc); renderDim();
+  const c = e.target.closest('.dc-c'); if (c) { stStop(); DC.r = Number(c.dataset.dcr); DC.c = Number(c.dataset.dcc); if (DC.r === 0) DC.i = DC.c; renderDim();
     // the chord's picture sits under the chart, so bring it into view
     const show = document.getElementById('dcShow'); if (show.scrollIntoView) show.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 });
