@@ -82,6 +82,9 @@ function drag(bar){ let d = null;
   bar.addEventListener('pointerdown', e => { if (mode === 'full' || e.target.closest('button')) return; const r = box.getBoundingClientRect(); d = [e.clientX - r.left, e.clientY - r.top]; bar.setPointerCapture(e.pointerId); });
   bar.addEventListener('pointermove', e => { if (d) at(e.clientX - d[0], e.clientY - d[1]); });
   for (const k of ['pointerup', 'pointercancel']) bar.addEventListener(k, () => { d = null; }); }
+// iPhone, iPad and Safari: the app asks for "playback" sound, so the piano is heard with the silent switch on, and that keeps every microphone
+// in the page shut, the lesson room's too. While the room is open the page asks for play-and-record (Dec 27: a student couldn't get past the sound check).
+function sound(talk){ try { if (navigator.audioSession) navigator.audioSession.type = talk ? 'play-and-record' : 'playback'; } catch (e) {} }
 function open(url){
   if (box) { size('full'); return; }
   if (!document.getElementById('olCss')) { const s = mk('style'); s.id = 'olCss'; s.textContent = CSS; document.head.append(s); }
@@ -96,10 +99,11 @@ function open(url){
   frame = mk('iframe'); frame.title = 'Lesson room'; frame.allow = 'camera; microphone; midi; autoplay; display-capture; fullscreen; screen-wake-lock; speaker-selection; clipboard-write'; frame.src = url;
   help = mk('div', 'ol-help'); help.hidden = true; const p = mk('p', '', "The lesson room didn't open here."), a = mk('a', '', 'Open it in its own tab'); a.target = '_blank'; a.rel = 'noopener'; a.href = '#lesson'; help.append(p, a);
   a.addEventListener('click', e => { const g = document.getElementById('rmGo'); a.href = g && g.href || url; setTimeout(close, 300); });
+  sound(true); // before the frame loads
   box.append(bar, recLine, eyeBox, help, frame); document.body.append(box); state = 'out'; who = want = ''; seen = rec = wr = false; mode = 'full'; size('full');
   ready = setTimeout(() => { help.hidden = false; }, 12000);
 }
-function close(){ if (!box) return; mirror.stop(); clearTimeout(ready); box.remove(); box = frame = null; }
+function close(){ if (!box) return; mirror.stop(); clearTimeout(ready); box.remove(); box = frame = null; sound(false); }
 addEventListener('message', e => {
   const d = e.data; if (!frame || e.source !== frame.contentWindow || e.origin !== ROOM || !d || d.opa !== 1) return;
   if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share, can: 1, warm: 1 }); }
