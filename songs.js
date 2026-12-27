@@ -161,6 +161,7 @@ function sgRender(){
   sgEl('sgKey').textContent = sgPretty(nm) + (S.minor ? 'm' : ''); sgEl('sgBpm').textContent = SONGS.bpm;
   const pct = Math.round(SG_GROUPS.reduce((a, g) => a + sgRowPct(d, g), 0) / 3); sgEl('sgPct').textContent = pct; sgEl('sgRing').setAttribute('stroke-dasharray', pct * .9425 + ' 100');
   const row = SONGS.part || (SONGS.hand && SONGS.hand !== 'all') ? sgNow() : null;
+  if (window.lvText) lvText(sgEl('sgLv'), sgSec(B) + ', song ' + (SONGS.n + 1), row ? row.name : S.t); if (window.barModes) barModes();
   sgEl('sgStepNow').innerHTML = row ? '<b>' + row.name + '</b><button type="button" class="id-plain" data-sgwhole="1">Whole song</button>' : ''; sgEl('sgStepNow').hidden = !row;
   sgStaff(); sgKb();
   const house = HOUSES.findIndex(h => h.name === (S.minor ? 'Aeolian (natural minor)' : 'Ionian (Major)'));

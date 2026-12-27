@@ -147,13 +147,14 @@ function imEnter(){
   if (play) { try { pianoLoad(); imLoad(); } catch (e) {} imRender(); imFitSoon(); } else { imStop(true); imSheet(''); imLandRender(); }
 }
 function imRender(){
-  const L = imLick(), M = IM_MODES[IMP.mode], d = imGet(), n = imStars(d, imSpc(IMP.pc)), c = M ? '#8a5fd0' : L.c, ban = imEl('imBanner');
+  const L = imLick(), M = IM_MODES[IMP.mode], row = !M && IMP.id && IMP.id !== 'all' && IMP.id !== 'one' ? imNow() : null, d = imGet(), n = imStars(d, imSpc(IMP.pc)), c = M ? '#8a5fd0' : L.c, ban = imEl('imBanner');
   ban.style.setProperty('--g1', mixHex(c, '#1b1f4b', .3)); ban.style.setProperty('--g2', mixHex(c, '#ffffff', .12)); ban.style.setProperty('--c', c);
   ban.innerHTML = '<span class="lkick">' + (M ? L.t : L.n ? 'One Path Away ' + L.n : L.style) + '</span><span class="lname">' + (M ? M.t : L.t) + '</span>' + (M ? '' : '<span class="im-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span>') + '<span class="lfam">' + (M ? M.line : L.line || 'Key of ' + imKeyName(IMP.pc)) + '</span>';
+  if (window.lvText) lvText(imEl('imLv'), M ? L.t : L.n ? 'One Path Away ' + L.n : L.style, M ? M.t : row ? row.name : L.t); if (window.barModes) barModes();
   imWatch(); imEl('imCard').classList.toggle('im-free', !!M); imEl('imTabs').hidden = !!M;
   imEl('imKey').textContent = imKeyName(IMP.pc); imEl('imBpm').textContent = IMP.bpm;
   const pct = Math.round(IM_GROUPS.reduce((a, g) => a + imPct(d, g), 0) / 3); imEl('imPct').textContent = pct; imEl('imRing').setAttribute('stroke-dasharray', pct * .9425 + ' 100');
-  const row = !M && IMP.id && IMP.id !== 'all' && IMP.id !== 'one' ? imNow() : null, sn = imEl('imStepNow'); sn.hidden = !row; sn.innerHTML = row ? '<b>' + row.name + '</b><button type="button" class="id-plain" data-imwhole="1">' + (L.rows ? 'Whole lesson' : 'Whole lick') + '</button>' : '';
+  const sn = imEl('imStepNow'); sn.hidden = !row; sn.innerHTML = row ? '<b>' + row.name + '</b><button type="button" class="id-plain" data-imwhole="1">' + (L.rows ? 'Whole lesson' : 'Whole lick') + '</button>' : '';
   const chip = (v, t) => '<button type="button" class="ng-chip' + (IMP.all === v ? ' on' : '') + '" data-imall="' + (v ? 1 : 0) + '" aria-pressed="' + (IMP.all === v) + '">' + t + '</button>'; imEl('imKeys').innerHTML = chip(false, 'One key') + chip(true, 'All 12 keys');
   imEl('imStaff').hidden = !!M; if (!M) imStaff(); imKb(); if (!IMP.run && !IMP.done) imIdle();
   kpRender('imKeyPath', IMP.pc, imKeyName, pc => { imStop(true); IMP.pc = pc; IMP.done = null; if (imPath()) { IMP.all = false; IMP.id = 'one'; IMP.hand = ''; } imSay(''); imRender(); }, L.t + ' in all 12 keys', pc => L.t + ' in ' + imKeyName(pc), c);
