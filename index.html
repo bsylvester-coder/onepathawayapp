@@ -11476,7 +11476,8 @@ function earPitch(buf, sr){
   return sr / (den ? tau + (c - a) / den : tau);
 }
 let earMicNodes = null, earMicAsking = false;
-function earSessionPlayback(){ try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
+// Playback keeps the microphone shut for the whole page, the lesson room on top of it included, so while a live session is open the sound stays on play-and-record
+function earSessionPlayback(){ try { if (navigator.audioSession) navigator.audioSession.type = window.opaLive && opaLive.on ? 'play-and-record' : 'playback'; } catch (e) {} }
 async function earMicOn(){
   const btn = document.getElementById('earMic'), tip = document.getElementById('earTip');
   if (earMicNodes) return true;
@@ -11833,7 +11834,7 @@ async function skMicOn(){
     skFeed('Listening. Play ' + skName(SK.seq[SK.at]) + '.');
     return true;
   } catch (e) {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (er) {}
+    earSessionPlayback();
     skFeed(e && e.name === 'NotAllowedError' ? 'The microphone is blocked. On an iPhone: Settings, then this app (or Safari), then turn on Microphone.'
       : e && e.name === 'Timeout' ? 'The microphone did not answer. Close the app fully, open it again, and press Start.'
       : 'The microphone did not start. Press Start to try again.', 'no');
@@ -11847,7 +11848,7 @@ function skMicOff(){
   try { k.src.disconnect(); k.an.disconnect(); k.sink.disconnect(); } catch (e) {}
   if (k.c !== audio()) { try { k.c.close(); } catch (e) {} }
   k.stream.getTracks().forEach(t => t.stop());
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  earSessionPlayback();
 }
 document.getElementById('skCard').addEventListener('click', e => {
   const t = e.target;
@@ -12563,7 +12564,7 @@ async function lppMicOn(){
     LPP.mic = { stream, src, an, sink, timer };
     return true;
   } catch (e) {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (er) {}
+    earSessionPlayback();
     lppFeed(e && e.name === 'NotAllowedError' ? 'The microphone is blocked. On an iPhone: Settings, then this app (or Safari), then turn on Microphone.'
       : e && e.name === 'Timeout' ? 'The microphone did not answer. Close the app fully, open it again, and try again.'
       : 'The microphone did not start. Try again.', 'no');
@@ -12576,7 +12577,7 @@ function lppMicOff(){
   clearInterval(k.timer);
   try { k.src.disconnect(); k.an.disconnect(); k.sink.disconnect(); } catch (e) {}
   k.stream.getTracks().forEach(t => t.stop());
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  earSessionPlayback();
 }
 // A note from a plugged-in keyboard always counts: if the input was set to something else, switch it to the keyboard.
 function lppMidiNote(m){
