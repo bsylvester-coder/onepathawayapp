@@ -22,7 +22,7 @@ const lose = n => { const i = num.get(n); if (i && map.get(i) === n) map.delete(
 function lay(){ const s = Math.min(innerWidth / W, innerHeight / H); fit.style.width = W + 'px'; fit.style.height = H + 'px'; fit.style.transform = `translate(${(innerWidth - W * s) / 2}px,${(innerHeight - H * s) / 2}px) scale(${s})`; }
 function dot(x, y, big){ const d = document.createElement('i'); d.className = big ? 'dot' : 'dot go'; d.style.left = x + 'px'; d.style.top = y + 'px'; fit.append(d); setTimeout(() => d.remove(), 900); }
 function draw(d){
-  const after = []; if (d.w) { [W, H] = d.w.map(n => Math.max(200, Math.min(5000, +n || 400))); lay(); }
+  const after = []; if (d.w) { [W, H] = d.w.map(n => Math.max(200, Math.min(5000, +n || 400))); lay(); up('size', { w: W, h: H }); }
   if (d.p === 1) { map.clear(); D.body.replaceChildren(); tell('They have a private page open. You see the app again when they leave it.'); return; }
   if (d.all) { map.clear(); map.set(0, D.documentElement); map.set(1, D.body); for (const [el, a] of [[D.documentElement, d.h], [D.body, d.b]]) { for (const x of [...el.attributes]) el.removeAttribute(x.name); for (const n in a) attr(el, n, a[n]); } D.body.replaceChildren(...d.c.map(c => build(c, after))); after.push(() => page.contentWindow.scrollTo(d.y[0], d.y[1])); tell(''); }
   else {
