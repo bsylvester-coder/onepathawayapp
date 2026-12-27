@@ -30,16 +30,14 @@ const css = mk('style'); css.textContent = `
 .mi-n{display:inline-grid;place-items:center;box-sizing:border-box;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#e3132f;color:#fff;font:800 12.5px/1 Montserrat,system-ui,sans-serif}
 .mi-talk .mi-n{position:absolute;right:-6px;top:-7px}
 .mi-pip{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;flex:none;min-width:50px;min-height:46px;margin-left:4px;color:rgba(236,236,241,.86);font:600 11.5px/1 Montserrat,system-ui,sans-serif;text-decoration:none;text-shadow:0 1px 6px #0f1020;-webkit-tap-highlight-color:transparent}
-.hm-conn:has(.mi-pip:not([hidden])){align-items:flex-start}.hm-live:not([hidden])~.mi-pip.first{margin-left:8px}
+.hm-conn:has(.mi-pip:not([hidden])){align-items:flex-start}.mi-pip.first{margin-left:10px}
 .mi-pip[hidden]{display:none}.mi-pip>.mi-svg{display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border-radius:50%;background:#1d1c33;box-shadow:inset 0 0 0 1.5px rgba(217,180,106,.6);color:#d9b46a}
 .mi-ring{position:relative;border-radius:50%;display:grid;place-items:center;font:800 11px/1 Montserrat,system-ui,sans-serif;color:#ffe39a;background:radial-gradient(closest-side,#1d1c33 77%,transparent 79%),conic-gradient(#ffd24d calc(var(--p,0)*1%),rgba(217,180,106,.32) 0)}.mi-ring.all{background:#ffd24d;color:#1b1f4b}
 .mi-pip .mi-ring{width:36px;height:36px;font-size:11px}
 .mi-pip .mi-n{position:absolute;left:50%;top:-5px;margin-left:5px;min-width:19px;height:19px;padding:0 5px;font-size:11px;text-shadow:none}
 .mi-pip:active{transform:scale(.95)}.mi-pip:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}@media (hover:hover){.mi-pip:hover{color:#fff}}
-@media (max-width:389px){.mi-pip{min-width:44px;margin-left:2px;font-size:10.5px}.hm-live:not([hidden])~.mi-pip.first{margin-left:5px}.hm-conn:has(.mi-pip:not([hidden])) .hm-live{margin-left:7px}}
+@media (max-width:389px){.mi-pip{min-width:44px;margin-left:2px;font-size:10.5px}}
 @media (max-width:359px),(max-height:460px){.hm-conn .mi-pip{min-width:36px;min-height:36px}.mi-pip>span:not(.mi-svg,.mi-ring,.mi-n){display:none}}
-@media (max-width:480px){html.mi-piped body:has(#hmRoom:not([hidden]))>.opa-who-badge{max-width:22vw}}
-@media (max-width:414px){html.mi-piped body:has(#hmRoom:not([hidden]))>.opa-who-badge b{display:none}}
 .mi{font:500 16px/1.45 Montserrat,system-ui,sans-serif;color:var(--fg)}
 .mi [hidden]{display:none!important}
 .mi h2{margin:0;font:600 32px/1.1 "Cormorant Garamond",Georgia,serif;color:#fff}.mi h3{margin:0;font:700 17px/1.3 Montserrat,system-ui,sans-serif}.mi p{margin:0}
