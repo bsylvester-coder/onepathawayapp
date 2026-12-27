@@ -990,6 +990,9 @@ html.home-still #libView{gap:14px}
 .hm-join svg{width:26px;height:26px;color:#e6c478}.hm-up:not([hidden])+.hm-join{min-height:44px;padding:6px 18px 6px 15px;gap:8px;font-size:15px}.hm-up:not([hidden])+.hm-join svg{width:20px;height:20px}
 @media (min-width:700px){.hm-acts{margin-top:18px}.hm-join{min-height:60px;padding:10px 34px 10px 28px;font-size:20px}.hm-join svg{width:28px;height:28px}}
 @media (max-height:760px){.hm-acts{margin-top:10px}.hm-join{min-height:50px}}@media (max-height:600px){.hm-acts{margin-top:7px}.hm-join{min-height:44px;font-size:16px;padding:6px 22px 6px 18px}.hm-join svg{width:22px;height:22px}}
+/* Piano Marvel (Bryant, Dec 27): "maybe put a link at the top of the app". Beside Join live session, or on the row under it on a phone, and plainer, so Join stays the big one */
+.hm-marvel{min-height:44px;margin:0;padding:6px 18px 6px 14px;font-size:15px;max-width:100%}.hm-marvel svg{width:20px;height:20px}body.in-step .hm-marvel{display:none}.hm-acts .hm-port{margin:0;min-height:44px}
+@media (max-height:600px){.hm-marvel,.hm-acts .hm-port{min-height:40px}}
 .hm-live.on{box-shadow:inset 0 0 0 1.5px #e3132f,0 4px 12px -4px rgba(0,0,0,.6);padding-left:6px}.hm-live.on svg{display:none}.hm-join.on{padding-left:16px;box-shadow:inset 0 0 0 2px #e3132f,0 0 34px -6px rgba(227,19,47,.6)}
 .rm-on{display:flex;align-items:center;gap:9px;margin:0;font-weight:700}.rm-on[hidden]{display:none}
 /* Bryant (Dec 23): Home as a winding path of piano keys. Each section is a stop on the road, in its own colour. */
@@ -2463,8 +2466,7 @@ html.lv-list .rh-walk .kp{display:block}
   <header class="lib-head lib-head-top">
     <h1 class="lib-title" id="hmTitle">One Path Away</h1>
     <p class="hm-line" id="hmLine"><span>Stop feeling stuck.</span> <span>One path leads to progress.</span></p>
-    <div class="hm-acts"><a class="hm-up" id="hmUp" href="#home" hidden><svg width="10" height="17" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><a class="hm-live hm-join" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a></div>
-    <a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a>
+    <div class="hm-acts"><a class="hm-up" id="hmUp" href="#home" hidden><svg width="10" height="17" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><a class="hm-live hm-join" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a><a class="hm-live hm-marvel" id="hmMarvel" href="https://pianomarvel.com/login" target="_blank" rel="noopener"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M10.300 14v9M17.700 14v9" stroke="currentColor" stroke-width="2"/><path d="M8.300 5.500h4v8.500h-4zM15.700 5.500h4v8.500h-4z" fill="currentColor"/></svg><span>Piano Marvel</span></a><a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a></div>
   </header>
   <nav id="libMenu" class="hm" aria-label="Sections" hidden>
     <div class="hm-walk" id="hmWalk">
@@ -8643,13 +8645,13 @@ function hrRoom(box){
   if (!was) html.classList.remove('home-still');
   return Math.floor(h);
 }
-function hrLayout(){
+function hrLayout(again){
   const box = document.getElementById('hmPath'), walk = document.getElementById('hmWalk'), svg = document.getElementById('hmRoad'), W = document.documentElement.clientWidth;
   if (!walk.offsetParent && !walk.clientWidth) return;
   walk.style.marginLeft = '0'; walk.style.marginLeft = -walk.getBoundingClientRect().left + 'px'; walk.style.width = W + 'px'; // from edge to edge of the screen
   hrMarks(); hrEnd();
   const H = hrRoom(box);
-  if (W === HR.w && Math.abs(H - HR.h) < 24) { box.scrollLeft = HR.x; hrArrows(); return; }
+  if (!again && W === HR.w && Math.abs(H - HR.h) < 24) { box.scrollLeft = HR.x; hrArrows(); return; }
   const stops = hrShown(), was = HR.data && HR.w ? (HR.x + HR.w / 2 - HR.data.L.P[0].x) / HR.data.L.D : null;
   HR.w = W; HR.h = H;
   const B = hrBuild(stops.map(a => a.style.getPropertyValue('--c').trim()), W, H, !!HR.step), L = B.L, end = document.getElementById('hmEnd');
@@ -18231,13 +18233,16 @@ function opaRoomLive(){
   [a, document.getElementById('heRoom')].forEach(b => { b.classList.toggle('on', on); b.querySelector('.on-air').hidden = !on; }); document.querySelectorAll('.rm-on').forEach(x => { x.hidden = !on; });
 }
 setInterval(opaRoomLive, 15000); document.addEventListener('visibilitychange', opaRoomLive);
+// Piano Marvel's site doesn't run on an iPhone or iPad (its own help page says so). There this address of theirs opens their app, or the App Store for
+// someone who doesn't have it yet. Everywhere else it's their sign-in page. Always in its own tab, so a live session in this one stays on.
+if (OPA_IOS) document.getElementById('hmMarvel').href = 'https://pianomarvel.com/ios/open';
 var opaRoomFor = null, opaRoomAt = 0, opaRoomBusy = false;
 function opaRoomWho(){ return !opaUser || !opaProfile ? null : opaUser.code ? { p_session: opaCode.s } : { p_profile: opaProfile.id }; }
 // The big button under Home's title and the key at the end of the path. The path takes the height that is left, so it's measured again.
 function opaRoomShow(on){
   if (document.getElementById('hmRoom').hidden === !on) return;
   ['hmRoom', 'heRoom'].forEach(id => { document.getElementById(id).hidden = !on; });
-  if (!document.getElementById('libMenu').hidden) { hrLayout(); requestAnimationFrame(homeFit); }
+  if (!document.getElementById('libMenu').hidden) { hrLayout(true); requestAnimationFrame(homeFit); } // true: measured again even for a small change, since Piano Marvel already holds the row open
 }
 function opaRoomCheck(){
   opaRoomLive(); if (window.opaMine) opaMine.check();
@@ -18308,7 +18313,7 @@ var opaPortFor = null;
 function opaPortShow(on){
   const to = 'portal.html' + (opaUser && opaUser.code ? '#scan' : opaTeacher ? '#teacher' : '#email'); let moved = false;
   document.querySelectorAll('.hm-port').forEach(a => { a.href = to; a.querySelector('span').textContent = opaTeacher ? 'Teacher account' : 'My portal'; if (a.hidden === on) { a.hidden = !on; moved = true; } });
-  if (moved && !document.getElementById('libMenu').hidden) hrLayout(); // the path of keys gives it room
+  if (moved && !document.getElementById('libMenu').hidden) hrLayout(true); // the path of keys gives it room
 }
 function opaPortCheck(){
   if (!opaUser || OPA_IN_APP || OPA_VIEW || !(OPA_PORT_ON || opaTeacher)) { opaPortShow(false); if (!opaUser) opaPortFor = null; return; }
