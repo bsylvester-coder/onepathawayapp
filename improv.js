@@ -240,7 +240,7 @@ function imSayKey(name, at){ // Imogen says the next key, on beat 3 of the measu
 }
 // ----- a round -----
 function imStop(quiet){
-  const r = IMP.run; IMP.run = null; clearInterval(IMP.tick); document.documentElement.classList.remove('sg-on'); if (chordNow === IMP) stopChordPlayer(); if (r) try { lppMicOff(); } catch (e) {}
+  const r = IMP.run; IMP.run = null; rsSync('im'); clearInterval(IMP.tick); document.documentElement.classList.remove('sg-on'); if (chordNow === IMP) stopChordPlayer(); if (r) try { lppMicOff(); } catch (e) {}
   if (imEl('imPlay')) imEl('imPlay').innerHTML = '&#9654; Play';
   if (r && !quiet && location.hash === '#lickplay') { IMP.done = null; if (r.kind === 'jam' && r.free) { imSay('That was yours. Try it again with one note fewer, or one held longer.', 'ok'); imAct('<button type="button" class="id-main" data-imdo="jam">Go again</button>'); imKb(); } else { imSay(''); imRender(); } }
 }
@@ -276,7 +276,7 @@ async function imStart(kind){
   r.ev = []; // the notes to play, one for each key held, t in beats from the first measure
   if (kind === 'play') r.plan.forEach((p, n) => p.pg.N.forEach((x, ix) => { if (x.b === p.b && inHand(x)) x.ms.forEach(m => r.ev.push({ n: m, ix, bar: n, t: n * 4 + x.t, pc: p.pc })); }));
   const q = r.q = 60 / IMP.bpm; r.t0 = audio().currentTime + .35 + 4 * q; r.next = -4; r.set = 0; r.drums = r.t0; r.end = r.plan.length * 4;
-  IMP.gen++; IMP.card = imEl('imCard'); IMP.btn = imEl('imPlay'); chordNow = IMP;
+  rsSync('im'); IMP.gen++; IMP.card = imEl('imCard'); IMP.btn = imEl('imPlay'); chordNow = IMP;
   vcPrime(); voiceCount(r.t0, q, '', () => IMP.run === r, 4);
   imSay(kind === 'hear' ? 'Listen first.' : kind === 'sing' ? 'Listen for a measure, then sing it back.' : kind === 'play' ? 'Play along with the beat. 80% earns a star.' : kind === 'call' ? 'Listen, then play it back.' : 'Hear the lick, then make up your own.');
   if (imShown(r)) imStaff(); imKb(); musicIntoView(IMP.mode === 'lick' ? imEl('imStaff') : imEl('imFeed'), imEl('imKb'), imEl('imBar')); IMP.tick = setInterval(() => imTick(r), 25);

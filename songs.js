@@ -360,7 +360,7 @@ function sgFollow(bar, t){
 }
 // ----- a round -----
 function sgStop(quiet){
-  const r = SONGS.run; SONGS.run = null; document.documentElement.classList.remove('sg-on'); sgEl('sgStaff').style.maxHeight = '';
+  const r = SONGS.run; SONGS.run = null; rsSync('sg'); document.documentElement.classList.remove('sg-on'); sgEl('sgStaff').style.maxHeight = '';
   if (chordNow === SONGS) stopChordPlayer(); clearInterval(SONGS.tick); try { lppMicOff(); } catch (e) {}
   if (sgEl('sgPlay')) sgEl('sgPlay').innerHTML = '&#9654; Play';
   if (r && !quiet && location.hash === '#songplay') { SONGS.done = null; sgSay(''); sgAct(''); sgStaff(); sgKb(); }
@@ -381,7 +381,7 @@ async function sgStart(kind){
   // Play: a full bar of counting, then the song with the drums, the metronome and the piano
   // the tempo counts the beat you feel: the quarter note, or the dotted quarter in 6/8 (which gets four counts, two bars)
   const bt = M.beat, q = 60 / SONGS.bpm / bt, inBar = M.m / bt, cnt = inBar === 3 || inBar === 6 ? 3 : 4, down = r.from < 0 ? 0 : r.from, lead = cnt * bt * (r.from < 0 && M.pick > bt ? 2 : 1); r.q = q; r.t0 = audio().currentTime + .35 + (lead - down) * q; r.next = Math.round((down - lead) / bt); r.k = 0;
-  SONGS.gen++; SONGS.card = sgEl('sgCard'); SONGS.btn = sgEl('sgPlay'); chordNow = SONGS; SONGS.btn.innerHTML = '&#9632; Stop';
+  rsSync('sg'); SONGS.gen++; SONGS.card = sgEl('sgCard'); SONGS.btn = sgEl('sgPlay'); chordNow = SONGS; SONGS.btn.innerHTML = '&#9632; Stop';
   voiceCount(r.t0 + down * q, q * bt, '', () => SONGS.run === r, cnt);
   sgSay('Play along with the beat. 80% earns a star.' + sgTip()); sgStaff(); sgKb(); sgFit(); musicIntoView(sgEl('sgStaff'), sgLast(), sgEl('sgBar'));
   SONGS.tick = setInterval(() => sgTick(r), 25);

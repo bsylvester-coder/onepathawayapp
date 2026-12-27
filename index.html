@@ -577,6 +577,14 @@ tr.on td{color:var(--tint)}
 .ng-board{background:#fff;border-radius:24px;padding:14px 14px 18px;display:grid;gap:10px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 40px -26px rgba(0,0,0,.25)}
 .ng-top{display:flex;justify-content:space-between;align-items:baseline;font:700 15px Montserrat,system-ui,sans-serif;color:#4a3a5a}
 .ng-top b{font-size:22px;color:#1b1f4b}
+.ng-tmr{display:inline-flex;align-items:center;gap:12px}
+.rs-b{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin:0;padding:6px 14px;border:0;border-radius:999px;background:rgba(255,255,255,.12);box-shadow:none;color:#fff;font:700 15px/1.1 Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.rs-b[hidden]{display:none}.rs-b svg{flex:none;width:18px;height:18px}.rs-b:active{transform:scale(.96)}.rs-b:focus-visible{outline:3px solid #c79be6;outline-offset:2px}
+.pbar-play:has(>.rs-b:not([hidden])){display:flex;gap:8px;align-items:center}.pbar-play:has(>.rs-b:not([hidden]))>.play-big{flex:1 1 0;min-width:0}
+/* phones: while a Play round runs, the tempo (it can't change without stopping) makes room for Reset beside Stop */
+@media (max-width:480px){.rs-b{padding:6px 11px;gap:5px;font-size:14px}.ng-tmr{gap:8px}.pbar-play:has(>.rs-b:not([hidden]))~.pbar-step+.pbar-step{display:none}
+.lpp-run-top:has(.rs-b:not([hidden])){flex-wrap:wrap}.lpp-run-top:has(.rs-b:not([hidden]))>b{flex:1 0 100%}.lpp-run-top:has(.rs-b:not([hidden]))>.lpp-run-btns{margin:0 auto}}
+@media (max-width:359px){.pbar-play:has(>.rs-b:not([hidden]))~.pbar-opt{display:none}.ng-top:has(.rs-b:not([hidden])){font-size:13px;white-space:nowrap}.ng-top:has(.rs-b:not([hidden])) b{font-size:17px}}
 .ng-staff svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}
 .ng-feed{min-height:26px;text-align:center;font:700 17px Montserrat,system-ui,sans-serif;color:#4a3a5a}
 .ng-feed.ok{color:#1f8a5b}.ng-feed.no{color:#c2334d}
@@ -2368,6 +2376,8 @@ html.lv-list .rh-walk .kp{display:block}
 .rh-walk .lv-here{position:absolute;top:-11px;left:50%;transform:translateX(-50%);margin:0;line-height:1.3;font-style:normal}
 .rh-walk.start .kp-in{margin-top:12px}
 .rh-pick{display:flex;justify-content:center;padding:12px 14px 2px;background:color-mix(in srgb,var(--kc) 12%,#15161b)}
+.ng-3rd{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding-bottom:8px;font:600 14px Montserrat,system-ui,sans-serif;color:#d3d3dc}
+.ng-3rd .ng-chip{min-height:44px;padding:8px 16px;font-size:15px}.ng-3rd .ng-chip.on{background:#fff;color:#1b1f4b}
 .rh-pick label{display:flex;align-items:center;gap:10px;font:600 14px Montserrat,system-ui,sans-serif;color:#d3d3dc}
 .rh-pick select{min-width:0;max-width:220px;font:600 16px Montserrat,system-ui,sans-serif;color:#fff;padding:8px 14px;border:0;border-radius:999px;background:rgba(255,255,255,.1)}
 .rh-pick select option{background:#1d1c33;color:#fff}
@@ -2852,7 +2862,7 @@ html.lv-list .rh-walk .kp{display:block}
         <div class="pbar pbar-lpp" id="sgBar">
           <div class="lvline" id="sgLv"></div>
           <div class="lpp-bar"><button type="button" class="lpp-tab" id="sgLearnB" aria-expanded="false"><span class="lpp-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="lpp-ring-on" id="sgRing" cx="18" cy="18" r="15" stroke-dasharray="0 100"/></svg><b id="sgPct">0</b></span>Learn</button><button type="button" class="lpp-tab" id="sgPracB"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg>Practice</button></div>
-          <div class="pbar-play"><button class="play-big" id="sgPlay" type="button">&#9654; Play</button></div>
+          <div class="pbar-play"><button type="button" class="rs-b" data-reset="sg" hidden aria-label="Reset, start this game over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9A7.5 7.5 0 1 1 4.5 13M5 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reset</span></button><button class="play-big" id="sgPlay" type="button">&#9654; Play</button></div>
           <div class="pbar-step"><button type="button" data-sgk="key:-1" aria-label="Lower key">&lsaquo;</button><span><small>Key</small><b id="sgKey">C</b></span><button type="button" data-sgk="key:1" aria-label="Higher key">&rsaquo;</button></div>
           <div class="pbar-step"><button type="button" data-sgk="bpm:-5" aria-label="Lower tempo">&lsaquo;</button><span><small>Tempo</small><b id="sgBpm">60</b></span><button type="button" data-sgk="bpm:5" aria-label="Higher tempo">&rsaquo;</button></div>
           <button type="button" class="pbar-opt" id="sgOpt" aria-expanded="false" aria-controls="sgSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Options</button>
@@ -2884,7 +2894,7 @@ html.lv-list .rh-walk .kp{display:block}
         <div class="pbar pbar-lpp" id="imBar">
           <div class="lvline" id="imLv"></div>
           <div class="lpp-bar" id="imTabs"><button type="button" class="lpp-tab" id="imLearnB" aria-expanded="false"><span class="lpp-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="lpp-ring-on" id="imRing" cx="18" cy="18" r="15" stroke-dasharray="0 100"/></svg><b id="imPct">0</b></span>Learn</button><button type="button" class="lpp-tab" id="imPracB"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg>Practice</button></div>
-          <div class="pbar-play"><button class="play-big" id="imPlay" type="button">&#9654; Play</button></div>
+          <div class="pbar-play"><button type="button" class="rs-b" data-reset="im" hidden aria-label="Reset, start this game over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9A7.5 7.5 0 1 1 4.5 13M5 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reset</span></button><button class="play-big" id="imPlay" type="button">&#9654; Play</button></div>
           <div class="pbar-step"><button type="button" data-imk="key:-1" aria-label="Lower key">&lsaquo;</button><span><small>Key</small><b id="imKey">C</b></span><button type="button" data-imk="key:1" aria-label="Higher key">&rsaquo;</button></div>
           <div class="pbar-step"><button type="button" data-imk="bpm:-5" aria-label="Lower tempo">&lsaquo;</button><span><small>Tempo</small><b id="imBpm">80</b></span><button type="button" data-imk="bpm:5" aria-label="Higher tempo">&rsaquo;</button></div>
           <button type="button" class="pbar-opt" id="imOpt" aria-expanded="false" aria-controls="imSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Options</button>
@@ -2955,7 +2965,7 @@ html.lv-list .rh-walk .kp{display:block}
       </div>
       <div id="fsPlay" hidden><div class="lpp-row" id="fsTempos"></div><button type="button" class="play-big lpp-go" id="fsPlayGo">&#9654; Play it in time</button></div>
       <div class="lpp-run" id="fsRun" hidden>
-        <div class="lpp-run-top"><div class="fs-say" id="fsSay" aria-live="polite"></div><button type="button" class="id-plain" id="fsStopBtn">Stop</button></div>
+        <div class="lpp-run-top"><div class="fs-say" id="fsSay" aria-live="polite"></div><span class="lpp-run-btns"><button type="button" class="rs-b" data-reset="fs" hidden aria-label="Reset, start this game over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9A7.5 7.5 0 1 1 4.5 13M5 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reset</span></button><button type="button" class="id-plain" id="fsStopBtn">Stop</button></span></div>
         <div class="lpp-count" id="fsCount" aria-live="polite"></div>
         <div class="lpp-staff fs-staff" id="fsStaff" hidden></div>
         <div class="ng-feed" id="fsFeed" aria-live="polite"></div>
@@ -3046,7 +3056,7 @@ html.lv-list .rh-walk .kp{display:block}
       <div class="ng-row" id="ngClefRow"><span class="field-label">Clef</span><button type="button" class="ng-chip on" data-clef="grand">Grand staff</button><button type="button" class="ng-chip" data-clef="treble">Treble</button><button type="button" class="ng-chip" data-clef="bass">Bass</button></div>
       <div class="ng-row" id="ngPatRow"><span class="field-label">Notes</span><button type="button" class="ng-chip on" data-pat="steps">Steps</button><button type="button" class="ng-chip" data-pat="thirds">Thirds</button><button type="button" class="ng-chip" data-pat="fourths">Fourths</button></div>
       <div class="ng-row" id="ngModeRow" hidden><span class="field-label">Answer</span><button type="button" class="ng-chip on" data-mode="name">Name it</button><button type="button" class="ng-chip" data-mode="play">Play it</button></div>
-      <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="both">Distance and quality</button></div>
+      <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="thirds">Minor or major 3rd</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="both">Distance and quality</button></div>
       <div class="ng-row"><span class="field-label">Target</span><div class="ng-level"><button type="button" id="ngTgDown" aria-label="Less time">&minus;</button><span id="ngTarget">40 s</span><button type="button" id="ngTgUp" aria-label="More time">+</button></div><span class="ng-notes" id="ngTargetFor">for a round of 10</span></div>
       <div class="ng-row" id="ngCharRow"><span class="field-label">Characters</span><button type="button" class="ng-chip" data-ngchars="1">On</button><button type="button" class="ng-chip" data-ngchars="0">Off</button></div>
     </div>
@@ -3061,7 +3071,7 @@ html.lv-list .rh-walk .kp{display:block}
     <div class="ng-row" id="ngScoreRow"><span class="field-label">Keep score</span><button type="button" class="ng-chip" data-opascore="1">On</button><button type="button" class="ng-chip" data-opascore="0">Off</button></div>
     </details>
     <div class="ng-board" id="ngBoardWrap">
-      <div class="ng-top"><span id="ngTimeBox" class="opa-sc">Time <b id="ngTime">0.0</b> s</span><span id="ngCount"></span><span class="opa-sc">Red notes <b id="ngRed" class="ng-red">0</b></span></div>
+      <div class="ng-top"><span class="ng-tmr"><span id="ngTimeBox" class="opa-sc">Time <b id="ngTime">0.0</b> s</span><button type="button" class="rs-b" data-reset="ng" hidden aria-label="Reset, start this game over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9A7.5 7.5 0 1 1 4.5 13M5 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reset</span></button></span><span id="ngCount"></span><span class="opa-sc">Red notes <b id="ngRed" class="ng-red">0</b></span></div>
       <div class="ng-staff" id="ngStaff"></div>
       <div class="ng-feed" id="ngFeed" aria-live="polite"></div>
       <div class="ng-letters" id="ngLetters"></div>
@@ -3277,7 +3287,7 @@ html.lv-list .rh-walk .kp{display:block}
             <p class="label lpp-tip">Tap a step on the path to pick it. Four clicks, then one note on each click. 80% or better earns the star.</p>
           </div>
           <div class="lpp-run" id="lppRun" hidden>
-            <div class="lpp-run-top"><b id="lppRunName"></b><span class="lpp-run-btns"><button type="button" class="hm-pi lpp-pi" data-st="off" data-lppconnect="1" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><button type="button" class="id-plain" id="lppStop">Stop</button></span></div>
+            <div class="lpp-run-top"><b id="lppRunName"></b><span class="lpp-run-btns"><button type="button" class="hm-pi lpp-pi" data-st="off" data-lppconnect="1" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><button type="button" class="rs-b" data-reset="lpp" hidden aria-label="Reset, start this game over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9A7.5 7.5 0 1 1 4.5 13M5 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reset</span></button><button type="button" class="id-plain" id="lppStop">Stop</button></span></div>
             <div class="lpp-count" id="lppCountIn" aria-live="polite"></div>
             <div class="lpp-staff" id="lppStaff" hidden></div>
             <div class="lpp-strip" id="lppStrip"></div>
@@ -9956,6 +9966,13 @@ function ngRounds(){ try { const v = Number(localStorage.getItem('ngRounds')); r
 const NG_INT_NAMES = { 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7: '7th', 8: 'Octave' };
 // Twelve interval levels (Bryant, Dec 16: "the intervals, let's break it down into 12"), small steps, mixing back in
 const NG_INT_LEVELS = [[2, 3], [3, 4], [2, 3, 4], [4, 5], [3, 5], [2, 3, 4, 5], [5, 6], [6, 7], [2, 3, 4, 5, 6], [7, 8], [5, 6, 7, 8], [2, 3, 4, 5, 6, 7, 8]];
+// Thirds named minor or major (Bryant, Dec 27: "we're going to specify whether it's minor or major third ... under the interval
+// section"): with ask 'thirds' the 3rd answer splits in two and every other interval keeps its plain name. The levels are the
+// same ones, so their stars are shared with plain names (ngKey).
+const ngBare = () => NG.ask === 'dist' || NG.ask === 'thirds';
+const ngSaysQual = n => NG.ask === 'thirds' ? n === 3 : NG.ask !== 'dist';
+const ngIntSaid = t => (ngSaysQual(t.n) ? NG_QUAL_NAMES[t.q] + ' ' : '') + NG_INT_NAMES[t.n].toLowerCase();
+const ngThirds = ns => ns.flatMap(n => n === 3 && NG.ask === 'thirds' ? [[3, 'm', 'Minor 3rd'], [3, 'M', 'Major 3rd']] : [[n, '', NG_INT_NAMES[n]]]);
 // Interval qualities: semitones of the major or perfect interval for each distance, and the qualities each distance can take
 const NG_BASE_SEMI = { 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 8: 12 };
 const NG_PERFECT = { 4: 1, 5: 1, 8: 1 };
@@ -9969,7 +9986,7 @@ function ngQualOf(n, semis){
   if (NG_PERFECT[n]) return d === 0 ? 'P' : d === 1 ? 'A' : d === -1 ? 'd' : '?';
   return d === 0 ? 'M' : d === -1 ? 'm' : d === 1 ? 'A' : d === -2 ? 'd' : '?';
 }
-const NG = { timed: (() => { try { return localStorage.getItem('ngTimed') === '1'; } catch (e) { return false; } })(), clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'grand', pat: 'steps', mode: 'name', ask: 'dist', pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
+const NG = { timed: (() => { try { return localStorage.getItem('ngTimed') === '1'; } catch (e) { return false; } })(), clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'grand', pat: 'steps', mode: 'name', ask: (() => { try { return localStorage.getItem('ngThirds') === '1' ? 'thirds' : 'dist'; } catch (e) { return 'dist'; } })(), pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
   t0: 0, done: 0, red: 0, time: 0, lock: false, got: 0, timer: null };
 const ngDia = m => (Math.floor(m / 12) - 1) * 7 + NG_LETTER[m % 12];
 const ngName = m => NG_LETTERS[NG_LETTER[m % 12]] + (Math.floor(m / 12) - 1);
@@ -10284,7 +10301,7 @@ function ngShowSVG(notes){
   return staff + keys;
 }
 function ngKey(kind, level){ const n = level == null ? (NG.custom ? 'mine' : NG.level) : level, lv = ngIsChord() && n !== 'mine' ? NG_CHORD_IDS[n] : n;
-  return 'ng' + kind + ':' + (ngIsChord() ? '' : NG.clef + ':') + NG.pat + (ngIsInt() ? ':' + NG.mode + ':' + NG.ask : '') + (kind === 'Best' ? ':' + lv : ''); }
+  return 'ng' + kind + ':' + (ngIsChord() ? '' : NG.clef + ':') + NG.pat + (ngIsInt() ? ':' + NG.mode + ':' + (NG.ask === 'thirds' ? 'dist' : NG.ask) : '') + (kind === 'Best' ? ':' + lv : ''); }
 function ngGet(kind, dflt, level){ try { const v = Number(localStorage.getItem(ngKey(kind, level))); return v || dflt; } catch (e) { return dflt; } }
 function ngSet(kind, v){ try { localStorage.setItem(ngKey(kind), String(v)); } catch (e) {} }
 // The target time is kept for a round of 20 and scaled to the round's length (a round of 10 gets half the time)
@@ -10307,14 +10324,15 @@ function ngButtons(){
   if (L.dataset.kind !== want) {
     L.classList.remove('chords');
     L.dataset.kind = want;
-    L.classList.toggle('ints', naming && NG.ask === 'dist');
-    L.classList.toggle('quals', naming && NG.ask !== 'dist'); L.dataset.n = quals.length;
-    const dist = ints.map(n => '<button type="button" data-int="' + n + '">' + NG_INT_NAMES[n] + '</button>').join('');
+    L.classList.toggle('ints', naming && ngBare());
+    L.classList.toggle('quals', naming && !ngBare()); L.dataset.n = quals.length;
+    const each = ngThirds(ints);
+    const dist = each.map(([n, q, name]) => '<button type="button" data-int="' + n + '"' + (q ? ' data-third="' + q + '"' : '') + '>' + name + '</button>').join('');
     const qual = quals.map(q => '<button type="button" data-qual="' + q + '" aria-label="' + NG_QUAL_NAMES[q] + '"' + ngAnsStyle(NG_QUAL_ANS[q][1]) + '>' + NG_QUAL_ANS[q][0] + '</button>').join('');
     L.innerHTML = !naming ? NG_LETTERS.map(l => '<button type="button" data-letter="' + l + '">' + l + '</button>').join('')
-      : NG.ask === 'dist' ? dist : NG.ask === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
+      : ngBare() ? dist : NG.ask === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
     // spread the buttons across the row when the level has only a few
-    L.style.gridTemplateColumns = naming && NG.ask === 'dist' ? 'repeat(' + Math.min(4, ints.length) + ',minmax(0,1fr))' : '';
+    L.style.gridTemplateColumns = naming && ngBare() ? 'repeat(' + (each.length > ints.length && [3, 5, 6].includes(each.length) ? 3 : Math.min(4, each.length)) + ',minmax(0,1fr))' : '';
   }
   return L;
 }
@@ -10355,7 +10373,7 @@ function ngRender(){
   document.getElementById('ngNotes').textContent = ngIsChord()
     ? 'Chords in play: ' + pool.chords.map(k => NG_CHORDS[k].name + (NG_CHORDS[k].alt && !ngTwins(pool.chords) ? ' (' + NG_CHORDS[k].alt + ')' : '')).join(', ') + '. Root position, any key. Best score: ' + ngGet('Best', 0) + '.'
     : ngIsInt()
-    ? 'Intervals in play: ' + pool.ints.map(i => NG_INT_NAMES[i]).join(', ') + '. Best score: ' + ngGet('Best', 0) + '.'
+    ? 'Intervals in play: ' + ngThirds(pool.ints).map(x => x[2]).join(', ') + '. Best score: ' + ngGet('Best', 0) + '.'
     : (NG.level === pool.lv.length - 1 ? 'Every note from ' + ngName(pool.notes[0]) + ' to ' + ngName(pool.notes[pool.notes.length - 1]) + '. ' : 'New in this level: ' + pool.lv[NG.level].map(ngName).join(', ') + '. Notes in play: ' + pool.notes.length + '. ') + 'Best score: ' + ngGet('Best', 0) + '.';
   const L = ngButtons();
   if (!NG.on) {
@@ -10366,7 +10384,21 @@ function ngRender(){
 }
 function ngTick(){ document.getElementById('ngTime').textContent = (NG.time + (NG.on && !NG.lock && !NG.paused ? (performance.now() - NG.t0) / 1000 : 0)).toFixed(1); }
 // Pause and Stop show only during a round; Pause only in play mode, where the clock runs
+// Bryant (Dec 27): "if you want to reset the timer, and reset the game. Add a button that will allow you to reset the game",
+// "when in play mode". Reset shows only while a Play round is running, in Note Reading and in every Play-along (scales and
+// chords, First Steps, songs, licks), and starts the same round again from the top. Nothing of the round it drops is saved,
+// and stars and levels stay: a score is only ever written when a round finishes.
+const RESET = {
+  ng: { on: () => NG.on && NG.timed, go: () => ngStart() },
+  lpp: { on: () => LPP.run && LPP.run.timer, go: () => { const r = LPP.run; lppStart(r.kind, r.hand, r.step, r.bpm); } },
+  fs: { on: () => FS.run && FS.run.kind === 'play' && FS.run.timer, go: () => fsStart('play', FS.run.bpm) },
+  sg: { on: () => SONGS.run && SONGS.run.kind === 'play' && SONGS.run.t0, go: () => sgStart('play') },
+  im: { on: () => IMP.run && IMP.run.kind === imPlayKind() && IMP.run.t0, go: () => { const r = IMP.run; IMP.pc = r.plan[0].pc; imStart(r.kind); } }
+};
+function rsSync(k){ const b = document.querySelector('[data-reset="' + k + '"]'); let on = false; try { on = !!RESET[k].on(); } catch (e) {} if (b) b.hidden = !on; }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-reset]'); if (b && RESET[b.dataset.reset].on()) RESET[b.dataset.reset].go(); });
 function ngRoundButtons(){
+  rsSync('ng');
   document.getElementById('ngPause').hidden = !(NG.on && NG.timed);
   document.getElementById('ngEndRound').hidden = true; // rounds start on their own and end with Again or Next level
   if (!NG.paused) document.getElementById('ngPause').textContent = 'Pause';
@@ -10436,15 +10468,14 @@ function ngNext(){
     NG.prev = key;
   } else if (ngIsInt()) {
     const nat = ngNaturals(NG.clef), [, top] = NG_RANGE[NG.clef];
-    // With quality asked, the high note may take a sharp or a flat so every quality comes up; otherwise both stay natural
-    const withQual = NG.ask !== 'dist';
+    // Where the quality is asked, the high note may take a sharp or a flat so every quality comes up; otherwise both stay natural
     let key, tries = 0;
     do {
       const n = pool.ints[Math.floor(Math.random() * pool.ints.length)];
       const i = Math.floor(Math.random() * (nat.length - (n - 1)));
       const lo = nat[i], hiNat = nat[i + n - 1];
       let acc = 0, q = ngQualOf(n, hiNat - lo);
-      if (withQual) {
+      if (ngSaysQual(n)) {
         const want = NG_QUALS[n][Math.floor(Math.random() * NG_QUALS[n].length)];
         acc = NG_BASE_SEMI[n] + ngQualShift(n, want) - (hiNat - lo);
         // no F flat or C flat (Bryant): those intervals stay natural
@@ -10522,9 +10553,16 @@ function ngAnswer(a){
     return;
   }
   const t = NG.target, hiName = NG_LETTERS[(t.hiDia % 7 + 7) % 7] + (t.acc > 0 ? '#' : t.acc < 0 ? 'b' : '') + Math.floor(t.hiDia / 7);
-  const said = (NG.ask === 'dist' ? '' : NG_QUAL_NAMES[t.q] + ' ') + NG_INT_NAMES[t.n].toLowerCase() + ': ' + ngName(t.lo) + ' up to ' + hiName;
+  const said = ngIntSaid(t) + ': ' + ngName(t.lo) + ' up to ' + hiName;
   if (NG.mode === 'name' && a.midi == null) {
     if (a.int == null && a.qual == null) return;
+    if (NG.ask === 'thirds') {
+      const b = L.querySelector('[data-int="' + a.int + '"]' + (a.third ? '[data-third="' + a.third + '"]' : ''));
+      if (a.int === 3 && !a.third) return; // typing 3 can't say which third
+      if (a.int === t.n && (t.n !== 3 || a.third === t.q)) { b.classList.add('ok'); ngRight(said.charAt(0).toUpperCase() + said.slice(1), [t.lo, t.hi]); }
+      else ngWrong(b, a.int === t.n ? 'It is a 3rd, but not a ' + NG_QUAL_NAMES[a.third].toLowerCase() + ' one. Try again.' : 'Not a ' + (a.third ? NG_QUAL_NAMES[a.third].toLowerCase() + ' ' : '') + NG_INT_NAMES[a.int].toLowerCase() + '. Try again.');
+      return;
+    }
     if (a.int != null) NG.pickN = a.int;
     if (a.qual != null) NG.pickQ = a.qual;
     const btn = a.int != null ? L.querySelector('[data-int="' + a.int + '"]') : L.querySelector('[data-qual="' + a.qual + '"]');
@@ -10613,7 +10651,7 @@ function ngIntPlayed(m){
     NG.gotSet.add(m); NG.got = NG.gotSet.size;
     if (NG.gotSet.size === 2) {
       const hiName = NG_LETTERS[(t.hiDia % 7 + 7) % 7] + (t.acc > 0 ? '#' : t.acc < 0 ? 'b' : '') + Math.floor(t.hiDia / 7);
-      const said = (NG.ask === 'dist' ? '' : NG_QUAL_NAMES[t.q] + ' ') + NG_INT_NAMES[t.n].toLowerCase() + ': ' + ngName(t.lo) + ' up to ' + hiName;
+      const said = ngIntSaid(t) + ': ' + ngName(t.lo) + ' up to ' + hiName;
       ngRight(said.charAt(0).toUpperCase() + said.slice(1), null);
     } else { f.className = 'ng-feed ok'; f.textContent = 'Heard ' + ngPlayedName(m) + '. Now the ' + (m === t.lo ? 'high' : 'low') + ' note.'; }
     return;
@@ -10639,10 +10677,10 @@ document.getElementById('libNotes').addEventListener('click', e => {
   const p = e.target.closest('[data-pat]'); if (p) { NG.notePat = p.dataset.pat; if (!ngIsInt() && !ngIsChord()) { NG.pat = NG.notePat; NG.level = Math.min(NG.level, 5); } ngStop(); ngRender(); return; }
   const md = e.target.closest('[data-mode]'); if (md) { NG.mode = md.dataset.mode; ngStop(); ngRender(); return; }
   const l = e.target.closest('[data-letter]'); if (l) { ngAnswer({ letter: l.dataset.letter }); return; }
-  const it = e.target.closest('[data-int]'); if (it) { ngAnswer({ int: Number(it.dataset.int) }); return; }
+  const it = e.target.closest('[data-int]'); if (it) { ngAnswer({ int: Number(it.dataset.int), third: it.dataset.third }); return; }
   const ch = e.target.closest('[data-chord]'); if (ch) { ngAnswer({ chord: ch.dataset.chord }); return; }
   const qu = e.target.closest('[data-qual]'); if (qu) { ngAnswer({ qual: qu.dataset.qual }); return; }
-  const ak = e.target.closest('[data-ask]'); if (ak) { NG.ask = ak.dataset.ask; ngStop(); ngRender(); return; }
+  const ak = e.target.closest('[data-ask]'); if (ak) { NG.ask = ak.dataset.ask; try { localStorage.setItem('ngThirds', NG.ask === 'thirds' ? '1' : '0'); } catch (er) {} ngStop(); ngRender(); return; }
   if (e.target.closest('#ngLvDown')) { NG.level--; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngLvUp')) { NG.level++; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngTgDown')) { ngSetTarget(Math.max(10, ngTarget() - 5)); ngRender(); return; }
@@ -10857,6 +10895,11 @@ document.addEventListener('click', e => {
 });
 // a chord level in a few words, on the road and in the saved rounds the teacher sees
 function ngChordCap(i){ return i === NG_CHORD_LEVELS.length - 1 ? 'Every chord type' : i === NG_CHORD_LEVELS.length - 2 ? 'Every sixth and seventh' : NG_CHORD_LEVELS[i].map(k => NG_CHORDS[k].name).join(', '); }
+// the choice on the Intervals card: say 3rd, or say which 3rd it is
+function ngThirdPick(){
+  const b = (k, on, t) => '<button type="button" class="ng-chip' + (on ? ' on' : '') + '" data-ask="' + k + '" aria-pressed="' + on + '">' + t + '</button>';
+  return '<div class="ng-3rd" role="group" aria-label="How to name a 3rd"><span>Name it</span>' + b('dist', NG.ask === 'dist', '3rd') + b('thirds', NG.ask !== 'dist', 'Minor or major 3rd') + '</div>';
+}
 // The opening page: six levels each of notes, intervals and chords, and a pick of chord types
 function ngHome(){
   const home = document.getElementById('ngHome');
@@ -10883,7 +10926,7 @@ function ngHome(){
   const ncX = [...document.querySelectorAll('#ncCard .nc-roll')].map(r => r.scrollLeft); // keep the characters where they were
   home.innerHTML = cards + lvViewRow() + '<div class="lv-grid">' +
     lvCard('Notes', 'On the ' + clefName, '#9a5cc4', notes, { kick: 'One at a time', start: true }).replace(/<\/section>$/, ncCard() + '</section>') +
-    lvCard('Intervals', 'Name it or play it', '#2f6fd6', ints, { kick: 'Two together', start: true }) +
+    lvCard('Intervals', 'Name it or play it', '#2f6fd6', ints, { kick: 'Two together', start: true, extra: ngThirdPick() }) +
     lvCard('Chords', 'Name it or play it', '#d9628f', chords, { kick: 'Three or more', start: true, words: NG_CHORD_LEVELS.map((g, i) => g.length > 2 && i < NG_CHORD_LEVELS.length - 2 ? g.length + ' chord types' : ngChordCap(i)) }) + '</div>' +
     '<section class="lv-card lpath lv-model lv-one" style="--c:#d9628f">' + lvHead('Your own', 'Chord mix', null, 'Pick two or more') + '<div class="lv-picks">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
@@ -12484,7 +12527,7 @@ async function lppStart(kind, hand, step, bpm){
   voiceCount(r.t0, r.beat, '', () => LPP.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
   r.drums = true; r.withPiano = true; // Bryant (Dec 22): Play plays along by default: drums, piano and the metronome
   lppFeed('Four clicks, then play one ' + lppNoun(1) + ' on each click.' + (LPP.input === 'mic' && (r.drums || r.withPiano) ? ' Headphones help the microphone hear only your piano.' : ''));
-  r.timer = setInterval(() => lppTick(r), 30);
+  r.timer = setInterval(() => lppTick(r), 30); rsSync('lpp');
 }
 function lppTick(r){
   if (LPP.run !== r) { clearInterval(r.timer); return; }
@@ -12627,7 +12670,7 @@ function lppWaitNote(r, m, whole){
   lppRenderPractice(lppGet());
 }
 function lppFinish(r){
-  clearInterval(r.timer); LPP.run = null; lppMicOff();
+  clearInterval(r.timer); LPP.run = null; lppMicOff(); rsSync('lpp');
   lppEl('lppCountIn').textContent = '';
   const N = r.notes.length, on = r.res.filter(x => x === 'ok').length, near = r.res.filter(x => x === 'near').length;
   const score = Math.round(100 * (on + near * 0.5) / N);
@@ -12683,7 +12726,7 @@ function lppNextStar(){
   return null;
 }
 function lppStop(quiet){
-  const r = LPP.run; LPP.run = null;
+  const r = LPP.run; LPP.run = null; rsSync('lpp');
   if (r && r.timer) clearInterval(r.timer);
   lppMicOff();
   if (lppEl('lppCountIn')) lppEl('lppCountIn').textContent = '';
@@ -13615,7 +13658,7 @@ async function fsStart(kind, bpm){
   if (FS.ex === 'song') fsFeed(kind === 'learn' ? 'Listen and follow the notes: four clicks, then the song.' : 'Four clicks, then play along. Keep your fingers over ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' The hands take turns.' : '') + fsKbTip() + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   else fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then ' + (FS.ex === 'int' ? 'each interval in turn.' : 'every note on a new finger, up to 5 and back down, landing on 1.') : 'Four clicks, then play. ' + (FS.ex === 'int' ? 'Change interval at each bar.' : 'Move to a new finger on every note: 1 2 3 4 5 4 3 2, then land on 1.') + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   try { fsEl('fsRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
-  r.timer = setInterval(() => fsTick(r), 25);
+  r.timer = setInterval(() => fsTick(r), 25); rsSync('fs');
 }
 // the exercises open over the Warm-Up Zone, and Book 1A's songs over The Path of Songs
 const fsAway = () => fsEl(FS.ex === 'song' ? 'libSongs' : 'libFirst').hidden;
@@ -13661,7 +13704,7 @@ function fsInput(m, lat){
   fsMusic();
 }
 function fsFinish(r){
-  clearInterval(r.timer); FS.run = null; lppMicOff(); fsEl('fsCount').textContent = '';
+  clearInterval(r.timer); FS.run = null; rsSync('fs'); lppMicOff(); fsEl('fsCount').textContent = '';
   if (r.kind === 'learn') { const dl = fsGet(); dl.l[fsKeyOf(r.lv, r.ex, r.hand, r.part)] = 1; fsPut(dl); fsFeed('Learn is done. Now try it in Practice.', 'ok'); fsEl('fsActions').innerHTML = '<button type="button" class="id-main" data-fsswitchgo="practice">Next: Practice</button><button type="button" class="id-plain" data-fsagain="1">Hear it again</button>'; fsPop(); return; }
   const N = r.ev.length, on = r.res.filter(x => x === 'ok').length, near = r.res.filter(x => x === 'near').length;
   const score = Math.round(100 * (on + near * 0.5) / N * (N / (N + r.wrong)));
@@ -13715,7 +13758,7 @@ function fsNextBtn(r, score){
   }
   return r.lv + 1 < FS_LEVELS.length ? '<button type="button" class="id-main" data-fsopen="' + r.ex + ':' + (r.lv + 1) + '">Next level</button>' : '';
 }
-function fsStop(quiet){ const r = FS.run; FS.run = null; if (r && r.timer) clearInterval(r.timer); try { lppMicOff(); } catch (e) {} if (fsEl('fsCount')) fsEl('fsCount').textContent = ''; if (!quiet && FS.open) { FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed('Stopped.'); fsPop(); } }
+function fsStop(quiet){ const r = FS.run; FS.run = null; rsSync('fs'); if (r && r.timer) clearInterval(r.timer); try { lppMicOff(); } catch (e) {} if (fsEl('fsCount')) fsEl('fsCount').textContent = ''; if (!quiet && FS.open) { FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed('Stopped.'); fsPop(); } }
 function fsSetNote(pc){ fsStop(true); FS.pc = ((pc % 12) + 12) % 12; FS.shown = null; try { localStorage.setItem('fsNote', String(FS.pc)); } catch (e) {} fsRender(); if (FS.open) fsPop(); }
 // ----- taps -----
 document.addEventListener('click', e => {
