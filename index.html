@@ -2368,6 +2368,8 @@ html.lv-list .rh-walk .kp{display:block}
 .rh-walk .lv-here{position:absolute;top:-11px;left:50%;transform:translateX(-50%);margin:0;line-height:1.3;font-style:normal}
 .rh-walk.start .kp-in{margin-top:12px}
 .rh-pick{display:flex;justify-content:center;padding:12px 14px 2px;background:color-mix(in srgb,var(--kc) 12%,#15161b)}
+.ng-3rd{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding-bottom:8px;font:600 14px Montserrat,system-ui,sans-serif;color:#d3d3dc}
+.ng-3rd .ng-chip{min-height:44px;padding:8px 16px;font-size:15px}.ng-3rd .ng-chip.on{background:#fff;color:#1b1f4b}
 .rh-pick label{display:flex;align-items:center;gap:10px;font:600 14px Montserrat,system-ui,sans-serif;color:#d3d3dc}
 .rh-pick select{min-width:0;max-width:220px;font:600 16px Montserrat,system-ui,sans-serif;color:#fff;padding:8px 14px;border:0;border-radius:999px;background:rgba(255,255,255,.1)}
 .rh-pick select option{background:#1d1c33;color:#fff}
@@ -3046,7 +3048,7 @@ html.lv-list .rh-walk .kp{display:block}
       <div class="ng-row" id="ngClefRow"><span class="field-label">Clef</span><button type="button" class="ng-chip on" data-clef="grand">Grand staff</button><button type="button" class="ng-chip" data-clef="treble">Treble</button><button type="button" class="ng-chip" data-clef="bass">Bass</button></div>
       <div class="ng-row" id="ngPatRow"><span class="field-label">Notes</span><button type="button" class="ng-chip on" data-pat="steps">Steps</button><button type="button" class="ng-chip" data-pat="thirds">Thirds</button><button type="button" class="ng-chip" data-pat="fourths">Fourths</button></div>
       <div class="ng-row" id="ngModeRow" hidden><span class="field-label">Answer</span><button type="button" class="ng-chip on" data-mode="name">Name it</button><button type="button" class="ng-chip" data-mode="play">Play it</button></div>
-      <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="both">Distance and quality</button></div>
+      <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="thirds">Minor or major 3rd</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="both">Distance and quality</button></div>
       <div class="ng-row"><span class="field-label">Target</span><div class="ng-level"><button type="button" id="ngTgDown" aria-label="Less time">&minus;</button><span id="ngTarget">40 s</span><button type="button" id="ngTgUp" aria-label="More time">+</button></div><span class="ng-notes" id="ngTargetFor">for a round of 10</span></div>
       <div class="ng-row" id="ngCharRow"><span class="field-label">Characters</span><button type="button" class="ng-chip" data-ngchars="1">On</button><button type="button" class="ng-chip" data-ngchars="0">Off</button></div>
     </div>
@@ -9956,6 +9958,13 @@ function ngRounds(){ try { const v = Number(localStorage.getItem('ngRounds')); r
 const NG_INT_NAMES = { 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7: '7th', 8: 'Octave' };
 // Twelve interval levels (Bryant, Dec 16: "the intervals, let's break it down into 12"), small steps, mixing back in
 const NG_INT_LEVELS = [[2, 3], [3, 4], [2, 3, 4], [4, 5], [3, 5], [2, 3, 4, 5], [5, 6], [6, 7], [2, 3, 4, 5, 6], [7, 8], [5, 6, 7, 8], [2, 3, 4, 5, 6, 7, 8]];
+// Thirds named minor or major (Bryant, Dec 27: "we're going to specify whether it's minor or major third ... under the interval
+// section"): with ask 'thirds' the 3rd answer splits in two and every other interval keeps its plain name. The levels are the
+// same ones, so their stars are shared with plain names (ngKey).
+const ngBare = () => NG.ask === 'dist' || NG.ask === 'thirds';
+const ngSaysQual = n => NG.ask === 'thirds' ? n === 3 : NG.ask !== 'dist';
+const ngIntSaid = t => (ngSaysQual(t.n) ? NG_QUAL_NAMES[t.q] + ' ' : '') + NG_INT_NAMES[t.n].toLowerCase();
+const ngThirds = ns => ns.flatMap(n => n === 3 && NG.ask === 'thirds' ? [[3, 'm', 'Minor 3rd'], [3, 'M', 'Major 3rd']] : [[n, '', NG_INT_NAMES[n]]]);
 // Interval qualities: semitones of the major or perfect interval for each distance, and the qualities each distance can take
 const NG_BASE_SEMI = { 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 8: 12 };
 const NG_PERFECT = { 4: 1, 5: 1, 8: 1 };
@@ -9969,7 +9978,7 @@ function ngQualOf(n, semis){
   if (NG_PERFECT[n]) return d === 0 ? 'P' : d === 1 ? 'A' : d === -1 ? 'd' : '?';
   return d === 0 ? 'M' : d === -1 ? 'm' : d === 1 ? 'A' : d === -2 ? 'd' : '?';
 }
-const NG = { timed: (() => { try { return localStorage.getItem('ngTimed') === '1'; } catch (e) { return false; } })(), clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'grand', pat: 'steps', mode: 'name', ask: 'dist', pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
+const NG = { timed: (() => { try { return localStorage.getItem('ngTimed') === '1'; } catch (e) { return false; } })(), clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'grand', pat: 'steps', mode: 'name', ask: (() => { try { return localStorage.getItem('ngThirds') === '1' ? 'thirds' : 'dist'; } catch (e) { return 'dist'; } })(), pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
   t0: 0, done: 0, red: 0, time: 0, lock: false, got: 0, timer: null };
 const ngDia = m => (Math.floor(m / 12) - 1) * 7 + NG_LETTER[m % 12];
 const ngName = m => NG_LETTERS[NG_LETTER[m % 12]] + (Math.floor(m / 12) - 1);
@@ -10284,7 +10293,7 @@ function ngShowSVG(notes){
   return staff + keys;
 }
 function ngKey(kind, level){ const n = level == null ? (NG.custom ? 'mine' : NG.level) : level, lv = ngIsChord() && n !== 'mine' ? NG_CHORD_IDS[n] : n;
-  return 'ng' + kind + ':' + (ngIsChord() ? '' : NG.clef + ':') + NG.pat + (ngIsInt() ? ':' + NG.mode + ':' + NG.ask : '') + (kind === 'Best' ? ':' + lv : ''); }
+  return 'ng' + kind + ':' + (ngIsChord() ? '' : NG.clef + ':') + NG.pat + (ngIsInt() ? ':' + NG.mode + ':' + (NG.ask === 'thirds' ? 'dist' : NG.ask) : '') + (kind === 'Best' ? ':' + lv : ''); }
 function ngGet(kind, dflt, level){ try { const v = Number(localStorage.getItem(ngKey(kind, level))); return v || dflt; } catch (e) { return dflt; } }
 function ngSet(kind, v){ try { localStorage.setItem(ngKey(kind), String(v)); } catch (e) {} }
 // The target time is kept for a round of 20 and scaled to the round's length (a round of 10 gets half the time)
@@ -10307,14 +10316,15 @@ function ngButtons(){
   if (L.dataset.kind !== want) {
     L.classList.remove('chords');
     L.dataset.kind = want;
-    L.classList.toggle('ints', naming && NG.ask === 'dist');
-    L.classList.toggle('quals', naming && NG.ask !== 'dist'); L.dataset.n = quals.length;
-    const dist = ints.map(n => '<button type="button" data-int="' + n + '">' + NG_INT_NAMES[n] + '</button>').join('');
+    L.classList.toggle('ints', naming && ngBare());
+    L.classList.toggle('quals', naming && !ngBare()); L.dataset.n = quals.length;
+    const each = ngThirds(ints);
+    const dist = each.map(([n, q, name]) => '<button type="button" data-int="' + n + '"' + (q ? ' data-third="' + q + '"' : '') + '>' + name + '</button>').join('');
     const qual = quals.map(q => '<button type="button" data-qual="' + q + '" aria-label="' + NG_QUAL_NAMES[q] + '"' + ngAnsStyle(NG_QUAL_ANS[q][1]) + '>' + NG_QUAL_ANS[q][0] + '</button>').join('');
     L.innerHTML = !naming ? NG_LETTERS.map(l => '<button type="button" data-letter="' + l + '">' + l + '</button>').join('')
-      : NG.ask === 'dist' ? dist : NG.ask === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
+      : ngBare() ? dist : NG.ask === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
     // spread the buttons across the row when the level has only a few
-    L.style.gridTemplateColumns = naming && NG.ask === 'dist' ? 'repeat(' + Math.min(4, ints.length) + ',minmax(0,1fr))' : '';
+    L.style.gridTemplateColumns = naming && ngBare() ? 'repeat(' + (each.length > ints.length && [3, 5, 6].includes(each.length) ? 3 : Math.min(4, each.length)) + ',minmax(0,1fr))' : '';
   }
   return L;
 }
@@ -10355,7 +10365,7 @@ function ngRender(){
   document.getElementById('ngNotes').textContent = ngIsChord()
     ? 'Chords in play: ' + pool.chords.map(k => NG_CHORDS[k].name + (NG_CHORDS[k].alt && !ngTwins(pool.chords) ? ' (' + NG_CHORDS[k].alt + ')' : '')).join(', ') + '. Root position, any key. Best score: ' + ngGet('Best', 0) + '.'
     : ngIsInt()
-    ? 'Intervals in play: ' + pool.ints.map(i => NG_INT_NAMES[i]).join(', ') + '. Best score: ' + ngGet('Best', 0) + '.'
+    ? 'Intervals in play: ' + ngThirds(pool.ints).map(x => x[2]).join(', ') + '. Best score: ' + ngGet('Best', 0) + '.'
     : (NG.level === pool.lv.length - 1 ? 'Every note from ' + ngName(pool.notes[0]) + ' to ' + ngName(pool.notes[pool.notes.length - 1]) + '. ' : 'New in this level: ' + pool.lv[NG.level].map(ngName).join(', ') + '. Notes in play: ' + pool.notes.length + '. ') + 'Best score: ' + ngGet('Best', 0) + '.';
   const L = ngButtons();
   if (!NG.on) {
@@ -10436,15 +10446,14 @@ function ngNext(){
     NG.prev = key;
   } else if (ngIsInt()) {
     const nat = ngNaturals(NG.clef), [, top] = NG_RANGE[NG.clef];
-    // With quality asked, the high note may take a sharp or a flat so every quality comes up; otherwise both stay natural
-    const withQual = NG.ask !== 'dist';
+    // Where the quality is asked, the high note may take a sharp or a flat so every quality comes up; otherwise both stay natural
     let key, tries = 0;
     do {
       const n = pool.ints[Math.floor(Math.random() * pool.ints.length)];
       const i = Math.floor(Math.random() * (nat.length - (n - 1)));
       const lo = nat[i], hiNat = nat[i + n - 1];
       let acc = 0, q = ngQualOf(n, hiNat - lo);
-      if (withQual) {
+      if (ngSaysQual(n)) {
         const want = NG_QUALS[n][Math.floor(Math.random() * NG_QUALS[n].length)];
         acc = NG_BASE_SEMI[n] + ngQualShift(n, want) - (hiNat - lo);
         // no F flat or C flat (Bryant): those intervals stay natural
@@ -10522,9 +10531,16 @@ function ngAnswer(a){
     return;
   }
   const t = NG.target, hiName = NG_LETTERS[(t.hiDia % 7 + 7) % 7] + (t.acc > 0 ? '#' : t.acc < 0 ? 'b' : '') + Math.floor(t.hiDia / 7);
-  const said = (NG.ask === 'dist' ? '' : NG_QUAL_NAMES[t.q] + ' ') + NG_INT_NAMES[t.n].toLowerCase() + ': ' + ngName(t.lo) + ' up to ' + hiName;
+  const said = ngIntSaid(t) + ': ' + ngName(t.lo) + ' up to ' + hiName;
   if (NG.mode === 'name' && a.midi == null) {
     if (a.int == null && a.qual == null) return;
+    if (NG.ask === 'thirds') {
+      const b = L.querySelector('[data-int="' + a.int + '"]' + (a.third ? '[data-third="' + a.third + '"]' : ''));
+      if (a.int === 3 && !a.third) return; // typing 3 can't say which third
+      if (a.int === t.n && (t.n !== 3 || a.third === t.q)) { b.classList.add('ok'); ngRight(said.charAt(0).toUpperCase() + said.slice(1), [t.lo, t.hi]); }
+      else ngWrong(b, a.int === t.n ? 'It is a 3rd, but not a ' + NG_QUAL_NAMES[a.third].toLowerCase() + ' one. Try again.' : 'Not a ' + (a.third ? NG_QUAL_NAMES[a.third].toLowerCase() + ' ' : '') + NG_INT_NAMES[a.int].toLowerCase() + '. Try again.');
+      return;
+    }
     if (a.int != null) NG.pickN = a.int;
     if (a.qual != null) NG.pickQ = a.qual;
     const btn = a.int != null ? L.querySelector('[data-int="' + a.int + '"]') : L.querySelector('[data-qual="' + a.qual + '"]');
@@ -10613,7 +10629,7 @@ function ngIntPlayed(m){
     NG.gotSet.add(m); NG.got = NG.gotSet.size;
     if (NG.gotSet.size === 2) {
       const hiName = NG_LETTERS[(t.hiDia % 7 + 7) % 7] + (t.acc > 0 ? '#' : t.acc < 0 ? 'b' : '') + Math.floor(t.hiDia / 7);
-      const said = (NG.ask === 'dist' ? '' : NG_QUAL_NAMES[t.q] + ' ') + NG_INT_NAMES[t.n].toLowerCase() + ': ' + ngName(t.lo) + ' up to ' + hiName;
+      const said = ngIntSaid(t) + ': ' + ngName(t.lo) + ' up to ' + hiName;
       ngRight(said.charAt(0).toUpperCase() + said.slice(1), null);
     } else { f.className = 'ng-feed ok'; f.textContent = 'Heard ' + ngPlayedName(m) + '. Now the ' + (m === t.lo ? 'high' : 'low') + ' note.'; }
     return;
@@ -10639,10 +10655,10 @@ document.getElementById('libNotes').addEventListener('click', e => {
   const p = e.target.closest('[data-pat]'); if (p) { NG.notePat = p.dataset.pat; if (!ngIsInt() && !ngIsChord()) { NG.pat = NG.notePat; NG.level = Math.min(NG.level, 5); } ngStop(); ngRender(); return; }
   const md = e.target.closest('[data-mode]'); if (md) { NG.mode = md.dataset.mode; ngStop(); ngRender(); return; }
   const l = e.target.closest('[data-letter]'); if (l) { ngAnswer({ letter: l.dataset.letter }); return; }
-  const it = e.target.closest('[data-int]'); if (it) { ngAnswer({ int: Number(it.dataset.int) }); return; }
+  const it = e.target.closest('[data-int]'); if (it) { ngAnswer({ int: Number(it.dataset.int), third: it.dataset.third }); return; }
   const ch = e.target.closest('[data-chord]'); if (ch) { ngAnswer({ chord: ch.dataset.chord }); return; }
   const qu = e.target.closest('[data-qual]'); if (qu) { ngAnswer({ qual: qu.dataset.qual }); return; }
-  const ak = e.target.closest('[data-ask]'); if (ak) { NG.ask = ak.dataset.ask; ngStop(); ngRender(); return; }
+  const ak = e.target.closest('[data-ask]'); if (ak) { NG.ask = ak.dataset.ask; try { localStorage.setItem('ngThirds', NG.ask === 'thirds' ? '1' : '0'); } catch (er) {} ngStop(); ngRender(); return; }
   if (e.target.closest('#ngLvDown')) { NG.level--; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngLvUp')) { NG.level++; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngTgDown')) { ngSetTarget(Math.max(10, ngTarget() - 5)); ngRender(); return; }
@@ -10857,6 +10873,11 @@ document.addEventListener('click', e => {
 });
 // a chord level in a few words, on the road and in the saved rounds the teacher sees
 function ngChordCap(i){ return i === NG_CHORD_LEVELS.length - 1 ? 'Every chord type' : i === NG_CHORD_LEVELS.length - 2 ? 'Every sixth and seventh' : NG_CHORD_LEVELS[i].map(k => NG_CHORDS[k].name).join(', '); }
+// the choice on the Intervals card: say 3rd, or say which 3rd it is
+function ngThirdPick(){
+  const b = (k, on, t) => '<button type="button" class="ng-chip' + (on ? ' on' : '') + '" data-ask="' + k + '" aria-pressed="' + on + '">' + t + '</button>';
+  return '<div class="ng-3rd" role="group" aria-label="How to name a 3rd"><span>Name it</span>' + b('dist', NG.ask === 'dist', '3rd') + b('thirds', NG.ask !== 'dist', 'Minor or major 3rd') + '</div>';
+}
 // The opening page: six levels each of notes, intervals and chords, and a pick of chord types
 function ngHome(){
   const home = document.getElementById('ngHome');
@@ -10883,7 +10904,7 @@ function ngHome(){
   const ncX = [...document.querySelectorAll('#ncCard .nc-roll')].map(r => r.scrollLeft); // keep the characters where they were
   home.innerHTML = cards + lvViewRow() + '<div class="lv-grid">' +
     lvCard('Notes', 'On the ' + clefName, '#9a5cc4', notes, { kick: 'One at a time', start: true }).replace(/<\/section>$/, ncCard() + '</section>') +
-    lvCard('Intervals', 'Name it or play it', '#2f6fd6', ints, { kick: 'Two together', start: true }) +
+    lvCard('Intervals', 'Name it or play it', '#2f6fd6', ints, { kick: 'Two together', start: true, extra: ngThirdPick() }) +
     lvCard('Chords', 'Name it or play it', '#d9628f', chords, { kick: 'Three or more', start: true, words: NG_CHORD_LEVELS.map((g, i) => g.length > 2 && i < NG_CHORD_LEVELS.length - 2 ? g.length + ' chord types' : ngChordCap(i)) }) + '</div>' +
     '<section class="lv-card lpath lv-model lv-one" style="--c:#d9628f">' + lvHead('Your own', 'Chord mix', null, 'Pick two or more') + '<div class="lv-picks">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
