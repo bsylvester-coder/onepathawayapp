@@ -2077,9 +2077,17 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .nc-say b{color:#f2f2f7}
 #nkFeed:not(:empty){min-height:50px;display:flex;align-items:center;justify-content:center}
 .ng-feed .nc-feed{display:inline-block;width:46px;height:46px;vertical-align:middle;margin-right:8px;padding:2px;border-radius:12px;background:var(--opa-paper)}
-/* chord answers carry their chord type's colour, a thin bar under the name */
-.ng-letters.chords button[style]{box-shadow:inset 0 -4px 0 var(--cc1),inset 0 -6px 0 var(--cc2)}
-.ng-letters.chords button[style].ok,.ng-letters.chords button[style].no{box-shadow:none}
+/* chord answers, and major, minor and the rest in Intervals, are filled with their chord type's colour. Right and wrong show a mark. */
+.ng-letters:is(.chords,.quals) button[style]{min-height:64px;border-radius:18px;background:linear-gradient(135deg,var(--cc1),var(--cc2));color:#fff;font-size:22px;line-height:1.1;padding:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.ng-letters:is(.chords,.quals) button[style].pick{box-shadow:0 0 0 3px #fff}
+.ng-letters:is(.chords,.quals) button[style].ok{background:#1f8a5b;box-shadow:0 0 0 3px #7ff0b8}.ng-letters:is(.chords,.quals) button[style].ok::before{content:"✓ "}
+.ng-letters:is(.chords,.quals) button[style].no{background:#c2334d;box-shadow:none}.ng-letters:is(.chords,.quals) button[style].no::before{content:"✕ "}
+.ng-letters.quals button[data-int]{min-height:56px;border-radius:18px;font-size:18px}
+.ng-letters:is(.chords,.quals):is([data-n="1"],[data-n="2"],[data-n="4"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.ng-letters.quals:is([data-n="3"],[data-n="5"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:700px){.ng-letters.chords:is([data-n="4"],[data-n="8"]),.ng-letters.quals[data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}.ng-letters.chords[data-n="14"],.ng-letters.quals[data-n="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:480px){.ng-letters:is(.chords,.quals) button[style]{min-height:54px;font-size:17px}.ng-letters:is(.chords,.quals):is([data-n="2"],[data-n="4"]) button[style]{font-size:21px}.ng-letters.quals button[data-int]{min-height:46px;font-size:16px}}
+@media (orientation:landscape) and (max-height:560px){.ng-letters:is(.chords,.quals) button[style]{min-height:46px;font-size:18px}}
 /* level cards and their headings: the same type everywhere */
 .lv-card h3{letter-spacing:-.01em}
 .qbar{display:flex;align-items:center;justify-content:center;position:relative;min-height:38px;margin:2px 0}
@@ -2401,7 +2409,7 @@ html.lv-list .rh-walk .kp{display:block}
 .ng-board:has(>.ng-end:not([hidden])) .xh .qbar,#abDrill:has(>#abDone:not([hidden])) .xh .qbar,#nkGame:has(>#nkDone:not([hidden])) .xh .qbar{display:none}
 .ng-drill:has(>.ng-board>.ng-end:not([hidden]))>.tp-opts{display:none}
 /* the pinned bars: the level on top, and the mode you're in lit white */
-.pbar>.lvline,.pbar #lppCard>.lvline{grid-column:1/-1;padding:3px 8px 0;font-size:14px;flex-wrap:nowrap}
+.pbar>.lvline,.pbar #lppCard>.lvline{grid-column:1/-1;padding:3px 8px 0;font-size:14px}
 .pbar .lvline>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.pbar .lvline b{font-size:15px}
 .pbar #lppCard>.lvline{margin-bottom:5px}
 .pbar .lpp-tab.mode-on{background:#f6f3ff;color:#1b1f4b}
@@ -2411,6 +2419,17 @@ html.lv-list .rh-walk .kp{display:block}
 .pbar:has(.mode-on) .lpp-tab[aria-selected="true"]:not(.mode-on){background:none;color:var(--fg)}
 .lpp-dock.lpp-dock-top{position:sticky;top:-14px;z-index:6;display:grid;gap:6px;margin:0 -6px;padding:8px 6px;border-radius:0 0 18px 18px;background:rgba(24,26,38,.96)}
 #abDrill>.tp-opts{order:5}#abDrill>.ab-key{order:4}
+.lvm{display:flex;align-items:center;justify-content:center;gap:2px;height:16px;margin-top:1px;font-style:normal;min-width:0}
+.xh>.lvline.ng-level>span{flex:1 1 auto}
+.lvm u{display:grid;place-items:center;flex:0 1 15px;min-width:0;text-decoration:none}
+.lvm u:empty::before{content:"";width:5px;height:5px;border-radius:50%;background:rgba(233,228,255,.38)}
+.lvm svg{display:block;width:100%;max-width:14px;height:auto;fill:#f6c768}
+.lvm .me{flex:0 0 16px;height:16px;border-radius:50%;box-shadow:0 0 0 1.5px #fff}
+.lvm .me svg{width:11px}.lvm .me:not(.on) svg{fill:none;stroke:#fff;stroke-width:2.2}
+.pbar .lvline,.lpp-dock .lvline{flex-wrap:wrap;row-gap:0}.pbar .lvline .lvm,.lpp-dock .lvline .lvm{flex:1 0 100%}
+@media (max-width:400px){.lvm{gap:1px}}
+@media (min-width:700px){.pbar .lvline .lvm,.lpp-dock .lvline .lvm{flex:0 0 auto;margin:0 0 0 8px}.pbar .lvm u:not(.me),.lpp-dock .lvm u:not(.me){flex:0 0 15px}}
+@media (min-width:700px) and (min-height:600px){.xh .lvm{height:20px;gap:4px}.xh .lvm u{flex-basis:19px}.xh .lvm svg{max-width:18px}.xh .lvm .me{flex-basis:20px;height:20px}.xh .lvm .me svg{width:14px}.xh .lvm u:empty::before{width:6px;height:6px}}
 /* a phone: every line of the strip a little shorter, so the answers keep their place */
 @media (max-width:359px){.xh .qbar-q{display:none}}
 @media (max-width:480px){#libFirst.gm-on .nav-title{white-space:normal;text-align:center;line-height:1.15;font-size:15px;text-wrap:balance}}
@@ -5408,8 +5427,28 @@ function xhBox(g){
 function lvText(el, big, small){ if (!el) return; el.innerHTML = '<b></b>'; el.firstChild.textContent = big; el.append(small || ''); }
 function xhLevel(g, n, name, count){
   const x = xhBox(g); if (!x) return; const line = x.querySelector('.lvline'), k = XH_GO[g];
-  lvText(line.querySelector('span'), n == null ? name : 'Level ' + (n + 1), n == null ? '' : name);
+  lvText(line.querySelector('span'), n == null ? name : 'Level ' + (n + 1), n == null ? '' : name); x.lvAt = n; xhMarks(g);
   if (k) line.querySelectorAll('button').forEach((b, i) => { const to = n + (i ? 1 : -1), ok = to >= 0 && to < count; b.disabled = !ok; if (ok) b.dataset[k] = to; else delete b.dataset[k]; });
+}
+// Bryant (Dec 27): "once they've completed a level, give them ... star symbols to show them, oh, you completed that first level,
+// you're on this level". One mark for every level, under its name: a gold star is a finished level (it has at least one of its
+// three stars on the levels page), the ringed star is the one you're on, and a dot is one still to come.
+function lvMarks(el, done, at, what){
+  if (!el) return; const was = el.querySelector('.lvm'); if (was) was.remove(); if (at == null || !done || done.length < 2) return;
+  const n = done.filter(Boolean).length;
+  el.insertAdjacentHTML('beforeend', '<i class="lvm" role="img" aria-label="' + n + ' of ' + done.length + ' ' + (what || 'levels') + ' finished">' + done.map((d, i) => '<u class="' + (d ? 'on' : '') + (i === at ? ' me' : '') + '">' + (d || i === at ? LV_STAR : '') + '</u>').join('') + '</i>');
+}
+const XH_DONE = {
+  ng: () => Array.from({ length: ngLevelCount() }, (_, i) => ngGet('Best', 0, i) > 0), ear: () => earLevels().map((_, i) => earBest(EAR.mode, i) > 0),
+  rh: () => RH_LEVELS.map(L => rhBest(L.id) > 0), ct: () => CT_LEVELS.map(L => ctBest(L.id) > 0), tp: () => TP_LEVELS.map(L => tpBest(L.id) > 0),
+  ab: () => { const d = abGet(); return AB_LEVELS.map(L => d[L.id] > 0); }, nk: () => { const d = nkGet(); return NK_LEVELS.map((L, i) => d[i] > 0); },
+  gm: () => { const G = GM.run && GM.run.G, b = G && gmGet()[G.id] || {}; return G ? G.levels.map((L, i) => b[i] > 0) : null; }
+};
+// writes the marks in one strip, or in all of them after a round is saved
+function xhMarks(g){
+  if (!g) { Object.keys(XH_DONE).forEach(k => { if (document.getElementById('xh-' + k)) xhMarks(k); }); return; }
+  const x = document.getElementById('xh-' + g); if (!x) return;
+  try { lvMarks(x.querySelector('.lvline>span'), XH_DONE[g](), x.lvAt); } catch (e) {}
 }
 const QB = {};
 const QB_STAGE = { rh: '#rhDrill .rh-card', ct: '#ctStage', ab: '#abSum', tp: '#tpStage', ng: '#ngStaff', ear: '#earStage', nk: '#nkKb', gm: '#gmAsk' };
@@ -9930,16 +9969,17 @@ const ngDia = m => (Math.floor(m / 12) - 1) * 7 + NG_LETTER[m % 12];
 const ngName = m => NG_LETTERS[NG_LETTER[m % 12]] + (Math.floor(m / 12) - 1);
 const ngIsInt = () => NG.pat === 'intervals';
 const ngIsChord = () => NG.pat === 'chords';
-// Chord types: semitones above the root, and the name on the answer button
+// Chord types: semitones above the root, and the name on the answer button (Bryant, Dec 27, "Fix the maj and min icons": they
+// were small gray buttons that said Maj and min; every answer is now a big button in its chord's own colour, all named one way)
 const NG_CHORDS = {
-  maj: { s: [0, 4, 7], name: 'Major', ab: 'Maj' }, min: { s: [0, 3, 7], name: 'Minor', ab: 'min' },
-  aug: { s: [0, 4, 8], name: 'Augmented', ab: 'aug' }, dim: { s: [0, 3, 6], name: 'Diminished', ab: 'dim' },
-  sus2: { s: [0, 2, 7], name: 'Sus2', ab: 'sus2' }, sus4: { s: [0, 5, 7], name: 'Sus4', ab: 'sus4' },
+  maj: { s: [0, 4, 7], name: 'Major', ab: 'Major' }, min: { s: [0, 3, 7], name: 'Minor', ab: 'Minor' },
+  aug: { s: [0, 4, 8], name: 'Augmented', ab: 'Aug' }, dim: { s: [0, 3, 6], name: 'Diminished', ab: 'Dim' },
+  sus2: { s: [0, 2, 7], name: 'Sus2', ab: 'Sus 2' }, sus4: { s: [0, 5, 7], name: 'Sus4', ab: 'Sus 4' },
   // Bryant (Dec 22): "I have both C major six and C minor six, those are really important"
-  maj6: { s: [0, 4, 7, 9], name: 'Major 6', ab: 'Maj6' }, m6: { s: [0, 3, 7, 9], name: 'Minor 6', ab: 'm6' },
-  maj7: { s: [0, 4, 7, 11], name: 'Major 7', ab: 'Maj7' }, m7: { s: [0, 3, 7, 10], name: 'Minor 7', ab: 'm7' }, dom7: { s: [0, 4, 7, 10], name: 'Dominant 7', ab: '7' },
-  m7b5: { s: [0, 3, 6, 10], name: 'Minor 7 flat 5', ab: 'm7♭5', alt: 'same notes as a minor 6' }, dim7: { s: [0, 3, 6, 9], name: 'Fully diminished 7', ab: 'dim7' },
-  mM7: { s: [0, 3, 7, 11], name: 'Minor major 7', ab: 'mMaj7' }
+  maj6: { s: [0, 4, 7, 9], name: 'Major 6', ab: 'Maj 6' }, m6: { s: [0, 3, 7, 9], name: 'Minor 6', ab: 'Min 6' },
+  maj7: { s: [0, 4, 7, 11], name: 'Major 7', ab: 'Maj 7' }, m7: { s: [0, 3, 7, 10], name: 'Minor 7', ab: 'Min 7' }, dom7: { s: [0, 4, 7, 10], name: 'Dominant 7', ab: 'Dom 7' },
+  m7b5: { s: [0, 3, 6, 10], name: 'Minor 7 flat 5', ab: 'Min 7♭5', alt: 'same notes as a minor 6' }, dim7: { s: [0, 3, 6, 9], name: 'Fully diminished 7', ab: 'Dim 7' },
+  mM7: { s: [0, 3, 7, 11], name: 'Minor major 7', ab: 'Min Maj 7' }
 };
 // A sixth chord has the same notes as a seventh chord on another root (C6 = Am7, Cm6 = Aø7). Every chord here is in root
 // position, so the lowest note says which one it is: [the chord with the same notes, half steps up to its root]
@@ -9951,6 +9991,10 @@ const NG_CHORD_CARD = { maj: 'Major triad', min: 'Minor triad', aug: 'Augmented 
 // that card's colours. (The Library's own typeGrad can't be reached from here: calling it stopped every chord level but
 // the two sus chords from opening, Dec 20 to 22.)
 function ngChordGrad(k){ const i = HOUSES.findIndex(h => h.name === NG_CHORD_CARD[k]); return i < 0 || !window.tpLib ? null : window.tpLib.libGrad(i); }
+// the answer button's two colours, a little deeper so its white name is easy to read. The chords with no card get their own.
+const NG_ANS_OWN = { sus2: ['#2f8fa8', '#4fb3c9'], sus4: ['#3a63c9', '#5f8be8'], mM7: ['#8a4a2f', '#b8693f'], P: ['#2f6fd6', '#5a93ea'] };
+function ngAnsStyle(k){ const g = NG_ANS_OWN[k] || ngChordGrad(k); return g ? ' style="--cc1:' + mixHex(g[0], '#1b1f4b', .4) + ';--cc2:' + mixHex(g[1], '#1b1f4b', .4) + '"' : ''; }
+const NG_QUAL_ANS = { M: ['Major', 'maj'], m: ['Minor', 'min'], P: ['Perfect', 'P'], A: ['Aug', 'aug'], d: ['Dim', 'dim'] };
 // Twelve chord levels (Bryant, Dec 16: "same thing with chords. Let's break it down into 12")
 // Dec 22: the sixths come in at level 7, after the sus chords; the two half-diminished and diminished levels became one (10)
 const NG_CHORD_LEVELS = [['maj', 'min'], ['maj', 'aug'], ['min', 'dim'], ['maj', 'min', 'aug', 'dim'], ['sus2', 'sus4'], ['sus2', 'sus4', 'maj', 'min'],
@@ -10245,16 +10289,16 @@ function ngButtons(){
     L.dataset.kind = want;
     L.classList.remove('ints', 'quals'); L.classList.add('chords');
     // each chord type wears its Arpeggios card colour, so a chord looks the same here as in Arpeggios and Understanding the Path
-    L.innerHTML = ngPool().chords.map(k => { const g = ngChordGrad(k);
-      return '<button type="button" data-chord="' + k + '" aria-label="' + NG_CHORDS[k].name + '"' + (g ? ' style="--cc1:' + g[0] + ';--cc2:' + g[1] + '"' : '') + '>' + NG_CHORDS[k].ab + '</button>'; }).join('');
+    L.innerHTML = ngPool().chords.map(k => '<button type="button" data-chord="' + k + '" aria-label="' + NG_CHORDS[k].name + '"' + ngAnsStyle(k) + '>' + NG_CHORDS[k].ab + '</button>').join('');
+    L.dataset.n = ngPool().chords.length;
   }
   if (L.dataset.kind !== want) {
     L.classList.remove('chords');
     L.dataset.kind = want;
     L.classList.toggle('ints', naming && NG.ask === 'dist');
-    L.classList.toggle('quals', naming && NG.ask !== 'dist');
+    L.classList.toggle('quals', naming && NG.ask !== 'dist'); L.dataset.n = quals.length;
     const dist = ints.map(n => '<button type="button" data-int="' + n + '">' + NG_INT_NAMES[n] + '</button>').join('');
-    const qual = quals.map(q => '<button type="button" data-qual="' + q + '">' + NG_QUAL_NAMES[q] + '</button>').join('');
+    const qual = quals.map(q => '<button type="button" data-qual="' + q + '" aria-label="' + NG_QUAL_NAMES[q] + '"' + ngAnsStyle(NG_QUAL_ANS[q][1]) + '>' + NG_QUAL_ANS[q][0] + '</button>').join('');
     L.innerHTML = !naming ? NG_LETTERS.map(l => '<button type="button" data-letter="' + l + '">' + l + '</button>').join('')
       : NG.ask === 'dist' ? dist : NG.ask === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
     // spread the buttons across the row when the level has only a few
@@ -10514,7 +10558,7 @@ function ngFinish(){
     if (NG.clean >= ngRounds()) opaCelebrate(); // every one right the first time (Bryant: confetti on every perfect round)
     const e = document.getElementById('ngEnd');
     e.innerHTML = '<span>Practice round done</span><b>' + NG.clean + ' of ' + ngRounds() + '</b><span>right the first time</span>' +
-      '<div class="ng-stats" style="grid-template-columns:repeat(2,1fr)"><div><b>' + NG.clean + '</b><span>Right first time</span></div><div><b class="ng-red">' + NG.red + '</b><span>Red notes</span></div></div>' +
+      '<div class="ng-stats" style="grid-template-columns:repeat(2,1fr)"><div><b>' + NG.clean + '</b><span>Right first time</span></div><div><b class="ng-red">' + NG.red + '</b><span>Red notes</span></div></div>' + (NG.custom || ngGet('Best', 0) ? '' : '<p class="label" style="margin:0">Finish it in Play to earn this level\'s star.</p>') +
       '<div class="id-actions">' + again + '</div>';
     e.hidden = false;
     document.getElementById('ngStart').textContent = 'Start';
@@ -12166,6 +12210,7 @@ function lppLine(){
     const r = LPP.page && LPP.run, [h, st] = r && r.step ? [r.hand, r.step] : lppSelRow(), rows = lppLearnRows().filter(([a, b]) => lppGroup(a, b.id) === lppGroup(h, st.id)), n = rows.findIndex(([a, b]) => a === h && b.id === st.id) + 1;
     const big = { minced: 'Pieces', chopped: 'Pairs', whole: 'Performance' }[lppGroup(h, st.id)] + (n && rows.length > 1 ? ', step ' + n : '');
     lvText(lppEl('lppLv'), big, st.name + (LPP.cm || h === 'both' ? '' : ', ' + lppHandName(h).toLowerCase()));
+    const d = lppGet(); lvMarks(lppEl('lppLv'), rows.map(([a, b]) => LPP_TEMPOS.some(t => lppGot(d, a, b.id, t))), n - 1, 'steps');
   } catch (e) {}
   barModes();
 }
@@ -13340,6 +13385,7 @@ function fsPop(){
   const L = fsL(FS.lv), d = fsGet(), song = FS.ex === 'song';
   fsEl('fsName').textContent = song ? FS_SONGS[FS.lv].t : FS.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join(' and ') : 'One note';
   if (song) lvText(fsEl('fsLv'), fsHandNm(FS.lv, FS.hand), 'Step ' + (FS_STEPS.indexOf(FS.tab) + 1) + ' of 3'); else lvText(fsEl('fsLv'), 'Level ' + (FS.lv + 1), fsTitle(L));
+  lvMarks(fsEl('fsLv'), song ? FS_STEPS.map(st => fsDone(d, FS.lv, 'song', FS.hand, st)) : FS_LEVELS.map((_, i) => fsStars(d, i, FS.ex) > 0), song ? FS_STEPS.indexOf(FS.tab) : FS.lv, song ? 'steps' : 'levels');
   // the step path: tap any step to go there
   // songs: right hand, then left hand, then both hands; each shows how many of its three steps are done
   fsEl('fsPath').innerHTML = song ? '<div class="fs-prow solo">' + fsHands(FS.lv).map((h, i) => { const n = FS_STEPS.filter(st => fsDone(d, FS.lv, 'song', h, st)).length, on = h === FS.hand;
@@ -18724,7 +18770,7 @@ function celeConfetti(){
 // A finished round: saved for a signed-in member, quietly skipped otherwise
 function opaRecord(section, level, score, outOf, detail){
   if (outOf && section !== 'rhythm-tap') opaCelebrate(100 * score / outOf); // Bryant (Dec 20): the score in big numbers after every round
-  opaRoundSave(section, level, score, outOf, detail);
+  setTimeout(xhMarks, 0); opaRoundSave(section, level, score, outOf, detail);
 }
 // The saving by itself: a game finished in the lesson room's waiting area comes in here too (live/live.js)
 function opaRoundSave(section, level, score, outOf, detail){
