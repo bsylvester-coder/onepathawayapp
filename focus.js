@@ -104,7 +104,7 @@ function ofEnter(a){
   if (first) { OPAF.y = OPAF.lastY; OPAF.kb = false; OPAF.was = a.kbSave ? a.kbSave() : null; }
   if (!ofArrange(a)) { if (!first) ofExit(); return; }
   OPAF.a = a; OPAF.on = true; OPAF.practice = practice;
-  const html = document.documentElement; html.classList.add('opa-focus'); html.classList.toggle('opa-kb', OPAF.kb);
+  const html = document.documentElement; html.classList.add('opa-focus'); html.classList.toggle('opa-kb', OPAF.kb); html.classList.toggle('opa-practice', practice);
   const top = ofEl('opaFocusTop'), mode = practice ? 'Practice' : 'Play';
   top.innerHTML = '<b></b><span></span>'; top.firstChild.textContent = mode; top.lastChild.textContent = a.title();
   window.scrollTo(0, 0);
@@ -115,7 +115,7 @@ function ofEnter(a){
 function ofExit(){
   const a = OPAF.a; if (!a) return;
   OPAF.a = null; OPAF.on = false;
-  const html = document.documentElement; html.classList.remove('opa-focus', 'opa-kb', 'opa-paused');
+  const html = document.documentElement; html.classList.remove('opa-focus', 'opa-kb', 'opa-paused', 'opa-practice');
   ofUnmark();
   try { if (window.opaPaused) opaPause(false); } catch (e) {}
   try { if (a.kbBack) a.kbBack(OPAF.was); if (a.redraw) a.redraw(); } catch (e) {}
@@ -128,8 +128,9 @@ function ofPaint(){
   const running = a.token() != null, paused = a.paused ? a.paused() : !!window.opaPaused;
   const pause = ofEl('opaFocusPause'), stop = ofEl('opaFocusStop'), kb = ofEl('opaFocusKb');
   const set = (b, h) => { if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } };
-  pause.hidden = !running || OPAF.practice || (a.pause && !a.paused);
-  set(pause, paused ? '&#9654; Play' : '&#10074;&#10074; Pause');
+  // Bryant (Dec 28): "when you're in practice and play mode, you should be able to stop it and even pause it"
+  pause.hidden = !running;
+  set(pause, paused ? (OPAF.practice ? '&#9654; Resume' : '&#9654; Play') : '&#10074;&#10074; Pause');
   set(stop, running ? '&#9632; Stop' : 'Done');
   kb.hidden = !a.keep().kbd.length;
   kb.setAttribute('aria-pressed', String(OPAF.kb)); kb.setAttribute('aria-label', OPAF.kb ? 'Hide the piano' : 'Show the piano');
