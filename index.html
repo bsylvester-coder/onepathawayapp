@@ -5444,12 +5444,15 @@ function vcBox(){
 function cbPlace(el){
   try {
     const H = window.innerHeight || 800, W = window.innerWidth || 400;
+    // just the music (focus.js): the only bar is the slim line at the top, and the music starts right under it
+    const slim = document.documentElement.classList.contains('opa-focus') && document.getElementById('opaFocusTop');
     let best = null;
     document.querySelectorAll('.navbar').forEach(n => {
       const r = n.getBoundingClientRect();
       if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H && (!best || r.top < best.top)) best = r;
     });
-    const top = best ? best.top : 8, left = best ? best.left : 8, wid = best ? best.width : W - 16, hgt = best ? Math.max(48, best.height) : 56;
+    let top = best ? best.top : 8, left = best ? best.left : 8, wid = best ? best.width : W - 16, hgt = best ? Math.max(48, best.height) : 56;
+    if (slim) { const r = slim.getBoundingClientRect(); top = 0; left = 8; wid = W - 16; hgt = Math.floor(r.bottom) + 6; }
     el.classList.add('on-bar');
     Object.assign(el.style, { top: Math.max(0, top) + 'px', left: left + 'px', right: 'auto', width: wid + 'px', minHeight: hgt + 'px' });
     el.querySelectorAll('b, span').forEach(t => {
