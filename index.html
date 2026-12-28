@@ -1822,6 +1822,7 @@ html.lpp-open,html.lpp-open body{overflow:hidden}
 /* First Steps (Dec 16): the pop-up is the same as the scale steps' */
 #fsBody{grid-auto-rows:max-content;align-content:start;position:fixed;z-index:69;left:0;right:0;bottom:0;top:max(18px,env(safe-area-inset-top,0px));margin:0 auto;max-width:720px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:26px 26px 0 0;background:#171826;box-shadow:0 -30px 60px -20px #000,0 0 0 1px rgba(255,255,255,.08);padding:12px 14px calc(22px + env(safe-area-inset-bottom,0px));animation:lppUp .28s ease-out}
 #fsBody[hidden],#fsShade[hidden]{display:none}
+#fsBody.song{max-width:1080px}#fsBody.song #fsStaff{padding:10px 0;overflow:hidden}#fsBody.song #fsRun:not(.on) .lpp-run-top{display:none}#fsBody.song #fsRun{padding:0;background:none;box-shadow:none}#fsBody.song .fs-what{padding:0;background:none;justify-items:center}#fsBody.song #fsPracGo,#fsBody.song #fsPlayGo{justify-self:center;width:min(100%,520px)}#fsBody.song #fsPractice:not([hidden]),#fsBody.song #fsPlay:not([hidden]){display:grid;gap:10px;justify-items:center}#fsBody.song #fsTempos{width:100%}
 @media (orientation:landscape) and (max-height:500px){#fsBody{top:6px;bottom:6px;border-radius:22px;max-width:min(860px,96vw)}}
 #fsBody>*{min-width:0}
 #fsBody .lpp-row .ng-chip{padding:7px 12px;font-size:13.5px}
@@ -2122,6 +2123,18 @@ html.lpp-step-on:not(.lpp-only-rh):not(.lpp-only-lh) #bothStaff svg{max-height:1
 .ng-letters:is(.chords,.quals) button[style].ok{background:#1f8a5b;box-shadow:0 0 0 3px #7ff0b8}.ng-letters:is(.chords,.quals) button[style].ok::before{content:"✓ "}
 .ng-letters:is(.chords,.quals) button[style].no{background:#c2334d;box-shadow:none}.ng-letters:is(.chords,.quals) button[style].no::before{content:"✕ "}
 .ng-letters.quals button[data-int]{min-height:56px;border-radius:18px;font-size:18px}
+/* interval answers: a colour for each distance, in order; the quality is the small word on top */
+.ng-letters.ints{--g:8px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g)}
+.ng-letters.ints button[style]{position:relative;flex:0 0 calc((100% - (var(--c) - 1)*var(--g))/var(--c) - .1px);min-height:64px;border-radius:18px;background:linear-gradient(135deg,var(--cc1),var(--cc2));color:#fff;font-size:24px;line-height:1.1;padding:4px 2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.ng-letters.ints button small{display:block;margin-bottom:1px;font-size:15px;font-weight:700}
+.ng-letters.ints button[style].ok{background:#1f8a5b;box-shadow:0 0 0 3px #7ff0b8}.ng-letters.ints button[style].no{background:#c2334d;box-shadow:none}
+.ng-letters.ints button:is(.ok,.no)::before{position:absolute;top:4px;right:8px;font-size:14px;content:"✓"}.ng-letters.ints button.no::before{content:"✕"}
+@media (min-width:700px){.ng-letters.ints{--c:var(--cw)!important}}
+/* on a short phone screen the staff gives way to a second or third row of answers */
+@media (max-width:699px) and (max-height:800px){.ng-staff[data-rows="2"] svg{max-height:28vh}.ng-staff[data-rows="3"] svg{max-height:21vh}}
+@media (max-width:480px){.ng-letters.ints{--g:6px}.ng-letters.ints button[data-int="8"]{font-size:17px!important}.ng-letters.ints button[style]{min-height:56px;font-size:20px}.ng-letters.ints button small{font-size:13px}}
+@media (max-width:350px){.ng-letters.ints button[data-int="8"]{font-size:14px!important}}
+@media (orientation:landscape) and (max-height:560px){.ng-letters.ints button[style]{min-height:46px;font-size:18px}.ng-letters.ints button small{font-size:12px;margin:0}}
 .ng-letters:is(.chords,.quals):is([data-n="1"],[data-n="2"],[data-n="4"]){grid-template-columns:repeat(2,minmax(0,1fr))}
 .ng-letters.quals:is([data-n="3"],[data-n="5"]){grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (min-width:700px){.ng-letters.chords:is([data-n="4"],[data-n="8"]),.ng-letters.quals[data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}.ng-letters.chords[data-n="14"],.ng-letters.quals[data-n="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -2402,7 +2415,7 @@ html.lv-list .rh-walk .kp{display:block}
 .rh-walk.start .kp-in{margin-top:12px}
 .rh-pick{display:flex;justify-content:center;padding:12px 14px 2px;background:color-mix(in srgb,var(--kc) 12%,#15161b)}
 .ng-3rd{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding-bottom:8px;font:600 14px Montserrat,system-ui,sans-serif;color:#d3d3dc}
-.ng-3rd .ng-chip{min-height:44px;padding:8px 16px;font-size:15px}.ng-3rd .ng-chip.on{background:#fff;color:#1b1f4b}
+.ng-3rd .ng-chip{min-height:44px;padding:8px 16px;font-size:15px}.ng-3rd small{flex:1 0 100%;text-align:center;font-size:13px}@media (max-width:480px){.ng-3rd>span{flex:1 0 100%;text-align:center}}.ng-3rd .ng-chip.on{background:#fff;color:#1b1f4b}
 .rh-pick label{display:flex;align-items:center;gap:10px;font:600 14px Montserrat,system-ui,sans-serif;color:#d3d3dc}
 .rh-pick select{min-width:0;max-width:220px;font:600 16px Montserrat,system-ui,sans-serif;color:#fff;padding:8px 14px;border:0;border-radius:999px;background:rgba(255,255,255,.1)}
 .rh-pick select option{background:#1d1c33;color:#fff}
@@ -2979,6 +2992,7 @@ html.lv-list .rh-walk .kp{display:block}
         <div class="lpp-row" id="fsSetNoteRow"><span class="group-title">Note</span><div class="stepper"><button type="button" id="fsSetNoteDown" aria-label="Lower note">&larr;</button><span id="fsSetNote">C</span><button type="button" id="fsSetNoteUp" aria-label="Higher note">&rarr;</button></div></div>
         <div class="lpp-row"><span class="group-title">Score me with</span><button type="button" class="ng-chip" data-fsin="midi">Keyboard (MIDI)</button><button type="button" class="ng-chip" data-fsin="mic">Piano (microphone)</button><button type="button" class="ng-chip" data-fsin="screen">On-screen keys</button><button type="button" class="id-main lpp-conn" id="fsMidi">Connect keyboard</button></div>
         <div class="lpp-row"><span class="group-title">Beat</span><button type="button" class="ng-chip" data-fsdrums="1">Drums</button><button type="button" class="ng-chip" data-fsdrums="0">Click</button></div>
+        <div class="lpp-row" id="fsSetPdf"><button type="button" class="id-plain" data-fspdf>Download PDF</button></div>
       </div>
       <div class="lpp-head"><div class="lpp-name"><b id="fsName">Level 1</b><button type="button" class="lpp-mode" id="fsMode"></button></div></div>
       <div class="lpp-dock lpp-dock-top"><div class="lvline" id="fsLv"></div><div class="lpp-pop-tabs" role="tablist" aria-label="Learn, Practice, Play"><button type="button" data-fsswitch="learn"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Learn</button><button type="button" data-fsswitch="practice"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Practice</button><button type="button" data-fsswitch="play"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Play</button></div></div>
@@ -3081,7 +3095,7 @@ html.lv-list .rh-walk .kp{display:block}
       <div class="ng-row" id="ngClefRow"><span class="field-label">Clef</span><button type="button" class="ng-chip on" data-clef="grand">Grand staff</button><button type="button" class="ng-chip" data-clef="treble">Treble</button><button type="button" class="ng-chip" data-clef="bass">Bass</button></div>
       <div class="ng-row" id="ngPatRow"><span class="field-label">Notes</span><button type="button" class="ng-chip on" data-pat="steps">Steps</button><button type="button" class="ng-chip" data-pat="thirds">Thirds</button><button type="button" class="ng-chip" data-pat="fourths">Fourths</button></div>
       <div class="ng-row" id="ngModeRow" hidden><span class="field-label">Answer</span><button type="button" class="ng-chip on" data-mode="name">Name it</button><button type="button" class="ng-chip" data-mode="play">Play it</button></div>
-      <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="thirds">Minor or major 3rd</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="both">Distance and quality</button></div>
+      <div class="ng-row" id="ngAskRow" hidden><span class="field-label">Name</span><button type="button" class="ng-chip on" data-ask="dist">Distance</button><button type="button" class="ng-chip" data-ask="qual">Quality</button><button type="button" class="ng-chip" data-ask="full">Both</button><button type="button" class="ng-chip" data-ask="both">Both, with augmented and diminished</button></div>
       <div class="ng-row"><span class="field-label">Target</span><div class="ng-level"><button type="button" id="ngTgDown" aria-label="Less time">&minus;</button><span id="ngTarget">40 s</span><button type="button" id="ngTgUp" aria-label="More time">+</button></div><span class="ng-notes" id="ngTargetFor">for a round of 10</span></div>
       <div class="ng-row" id="ngCharRow"><span class="field-label">Characters</span><button type="button" class="ng-chip" data-ngchars="1">On</button><button type="button" class="ng-chip" data-ngchars="0">Off</button></div>
     </div>
@@ -5339,6 +5353,16 @@ const VC_CLIPS = {
 // where each word's vowel starts in its clip (seconds): the clip starts that much before the beat, so the vowel lands on it
 const VC_LEAD = [0.03, 0.08, 0.02, 0.03];
 let vcBufs = null, vcLoading = null, vcOut = null;
+// Bryant (Dec 28, on a call): "the voice sounds like it's clipping a little bit". The recordings are clean, but they were
+// played right up against the loudest the sound can go, far over the drums, and a word was chopped off flat when the beat was
+// short. The counts, names and foods now play at VC_LV of what it did, clear of the
+// limiter and still well over the drums, and a word that has to stop early fades out.
+const VC_LV = 0.65;
+function vcFade(src, to, lv, st, len){
+  const g = audio().createGain(), full = len >= src.buffer.duration - 0.005, f = Math.min(full ? 0.01 : 0.06, len / 3);
+  g.gain.setValueAtTime(lv, st); g.gain.setValueAtTime(lv, st + len - f); g.gain.linearRampToValueAtTime(0, st + len);
+  src.connect(g); g.connect(to); src.start(st); src.stop(st + len + 0.01);
+}
 function vcLoad(){
   if (vcBufs || vcLoading) return;
   const a = audio();
@@ -5431,8 +5455,8 @@ function onAudioTime(T, f){
 function vcClip(i, at, q, srcs){
   const a = audio(); if (!vcBufs || !vcOut || !voiceOn) return false;
   const st = Math.max(a.currentTime, at - VC_LEAD[i]); if (at < a.currentTime - 0.03) return true;
-  const src = a.createBufferSource(); src.buffer = vcBufs[i]; src.connect(vcOut);
-  src.start(st); src.stop(st + Math.min(vcBufs[i].duration, q * 0.95)); srcs.push(src);
+  const src = a.createBufferSource(); src.buffer = vcBufs[i];
+  vcFade(src, vcOut, 1, st, Math.min(vcBufs[i].duration, q * 0.95)); srcs.push(src);
   return true;
 }
 // stops count words already scheduled once that playing has ended (paused, left the level, Stop)
@@ -5576,7 +5600,7 @@ function voiceCount(T, q, label, alive, n){
   const tok = String(++vcTok); el.dataset.vc = tok;
   vcLoad();
   if (!vcOut) { vcOut = a.createGain(); vcOut.connect(masterOut()); }
-  vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+  vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1) * VC_LV;
   const srcs = [];
   pick.forEach((i, j) => {
     const w = VC_SHOW[i], at = T - (cnt - j) * q, ms = (at - a.currentTime) * 1000;
@@ -5607,7 +5631,7 @@ function voiceCountRepeat(T, q, alive){
   const a = audio(), el = vcBox(), tok = String(++vcTok); el.dataset.vc = tok;
   vcLoad(); try { if (typeof tpCntLoad === 'function') tpCntLoad(); } catch (e) {}
   if (!vcOut) { vcOut = a.createGain(); vcOut.connect(masterOut()); }
-  vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+  vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1) * VC_LV;
   [['1', 'One', 8], ['2', 'Two', 7], ['3', 'Three', 6], ['4', 'Four', 5], ['Ready', 2, 3], ['Set', 'Set', 2], ['Go!', 3, 1]].forEach(([show, w, back]) => {
     const at = T - back * q, ms = (at - a.currentTime) * 1000;
     if (ms < -60) return;
@@ -5616,8 +5640,8 @@ function voiceCountRepeat(T, q, alive){
       if (typeof w === 'string') { try { if (typeof tpCntPlay === 'function') tpCntPlay(w, at, q * 0.95); } catch (e) {} return; }
       if (w < 0 || !vcBufs || !vcOut) return;
       const st = at - VC_LEAD[w]; if (st < a.currentTime) return;
-      const src = a.createBufferSource(); src.buffer = vcBufs[w]; src.connect(vcOut);
-      src.start(st); src.stop(st + Math.min(vcBufs[w].duration, q * 0.95));
+      const src = a.createBufferSource(); src.buffer = vcBufs[w];
+      vcFade(src, vcOut, 1, st, Math.min(vcBufs[w].duration, q * 0.95));
     }, Math.max(0, ms - 350));
     onAudioTime(at, () => {
       if (!alive() || el.dataset.vc !== tok) return;
@@ -5732,7 +5756,7 @@ function announce(at, txt, alive, say){
   if (seq) setTimeout(() => {
     if (!alive() || !annOn || !annBuf || at < a.currentTime - 0.05) return;
     if (!annOut) { annOut = a.createGain(); annOut.connect(masterOut()); }
-    annOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+    annOut.gain.value = Math.min(1, Number(vol.value) * 1.1) * VC_LV;
     let t = Math.max(at, a.currentTime + 0.02);
     seq.forEach(k => {
       const [off, d] = ANN_CLIPS[k], src = a.createBufferSource();
@@ -8558,11 +8582,11 @@ function route(){
 // to right, in waves as tall as the screen has room for, and Home moves sideways along it: a swipe, the mouse wheel, a drag,
 // the arrow buttons or the arrow keys. The words of a stop up high sit over it, those of a stop down low sit under it.
 // Bryant (Dec 25): "right now it's too many steps ... this could be overwhelming. For a student." So the path on Home is four
-// steps, named by Bryant and in this order (Warm Up, Create, Read, Play), and each one opens to its own short path with the sections that belong to it, never more than four. Every section
+// steps, named by Bryant and in this order (Warm Up, Listen, Read, Play; Listen was Create until Dec 27: "It's more ear training", and its address is still #step-create, so old links work), and each one opens to its own short path with the sections that belong to it, never more than four. Every section
 // keeps its address, so links and QR codes still open it directly, and Back on a section goes to the step it is in.
 const HR_STEPS = [
   { id: 'warm', name: 'Warm Up', why: 'Get your fingers moving', c: '#7fd98c', ic: 'first', secs: ['first', 'discovery'] },
-  { id: 'create', name: 'Create', why: 'Hear it, then make it yours', c: '#f5c542', ic: 'improv', secs: ['ear', 'progressions', 'improv'] },
+  { id: 'create', name: 'Listen', why: 'Train your ear', c: '#f5c542', ic: 'improv', secs: ['ear', 'progressions', 'improv'] },
   { id: 'read', name: 'Read', why: 'Know the notes, feel the beat', c: '#c58cf0', ic: 'notes', secs: ['notes', 'rhythm', 'path'] },
   { id: 'play', name: 'Play', why: 'From scales to real songs', c: '#ff8f70', ic: 'discovery', secs: ['library', 'paths', 'arps', 'songs'] },
 ];
@@ -8860,7 +8884,7 @@ function introLoad(){
 function introFile(){
   const w = innerWidth, h = innerHeight, touch = matchMedia('(pointer:coarse)').matches, o = (screen.orientation && screen.orientation.type) || '';
   const up = h > w || (touch && (o ? /^portrait/.test(o) : (!w || !h) && screen.height > screen.width));
-  return up ? 'intro/intro-phone.mp4?v=28' : 'intro/intro-wide.mp4?v=28';
+  return up ? 'intro/intro-phone.mp4?v=29' : 'intro/intro-wide.mp4?v=29';
 }
 // Turned while it plays: the other video goes on from the same moment (both have the same length and the same piano).
 function introTurn(){
@@ -10019,13 +10043,30 @@ function ngRounds(){ try { const v = Number(localStorage.getItem('ngRounds')); r
 const NG_INT_NAMES = { 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7: '7th', 8: 'Octave' };
 // Twelve interval levels (Bryant, Dec 16: "the intervals, let's break it down into 12"), small steps, mixing back in
 const NG_INT_LEVELS = [[2, 3], [3, 4], [2, 3, 4], [4, 5], [3, 5], [2, 3, 4, 5], [5, 6], [6, 7], [2, 3, 4, 5, 6], [7, 8], [5, 6, 7, 8], [2, 3, 4, 5, 6, 7, 8]];
-// Thirds named minor or major (Bryant, Dec 27: "we're going to specify whether it's minor or major third ... under the interval
-// section"): with ask 'thirds' the 3rd answer splits in two and every other interval keeps its plain name. The levels are the
-// same ones, so their stars are shared with plain names (ngKey).
-const ngBare = () => NG.ask === 'dist' || NG.ask === 'thirds';
-const ngSaysQual = n => NG.ask === 'thirds' ? n === 3 : NG.ask !== 'dist';
-const ngIntSaid = t => (ngSaysQual(t.n) ? NG_QUAL_NAMES[t.q] + ' ' : '') + NG_INT_NAMES[t.n].toLowerCase();
-const ngThirds = ns => ns.flatMap(n => n === 3 && NG.ask === 'thirds' ? [[3, 'm', 'Minor 3rd'], [3, 'M', 'Major 3rd']] : [[n, '', NG_INT_NAMES[n]]]);
+// How an interval is named (NG.ask). Bryant (Dec 27) asked for minor and major thirds, and (Dec 28, on a call) for every
+// interval: "I need to specify perfect fourth, perfect fifth ... Right now, it's just giving the distance, but not the
+// quality. And we want to have both", with "an option where we can turn it off and on ... practicing just the distance
+// versus the quality". 'dist': 4th. 'qual': Perfect. 'full' (Both, where it starts): Perfect 4th, one button for each
+// name. 'both': two rows, distance and quality, with augmented and diminished too. The levels are the same ones in every
+// way of naming, so their stars are shared (ngKey).
+const NG_FULL_QUALS = { 2: ['m', 'M'], 3: ['m', 'M'], 4: ['P'], 5: ['P'], 6: ['m', 'M'], 7: ['m', 'M'], 8: ['P'] };
+const ngBare = () => NG.ask === 'dist' || NG.ask === 'full';
+const ngQualsFor = n => NG.ask === 'full' ? NG_FULL_QUALS[n] : NG_QUALS[n];
+const ngIntSaid = t => (NG.ask !== 'dist' ? NG_QUAL_NAMES[t.q] + ' ' : '') + NG_INT_NAMES[t.n].toLowerCase();
+// the answers for these distances: [distance, quality or '', the name in full]
+const ngAnswers = ns => ns.flatMap(n => NG.ask === 'full' ? NG_FULL_QUALS[n].map(q => [n, q, NG_QUAL_NAMES[q] + ' ' + NG_INT_NAMES[n].toLowerCase()]) : [[n, '', NG_INT_NAMES[n]]]);
+// a level's intervals in a few words for its card: "Minor and major 2nd, 3rd, perfect 4th"
+function ngIntCap(ns){
+  if (NG.ask !== 'full' && NG.ask !== 'both') return ns.map(n => NG_INT_NAMES[n]).join(', ');
+  if (ns.length > 3) return 'Every interval, ' + NG_INT_NAMES[ns[0]] + ' to ' + NG_INT_NAMES[ns[ns.length - 1]].toLowerCase(); // these levels run without a gap
+  const say = f => ns.filter(n => !!NG_PERFECT[n] === f).map(n => NG_INT_NAMES[n].toLowerCase()).join(', '), mm = say(false), pf = say(true);
+  return mm ? 'Minor and major ' + mm + (pf ? ', perfect ' + pf : '') : 'Perfect ' + pf;
+}
+// Bryant (Dec 28, with a photo of the plain answers): "Typically there's like a color sequence at the bottom". Each distance
+// has its own colour, in order from the 2nd to the octave; the minor one is a deeper shade of it. No green or red: those
+// mean right and wrong.
+const NG_INT_COL = { 2: '#9a45c4', 3: '#5f5be0', 4: '#2d70d8', 5: '#118092', 6: '#9a6700', 7: '#c4501a', 8: '#c23b82' };
+function ngIntStyle(n, q){ const c = NG_INT_COL[n], d = q === 'm' ? [.52, .34] : [.24, 0]; return ' style="--cc1:' + mixHex(c, '#14122b', d[0]) + ';--cc2:' + mixHex(c, '#14122b', d[1]) + '"'; }
 // Interval qualities: semitones of the major or perfect interval for each distance, and the qualities each distance can take
 const NG_BASE_SEMI = { 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 8: 12 };
 const NG_PERFECT = { 4: 1, 5: 1, 8: 1 };
@@ -10039,7 +10080,7 @@ function ngQualOf(n, semis){
   if (NG_PERFECT[n]) return d === 0 ? 'P' : d === 1 ? 'A' : d === -1 ? 'd' : '?';
   return d === 0 ? 'M' : d === -1 ? 'm' : d === 1 ? 'A' : d === -2 ? 'd' : '?';
 }
-const NG = { timed: (() => { try { return localStorage.getItem('ngTimed') === '1'; } catch (e) { return false; } })(), clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'grand', pat: 'steps', mode: 'name', ask: (() => { try { return localStorage.getItem('ngThirds') === '1' ? 'thirds' : 'dist'; } catch (e) { return 'dist'; } })(), pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
+const NG = { timed: (() => { try { return localStorage.getItem('ngTimed') === '1'; } catch (e) { return false; } })(), clean: 0, missed: false, custom: null, notePat: 'steps', paused: false, clef: 'grand', pat: 'steps', mode: 'name', ask: (() => { try { const v = localStorage.getItem('ngIntName'); return ['dist', 'qual', 'full', 'both'].includes(v) ? v : 'full'; } catch (e) { return 'full'; } })(), pickQ: null, pickN: null, level: 0, on: false, target: null, prev: null, value: 'quarter',
   t0: 0, done: 0, red: 0, time: 0, lock: false, got: 0, timer: null };
 const ngDia = m => (Math.floor(m / 12) - 1) * 7 + NG_LETTER[m % 12];
 const ngName = m => NG_LETTERS[NG_LETTER[m % 12]] + (Math.floor(m / 12) - 1);
@@ -10354,8 +10395,12 @@ function ngShowSVG(notes){
   return staff + keys;
 }
 function ngKey(kind, level){ const n = level == null ? (NG.custom ? 'mine' : NG.level) : level, lv = ngIsChord() && n !== 'mine' ? NG_CHORD_IDS[n] : n;
-  return 'ng' + kind + ':' + (ngIsChord() ? '' : NG.clef + ':') + NG.pat + (ngIsInt() ? ':' + NG.mode + ':' + (NG.ask === 'thirds' ? 'dist' : NG.ask) : '') + (kind === 'Best' ? ':' + lv : ''); }
-function ngGet(kind, dflt, level){ try { const v = Number(localStorage.getItem(ngKey(kind, level))); return v || dflt; } catch (e) { return dflt; } }
+  return 'ng' + kind + ':' + (ngIsChord() ? '' : NG.clef + ':') + NG.pat + (ngIsInt() ? ':' + NG.mode + ':' + (kind === 'Best' || NG.ask === 'full' ? 'dist' : NG.ask) : '') + (kind === 'Best' ? ':' + lv : ''); }
+function ngGet(kind, dflt, level){ try {
+  const k = ngKey(kind, level); let v = Number(localStorage.getItem(k));
+  // stars earned before every way of naming an interval shared one score
+  if (kind === 'Best' && ngIsInt()) ['qual', 'both'].forEach(a => { v = Math.max(v || 0, Number(localStorage.getItem(k.replace(':dist:', ':' + a + ':'))) || 0); });
+  return v || dflt; } catch (e) { return dflt; } }
 function ngSet(kind, v){ try { localStorage.setItem(ngKey(kind), String(v)); } catch (e) {} }
 // The target time is kept for a round of 20 and scaled to the round's length (a round of 10 gets half the time)
 function ngTarget(){ return Math.round(ngGet('Target', ngIsChord() ? 60 : ngIsInt() ? (NG.mode === 'play' ? 80 : 60) : 40) * ngRounds() / 20); }
@@ -10374,18 +10419,20 @@ function ngButtons(){
     L.innerHTML = ngPool().chords.map(k => '<button type="button" data-chord="' + k + '" aria-label="' + NG_CHORDS[k].name + '"' + ngAnsStyle(k) + '>' + NG_CHORDS[k].ab + '</button>').join('');
     L.dataset.n = ngPool().chords.length;
   }
+  document.getElementById('ngStaff').dataset.rows = naming && ngBare() ? Math.ceil(ngAnswers(ints).length / ({ 5: 3, 6: 3 }[ngAnswers(ints).length] || 4)) : '';
   if (L.dataset.kind !== want) {
     L.classList.remove('chords');
     L.dataset.kind = want;
     L.classList.toggle('ints', naming && ngBare());
     L.classList.toggle('quals', naming && !ngBare()); L.dataset.n = quals.length;
-    const each = ngThirds(ints);
-    const dist = each.map(([n, q, name]) => '<button type="button" data-int="' + n + '"' + (q ? ' data-third="' + q + '"' : '') + '>' + name + '</button>').join('');
+    const each = ngAnswers(ints), cnt = each.length;
+    const dist = each.map(([n, q, name]) => '<button type="button" data-int="' + n + '"' + (q ? ' data-iq="' + q + '" aria-label="' + name + '"' : '') + ngIntStyle(n, q) + '>' + (q ? '<small>' + NG_QUAL_NAMES[q] + '</small>' : '') + NG_INT_NAMES[n] + '</button>').join('');
     const qual = quals.map(q => '<button type="button" data-qual="' + q + '" aria-label="' + NG_QUAL_NAMES[q] + '"' + ngAnsStyle(NG_QUAL_ANS[q][1]) + '>' + NG_QUAL_ANS[q][0] + '</button>').join('');
     L.innerHTML = !naming ? NG_LETTERS.map(l => '<button type="button" data-letter="' + l + '">' + l + '</button>').join('')
       : ngBare() ? dist : NG.ask === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
     // spread the buttons across the row when the level has only a few
-    L.style.gridTemplateColumns = naming && ngBare() ? 'repeat(' + (each.length > ints.length && [3, 5, 6].includes(each.length) ? 3 : Math.min(4, each.length)) + ',minmax(0,1fr))' : '';
+    // --c: answers in a row on a phone, --cw: on a wider screen; a short last row sits in the middle
+    L.style.setProperty('--c', { 5: 3, 6: 3 }[cnt] || Math.min(4, cnt)); L.style.setProperty('--cw', cnt > 8 ? 6 : cnt);
   }
   return L;
 }
@@ -10426,7 +10473,7 @@ function ngRender(){
   document.getElementById('ngNotes').textContent = ngIsChord()
     ? 'Chords in play: ' + pool.chords.map(k => NG_CHORDS[k].name + (NG_CHORDS[k].alt && !ngTwins(pool.chords) ? ' (' + NG_CHORDS[k].alt + ')' : '')).join(', ') + '. Root position, any key. Best score: ' + ngGet('Best', 0) + '.'
     : ngIsInt()
-    ? 'Intervals in play: ' + ngThirds(pool.ints).map(x => x[2]).join(', ') + '. Best score: ' + ngGet('Best', 0) + '.'
+    ? 'Intervals in play: ' + ngAnswers(pool.ints).map(x => x[2]).join(', ') + '. Best score: ' + ngGet('Best', 0) + '.'
     : (NG.level === pool.lv.length - 1 ? 'Every note from ' + ngName(pool.notes[0]) + ' to ' + ngName(pool.notes[pool.notes.length - 1]) + '. ' : 'New in this level: ' + pool.lv[NG.level].map(ngName).join(', ') + '. Notes in play: ' + pool.notes.length + '. ') + 'Best score: ' + ngGet('Best', 0) + '.';
   const L = ngButtons();
   if (!NG.on) {
@@ -10464,7 +10511,7 @@ function ngClickStop(){ if (ngClk) { clearInterval(ngClk.timer); ngClk = null; }
 function ngClickStart(){
   ngClickStop();
   if (!NG.timed || !ngClickOn()) return; // Practice: no metronome (Bryant, Dec 22)
-  const c = { next: audio().currentTime + 0.1, n: 0 };
+  const c = { next: audio().currentTime + 0.3, n: 0 }; // room for the sound to wake, so the start of "One" isn't lost
   // the voice counts the first four clicks of a round (Bryant, Dec 17)
   { const q0 = 60 / ngClickBpm(); voiceCount(c.next + 4 * q0, q0, '', () => ngClk === c && NG.on && !NG.paused, 4); }
   c.timer = setInterval(() => {
@@ -10528,13 +10575,13 @@ function ngNext(){
       const i = Math.floor(Math.random() * (nat.length - (n - 1)));
       const lo = nat[i], hiNat = nat[i + n - 1];
       let acc = 0, q = ngQualOf(n, hiNat - lo);
-      if (ngSaysQual(n)) {
-        const want = NG_QUALS[n][Math.floor(Math.random() * NG_QUALS[n].length)];
+      if (NG.ask !== 'dist') {
+        const qs = ngQualsFor(n), want = qs[Math.floor(Math.random() * qs.length)];
         acc = NG_BASE_SEMI[n] + ngQualShift(n, want) - (hiNat - lo);
         // no F flat or C flat (Bryant): those intervals stay natural
         if (Math.abs(acc) > 1 || hiNat + acc > top || (acc === -1 && [0, 5].includes(hiNat % 12))) { acc = 0; } else q = want;
       }
-      if (q === '?') continue;
+      if (q === '?' || (NG.ask === 'full' && !NG_FULL_QUALS[n].includes(q))) continue; // every question has its button
       NG.target = { lo, hi: hiNat + acc, hiDia: ngDia(hiNat), acc, n, q };
       key = lo + ':' + (hiNat + acc);
     } while ((key === NG.prev || NG.target == null) && ++tries < 50);
@@ -10609,11 +10656,12 @@ function ngAnswer(a){
   const said = ngIntSaid(t) + ': ' + ngName(t.lo) + ' up to ' + hiName;
   if (NG.mode === 'name' && a.midi == null) {
     if (a.int == null && a.qual == null) return;
-    if (NG.ask === 'thirds') {
-      const b = L.querySelector('[data-int="' + a.int + '"]' + (a.third ? '[data-third="' + a.third + '"]' : ''));
-      if (a.int === 3 && !a.third) return; // typing 3 can't say which third
-      if (a.int === t.n && (t.n !== 3 || a.third === t.q)) { b.classList.add('ok'); ngRight(said.charAt(0).toUpperCase() + said.slice(1), [t.lo, t.hi]); }
-      else ngWrong(b, a.int === t.n ? 'It is a 3rd, but not a ' + NG_QUAL_NAMES[a.third].toLowerCase() + ' one. Try again.' : 'Not a ' + (a.third ? NG_QUAL_NAMES[a.third].toLowerCase() + ' ' : '') + NG_INT_NAMES[a.int].toLowerCase() + '. Try again.');
+    if (NG.ask === 'full') {
+      const all = NG_FULL_QUALS[a.int] || [], iq = a.iq || (all.length === 1 ? all[0] : ''); // typing 3 can't say which 3rd; 4 can only be perfect
+      const b = iq && L.querySelector('[data-int="' + a.int + '"][data-iq="' + iq + '"]');
+      if (!b) return;
+      if (a.int === t.n && iq === t.q) { b.classList.add('ok'); ngRight(said.charAt(0).toUpperCase() + said.slice(1), [t.lo, t.hi]); }
+      else ngWrong(b, a.int === t.n ? 'It is a ' + NG_INT_NAMES[t.n] + ', but not a ' + NG_QUAL_NAMES[iq].toLowerCase() + ' one. Try again.' : 'Not a ' + NG_QUAL_NAMES[iq].toLowerCase() + ' ' + NG_INT_NAMES[a.int].toLowerCase() + '. Try again.');
       return;
     }
     if (a.int != null) NG.pickN = a.int;
@@ -10730,10 +10778,10 @@ document.getElementById('libNotes').addEventListener('click', e => {
   const p = e.target.closest('[data-pat]'); if (p) { NG.notePat = p.dataset.pat; if (!ngIsInt() && !ngIsChord()) { NG.pat = NG.notePat; NG.level = Math.min(NG.level, 5); } ngStop(); ngRender(); return; }
   const md = e.target.closest('[data-mode]'); if (md) { NG.mode = md.dataset.mode; ngStop(); ngRender(); return; }
   const l = e.target.closest('[data-letter]'); if (l) { ngAnswer({ letter: l.dataset.letter }); return; }
-  const it = e.target.closest('[data-int]'); if (it) { ngAnswer({ int: Number(it.dataset.int), third: it.dataset.third }); return; }
+  const it = e.target.closest('[data-int]'); if (it) { ngAnswer({ int: Number(it.dataset.int), iq: it.dataset.iq }); return; }
   const ch = e.target.closest('[data-chord]'); if (ch) { ngAnswer({ chord: ch.dataset.chord }); return; }
   const qu = e.target.closest('[data-qual]'); if (qu) { ngAnswer({ qual: qu.dataset.qual }); return; }
-  const ak = e.target.closest('[data-ask]'); if (ak) { NG.ask = ak.dataset.ask; try { localStorage.setItem('ngThirds', NG.ask === 'thirds' ? '1' : '0'); } catch (er) {} ngStop(); ngRender(); return; }
+  const ak = e.target.closest('[data-ask]'); if (ak) { NG.ask = ak.dataset.ask; try { localStorage.setItem('ngIntName', NG.ask); } catch (er) {} ngStop(); ngRender(); return; }
   if (e.target.closest('#ngLvDown')) { NG.level--; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngLvUp')) { NG.level++; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngTgDown')) { ngSetTarget(Math.max(10, ngTarget() - 5)); ngRender(); return; }
@@ -10948,10 +10996,12 @@ document.addEventListener('click', e => {
 });
 // a chord level in a few words, on the road and in the saved rounds the teacher sees
 function ngChordCap(i){ return i === NG_CHORD_LEVELS.length - 1 ? 'Every chord type' : i === NG_CHORD_LEVELS.length - 2 ? 'Every sixth and seventh' : NG_CHORD_LEVELS[i].map(k => NG_CHORDS[k].name).join(', '); }
-// the choice on the Intervals card: say 3rd, or say which 3rd it is
-function ngThirdPick(){
-  const b = (k, on, t) => '<button type="button" class="ng-chip' + (on ? ' on' : '') + '" data-ask="' + k + '" aria-pressed="' + on + '">' + t + '</button>';
-  return '<div class="ng-3rd" role="group" aria-label="How to name a 3rd"><span>Name it</span>' + b('dist', NG.ask === 'dist', '3rd') + b('thirds', NG.ask !== 'dist', 'Minor or major 3rd') + '</div>';
+// the choice on the Intervals card: name the distance, the quality, or both
+function ngNamePick(){
+  const now = NG.ask === 'both' ? 'full' : NG.ask;
+  const b = (k, t) => '<button type="button" class="ng-chip' + (now === k ? ' on' : '') + '" data-ask="' + k + '" aria-pressed="' + (now === k) + '">' + t + '</button>';
+  return '<div class="ng-3rd" role="group" aria-label="What to name in an interval"><span>Name the</span>' + b('dist', 'Distance') + b('qual', 'Quality') + b('full', 'Both') +
+    '<small>' + { dist: 'You answer 4th', qual: 'You answer Perfect', full: 'You answer Perfect 4th' }[now] + '</small></div>';
 }
 // The opening page: six levels each of notes, intervals and chords, and a pick of chord types
 function ngHome(){
@@ -10965,7 +11015,7 @@ function ngHome(){
   };
   const lv = ngLevels(NG.clef, NG.notePat);
   const notes = lv.map((g, i) => tile('notes', i, 'Notes', i === lv.length - 1 ? 'Every note' : g.map(ngName).join(' ')));
-  const ints = NG_INT_LEVELS.map((g, i) => tile('intervals', i, 'Intervals', i === NG_INT_LEVELS.length - 1 ? 'Every interval' : g.map(n => NG_INT_NAMES[n]).join(', ')));
+  const ints = NG_INT_LEVELS.map((g, i) => tile('intervals', i, 'Intervals', i === NG_INT_LEVELS.length - 1 ? 'Every interval' : ngIntCap(g)));
   const chords = NG_CHORD_LEVELS.map((g, i) => tile('chords', i, 'Chords', ngChordCap(i)));
   NG.pat = save.pat; NG.level = save.level; NG.custom = save.custom;
   const picked = new Set(NG.pick || []);
@@ -10979,7 +11029,7 @@ function ngHome(){
   const ncX = [...document.querySelectorAll('#ncCard .nc-roll')].map(r => r.scrollLeft); // keep the characters where they were
   home.innerHTML = cards + lvViewRow() + '<div class="lv-grid">' +
     lvCard('Notes', 'On the ' + clefName, '#9a5cc4', notes, { kick: 'One at a time', start: true }).replace(/<\/section>$/, ncCard() + '</section>') +
-    lvCard('Intervals', 'Name it or play it', '#2f6fd6', ints, { kick: 'Two together', start: true, extra: ngThirdPick() }) +
+    lvCard('Intervals', 'Name it or play it', '#2f6fd6', ints, { kick: 'Two together', start: true, extra: ngNamePick() }) +
     lvCard('Chords', 'Name it or play it', '#d9628f', chords, { kick: 'Three or more', start: true, words: NG_CHORD_LEVELS.map((g, i) => g.length > 2 && i < NG_CHORD_LEVELS.length - 2 ? g.length + ' chord types' : ngChordCap(i)) }) + '</div>' +
     '<section class="lv-card lpath lv-model lv-one" style="--c:#d9628f">' + lvHead('Your own', 'Chord mix', null, 'Pick two or more') + '<div class="lv-picks">' + pick +
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
@@ -13149,11 +13199,11 @@ Object.keys(MP_HOST).forEach(kind => {
     const g = mpGeoOf(kind); if (!g) return;
     if (kind === 'song' && FS.run) fsStop(true); // the music would be redrawn under the finger
     const n = mpCount(g.rows), now = mpNow(kind, n), r = t.getBoundingClientRect();
-    mpDrag = { kind, id: e.pointerId, side: t.dataset.mpline, a: now.a, b: now.b, a0: now.a, b0: now.b, hand: now.hand, n, dx: e.clientX - r.left - parseFloat(t.style.getPropertyValue('--lx')), x0: e.clientX, e, moved: false };
+    mpDrag = { kind, id: e.pointerId, side: t.dataset.mpline, a: now.a, b: now.b, a0: now.a, b0: now.b, hand: now.hand, n, dx: e.clientX - r.left - parseFloat(t.style.getPropertyValue('--lx')), x0: e.clientX, y0: e.clientY, e, moved: false };
     try { host.setPointerCapture(e.pointerId); } catch (er) {}
     t.classList.add('drag'); requestAnimationFrame(edge);
   });
-  host.addEventListener('pointermove', e => { const d = mpDrag; if (!d || d.kind !== kind || d.id !== e.pointerId) return; d.e = e; if (Math.abs(e.clientX - d.x0) > 3) d.moved = true; if (!d.moved) return; at(e); mpDraw(kind); });
+  host.addEventListener('pointermove', e => { const d = mpDrag; if (!d || d.kind !== kind || d.id !== e.pointerId) return; d.e = e; if (Math.abs(e.clientX - d.x0) > 3 || Math.abs(e.clientY - d.y0) > 12) d.moved = true; if (!d.moved) return; at(e); mpDraw(kind); });
   const end = (e, keep) => { const d = mpDrag; if (!d || d.kind !== kind || d.id !== e.pointerId) return; mpDrag = null; try { host.releasePointerCapture(e.pointerId); } catch (er) {}
     if (keep && (d.a !== d.a0 || d.b !== d.b0)) mpChange(kind, [d.a, d.b], d.hand, d.n); else { host.classList.add('mp-on'); mpDraw(kind); } };
   host.addEventListener('pointerup', e => end(e, true));
@@ -13504,7 +13554,9 @@ function fsPop(){
   fsEl('fsWhat').innerHTML = '<b>' + (song ? fsHandNm(FS.lv, FS.hand) + ' · ' : '') + 'Step ' + (FS_STEPS.indexOf(FS.tab) + 1) + ' of 3: ' + FS_STEP_NM[FS.tab] + '</b><span>' + what + (song ? ' Fingers ' + (FS.hand === 'both' ? fsSong(FS.lv).fr.join(' ') + ' in the right hand, ' + fsSong(FS.lv).fl.join(' ') + ' in the left' : fsSongFing(FS.lv, FS.hand)) + ' on ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' Play all three keys together on every word. The hands take turns: left hand, right hand, back and forth.' : '') : '') + (song && FS_SONGS[FS.lv].vid ? ' <button type="button" class="ng-chip fs-watch" data-fsvid="' + FS_SONGS[FS.lv].vid + '">Watch the video</button>' : '') + '</span>';
   // on Learn the three cards say what to do; the hand steps and the step line come back on Practice and Play
   fsEl('fsPath').hidden = FS.tab === 'learn'; fsEl('fsWhat').hidden = FS.tab === 'learn';
-  fsEl('fsSetNoteRow').hidden = song;
+  // a song opens as wide as the other books' music, with only the hands and the button above it (Bryant, Dec 28); its video keeps a button
+  body.classList.toggle('song', song); if (song) { const v = FS_SONGS[FS.lv].vid; fsEl('fsWhat').innerHTML = v ? '<button type="button" class="ng-chip fs-watch" data-fsvid="' + v + '">&#9654; Watch the video</button>' : ''; if (!v) fsEl('fsWhat').hidden = true; if (fsHands(FS.lv).length < 2) fsEl('fsPath').hidden = true; }
+  fsEl('fsSetNoteRow').hidden = song; fsEl('fsSetPdf').hidden = !song;
   const inName = { midi: 'Keyboard (MIDI)', mic: 'Piano (microphone)', screen: 'On-screen keys' }[LPP.input] || 'On-screen keys', noKb = LPP.input === 'midi' && !window.kbConnected;
   fsEl('fsMode').textContent = (song ? 'Black keys ' + fsSongKeys(FS.lv) : 'Note ' + fsName(FS.pc)) + ' · ' + inName + (noKb ? ' · not connected' : '');
   fsEl('fsMode').classList.toggle('warn', noKb);
@@ -13547,15 +13599,15 @@ function fsPop(){
 }
 // The music: one bar per finger (or per interval), its label over it, treble staff for the right hand and bass staff
 // for the left (both when the hands play together), notes spaced by time so the two hands line up.
-function fsMusic(){
-  const host = fsEl('fsStaff'); if (!host) return;
+function fsMusic(on){ // on = how wide a sheet of paper to set it for (songpdf.js): the drawing is handed back and the page is left alone
+  const host = fsEl('fsStaff'); if (!host) return; if (!on) host.hidden = false;
   // the whole piece is written out, with the part being played highlighted (Bryant, Dec 22); a round counts its notes from the
   // part's first one, so skip is how many notes come before it
   const L = fsL(FS.lv), ev = fsEvents(FS.lv), bars = ev.bars, r = FS.run || FS.shown, p0 = FS.part ? FS.part[0] : 0, skip = FS.part ? ev.filter(e => e.bar < p0).length : 0, curI = r && r.cur >= 0 ? r.cur + skip : -1, res = r ? Array(skip).concat(r.res) : [];
   const sp = 10, ink = '#1b1f4b', F = 'font-family="OPA Music" font-size="' + 4 * sp + '"';
   const chordN = Math.max(1, ...ev.map(e => ev.filter(x => x.hand === e.hand && Math.abs(x.t - e.t) < 1e-6).length));
   const staves = [L.rh ? 'rh' : null, L.lh ? 'lh' : null].filter(Boolean), gap = chordN > 1 ? 150 : 100, top0 = ev.some(e => e.lbl) ? 66 : 50;
-  const maxSub = Math.max(...staves.map(h => FS_RHY[L[h]].sub)), barW0 = Math.max(150, 4 * maxSub * 17 + 34), x0 = 58;
+  const maxSub = Math.max(...staves.map(h => FS_RHY[L[h]].sub)), barW0 = Math.max(150, 4 * maxSub * 17 + 34), x0 = 58, wrap = FS.ex === 'song';
   // a bar whose notes carry sharps, flats or naturals gets wider, so each sign sits clear in front of its note
   // (Bryant, Dec 16: do–di was crammed, the signs on top of the noteheads)
   // Bryant (Dec 17): First Steps is for beginners, so every sharp or flat note carries its sign, even when the same
@@ -13567,29 +13619,43 @@ function fsMusic(){
     if (showAcc(e, held)) { n++; accN[e.bar] = Math.max(accN[e.bar], n); } held[e.dia] = e.acc; }); });
   // each note gets room for its notehead, and for its sign in front when it has one, so nothing touches
   const cPad = chordN > 1 ? 12 * (chordN - 1) + 12 : 0; // stacked signs and a notehead across the stem
-  const barWs = accN.map((n, b) => Math.max(chordN > 1 ? 0 : barW0 + 15 * n, notesN[b] * ((n ? 38 : 26) + cPad) + 44 + cPad)), barX = [x0]; barWs.forEach((w, i) => barX.push(barX[i] + w));
-  const W = barX[bars] + 10;
-  const y0 = h => top0 + 4 * sp + staves.indexOf(h) * gap; // bottom line of each staff
+  const barWs = accN.map((n, b) => Math.max(chordN > 1 ? 0 : barW0 + 15 * n, notesN[b] * ((n ? 38 : 26) + cPad) + 44 + cPad)), H = top0 + 4 * sp + (staves.length - 1) * gap + 46 + (ev.some(e => e.ly) ? 10 : 0) + (chordN > 1 ? 34 : 0);
+  // Bryant (Dec 28): "when you're at 1A the music is very, very small", 1C "looks great": a song is written on several lines, as big as
+  // the music in the other books, never on one long strip. n bars to a line, as many as still leave the music big enough
+  const room = on || Math.max(220, (host.clientWidth || host.parentElement.clientWidth || 340) - 4); let per = bars, k = 1;
+  if (wrap) {
+    if (chordN > 1) barWs.forEach((w, b) => { barWs[b] = w - 28; }); else barWs.forEach((w, b) => { let g = 4; staves.forEach(h => { const t = ev.filter(e => e.bar === b && e.hand === h).map(e => e.t); t.forEach((x, i) => { if (i && x - t[i - 1] > 1e-6) g = Math.min(g, x - t[i - 1]); }); }); barWs[b] = Math.max(130, 4 / g * (accN[b] ? 34 : 26) + 34); });
+    const need = n => { let m = 0; for (let b = 0; b < bars; b += n) m = Math.max(m, barWs.slice(b, b + n).reduce((a, w) => a + w, 0)); return room / (m + x0 + 10); };
+    const min = room > 860 ? 1.15 : room > 600 ? .95 : .76;
+    per = [4, 2].find(n => need(n) >= min) || 1; k = Math.min(1.35, need(per));
+    let st = 0; for (let b = 0; b < bars; b += per) { const L = barWs.slice(b, b + per), full = room / k - x0 - 10; st = L.length === per ? full / L.reduce((a, w) => a + w, 0) : Math.min(st || 1, full / L.reduce((a, w) => a + w, 0)); L.forEach((w, i) => { barWs[b + i] = w * st; }); }
+  }
+  const rowOf = b => Math.floor(b / per), rows = Math.ceil(bars / per), barX = Array.from({ length: bars }, (_, b) => barWs.slice(rowOf(b) * per, b).reduce((a, w) => a + w, x0)), endX = b => barX[b] + barWs[b];
+  const W = wrap ? room / k - 6 : endX(bars - 1) + 10, rowH = H + 6;
+  const y0 = (h, b) => top0 + 4 * sp + staves.indexOf(h) * gap + rowOf(b) * rowH; // bottom line of each staff, on the line its bar is written on
   let out = '';
   staves.forEach(h => {
-    const yb = y0(h);
-    for (let i = 0; i < 5; i++) out += '<line x1="6" x2="' + (W - 4) + '" y1="' + (yb - i * sp) + '" y2="' + (yb - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
-    out += '<text x="12" y="' + (h === 'rh' ? yb - sp : yb - 3 * sp) + '" ' + F + ' fill="' + ink + '">' + (h === 'rh' ? '\ue050' : '\ue062') + '</text>';
+    for (let q = 0; q < rows; q++) { const yb = y0(h, q * per), end = wrap ? endX(Math.min(bars, (q + 1) * per) - 1) - 6 : W - 4;
+    for (let i = 0; i < 5; i++) out += '<line x1="6" x2="' + end + '" y1="' + (yb - i * sp) + '" y2="' + (yb - i * sp) + '" stroke="' + ink + '" stroke-width="1.1"/>';
+    out += '<text x="12" y="' + (h === 'rh' ? yb - sp : yb - 3 * sp) + '" ' + F + ' fill="' + ink + '">' + (h === 'rh' ? '\ue050' : '\ue062') + '</text>'; }
   });
-  for (let b = 0; b <= bars; b++) { const x = barX[b] - 6; staves.forEach(h => { out += '<line x1="' + x + '" x2="' + x + '" y1="' + (y0(h) - 4 * sp) + '" y2="' + y0(h) + '" stroke="' + ink + '" stroke-width="' + (b === bars ? 2.4 : 1.1) + '"/>'; }); }
+  const barLine = (x, b, thick) => staves.forEach(h => { out += '<line x1="' + x + '" x2="' + x + '" y1="' + (y0(h, b) - 4 * sp) + '" y2="' + y0(h, b) + '" stroke="' + ink + '" stroke-width="' + (thick ? 2.4 : 1.1) + '"/>'; });
+  for (let b = 0; b < bars; b++) { if (!wrap || b % per) barLine(barX[b] - 6, b); if (b === bars - 1 || (wrap && (b + 1) % per === 0)) barLine(endX(b) - 6, b, b === bars - 1); }
+  // both hands play as one instrument, so one line joins the two staves
+  if (wrap && staves.length > 1) for (let q = 0; q < rows; q++) out += '<line x1="6" x2="6" y1="' + (y0('rh', q * per) - 4 * sp) + '" y2="' + y0('lh', q * per) + '" stroke="' + ink + '" stroke-width="1.4"/>';
   const curBar = r && FS.run === r && r.started ? (r.kind === 'wait' && curI >= 0 ? ev[curI].bar : Math.min(bars - 1, p0 + Math.floor(Math.max(0, r.b || 0) / 4))) : -1;
   for (let bar = 0; bar < bars; bar++) {
     const e = ev.find(x => x.bar === bar && x.hand === staves[0]), x = barX[bar] + 8;
-    out += '<text x="' + x + '" y="' + (top0 - 40) + '" text-anchor="start" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="' + (bar === curBar ? '#c2410c' : '#6b5bd6') + '">' + (bar === curBar ? '\u25B6 ' : '') + (e ? e.lbl : '') + '</text>';
+    out += '<text x="' + x + '" y="' + (top0 - 40 + rowOf(bar) * rowH) + '" text-anchor="start" font-family="Montserrat,system-ui,sans-serif" font-size="16" font-weight="800" fill="' + (bar === curBar ? '#c2410c' : '#6b5bd6') + '">' + (bar === curBar ? '\u25B6 ' : '') + (e ? e.lbl : '') + '</text>';
   }
-  const lbl = h => '<text x="2" y="' + (y0(h) + 30) + '" font-family="Montserrat,system-ui,sans-serif" font-size="11" font-weight="700" fill="#6b6f85">' + (h === 'rh' ? 'RH' : 'LH') + '</text>';
-  if (staves.length > 1) staves.forEach(h => { out += lbl(h); });
+  const lbl = (h, b) => '<text x="2" y="' + (y0(h, b) + 30) + '" font-family="Montserrat,system-ui,sans-serif" font-size="11" font-weight="700" fill="#6b6f85">' + (h === 'rh' ? 'RH' : 'LH') + '</text>';
+  if (staves.length > 1 && !wrap) staves.forEach(h => { out += lbl(h, 0); });
   // the notes, with beams by the beat: one beam for eighths and triplets (with a 3), two for sixteenths
   staves.forEach(h => {
-    const yb = y0(h), base = h === 'rh' ? 30 : 18, w = 1.18 * sp, sub = FS_RHY[L[h]].sub;
+    const base = h === 'rh' ? 30 : 18, w = 1.18 * sp, sub = FS_RHY[L[h]].sub;
     const mine = ev.map((e, i) => [e, i]).filter(([e]) => e.hand === h);
     const xOf = e => { const b = Math.min(bars - 1, Math.floor(e.t / 4 + 1e-9)), w = barWs[b], pad = accN[b] ? 16 + cPad : 0; return barX[b] + pad + ((e.t % 4) / 4) * (w - 28 - pad) + 8; };
-    const yOf = e => yb - (e.dia - base) * sp / 2;
+    const yOf = e => y0(h, e.bar) - (e.dia - base) * sp / 2;
     // stems all one way in a staff: up when the notes sit low, down when high
     const avg = mine.reduce((s2, [e]) => s2 + e.dia - base, 0) / Math.max(1, mine.length), up = avg < 4;
     // Bryant (Dec 17): a chord (notes of one hand at the same time, like the three black keys in Engine Engine) shares
@@ -13599,7 +13665,7 @@ function fsMusic(){
     let held = {}, lastBar = -1;
     groups.forEach(G => {
       G.sort((a, b) => a[0].dia - b[0].dia);
-      const e0 = G[0][0];
+      const e0 = G[0][0], yb = y0(h, e0.bar);
       if (e0.bar !== lastBar) { held = {}; lastBar = e0.bar; }
       const cx = xOf(e0), now = r && FS.run === r && G.some(([, i]) => curI === i);
       const colOf = i => { const st = res[i]; return st === 'ok' ? '#1f8a5b' : st === 'near' ? '#b7791f' : st === 'no' || st === 'miss' ? '#c53030' : now ? '#c2410c' : ink; };
@@ -13621,17 +13687,17 @@ function fsMusic(){
       G.forEach(([e]) => { e._sx = sx; e._tip = tip; e._y = yOf(e); });
       if (!e0.whole) out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + (up ? lo - 1.7 : hi + 1.7) + '" y2="' + tip + '" stroke="' + colOf(G[0][1]) + '" stroke-width="1.2"/>';
       // the One Note Exercise changes finger on every note, so each note carries its finger number, on the side away from the stem
-      if (FS.ex !== 'int') G.slice().reverse().forEach(([e], k) => { out += '<text x="' + (cx + w / 2) + '" y="' + (up ? Math.max(lo, yb) + 17 + k * 12 : Math.min(hi, yb - 4 * sp) - 8 - (G.length - 1 - k) * 12) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-weight="800" fill="' + (now ? '#c2410c' : '#6b5bd6') + '">' + e.f + '</text>'; });
+      if (FS.ex !== 'int') G.slice().reverse().forEach(([e], k) => { out += '<text x="' + (cx + w / 2) + '" y="' + (up ? Math.max(lo, yb) + 17 + k * 12 : Math.min(hi, yb - 4 * sp) - (wrap ? 13 : 8) - (G.length - 1 - k) * 12) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-weight="800" fill="' + (now ? '#c2410c' : '#6b5bd6') + '">' + e.f + '</text>'; });
       // the words under the notes (songs with words), once for a chord, below its fingers
       // with both staves the words make one line under the lower staff, so the rhyme reads in order
-      if (e0.ly) out += '<text x="' + (cx + w / 2) + '" y="' + (staves.length > 1 ? y0(staves[staves.length - 1]) + 40 + (up && h === staves[staves.length - 1] ? (G.length - 1) * 12 : 0) : yb + (h === 'rh' ? 46 + (up ? (G.length - 1) * 12 : 0) : 40)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="13" font-weight="600" fill="' + (now ? '#c2410c' : '#3a3f63') + '">' + e0.ly + '</text>';
+      if (e0.ly) out += '<text x="' + (cx + w / 2) + '" y="' + (staves.length > 1 ? y0(staves[staves.length - 1], e0.bar) + 40 + (up && h === staves[staves.length - 1] ? (G.length - 1) * 12 : 0) : yb + (h === 'rh' ? 46 + (up ? (G.length - 1) * 12 : 0) : 40)) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="13" font-weight="600" fill="' + (now ? '#c2410c' : '#3a3f63') + '">' + e0.ly + '</text>';
     });
     // a whole rest in a bar where this hand waits its turn
-    for (let b = 0; b < bars; b++) if (!mine.some(([e]) => e.bar === b)) out += '<rect x="' + (barX[b] + barWs[b] / 2 - 12) + '" y="' + (yb - 3 * sp) + '" width="' + (1.3 * sp) + '" height="' + (0.55 * sp) + '" fill="' + ink + '"/>'; // a whole rest hangs from the fourth line
+    for (let b = 0; b < bars; b++) if (!mine.some(([e]) => e.bar === b)) out += '<rect x="' + (barX[b] + barWs[b] / 2 - 12) + '" y="' + (y0(h, b) - 3 * sp) + '" width="' + (1.3 * sp) + '" height="' + (0.55 * sp) + '" fill="' + ink + '"/>'; // a whole rest hangs from the fourth line
     // in a song, a beat where this hand waits inside a bar it plays in gets a quarter rest
     if (FS.ex === 'song') for (let b = 0; b < bars; b++) { const inBar = mine.filter(([e]) => e.bar === b); if (!inBar.length) continue;
       for (let k = 0; k < 4; k++) { const t = b * 4 + k; if (inBar.some(([e]) => e.t <= t + 1e-6 && e.t + 1 / e.sub > t + 1e-6)) continue;
-        const rx = xOf({ t }) + 6, ry = yb - 2 * sp; out += '<path d="M' + rx + ' ' + (ry - 15) + 'l6 7-4 6 5 7c-4-2-8 0-5 6-6-4-4-10 1-9l-5-7 4-6z" fill="' + ink + '"/>'; } }
+        const rx = xOf({ t }) + 6, ry = y0(h, b) - 2 * sp; out += '<path d="M' + rx + ' ' + (ry - 15) + 'l6 7-4 6 5 7c-4-2-8 0-5 6-6-4-4-10 1-9l-5-7 4-6z" fill="' + ink + '"/>'; } }
     if (sub > 1) for (let beat = 0; beat < bars * 4; beat++) {
       const grp = mine.filter(([e]) => Math.floor(e.t + 1e-6) === beat); if (grp.length < 2) continue;
       // one straight beam across the beat at the outermost stem tip
@@ -13643,13 +13709,16 @@ function fsMusic(){
       if (sub === 3) out += '<text x="' + ((a + z) / 2) + '" y="' + (up ? tip - 5 : tip + 16) + '" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-size="12" font-style="italic" font-weight="700" fill="' + ink + '">3</text>';
     }
   });
-  const H = top0 + 4 * sp + (staves.length - 1) * gap + 46 + (ev.some(e => e.ly) ? 10 : 0) + (chordN > 1 ? 34 : 0);
-  const band = h => staves.includes(h) ? [y0(h) - 4 * sp, y0(h)] : null;
-  host.innerHTML = '<svg' + mpGeo([{ t: -6, b: H - 2, vt: 0, vb: H, rh: band('rh'), lh: band('lh'), i0: 0, x: barX.map(x => x - 6) }]) + ' viewBox="-6 -8 ' + (W + 6) + ' ' + (H + 8) + '" width="' + (W + 6) + '" height="' + (H + 8) + '" role="img" aria-label="' + fsTitleNow(FS.lv) + '">' + out + '</svg>';
+  const row = q => { const b0 = q * per, b1 = Math.min(bars, b0 + per), t = q * rowH, xs = []; for (let b = b0; b < b1; b++) xs.push(barX[b] - 6); xs.push(endX(b1 - 1) - 6); const band = h => staves.includes(h) ? [y0(h, b0) - 4 * sp, y0(h, b0)] : null; return { t: t - (q ? 0 : 6), b: t + H - 2, vt: t, vb: t + H, rh: band('rh'), lh: band('lh'), i0: b0, x: xs }; };
+  const VH = H + (rows - 1) * rowH + 8; if (on) return { svg: out, x: -6, y: -8, W: W + 6, rows, rowH };
+  host.innerHTML = '<svg' + mpGeo(Array.from({ length: rows }, (_, q) => row(q))) + ' viewBox="-6 -8 ' + (W + 6) + ' ' + VH + '" width="' + (wrap ? room : W + 6) + '" height="' + (wrap ? Math.round(VH * room / (W + 6)) : VH) + '" role="img" aria-label="' + fsTitleNow(FS.lv) + '">' + out + '</svg>';
   host.hidden = false;
   // Bryant (Dec 20): the music fits the screen when it can, shrunk a little rather than scrolled
-  { const sv = host.firstElementChild, av = host.clientWidth - 4, w0 = W + 6; if (sv && av > 100 && w0 > av && w0 <= av * 1.6) { sv.setAttribute('width', av); sv.setAttribute('height', Math.round((H + 8) * av / w0)); } }
-  if (curBar >= 0 && curBar !== FS.scrolledBar) { FS.scrolledBar = curBar; host.scrollTo({ left: Math.max(0, barX[curBar] - (curBar === p0 ? 76 : 30)), behavior: 'smooth' }); }
+  { const sv = host.firstElementChild, av = host.clientWidth - 4, w0 = W + 6; if (!wrap && sv && av > 100 && w0 > av && w0 <= av * 1.6) { sv.setAttribute('width', av); sv.setAttribute('height', Math.round((H + 8) * av / w0)); } }
+  if (wrap) { // the line being played stays in view
+    const at = curBar >= 0 ? rowOf(curBar) : FS.scrolledBar === -1 && FS.part ? rowOf(p0) : -1, body = fsEl('fsBody');
+    if (at >= 0 && at !== FS.scrolledBar) { FS.scrolledBar = at; const t = host.getBoundingClientRect().top + at * rowH * k, z = body.getBoundingClientRect(), dock = body.querySelector('.lpp-dock-top'), top = dock ? Math.max(z.top + 60, dock.getBoundingClientRect().bottom) : z.top + 60, low = Math.min(z.bottom, innerHeight) - 70; if (t < top || t + H * k > low) body.scrollBy({ top: t - top - 14, behavior: 'smooth' }); }
+  } else if (curBar >= 0 && curBar !== FS.scrolledBar) { FS.scrolledBar = curBar; host.scrollTo({ left: Math.max(0, barX[curBar] - (curBar === p0 ? 76 : 30)), behavior: 'smooth' }); }
   else if (curBar < 0 && FS.part && FS.scrolledBar === -1) { FS.scrolledBar = -2; host.scrollLeft = Math.max(0, (barX[p0] - 76) * host.firstElementChild.getBoundingClientRect().width / (W + 6)); }
   // what to say now: the syllable and the finger of the note being played
   const now = fsEl('fsSay'), ce = r && FS.run === r && curI >= 0 ? ev[curI] : null;
@@ -13683,6 +13752,8 @@ function fsKb(){
   if (fsEl('fsRun')) fsEl('fsRun').classList.toggle('on', !!FS.run);
   host.innerHTML = '<div class="lpp-kb-in fs-kb-in" style="width:' + (w * 40) + 'px">' + h + '</div>';
 }
+// turning the phone or changing the window's width sets a song's lines again
+try { let w = 0; new ResizeObserver(() => { const h = fsEl('fsStaff'); if (FS.open && FS.ex === 'song' && h.clientWidth && Math.abs(h.clientWidth - w) > 2) { w = h.clientWidth; fsMusic(); } }).observe(fsEl('fsStaff')); } catch (e) {}
 function fsLight(m, cls){ FS.lit = (FS.lit || []).filter(x => x.m !== m).concat([{ m, cls }]); fsKb(); setTimeout(() => { FS.lit = FS.lit.filter(x => !(x.m === m && x.cls === cls)); fsKb(); }, 320); }
 const fsFeed = (t, cls) => { const f = fsEl('fsFeed'); if (!f) return; f.className = 'ng-feed' + (cls ? ' ' + cls : ''); f.innerHTML = t; };
 // ----- a round: Learn plays it for you, Practice and Play listen to you -----
@@ -13695,7 +13766,7 @@ async function fsStart(kind, bpm){
   FS.run = r; FS.shown = r; FS.scrolledBar = -1; fsEl('fsActions').innerHTML = ''; fsEl('fsCount').textContent = ''; fsEl('fsRun').hidden = false; fsKbShow(true);
   fsMusic(); fsKb();
   if (kind !== 'learn') {
-    if (LPP.input === 'midi' && !window.kbConnected) { fsFeed('Connect your keyboard first: tap the gear at the top.', 'no'); FS.run = null; return; }
+    if (LPP.input === 'midi' && !window.kbConnected) { fsFeed('Connect your keyboard first: tap the gear at the top.', 'no'); FS.run = null; fsEl('fsStopBtn').hidden = true; return; }
     if (LPP.input === 'mic' && !(await lppMicOn())) { if (FS.run === r) FS.run = null; return; }
     if (FS.run !== r) return;
   }
@@ -13768,7 +13839,7 @@ function fsFinish(r){
   else if (r.kind === 'play') { const k = fsKeyOf(r.lv, r.ex, r.hand, r.part) + ':' + r.bpm, prev = d.s[k] || 0; d.s[k] = Math.max(prev, score); if (score >= FS_PASS && prev < FS_PASS) head = 'Star earned! ' + head; }
   else { const pk = fsKeyOf(r.lv, r.ex, r.hand, r.part), prev = d.p[pk] || 0; if (score > prev) { d.p[pk] = score; if (prev) head = 'New best! ' + head; } }
   fsPut(d);
-  if (typeof opaRecord === 'function') opaRecord(r.ex === 'song' ? 'songs-' + (r.kind === 'play' ? 'play' : 'practice') : 'first-steps', r.ex === 'song' ? 'Book 1A, ' + FS_SONGS[r.lv].t + ', ' + fsHandNm(r.lv, r.hand).toLowerCase() + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM') : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L) + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input });
+  if (typeof opaRecord === 'function') opaRecord(r.ex === 'song' ? 'songs-' + (r.kind === 'play' ? 'play' : 'practice') : 'first-steps', r.ex === 'song' ? 'Milestone 1A, ' + FS_SONGS[r.lv].t + ', ' + fsHandNm(r.lv, r.hand).toLowerCase() + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM') : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L) + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input });
   fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + head + '</b><span>' + on + ' of ' + N + ' notes right on time' + (near ? ', ' + near + ' a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong or extra' : '') + '.' + (own ? ' The stars are for the pieces in Learn.' : r.kind === 'play' ? ' ' + FS_PASS + '% earns the star.' : ' ' + FS_PASS + '% finishes this step.') + '</span></div></div>' + (own ? '' : fsNextBtn(r, score)) + '<button type="button" class="' + (score >= FS_PASS ? 'id-plain' : 'id-main') + '" data-fsagain="1">Try again</button>';
   fsFeed(''); fsPop();
 }
@@ -13794,7 +13865,7 @@ function fsWaitDone(r){
   FS.run = null; try { lppMicOff(); } catch (e) {}
   const d = fsGet(), k = fsKeyOf(r.lv, r.ex, r.hand, r.part); if (r.part !== 'mine') { d.p[k] = Math.max(d.p[k] || 0, FS_PASS); fsPut(d); }
   const L = fsL(r.lv, r.ex);
-  if (typeof opaRecord === 'function') opaRecord(r.ex === 'song' ? 'songs-practice' : 'first-steps', (r.ex === 'song' ? 'Book 1A, ' + FS_SONGS[r.lv].t + ', ' + fsHandNm(r.lv, r.hand).toLowerCase() : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L)) + ', practice, no clock', r.wrong, null, { wrong: r.wrong, input: LPP.input });
+  if (typeof opaRecord === 'function') opaRecord(r.ex === 'song' ? 'songs-practice' : 'first-steps', (r.ex === 'song' ? 'Milestone 1A, ' + FS_SONGS[r.lv].t + ', ' + fsHandNm(r.lv, r.hand).toLowerCase() : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L)) + ', practice, no clock', r.wrong, null, { wrong: r.wrong, input: LPP.input });
   fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">&#10003;</span><div><b>' + (r.wrong ? 'Through it, ' + r.wrong + ' wrong ' + (r.wrong === 1 ? 'note' : 'notes') : 'Clean, no wrong notes') + '</b><span>Practice has no score. Now play it in time.</span></div></div>' +
     '<button type="button" class="id-main lpp-next" data-fsdo="play:' + r.hand + '">Play it in time</button><button type="button" class="id-plain" data-fsagain="1">Practice again</button>';
   fsFeed(''); fsPop();
@@ -13823,6 +13894,7 @@ document.addEventListener('click', e => {
   const go = q('[data-fsgo]'); if (go) { fsStop(true); const [h, st] = go.dataset.fsgo.split(':'); FS.hand = h; FS.handMine = false; FS.tab = st; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); return; }
   const pp = q('[data-fspair]'); if (pp) { FS.pair = Number(pp.dataset.fspair); try { localStorage.setItem('fsPair', String(FS.pair)); } catch (er) {} fsRender(); return; }
   if (q('#fsClose') || q('#fsShade')) { fsClose(); return; }
+  if (q('[data-fspdf]')) { songPdfSave('fs', q('[data-fspdf]')); return; }
   if (q('#fsSetBtn') || q('#fsMode')) { FS.set = !FS.set; fsPop(); if (FS.set) fsEl('fsBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (q('#fsSetDone')) { FS.set = false; fsPop(); return; }
   // Bryant (Dec 21): the same as the scale pages. Learn shows the stars; Practice goes straight to the music and keys
@@ -14040,7 +14112,7 @@ function gmSayNum(n){ try { tpCntPlay(GM_WORD[n], audio().currentTime + 0.12, 1)
 function gmSayLetter(L){ try {
   if (!annOn || !annBuf) return; const c = ANN_CLIPS[L.toLowerCase().replace('♯', ' sharp')], a = audio(); if (!c) return;
   if (!annOut) { annOut = a.createGain(); annOut.connect(masterOut()); }
-  annOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+  annOut.gain.value = Math.min(1, Number(vol.value) * 1.1) * VC_LV;
   const s = a.createBufferSource(); s.buffer = annBuf; s.connect(annOut); s.start(a.currentTime + 0.02, Math.max(0, c[0] - 0.03), c[1] + 0.06);
 } catch (e) {} }
 // ----- pieces of a screen -----
@@ -15584,7 +15656,7 @@ function tpHeldPlay(word, compound, T){
   const buf = tpHeld[tpHeldKey(word, compound, rhBpm())]; if (!buf) return false;
   const a = audio(); if (T < a.currentTime - 0.02) return true;
   const src = a.createBufferSource(), g = a.createGain(); src.buffer = buf;
-  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5); src.connect(g); g.connect(cntOutput());
+  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5) * VC_LV; src.connect(g); g.connect(cntOutput());
   src.start(Math.max(a.currentTime, T - 0.01));
   return true;
 }
@@ -15592,9 +15664,9 @@ function cntOutput(){ if (!window.cntOut) { window.cntOut = audio().createGain()
 function tpCntPlay(word, T, maxDur, srcs){
   if (!tpCntBufs || !tpCntBufs[word]) return false;
   const a = audio(); if (T < a.currentTime - 0.02) return true;
-  const src = a.createBufferSource(), g = a.createGain(); src.buffer = tpCntBufs[word];
-  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5); src.connect(g); g.connect(cntOutput());
-  const st = Math.max(a.currentTime, T - (TP_CNT_LEAD[word] || 0.02)); src.start(st); src.stop(st + Math.max(0.1, Math.min(src.buffer.duration, maxDur + (TP_CNT_LEAD[word] || 0))));
+  const src = a.createBufferSource(); src.buffer = tpCntBufs[word];
+  const st = Math.max(a.currentTime, T - (TP_CNT_LEAD[word] || 0.02));
+  vcFade(src, cntOutput(), Math.min(1.6, Number(vol.value) * 1.5) * VC_LV, st, Math.max(0.1, Math.min(src.buffer.duration, maxDur + (TP_CNT_LEAD[word] || 0))));
   if (srcs) srcs.push(src);
   return true;
 }
@@ -19287,7 +19359,14 @@ addEventListener('load', opaStartOnce);
 <script src="songbooks4.js"></script>
 <script src="songbooks5.js"></script>
 <script src="songbooks6.js"></script>
+<script src="songbooks7.js"></script>
+<script src="songbooks8.js"></script>
+<script src="songbooks9.js"></script>
+<script src="songbooks10.js"></script>
+<script src="songbooks11.js"></script>
+<script src="songbooks12.js"></script>
 <script src="songs.js"></script>
+<script src="songpdf.js"></script>
 <script src="improv.js"></script>
 
 <div class="fs-vpage" id="fsVPage" hidden role="dialog" aria-modal="true" aria-labelledby="fsVTitle">

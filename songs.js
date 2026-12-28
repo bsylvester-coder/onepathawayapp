@@ -15,7 +15,8 @@ const sgEl = id => document.getElementById(id), sgSong = () => SG_BOOKS[SONGS.bo
 const sgEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const sgPretty = nm => nm.replace('b', '♭').replace('#', '♯');
 const sgNames = S => keyNames(HOUSES.findIndex(h => h.name === (S.minor ? 'Aeolian (natural minor)' : 'Ionian (Major)')), SONGS.pc);
-const sgTab = B => B.tab || (B.sec ? B.id : ''), sgSec = B => (B.tab ? B.tab + ', ' : '') + (B.sec || 'Book ' + B.id), sgTabs = () => [...new Set(SG_BOOKS.map(sgTab))];
+// Bryant (Dec 28): the books are called Milestones now, Milestone 1A to Milestone 6E
+const sgTab = B => B.tab || (B.sec ? B.id : ''), sgSec = B => (B.tab ? B.tab + ', ' : '') + (B.sec || 'Milestone ' + B.id), sgTabs = () => [...new Set(SG_BOOKS.map(sgTab))];
 // How long a letter lasts, in beats. e2 is one of the notes of a group, like five in the time of four: a length, then the group.
 const SG_LEN = { '': 1, h: 2, d: 3, w: 4, o: 6, q: 1.5, t: .75, e: .5, s: .25, u: .375, i: .125, j: .0625, a: .1875, m: 3.5, n: 1.75, z: .875, x: 1 / 3, y: 2 / 3, k: 1 / 6, l: 1 / 12, g: 4 / 3 };
 const SG_THREE = { x: 'e', y: '', k: 's', l: 'i', g: 'h' }, SG_DOTS = { d: 1, o: 1, q: 1, t: 1, u: 1, a: 1, m: 2, n: 2, z: 2 };
@@ -116,25 +117,25 @@ if (SG_TUTOR_ON) [['Part 1', '5:23'], ['Part 2', '5:52'], ['Part 3', '12:39']].f
 const sgOver = (b, n) => sgBest(b, n) >= (SG_BOOKS[b].fs ? 3 : 1);
 const sgCount = b => SG_BOOKS[b].songs.filter((S, n) => sgOver(b, n)).length;
 const sgWhole = b => sgCount(b) === SG_BOOKS[b].songs.length;
-const sgLv = B => B.id[0], sgShort = B => B.tab ? B.sec.replace(/^Level /, B.tab + ' ') : B.sec || B.id;
+const sgLv = B => B.lv || B.id[0], sgShort = B => B.tab ? B.sec.replace(/^Milestone /, B.tab + ' ') : B.sec || B.id;
 // Bryant (Dec 25): "a shelf of stars, and then for every book that they complete, they'll see like a big star ... a trophy shelf, but
 // something different". A case with the night sky in it: finished books shine from the left, then come the places still to light.
 function sgCase(){
   const all = SG_BOOKS.map((B, b) => b).filter(b => SG_BOOKS[b].songs), lit = all.filter(sgWhole), wide = sgWide(sgEl('sgLand')), room = Math.max(4, Math.min(9, Math.floor((wide - 24) / (wide < 520 ? 76 : 106))));
-  const next = all.filter(b => !sgWhole(b) && !sgTab(SG_BOOKS[b])).slice(0, Math.max(1, room - lit.length));
+  const next = all.filter(b => !sgWhole(b) && sgTab(SG_BOOKS[b]) === SONGS.tab).slice(0, Math.max(1, room - lit.length));
   const star = (b, on) => { const B = SG_BOOKS[b], n = sgCount(b), N = B.songs.length; return '<li' + (on ? ' class="on"' : n ? ' class="go"' : '') + '><button type="button" data-sgshow="' + b + '" aria-label="' + sgSec(B) + (on ? ', finished' : ', ' + n + ' of ' + N + ' songs done') + '">' + KP_STAR.replace('<svg', '<svg aria-hidden="true"') + '<b>' + sgShort(B) + '</b></button></li>'; };
-  return '<section class="sg-case" aria-label="Star case"><div class="sg-case-top"><h3>Star Case</h3><span>' + (lit.length ? lit.length + (lit.length === 1 ? ' book finished' : ' books finished') : 'Finish a book, light a star') + '</span></div><ul>' + lit.map(b => star(b, true)).join('') + next.map(b => star(b, false)).join('') + '</ul></section>';
+  return '<section class="sg-case" aria-label="Star case"><div class="sg-case-top"><h3>Star Case</h3><span>' + (lit.length ? lit.length + (lit.length === 1 ? ' milestone finished' : ' milestones finished') : 'Finish a milestone, light a star') + '</span></div><ul>' + lit.map(b => star(b, true)).join('') + next.map(b => star(b, false)).join('') + '</ul></section>';
 }
 function sgLandRender(){
   const box = sgEl('sgLand'); if (!box) return; if (!sgTabs().includes(SONGS.tab)) SONGS.tab = '';
-  const card = (B, b) => lvCard(B.tab ? B.sec : sgSec(B), B.songs.length + (B.fs ? ' songs · ' : B.tab ? ' pieces · ' : B.sec ? ' ' : ' folk songs · ') + B.what, B.c, B.songs.map((S, i) => { const n = sgBest(b, i); if (S.fs) { const [k, tot] = sgFs(S); return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + k + ' of ' + tot + ' steps done' }); } return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + SG_BY[S.by].toLowerCase() + ', ' + n + (n === 1 ? ' star' : ' stars') }); }), { kick: B.tab || (B.sec ? 'Songs' : 'Song Book'), start: true, dots: B.songs.map((S, i) => sgOver(b, i)), extra: B.fs ? FS_VIDEOS.map(v => '<button type="button" class="sg-watch" data-fsvid="' + v.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Watch Engine Engine Number 9 <b>' + v.d + '</b></span></button>').join('') : '' });
+  const card = (B, b) => lvCard(B.tab ? B.sec : sgSec(B), B.songs.length + (B.fs ? ' songs · ' : B.tab === 'Classical' ? ' pieces · ' : ' songs · ') + B.what, B.c, B.songs.map((S, i) => { const n = sgBest(b, i); if (S.fs) { const [k, tot] = sgFs(S); return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + k + ' of ' + tot + ' steps done' }); } return lvRow('data-sgsong="' + b + ':' + i + '"', i, S.t, S.t, '', [0, .34, .67, 1][n], { label: 'Song ' + (i + 1) + ', ' + sgEsc(S.t) + ', ' + SG_BY[S.by].toLowerCase() + ', ' + n + (n === 1 ? ' star' : ' stars') }); }), { kick: B.tab || (B.sec ? 'Songs' : 'Folk songs'), start: true, dots: B.songs.map((S, i) => sgOver(b, i)), extra: B.fs ? FS_VIDEOS.map(v => '<button type="button" class="sg-watch" data-fsvid="' + v.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Watch Engine Engine Number 9 <b>' + v.d + '</b></span></button>').join('') : '' });
   // one book at a time, so the page stays short however many books there are: pick a level, then a book, and its songs open under it
   const mine = SG_BOOKS.map((B, b) => b).filter(b => SG_BOOKS[b].songs && sgTab(SG_BOOKS[b]) === SONGS.tab), first = l => l.find(b => !sgWhole(b)) ?? l[0];
-  if (!mine.includes(SONGS.show)) SONGS.show = first(mine); const on = SG_BOOKS[SONGS.show], lvs = SONGS.tab ? [] : [...new Set(mine.map(b => sgLv(SG_BOOKS[b])))], row = SONGS.tab ? mine : mine.filter(b => sgLv(SG_BOOKS[b]) === sgLv(on));
+  if (!mine.includes(SONGS.show)) SONGS.show = first(mine); const on = SG_BOOKS[SONGS.show], lvs = [...new Set(mine.map(b => sgLv(SG_BOOKS[b])))], row = mine.filter(b => sgLv(SG_BOOKS[b]) === sgLv(on));
   const pick = lvs.length > 1 ? '<div class="sg-lvs" role="group" aria-label="Level"><span>Level</span>' + lvs.map(l => '<button type="button" data-sgshow="' + first(mine.filter(b => sgLv(SG_BOOKS[b]) === l)) + '" aria-pressed="' + (l === sgLv(on)) + '" aria-label="Level ' + l + '">' + l + '</button>').join('') + '</div>' : '';
-  const tiles = mine.length > 1 ? '<div class="sg-row" role="group" aria-label="' + (SONGS.tab ? SONGS.tab + ' levels' : 'Books') + '" style="--n:' + Math.max(5, row.length) + '">' + row.map(b => { const B = SG_BOOKS[b], n = sgCount(b), N = B.songs.length; return '<button type="button" data-sgshow="' + b + '" style="--c:' + B.c + ';--p:' + Math.round(100 * n / N) + '%" aria-pressed="' + (b === SONGS.show) + '" aria-label="' + sgSec(B) + ', ' + n + ' of ' + N + ' songs done"><b>' + (B.tab ? B.id.slice(1) : B.id) + '</b><i>' + (n === N ? LV_STAR : '<u></u>') + '</i></button>'; }).join('') + '</div>' : '';
+  const tiles = mine.length > 1 ? '<div class="sg-row" role="group" aria-label="' + (SONGS.tab ? SONGS.tab + ' milestones' : 'Milestones') + '" style="--n:' + Math.max(5, row.length) + '">' + row.map(b => { const B = SG_BOOKS[b], n = sgCount(b), N = B.songs.length; return '<button type="button" data-sgshow="' + b + '" style="--c:' + B.c + ';--p:' + Math.round(100 * n / N) + '%" aria-pressed="' + (b === SONGS.show) + '" aria-label="' + sgSec(B) + ', ' + n + ' of ' + N + ' songs done"><b>' + (B.tab ? B.id.slice(1) : B.id) + '</b><i>' + (n === N ? LV_STAR : '<u></u>') + '</i></button>'; }).join('') + '</div>' : '';
   const tut = !SG_TUTOR_ON || SONGS.tab !== 'Gospel' ? '' : lvCard(SG_TUTOR, 'Watch, then play it', '#b06ad6', SC_VIDEOS.filter(v => v.set === SG_TUTOR).map((v, i) => lvRow('data-fsvid="' + v.id + '"', i, v.t, v.t + ' <b>' + v.d + '</b>', '', 0, { plain: true, label: SG_TUTOR + ', ' + v.t.toLowerCase() + ', ' + v.d })), { kick: 'Video lessons' });
-  box.innerHTML = sgCase() + '<div class="sg-tabs" role="tablist" aria-label="Song books and sections">' + sgTabs().map(t => '<button type="button" role="tab" data-sgtab="' + t + '" aria-selected="' + (t === SONGS.tab) + '"' + (t === SONGS.tab ? ' class="on"' : '') + '>' + (t || 'Books') + '</button>').join('') + '</div>' + pick + tiles + tut + card(on, SONGS.show);
+  box.innerHTML = sgCase() + '<div class="sg-tabs" role="tablist" aria-label="Milestones and sections">' + sgTabs().map(t => '<button type="button" role="tab" data-sgtab="' + t + '" aria-selected="' + (t === SONGS.tab) + '"' + (t === SONGS.tab ? ' class="on"' : '') + '>' + (t || 'Milestones') + '</button>').join('') + '</div>' + pick + tiles + tut + card(on, SONGS.show);
 }
 // the place kept for a reload holds the piece by name, so it opens the same one after pieces move
 SONGS.placeId = () => sgId(SONGS.book, SONGS.n);
@@ -175,8 +176,9 @@ const sgIn = (e, M) => !SONGS.part || (e.bar >= SONGS.part[0] && e.bar <= SONGS.
 // The card's width. An empty music box is hidden (.kb-staff:empty), so before the first drawing it measures 0: the box around it has the width.
 const sgWide = host => host.clientWidth || host.parentNode.clientWidth || Math.min(innerWidth, 980) - 40;
 const SG_WIDE = d => d < .3 ? 17 : d < .4 ? 18 : d < .7 ? 20 : d < 1 ? 23 : d < 1.4 ? 27 : d < 1.8 ? 33 : d < 2.5 ? 40 : d < 3.5 ? 48 : 56;
-function sgStaff(){
-  const host = sgEl('sgStaff'), S = sgSong(), box = Math.max(200, sgWide(host) - 20), key = [SONGS.book, SONGS.n, SONGS.pc, box, SONGS.hand, SONGS.part].join(), fresh = !SONGS.lay || SONGS.lay.key !== key, lay = fresh ? SONGS.lay = { key, M: sgMusic(S, SONGS.pc), parts: [] } : SONGS.lay, M = lay.M;
+// on = how wide a sheet of paper to set it for (songpdf.js): the drawing is handed back and the page is left alone
+function sgStaff(on){
+  const host = sgEl('sgStaff'), S = sgSong(), box = on || Math.max(200, sgWide(host) - 20), key = [SONGS.book, SONGS.n, SONGS.pc, box, SONGS.hand, SONGS.part].join(), fresh = !SONGS.lay || SONGS.lay.key !== key, lay = fresh ? SONGS.lay = { key, M: sgMusic(S, SONGS.pc), parts: [] } : SONGS.lay, M = lay.M;
   const wide = box > 640, sp = 10, ink = '#1b1f4b', wf = wide ? 12.5 : 11.5, w = 11.8, own = S.k != null, sigN = Math.abs(M.sig);
   const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', Fs = 'font-family="OPA Music" font-size="26"', clef = 46 + (sigN ? sigN * 9 + 3 : 0), first = M.pick ? 1 : 0, T = 'font-family="Montserrat,system-ui,sans-serif"', B = SG_BOOKS[SONGS.book], near = (a, b) => Math.abs(a - b) < 1e-6, starter = B.was === '1A';
   const two = M.hands.length > 1, words = !!S.w, wordW = e => (e.w || '').length * wf * .56, stepOf = (e, h, t) => e.dia - (M.bass(h, t) ? 18 : 30), Y = st => -st * sp / 2;
@@ -208,7 +210,7 @@ function sgStaff(){
     if (!own && !wide) { const n = Math.max(...whole.map((c, b) => c.need + (b === first ? 20 : 0) + (first && b === 1 ? whole[0].need : 0))); if (n > room(k)) k = Math.max(.62, Math.min(k, box / (n + clef + 26))); }
     // a bar too full for one line goes on to the next line, cut between two beats
     let cols = whole; const full = own ? whole.filter(c => c.need > room(k)).length : 0;
-    if (full && wide) { const most = Math.max(...whole.map(c => c.need)); k = Math.max(.95, Math.min(k, box / (most + clef + 26))); }
+    if (full && wide) { const most = Math.max(...whole.map(c => c.need)); k = Math.max(on ? box / 1080 : .95, Math.min(k, box / (most + clef + 26))); }
     if (own && whole.some(c => c.need > room(k))) cols = whole.flatMap(c => { if (c.need <= room(k)) return [c]; const u = M.beat * (M.beat > 1 ? 1 : M.m % 2 ? 1 : 2), cuts = []; for (const step of [u, M.beat, M.beat / 2, M.beat / 4]) { const units = Math.max(1, Math.round((c.t1 - c.t0) / step)); for (let n = Math.min(units, Math.ceil(c.need / room(k))); n <= units; n++) { const e = Array.from({ length: n + 1 }, (_, i) => c.t0 + Math.round(units * i / n) * step), P = e.slice(1).map((z, i) => column(c.b, e[i], i === n - 1 ? c.t1 : z)); cuts.push(P); if (P.every(p => !p.at.length || p.need <= room(k))) return P.filter(p => p.at.length); } } return cuts.pop().filter(p => p.at.length); });
     cols.forEach((c, i) => { c.open = !i || cols[i - 1].b !== c.b; c.shut = i === cols.length - 1 || cols[i + 1].b !== c.b; });
     // a clef that changes on a bar line stands before the line
@@ -218,6 +220,8 @@ function sgStaff(){
     let per = 4; if (!wide) per = 2; else { let n = 0, bad = 0; for (let b = first; b < C; b += 4) { n++; if (!fits(b, Math.min(C, b + 4) - 1)) bad++; } if (bad > n / 3) per = 2; }
     if (cols !== whole) { let a = first; while (a < C) { let z = a; while (z + 1 < C && z + 1 - a < per && fits(a, z + 1)) z++; lines.push([a, z]); a = z + 1; } }
     else for (let b = first; b < C; b += per) group(b, Math.min(C, b + per) - 1);
+    // one bar never stands alone at the end after a line of three or more
+    { const q = lines.length - 1; if (q > 0 && lines[q][0] === lines[q][1] && lines[q - 1][1] - lines[q - 1][0] > 1) { lines[q - 1][1]--; lines[q][0]--; } }
     if (first && lines.length) lines[0][0] = 0; if (!lines.length) lines.push([0, 0]);
     M.dr.concat(M.rests).forEach(c => { c.cell = cols.findIndex(q => q.b === c.bar && (c.full ? 1 : c.t > q.t0 - 1e-4 && (c.t < q.t1 - 1e-4 || q.shut))); });
     // how high and how low the stems, beams and fingers reach, so that the lines keep clear of each other (0 is a staff's bottom line)
@@ -312,6 +316,7 @@ function sgStaff(){
     lay.parts[L] = { state, svg: out, was }; return out;
   });
   function tie(x1, x2, y, dn){ const b = dn ? 1 : -1, m = (x1 + x2) / 2, d = Math.min(9, 4 + (x2 - x1) / 12); return '<path d="M' + x1 + ' ' + y + 'Q' + m + ' ' + (y + b * d) + ' ' + x2 + ' ' + y + 'Q' + m + ' ' + (y + b * (d + 2.6)) + ' ' + x1 + ' ' + y + 'z" fill="' + ink + '"/>'; }
+  if (on) return { W, sizes, parts };
   // only the lines that changed are drawn again, so a long song stays quick on a phone
   const H = lay.H, head = '<svg viewBox="0 0 ' + (W + 2) + ' ' + H + '" width="100%" role="img" aria-label="' + sgEsc(S.t) + ', sheet music">', svg = host.firstElementChild;
   if (svg && SONGS.head === head && svg.children.length === parts.length) parts.forEach((p, i) => { if (p !== SONGS.parts[i]) svg.children[i].innerHTML = p; });
@@ -467,7 +472,7 @@ function sgLearn(){
 }
 function sgOpts(){
   const chip = (k, v, on, t) => '<button type="button" class="ng-chip' + (on ? ' on' : '') + '" data-sgopt="' + k + ':' + v + '" aria-pressed="' + on + '">' + t + '</button>', row = (t, k, on) => '<div class="ng-row"><span class="field-label">' + t + '</span>' + chip(k, 1, on, 'On') + chip(k, 0, !on, 'Off') + '</div>';
-  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 && !sgSong().sig ? row('Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button>';
+  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 && !sgSong().sig ? row('Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button><button type="button" class="id-plain" data-sgopt="pdf:1">Download PDF</button>';
 }
 function sgSheet(v){
   const s = sgEl('sgSheet'); if (!s) return; s.hidden = !v; sgEl('sgShade').hidden = v !== 'learn'; s.classList.toggle('tall', v === 'learn'); document.documentElement.classList.toggle('lpp-open', v === 'learn'); sgEl('sgSheetT').textContent = v === 'learn' ? 'Learn' : 'Options';
@@ -483,7 +488,7 @@ sgEl('libSongs').addEventListener('click', e => {
   else if (D.sgwhole) { sgStop(true); sgPick(sgRows('performance')[0]); sgRender(); }
   else if (D.sggroup) { SONGS.group = D.sggroup; sgLearn(); }
   else if (D.sgstar) { const [i, bpm] = D.sgstar.split(':').map(Number); sgStop(true); sgPick(sgRows(SONGS.group)[i], bpm); sgRender(); sgStart('wait'); }
-  else if (D.sgopt) { const [k, v] = D.sgopt.split(':'), on = v === '1'; if (k === 'kb') { if (window.connectKeyboard) window.connectKeyboard(); return; } if (k === 'drums') setDrums(on); else SONGS[k] = on; if (k === 'mic' && !on) lppMicOff(); sgOpts(); }
+  else if (D.sgopt) { const [k, v] = D.sgopt.split(':'), on = v === '1'; if (k === 'kb') { if (window.connectKeyboard) window.connectKeyboard(); return; } if (k === 'pdf') { songPdfSave('song', t); return; } if (k === 'drums') setDrums(on); else SONGS[k] = on; if (k === 'mic' && !on) lppMicOff(); sgOpts(); }
   else if (D.sgk) { const [k, v] = D.sgk.split(':'); if (k === 'key') { sgStop(true); SONGS.pc = (SONGS.pc + Number(v) + 12) % 12; SONGS.done = null; sgSay(''); sgAct(''); sgRender(); } else { const was = SONGS.run && SONGS.run.kind === 'play'; if (was) sgStop(); SONGS.bpm = Math.max(40, Math.min(160, SONGS.bpm + Number(v))); sgEl('sgBpm').textContent = SONGS.bpm; } }
   else if (t.id === 'sgPlay') { if (SONGS.run) sgStop(); else sgStart('play'); }
   else if (t.id === 'sgPracB') sgStart('wait');
