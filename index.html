@@ -5339,6 +5339,16 @@ const VC_CLIPS = {
 // where each word's vowel starts in its clip (seconds): the clip starts that much before the beat, so the vowel lands on it
 const VC_LEAD = [0.03, 0.08, 0.02, 0.03];
 let vcBufs = null, vcLoading = null, vcOut = null;
+// Bryant (Dec 28, on a call): "the voice sounds like it's clipping a little bit". The recordings are clean, but they were
+// played right up against the loudest the sound can go, far over the drums, and a word was chopped off flat when the beat was
+// short. The counts, names and foods now play at VC_LV of what it did, clear of the
+// limiter and still well over the drums, and a word that has to stop early fades out.
+const VC_LV = 0.65;
+function vcFade(src, to, lv, st, len){
+  const g = audio().createGain(), full = len >= src.buffer.duration - 0.005, f = Math.min(full ? 0.01 : 0.06, len / 3);
+  g.gain.setValueAtTime(lv, st); g.gain.setValueAtTime(lv, st + len - f); g.gain.linearRampToValueAtTime(0, st + len);
+  src.connect(g); g.connect(to); src.start(st); src.stop(st + len + 0.01);
+}
 function vcLoad(){
   if (vcBufs || vcLoading) return;
   const a = audio();
@@ -5431,8 +5441,8 @@ function onAudioTime(T, f){
 function vcClip(i, at, q, srcs){
   const a = audio(); if (!vcBufs || !vcOut || !voiceOn) return false;
   const st = Math.max(a.currentTime, at - VC_LEAD[i]); if (at < a.currentTime - 0.03) return true;
-  const src = a.createBufferSource(); src.buffer = vcBufs[i]; src.connect(vcOut);
-  src.start(st); src.stop(st + Math.min(vcBufs[i].duration, q * 0.95)); srcs.push(src);
+  const src = a.createBufferSource(); src.buffer = vcBufs[i];
+  vcFade(src, vcOut, 1, st, Math.min(vcBufs[i].duration, q * 0.95)); srcs.push(src);
   return true;
 }
 // stops count words already scheduled once that playing has ended (paused, left the level, Stop)
@@ -5576,7 +5586,7 @@ function voiceCount(T, q, label, alive, n){
   const tok = String(++vcTok); el.dataset.vc = tok;
   vcLoad();
   if (!vcOut) { vcOut = a.createGain(); vcOut.connect(masterOut()); }
-  vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+  vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1) * VC_LV;
   const srcs = [];
   pick.forEach((i, j) => {
     const w = VC_SHOW[i], at = T - (cnt - j) * q, ms = (at - a.currentTime) * 1000;
@@ -5607,7 +5617,7 @@ function voiceCountRepeat(T, q, alive){
   const a = audio(), el = vcBox(), tok = String(++vcTok); el.dataset.vc = tok;
   vcLoad(); try { if (typeof tpCntLoad === 'function') tpCntLoad(); } catch (e) {}
   if (!vcOut) { vcOut = a.createGain(); vcOut.connect(masterOut()); }
-  vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+  vcOut.gain.value = Math.min(1, Number(vol.value) * 1.1) * VC_LV;
   [['1', 'One', 8], ['2', 'Two', 7], ['3', 'Three', 6], ['4', 'Four', 5], ['Ready', 2, 3], ['Set', 'Set', 2], ['Go!', 3, 1]].forEach(([show, w, back]) => {
     const at = T - back * q, ms = (at - a.currentTime) * 1000;
     if (ms < -60) return;
@@ -5616,8 +5626,8 @@ function voiceCountRepeat(T, q, alive){
       if (typeof w === 'string') { try { if (typeof tpCntPlay === 'function') tpCntPlay(w, at, q * 0.95); } catch (e) {} return; }
       if (w < 0 || !vcBufs || !vcOut) return;
       const st = at - VC_LEAD[w]; if (st < a.currentTime) return;
-      const src = a.createBufferSource(); src.buffer = vcBufs[w]; src.connect(vcOut);
-      src.start(st); src.stop(st + Math.min(vcBufs[w].duration, q * 0.95));
+      const src = a.createBufferSource(); src.buffer = vcBufs[w];
+      vcFade(src, vcOut, 1, st, Math.min(vcBufs[w].duration, q * 0.95));
     }, Math.max(0, ms - 350));
     onAudioTime(at, () => {
       if (!alive() || el.dataset.vc !== tok) return;
@@ -5732,7 +5742,7 @@ function announce(at, txt, alive, say){
   if (seq) setTimeout(() => {
     if (!alive() || !annOn || !annBuf || at < a.currentTime - 0.05) return;
     if (!annOut) { annOut = a.createGain(); annOut.connect(masterOut()); }
-    annOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+    annOut.gain.value = Math.min(1, Number(vol.value) * 1.1) * VC_LV;
     let t = Math.max(at, a.currentTime + 0.02);
     seq.forEach(k => {
       const [off, d] = ANN_CLIPS[k], src = a.createBufferSource();
@@ -10464,7 +10474,7 @@ function ngClickStop(){ if (ngClk) { clearInterval(ngClk.timer); ngClk = null; }
 function ngClickStart(){
   ngClickStop();
   if (!NG.timed || !ngClickOn()) return; // Practice: no metronome (Bryant, Dec 22)
-  const c = { next: audio().currentTime + 0.1, n: 0 };
+  const c = { next: audio().currentTime + 0.3, n: 0 }; // room for the sound to wake, so the start of "One" isn't lost
   // the voice counts the first four clicks of a round (Bryant, Dec 17)
   { const q0 = 60 / ngClickBpm(); voiceCount(c.next + 4 * q0, q0, '', () => ngClk === c && NG.on && !NG.paused, 4); }
   c.timer = setInterval(() => {
@@ -14040,7 +14050,7 @@ function gmSayNum(n){ try { tpCntPlay(GM_WORD[n], audio().currentTime + 0.12, 1)
 function gmSayLetter(L){ try {
   if (!annOn || !annBuf) return; const c = ANN_CLIPS[L.toLowerCase().replace('♯', ' sharp')], a = audio(); if (!c) return;
   if (!annOut) { annOut = a.createGain(); annOut.connect(masterOut()); }
-  annOut.gain.value = Math.min(1, Number(vol.value) * 1.1);
+  annOut.gain.value = Math.min(1, Number(vol.value) * 1.1) * VC_LV;
   const s = a.createBufferSource(); s.buffer = annBuf; s.connect(annOut); s.start(a.currentTime + 0.02, Math.max(0, c[0] - 0.03), c[1] + 0.06);
 } catch (e) {} }
 // ----- pieces of a screen -----
@@ -15584,7 +15594,7 @@ function tpHeldPlay(word, compound, T){
   const buf = tpHeld[tpHeldKey(word, compound, rhBpm())]; if (!buf) return false;
   const a = audio(); if (T < a.currentTime - 0.02) return true;
   const src = a.createBufferSource(), g = a.createGain(); src.buffer = buf;
-  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5); src.connect(g); g.connect(cntOutput());
+  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5) * VC_LV; src.connect(g); g.connect(cntOutput());
   src.start(Math.max(a.currentTime, T - 0.01));
   return true;
 }
@@ -15592,9 +15602,9 @@ function cntOutput(){ if (!window.cntOut) { window.cntOut = audio().createGain()
 function tpCntPlay(word, T, maxDur, srcs){
   if (!tpCntBufs || !tpCntBufs[word]) return false;
   const a = audio(); if (T < a.currentTime - 0.02) return true;
-  const src = a.createBufferSource(), g = a.createGain(); src.buffer = tpCntBufs[word];
-  g.gain.value = Math.min(1.6, Number(vol.value) * 1.5); src.connect(g); g.connect(cntOutput());
-  const st = Math.max(a.currentTime, T - (TP_CNT_LEAD[word] || 0.02)); src.start(st); src.stop(st + Math.max(0.1, Math.min(src.buffer.duration, maxDur + (TP_CNT_LEAD[word] || 0))));
+  const src = a.createBufferSource(); src.buffer = tpCntBufs[word];
+  const st = Math.max(a.currentTime, T - (TP_CNT_LEAD[word] || 0.02));
+  vcFade(src, cntOutput(), Math.min(1.6, Number(vol.value) * 1.5) * VC_LV, st, Math.max(0.1, Math.min(src.buffer.duration, maxDur + (TP_CNT_LEAD[word] || 0))));
   if (srcs) srcs.push(src);
   return true;
 }
