@@ -1,0 +1,4 @@
+// Copies what the app plays, in small pieces, for the teacher in a live lesson. The player hears no difference. Silence isn't sent.
+registerProcessor('opa-tap',class extends AudioWorkletProcessor{constructor(){super();this.N=512;this.fresh();this.to=this.port;this.quiet=99;this.port.onmessage=e=>{if(e.data.port)this.to=e.data.port}}
+  fresh(){this.l=new Float32Array(this.N);this.r=new Float32Array(this.N);this.n=0;this.top=0}
+  process([i]){const a=i[0],b=i[1]||a;for(let k=0;k<128;k++){const x=a?a[k]:0,y=b?b[k]:0;this.l[this.n]=x;this.r[this.n]=y;const m=Math.max(Math.abs(x),Math.abs(y));if(m>this.top)this.top=m;if(++this.n===this.N){this.quiet=this.top>1e-4?0:this.quiet+1;if(this.quiet*this.N<sampleRate*.4)this.to.postMessage({l:this.l,r:this.r,rate:sampleRate},[this.l.buffer,this.r.buffer]);this.fresh()}}return true}});
