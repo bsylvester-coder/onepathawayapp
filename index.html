@@ -13802,10 +13802,11 @@ async function fsStart(kind, bpm){
   try { if (typeof playing !== 'undefined' && playing) stopPlayback(); } catch (e) {}
   const ev = fsEvNow();
   const r = { kind, ex: FS.ex, lv: FS.lv, hand: FS.hand, part: FS.partId || '', bpm, beat: 60 / bpm, ev, res: [], wrong: 0, cur: -1, started: false, b: -4 };
+  // no keyboard yet: Practice and Play still clear the screen to the music (Bryant, Dec 28), for a piano beside the phone or the keys on screen
+  r.nokb = kind !== 'learn' && LPP.input === 'midi' && !window.kbConnected;
   FS.run = r; FS.shown = r; FS.scrolledBar = -1; fsEl('fsActions').innerHTML = ''; fsEl('fsCount').textContent = ''; fsEl('fsRun').hidden = false; fsKbShow(true);
   fsMusic(); fsKb();
   if (kind !== 'learn') {
-    if (LPP.input === 'midi' && !window.kbConnected) { fsFeed('Connect your keyboard first: tap the gear at the top.', 'no'); FS.run = null; fsEl('fsStopBtn').hidden = true; return; }
     if (LPP.input === 'mic' && !(await lppMicOn())) { if (FS.run === r) FS.run = null; return; }
     if (FS.run !== r) return;
   }
@@ -13813,13 +13814,14 @@ async function fsStart(kind, bpm){
     // Practice (Bryant, Dec 20): no tempo. The app waits for each right note; notes that sound together are one step.
     r.groups = []; ev.forEach((e, i) => { const g = r.groups[r.groups.length - 1]; if (g && Math.abs(ev[g[0]].t - e.t) < 1e-6) g.push(i); else r.groups.push([i]); });
     r.g = 0; r.cur = 0; r.started = true;
-    const e0 = ev[0]; fsFeed('No clock. Play ' + fsName(e0.m) + ' with finger ' + e0.f + (r.groups[0].length > 1 ? ', both hands together' : '') + '.' + fsKbTip());
+    const e0 = ev[0]; fsFeed('No clock. Play ' + fsName(e0.m) + ' with finger ' + e0.f + (r.groups[0].length > 1 ? ', both hands together' : '') + '.' + fsKbTip() + (r.nokb ? ' Connect your keyboard, or tap Piano to play on screen.' : ''));
     fsMusic(); fsKb(); fsPop(); return;
   }
   const a = audio(); r.t0 = a.currentTime + 0.35 + 4 * r.beat; r.next = -4; r.ni = 0;
   voiceCount(r.t0, r.beat, '', () => FS.run === r, 4); // the British voice over the four count-in clicks (Bryant, Dec 17)
   if (FS.ex === 'song') fsFeed(kind === 'learn' ? 'Listen and follow the notes: four clicks, then the song.' : 'Four clicks, then play along. Keep your fingers over ' + fsSongKeys(FS.lv) + '.' + (FS.hand === 'both' && fsSong(FS.lv).both ? ' The hands take turns.' : '') + fsKbTip() + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
   else fsFeed(kind === 'learn' ? 'Listen and watch: four clicks, then ' + (FS.ex === 'int' ? 'each interval in turn.' : 'every note on a new finger, up to 5 and back down, landing on 1.') : 'Four clicks, then play. ' + (FS.ex === 'int' ? 'Change interval at each bar.' : 'Move to a new finger on every note: 1 2 3 4 5 4 3 2, then land on 1.') + (LPP.input === 'mic' && FS.drums ? ' Headphones help the microphone hear only your piano.' : ''));
+  if (r.nokb) fsFeed('Four clicks, then play along. Connect your keyboard, or tap Piano, to get a score.');
   try { fsEl('fsRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
   r.timer = setInterval(() => fsTick(r), 25); rsSync('fs');
 }
@@ -13870,6 +13872,8 @@ function fsFinish(r){
   clearInterval(r.timer); FS.run = null; rsSync('fs'); lppMicOff(); fsEl('fsCount').textContent = '';
   if (r.kind === 'learn') { const dl = fsGet(); dl.l[fsKeyOf(r.lv, r.ex, r.hand, r.part)] = 1; fsPut(dl); fsFeed('Learn is done. Now try it in Practice.', 'ok'); fsEl('fsActions').innerHTML = '<button type="button" class="id-main" data-fsswitchgo="practice">Next: Practice</button><button type="button" class="id-plain" data-fsagain="1">Hear it again</button>'; fsPop(); return; }
   const N = r.ev.length, on = r.res.filter(x => x === 'ok').length, near = r.res.filter(x => x === 'near').length;
+  // played along with no keyboard and no key tapped: there's nothing to score, so nothing goes in the record
+  if (r.nokb && !window.kbConnected && !r.wrong && !on && !near) { fsFeed('Now you: connect your keyboard, or tap Piano, to earn a star.'); fsEl('fsActions').innerHTML = '<button type="button" class="id-main" data-fsagain="1">Play again</button>'; fsPop(); return; }
   const score = Math.round(100 * (on + near * 0.5) / N * (N / (N + r.wrong)));
   if (score >= 100) opaCelebrate(); // Bryant (Dec 20): the 100% confetti only for a real 100, not an 81 with late notes
   const own = r.part === 'mine', d = fsGet(), L = fsL(r.lv, r.ex);
