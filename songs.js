@@ -178,7 +178,7 @@ const sgWide = host => host.clientWidth || host.parentNode.clientWidth || Math.m
 const SG_WIDE = d => d < .3 ? 17 : d < .4 ? 18 : d < .7 ? 20 : d < 1 ? 23 : d < 1.4 ? 27 : d < 1.8 ? 33 : d < 2.5 ? 40 : d < 3.5 ? 48 : 56;
 // on = how wide a sheet of paper to set it for (songpdf.js): the drawing is handed back and the page is left alone
 function sgStaff(on){
-  const host = sgEl('sgStaff'), S = sgSong(), box = on || Math.max(200, sgWide(host) - 20), key = [SONGS.book, SONGS.n, SONGS.pc, box, SONGS.hand, SONGS.part].join(), fresh = !SONGS.lay || SONGS.lay.key !== key, lay = fresh ? SONGS.lay = { key, M: sgMusic(S, SONGS.pc), parts: [] } : SONGS.lay, M = lay.M;
+  const host = sgEl('sgStaff'), S = sgSong(), box = on || Math.max(200, sgWide(host) - 20), big = !on && window.OPAF && OPAF.on, key = [SONGS.book, SONGS.n, SONGS.pc, box, SONGS.hand, SONGS.part, big ? 1 : 0].join(), fresh = !SONGS.lay || SONGS.lay.key !== key, lay = fresh ? SONGS.lay = { key, M: sgMusic(S, SONGS.pc), parts: [] } : SONGS.lay, M = lay.M;
   const wide = box > 640, sp = 10, ink = '#1b1f4b', wf = wide ? 12.5 : 11.5, w = 11.8, own = S.k != null, sigN = Math.abs(M.sig);
   const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', Fs = 'font-family="OPA Music" font-size="26"', clef = 46 + (sigN ? sigN * 9 + 3 : 0), first = M.pick ? 1 : 0, T = 'font-family="Montserrat,system-ui,sans-serif"', B = SG_BOOKS[SONGS.book], near = (a, b) => Math.abs(a - b) < 1e-6, starter = B.was === '1A';
   const two = M.hands.length > 1, words = !!S.w, wordW = e => (e.w || '').length * wf * .56, stepOf = (e, h, t) => e.dia - (M.bass(h, t) ? 18 : 30), Y = st => -st * sp / 2;
@@ -205,7 +205,7 @@ function sgStaff(on){
       return { b, t0, t1, at, need: b < first ? Math.max(46, x + 2) : Math.max(84, x + 5) };
     };
     function c0(n, t){ return Math.abs(n.e.t - t) > 1e-3; }
-    let k = wide ? Math.min(1.3, box / 760) : box < 300 ? .8 : .86; const room = k => box / k - clef - 26, whole = Array.from({ length: M.bars }, (_, b) => column(b, M.beatOf(b), b < first ? 0 : Math.max(M.beatOf(b) + M.m, b === M.bars - 1 ? M.end : 0)));
+    let k = wide ? Math.min(1.3, box / 760) : box < 300 ? .8 : .86; if (big) k = wide ? Math.max(k, Math.min(1.7, box / 620, Math.max(1, innerHeight / 480))) : 1.12; /* just the music (focus.js): bigger notes, fewer bars to a line */ const room = k => box / k - clef - 26, whole = Array.from({ length: M.bars }, (_, b) => column(b, M.beatOf(b), b < first ? 0 : Math.max(M.beatOf(b) + M.m, b === M.bars - 1 ? M.end : 0)));
     // on a small phone, music with a bar too full for its line is drawn a little smaller
     if (!own && !wide) { const n = Math.max(...whole.map((c, b) => c.need + (b === first ? 20 : 0) + (first && b === 1 ? whole[0].need : 0))); if (n > room(k)) k = Math.max(.62, Math.min(k, box / (n + clef + 26))); }
     // a bar too full for one line goes on to the next line, cut between two beats
@@ -423,6 +423,7 @@ function sgAsk(r, pre, tip){
 const sgFree = (r, idx, m) => idx.some(i => { const x = r.M.ev[i].x; return x && [...x].some(n => sgSame(m, n)); });
 // a note from the keyboard, the microphone or a tap on the screen's keys
 SONGS.input = (m, lat) => {
+  if (window.opaPaused) return;
   const r = SONGS.run; if (!r) { sgLight(m, 'hit'); return; }
   if (r.kind === 'wait') {
     const G = r.groups[r.g]; if (!G) return;
