@@ -176,8 +176,9 @@ const sgIn = (e, M) => !SONGS.part || (e.bar >= SONGS.part[0] && e.bar <= SONGS.
 // The card's width. An empty music box is hidden (.kb-staff:empty), so before the first drawing it measures 0: the box around it has the width.
 const sgWide = host => host.clientWidth || host.parentNode.clientWidth || Math.min(innerWidth, 980) - 40;
 const SG_WIDE = d => d < .3 ? 17 : d < .4 ? 18 : d < .7 ? 20 : d < 1 ? 23 : d < 1.4 ? 27 : d < 1.8 ? 33 : d < 2.5 ? 40 : d < 3.5 ? 48 : 56;
-function sgStaff(){
-  const host = sgEl('sgStaff'), S = sgSong(), box = Math.max(200, sgWide(host) - 20), key = [SONGS.book, SONGS.n, SONGS.pc, box, SONGS.hand, SONGS.part].join(), fresh = !SONGS.lay || SONGS.lay.key !== key, lay = fresh ? SONGS.lay = { key, M: sgMusic(S, SONGS.pc), parts: [] } : SONGS.lay, M = lay.M;
+// on = how wide a sheet of paper to set it for (songpdf.js): the drawing is handed back and the page is left alone
+function sgStaff(on){
+  const host = sgEl('sgStaff'), S = sgSong(), box = on || Math.max(200, sgWide(host) - 20), key = [SONGS.book, SONGS.n, SONGS.pc, box, SONGS.hand, SONGS.part].join(), fresh = !SONGS.lay || SONGS.lay.key !== key, lay = fresh ? SONGS.lay = { key, M: sgMusic(S, SONGS.pc), parts: [] } : SONGS.lay, M = lay.M;
   const wide = box > 640, sp = 10, ink = '#1b1f4b', wf = wide ? 12.5 : 11.5, w = 11.8, own = S.k != null, sigN = Math.abs(M.sig);
   const F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', Fs = 'font-family="OPA Music" font-size="26"', clef = 46 + (sigN ? sigN * 9 + 3 : 0), first = M.pick ? 1 : 0, T = 'font-family="Montserrat,system-ui,sans-serif"', B = SG_BOOKS[SONGS.book], near = (a, b) => Math.abs(a - b) < 1e-6, starter = B.was === '1A';
   const two = M.hands.length > 1, words = !!S.w, wordW = e => (e.w || '').length * wf * .56, stepOf = (e, h, t) => e.dia - (M.bass(h, t) ? 18 : 30), Y = st => -st * sp / 2;
@@ -209,7 +210,7 @@ function sgStaff(){
     if (!own && !wide) { const n = Math.max(...whole.map((c, b) => c.need + (b === first ? 20 : 0) + (first && b === 1 ? whole[0].need : 0))); if (n > room(k)) k = Math.max(.62, Math.min(k, box / (n + clef + 26))); }
     // a bar too full for one line goes on to the next line, cut between two beats
     let cols = whole; const full = own ? whole.filter(c => c.need > room(k)).length : 0;
-    if (full && wide) { const most = Math.max(...whole.map(c => c.need)); k = Math.max(.95, Math.min(k, box / (most + clef + 26))); }
+    if (full && wide) { const most = Math.max(...whole.map(c => c.need)); k = Math.max(on ? box / 1080 : .95, Math.min(k, box / (most + clef + 26))); }
     if (own && whole.some(c => c.need > room(k))) cols = whole.flatMap(c => { if (c.need <= room(k)) return [c]; const u = M.beat * (M.beat > 1 ? 1 : M.m % 2 ? 1 : 2), cuts = []; for (const step of [u, M.beat, M.beat / 2, M.beat / 4]) { const units = Math.max(1, Math.round((c.t1 - c.t0) / step)); for (let n = Math.min(units, Math.ceil(c.need / room(k))); n <= units; n++) { const e = Array.from({ length: n + 1 }, (_, i) => c.t0 + Math.round(units * i / n) * step), P = e.slice(1).map((z, i) => column(c.b, e[i], i === n - 1 ? c.t1 : z)); cuts.push(P); if (P.every(p => !p.at.length || p.need <= room(k))) return P.filter(p => p.at.length); } } return cuts.pop().filter(p => p.at.length); });
     cols.forEach((c, i) => { c.open = !i || cols[i - 1].b !== c.b; c.shut = i === cols.length - 1 || cols[i + 1].b !== c.b; });
     // a clef that changes on a bar line stands before the line
@@ -315,6 +316,7 @@ function sgStaff(){
     lay.parts[L] = { state, svg: out, was }; return out;
   });
   function tie(x1, x2, y, dn){ const b = dn ? 1 : -1, m = (x1 + x2) / 2, d = Math.min(9, 4 + (x2 - x1) / 12); return '<path d="M' + x1 + ' ' + y + 'Q' + m + ' ' + (y + b * d) + ' ' + x2 + ' ' + y + 'Q' + m + ' ' + (y + b * (d + 2.6)) + ' ' + x1 + ' ' + y + 'z" fill="' + ink + '"/>'; }
+  if (on) return { W, sizes, parts };
   // only the lines that changed are drawn again, so a long song stays quick on a phone
   const H = lay.H, head = '<svg viewBox="0 0 ' + (W + 2) + ' ' + H + '" width="100%" role="img" aria-label="' + sgEsc(S.t) + ', sheet music">', svg = host.firstElementChild;
   if (svg && SONGS.head === head && svg.children.length === parts.length) parts.forEach((p, i) => { if (p !== SONGS.parts[i]) svg.children[i].innerHTML = p; });
@@ -470,7 +472,7 @@ function sgLearn(){
 }
 function sgOpts(){
   const chip = (k, v, on, t) => '<button type="button" class="ng-chip' + (on ? ' on' : '') + '" data-sgopt="' + k + ':' + v + '" aria-pressed="' + on + '">' + t + '</button>', row = (t, k, on) => '<div class="ng-row"><span class="field-label">' + t + '</span>' + chip(k, 1, on, 'On') + chip(k, 0, !on, 'Off') + '</div>';
-  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 && !sgSong().sig ? row('Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button>';
+  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 && !sgSong().sig ? row('Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button><button type="button" class="id-plain" data-sgopt="pdf:1">Download PDF</button>';
 }
 function sgSheet(v){
   const s = sgEl('sgSheet'); if (!s) return; s.hidden = !v; sgEl('sgShade').hidden = v !== 'learn'; s.classList.toggle('tall', v === 'learn'); document.documentElement.classList.toggle('lpp-open', v === 'learn'); sgEl('sgSheetT').textContent = v === 'learn' ? 'Learn' : 'Options';
@@ -486,7 +488,7 @@ sgEl('libSongs').addEventListener('click', e => {
   else if (D.sgwhole) { sgStop(true); sgPick(sgRows('performance')[0]); sgRender(); }
   else if (D.sggroup) { SONGS.group = D.sggroup; sgLearn(); }
   else if (D.sgstar) { const [i, bpm] = D.sgstar.split(':').map(Number); sgStop(true); sgPick(sgRows(SONGS.group)[i], bpm); sgRender(); sgStart('wait'); }
-  else if (D.sgopt) { const [k, v] = D.sgopt.split(':'), on = v === '1'; if (k === 'kb') { if (window.connectKeyboard) window.connectKeyboard(); return; } if (k === 'drums') setDrums(on); else SONGS[k] = on; if (k === 'mic' && !on) lppMicOff(); sgOpts(); }
+  else if (D.sgopt) { const [k, v] = D.sgopt.split(':'), on = v === '1'; if (k === 'kb') { if (window.connectKeyboard) window.connectKeyboard(); return; } if (k === 'pdf') { songPdfSave('song', t); return; } if (k === 'drums') setDrums(on); else SONGS[k] = on; if (k === 'mic' && !on) lppMicOff(); sgOpts(); }
   else if (D.sgk) { const [k, v] = D.sgk.split(':'); if (k === 'key') { sgStop(true); SONGS.pc = (SONGS.pc + Number(v) + 12) % 12; SONGS.done = null; sgSay(''); sgAct(''); sgRender(); } else { const was = SONGS.run && SONGS.run.kind === 'play'; if (was) sgStop(); SONGS.bpm = Math.max(40, Math.min(160, SONGS.bpm + Number(v))); sgEl('sgBpm').textContent = SONGS.bpm; } }
   else if (t.id === 'sgPlay') { if (SONGS.run) sgStop(); else sgStart('play'); }
   else if (t.id === 'sgPracB') sgStart('wait');

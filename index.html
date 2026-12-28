@@ -2992,6 +2992,7 @@ html.lv-list .rh-walk .kp{display:block}
         <div class="lpp-row" id="fsSetNoteRow"><span class="group-title">Note</span><div class="stepper"><button type="button" id="fsSetNoteDown" aria-label="Lower note">&larr;</button><span id="fsSetNote">C</span><button type="button" id="fsSetNoteUp" aria-label="Higher note">&rarr;</button></div></div>
         <div class="lpp-row"><span class="group-title">Score me with</span><button type="button" class="ng-chip" data-fsin="midi">Keyboard (MIDI)</button><button type="button" class="ng-chip" data-fsin="mic">Piano (microphone)</button><button type="button" class="ng-chip" data-fsin="screen">On-screen keys</button><button type="button" class="id-main lpp-conn" id="fsMidi">Connect keyboard</button></div>
         <div class="lpp-row"><span class="group-title">Beat</span><button type="button" class="ng-chip" data-fsdrums="1">Drums</button><button type="button" class="ng-chip" data-fsdrums="0">Click</button></div>
+        <div class="lpp-row" id="fsSetPdf"><button type="button" class="id-plain" data-fspdf>Download PDF</button></div>
       </div>
       <div class="lpp-head"><div class="lpp-name"><b id="fsName">Level 1</b><button type="button" class="lpp-mode" id="fsMode"></button></div></div>
       <div class="lpp-dock lpp-dock-top"><div class="lvline" id="fsLv"></div><div class="lpp-pop-tabs" role="tablist" aria-label="Learn, Practice, Play"><button type="button" data-fsswitch="learn"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Learn</button><button type="button" data-fsswitch="practice"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Practice</button><button type="button" data-fsswitch="play"><svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><i class="fs-tick" aria-hidden="true">✓</i>Play</button></div></div>
@@ -13555,7 +13556,7 @@ function fsPop(){
   fsEl('fsPath').hidden = FS.tab === 'learn'; fsEl('fsWhat').hidden = FS.tab === 'learn';
   // a song opens as wide as the other books' music, with only the hands and the button above it (Bryant, Dec 28); its video keeps a button
   body.classList.toggle('song', song); if (song) { const v = FS_SONGS[FS.lv].vid; fsEl('fsWhat').innerHTML = v ? '<button type="button" class="ng-chip fs-watch" data-fsvid="' + v + '">&#9654; Watch the video</button>' : ''; if (!v) fsEl('fsWhat').hidden = true; if (fsHands(FS.lv).length < 2) fsEl('fsPath').hidden = true; }
-  fsEl('fsSetNoteRow').hidden = song;
+  fsEl('fsSetNoteRow').hidden = song; fsEl('fsSetPdf').hidden = !song;
   const inName = { midi: 'Keyboard (MIDI)', mic: 'Piano (microphone)', screen: 'On-screen keys' }[LPP.input] || 'On-screen keys', noKb = LPP.input === 'midi' && !window.kbConnected;
   fsEl('fsMode').textContent = (song ? 'Black keys ' + fsSongKeys(FS.lv) : 'Note ' + fsName(FS.pc)) + ' · ' + inName + (noKb ? ' · not connected' : '');
   fsEl('fsMode').classList.toggle('warn', noKb);
@@ -13598,8 +13599,8 @@ function fsPop(){
 }
 // The music: one bar per finger (or per interval), its label over it, treble staff for the right hand and bass staff
 // for the left (both when the hands play together), notes spaced by time so the two hands line up.
-function fsMusic(){
-  const host = fsEl('fsStaff'); if (!host) return; host.hidden = false;
+function fsMusic(on){ // on = how wide a sheet of paper to set it for (songpdf.js): the drawing is handed back and the page is left alone
+  const host = fsEl('fsStaff'); if (!host) return; if (!on) host.hidden = false;
   // the whole piece is written out, with the part being played highlighted (Bryant, Dec 22); a round counts its notes from the
   // part's first one, so skip is how many notes come before it
   const L = fsL(FS.lv), ev = fsEvents(FS.lv), bars = ev.bars, r = FS.run || FS.shown, p0 = FS.part ? FS.part[0] : 0, skip = FS.part ? ev.filter(e => e.bar < p0).length : 0, curI = r && r.cur >= 0 ? r.cur + skip : -1, res = r ? Array(skip).concat(r.res) : [];
@@ -13621,7 +13622,7 @@ function fsMusic(){
   const barWs = accN.map((n, b) => Math.max(chordN > 1 ? 0 : barW0 + 15 * n, notesN[b] * ((n ? 38 : 26) + cPad) + 44 + cPad)), H = top0 + 4 * sp + (staves.length - 1) * gap + 46 + (ev.some(e => e.ly) ? 10 : 0) + (chordN > 1 ? 34 : 0);
   // Bryant (Dec 28): "when you're at 1A the music is very, very small", 1C "looks great": a song is written on several lines, as big as
   // the music in the other books, never on one long strip. n bars to a line, as many as still leave the music big enough
-  const room = Math.max(220, (host.clientWidth || host.parentElement.clientWidth || 340) - 4); let per = bars, k = 1;
+  const room = on || Math.max(220, (host.clientWidth || host.parentElement.clientWidth || 340) - 4); let per = bars, k = 1;
   if (wrap) {
     if (chordN > 1) barWs.forEach((w, b) => { barWs[b] = w - 28; }); else barWs.forEach((w, b) => { let g = 4; staves.forEach(h => { const t = ev.filter(e => e.bar === b && e.hand === h).map(e => e.t); t.forEach((x, i) => { if (i && x - t[i - 1] > 1e-6) g = Math.min(g, x - t[i - 1]); }); }); barWs[b] = Math.max(130, 4 / g * (accN[b] ? 34 : 26) + 34); });
     const need = n => { let m = 0; for (let b = 0; b < bars; b += n) m = Math.max(m, barWs.slice(b, b + n).reduce((a, w) => a + w, 0)); return room / (m + x0 + 10); };
@@ -13709,7 +13710,7 @@ function fsMusic(){
     }
   });
   const row = q => { const b0 = q * per, b1 = Math.min(bars, b0 + per), t = q * rowH, xs = []; for (let b = b0; b < b1; b++) xs.push(barX[b] - 6); xs.push(endX(b1 - 1) - 6); const band = h => staves.includes(h) ? [y0(h, b0) - 4 * sp, y0(h, b0)] : null; return { t: t - (q ? 0 : 6), b: t + H - 2, vt: t, vb: t + H, rh: band('rh'), lh: band('lh'), i0: b0, x: xs }; };
-  const VH = H + (rows - 1) * rowH + 8;
+  const VH = H + (rows - 1) * rowH + 8; if (on) return { svg: out, x: -6, y: -8, W: W + 6, rows, rowH };
   host.innerHTML = '<svg' + mpGeo(Array.from({ length: rows }, (_, q) => row(q))) + ' viewBox="-6 -8 ' + (W + 6) + ' ' + VH + '" width="' + (wrap ? room : W + 6) + '" height="' + (wrap ? Math.round(VH * room / (W + 6)) : VH) + '" role="img" aria-label="' + fsTitleNow(FS.lv) + '">' + out + '</svg>';
   host.hidden = false;
   // Bryant (Dec 20): the music fits the screen when it can, shrunk a little rather than scrolled
@@ -13893,6 +13894,7 @@ document.addEventListener('click', e => {
   const go = q('[data-fsgo]'); if (go) { fsStop(true); const [h, st] = go.dataset.fsgo.split(':'); FS.hand = h; FS.handMine = false; FS.tab = st; FS.shown = null; fsEl('fsActions').innerHTML = ''; fsFeed(''); fsPop(); return; }
   const pp = q('[data-fspair]'); if (pp) { FS.pair = Number(pp.dataset.fspair); try { localStorage.setItem('fsPair', String(FS.pair)); } catch (er) {} fsRender(); return; }
   if (q('#fsClose') || q('#fsShade')) { fsClose(); return; }
+  if (q('[data-fspdf]')) { songPdfSave('fs', q('[data-fspdf]')); return; }
   if (q('#fsSetBtn') || q('#fsMode')) { FS.set = !FS.set; fsPop(); if (FS.set) fsEl('fsBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (q('#fsSetDone')) { FS.set = false; fsPop(); return; }
   // Bryant (Dec 21): the same as the scale pages. Learn shows the stars; Practice goes straight to the music and keys
@@ -19364,6 +19366,7 @@ addEventListener('load', opaStartOnce);
 <script src="songbooks11.js"></script>
 <script src="songbooks12.js"></script>
 <script src="songs.js"></script>
+<script src="songpdf.js"></script>
 <script src="improv.js"></script>
 
 <div class="fs-vpage" id="fsVPage" hidden role="dialog" aria-modal="true" aria-labelledby="fsVTitle">
