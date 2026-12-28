@@ -219,6 +219,8 @@ function sgStaff(){
     let per = 4; if (!wide) per = 2; else { let n = 0, bad = 0; for (let b = first; b < C; b += 4) { n++; if (!fits(b, Math.min(C, b + 4) - 1)) bad++; } if (bad > n / 3) per = 2; }
     if (cols !== whole) { let a = first; while (a < C) { let z = a; while (z + 1 < C && z + 1 - a < per && fits(a, z + 1)) z++; lines.push([a, z]); a = z + 1; } }
     else for (let b = first; b < C; b += per) group(b, Math.min(C, b + per) - 1);
+    // one bar never stands alone at the end after a line of three or more
+    { const q = lines.length - 1; if (q > 0 && lines[q][0] === lines[q][1] && lines[q - 1][1] - lines[q - 1][0] > 1) { lines[q - 1][1]--; lines[q][0]--; } }
     if (first && lines.length) lines[0][0] = 0; if (!lines.length) lines.push([0, 0]);
     M.dr.concat(M.rests).forEach(c => { c.cell = cols.findIndex(q => q.b === c.bar && (c.full ? 1 : c.t > q.t0 - 1e-4 && (c.t < q.t1 - 1e-4 || q.shut))); });
     // how high and how low the stems, beams and fingers reach, so that the lines keep clear of each other (0 is a staff's bottom line)
