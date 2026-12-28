@@ -317,7 +317,7 @@
       var owed = 0, count = 0; B.people.forEach(function (p) { p.invoices.forEach(function (i) { if (+i.left > 0) { owed += Math.round(i.left * 100); count++; } }); });
       var M = B.months[B.months.length - 1], plans = B.people.filter(function (p) { return p.plan && p.plan.state !== 'ended'; }).length, mon = M ? new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long' }).format(new Date(M.month + '-15T12:00:00Z')) : '';
       var whole = function (x) { return money(x).replace(/\.00$/, ''); };
-      return '<div class="tiles">' + tile('gold', 'room', 'Session Room', 'Start your lesson here', out(LINKS.room)) + tile('', 'keys', 'One Path Away', 'Open your app', app('')) +
+      return '<div class="tiles">' + tile('gold', 'room', 'Session Room', 'Start your lesson here', '<a href="' + LINKS.room + '" target="_top">') + tile('', 'keys', 'One Path Away', 'Open your app', app('')) +
         tile('', 'star', 'Be a student', 'Practice and earn stars', app('#asstudent')) + (roster ? tile('', 'eye', 'See a student\'s account', 'Look at what they see', '<button type="button" data-do="pickStudent">') : '') +
         tile('', 'play', 'The Hub', 'Open your video lessons', out(LINKS.hub)) + tile('', 'bell', 'Send a reminder', 'Email or text a student', '<button type="button" data-do="remind">') + '</div>' +
         '<section class="wide-row"><h2 class="head">Your week</h2>' + calendar() + '</section><div class="cols"><div>' +
