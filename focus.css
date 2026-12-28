@@ -1,0 +1,51 @@
+/* Just the music (focus.js, Bryant, Dec 28): while you practice or play, the screen is the sheet music */
+html.opa-focus,html.opa-focus body{height:100%;min-height:0!important;overflow:hidden!important}
+html.opa-focus body{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;box-sizing:border-box;margin:0;max-width:none;padding:6px max(8px,env(safe-area-inset-right,0px)) 8px max(8px,env(safe-area-inset-left,0px))!important}
+html.opa-focus .opa-path:not([hidden]){display:contents!important}
+html.opa-focus .opa-away,html.opa-focus .opa-keep[hidden]{display:none!important}
+#opaFocusTop,#opaFocusBar{display:none}
+html.opa-focus .opa-keep{flex:none;width:100%;max-width:1200px;min-width:0;align-self:center;box-sizing:border-box;margin:0!important}
+
+/* a slim line at the top: which one you're in, and what */
+html.opa-focus #opaFocusTop{display:flex;order:0;align-items:baseline;justify-content:center;gap:10px;min-width:0;font:700 14px/1.3 Montserrat,system-ui,sans-serif;color:var(--fg)}
+#opaFocusTop b{padding:2px 10px;border-radius:999px;background:#f6c768;color:#1b1f4b;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+#opaFocusTop span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+html.opa-focus .opa-info{order:1;text-align:center}
+html.opa-focus .opa-info:empty{display:none!important}
+
+/* the music takes all the room that's left */
+html.opa-focus .opa-staff{order:2;flex:1 1 0;min-height:110px;max-height:none!important;overflow:auto!important;display:flex!important;flex-direction:column;-webkit-overflow-scrolling:touch}
+html.opa-focus .opa-staff>svg{flex:none;margin:auto;width:100%!important;max-height:none!important}
+html.opa-focus .opa-staff .mp-line,html.opa-focus .opa-staff .mp-box,html.opa-focus .mp-tip{display:none!important}
+html.opa-focus #pgJam.opa-staff{justify-content:safe center}
+html.opa-focus #ngBoardWrap.opa-staff{display:grid!important;align-content:safe center;gap:10px}
+html.opa-focus #ngBoardWrap>.xh,html.opa-focus #ngBoardWrap .id-actions>:not(#ngMidi),html.opa-focus #ngMidiStatus{display:none!important}
+
+/* one short line of help under the music, and the buttons when a round is over */
+html.opa-focus .opa-after{order:3;max-height:38vh;overflow:auto;text-align:center}
+html.opa-focus .opa-after:empty{display:none!important}
+html.opa-focus .opa-after.ng-feed{min-height:0;font-size:14px;line-height:1.35}
+html.opa-focus #fsCount:empty,html.opa-focus #lppCountIn:empty{display:none!important}
+
+/* the piano stays away until its button is tapped */
+html.opa-focus .opa-kbd{order:4;position:static!important}
+html.opa-focus:not(.opa-kb) .opa-kbd{display:none!important}
+html.opa-focus.opa-paused .opa-kbd{pointer-events:none;opacity:.5}
+
+html.opa-focus #opaFocusBar{display:flex;order:9;flex:none;align-self:center;width:100%;max-width:640px;gap:10px;padding-bottom:env(safe-area-inset-bottom,0px)}
+#opaFocusBar button{min-height:56px;margin:0;padding:6px 12px;border:0;border-radius:14px;font:800 19px/1.1 Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#opaFocusBar button[hidden]{display:none}
+#opaFocusStop{flex:1 1 0;background:#d92d3a;color:#fff}
+#opaFocusPause{flex:1 1 0;background:#f6c768;color:#1b1f4b}
+#opaFocusBar #opaFocusKb{flex:none;width:76px;display:grid;justify-items:center;align-content:center;gap:2px;background:#34344a;color:#fff;font-size:11px}
+#opaFocusKb svg{width:28px;height:21px}
+#opaFocusBar #opaFocusKb[hidden]{display:none}
+#opaFocusBar #opaFocusKb[aria-pressed=true]{background:#f6c768;color:#1b1f4b}
+#opaFocusBar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+@media (max-height:500px){
+  html.opa-focus body{gap:4px;padding-top:4px!important;padding-bottom:4px!important}
+  #opaFocusBar button{min-height:42px;font-size:16px}
+  #opaFocusBar #opaFocusKb{display:flex;align-items:center;gap:6px;width:auto}
+  html.opa-focus .opa-after{max-height:22vh}
+}

@@ -324,6 +324,7 @@ function imAsk(r, pre){
 }
 // a note from the keyboard, the microphone or a tap on the screen's keys
 IMP.input = (m, lat) => {
+  if (window.opaPaused) return;
   const r = IMP.run; if (!r || r.kind === 'hear' || r.kind === 'sing') { imLight(m, 'hit'); return; }
   if (r.kind === 'wait') {
     const G = r.groups[r.g].ix, want = G.flatMap(ix => r.N[ix].ms), hit = want.find(n => !r.got.has(n) && imSame(m, n));
