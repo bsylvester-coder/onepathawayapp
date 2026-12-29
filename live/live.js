@@ -112,7 +112,21 @@ function drag(bar){ let d = null;
 // iPhone, iPad and Safari: the app asks for "playback" sound, so the piano is heard with the silent switch on, and that keeps every microphone
 // in the page shut, the lesson room's too. While the room is open the page asks for play-and-record (Dec 27: a student couldn't get past the sound check).
 function sound(talk){ try { if (navigator.audioSession) navigator.audioSession.type = talk ? 'play-and-record' : 'playback'; } catch (e) {} }
+// The app and this file as this page has them, and as they are online now. A page that has been open for a while loads itself again before the room
+// opens, so a student never joins with last week's buttons. It comes back by itself: index.html opens the room for #room= and for opaRoomStay.
+const FILES = [location.pathname, 'live/live.js'], born = Date.now(); let asking = false;
+const stamp = cache => Promise.all(FILES.map(async u => { const r = await fetch(u, { cache }), t = r.ok && r.headers.get('etag') || ''; if (r.body) r.body.cancel().catch(() => {}); return t.replace(/^W\//, '').replace(/"|-ssl.*|-df|-br/g, ''); })).catch(() => []);
+const had = stamp('force-cache');
+async function older(){ const now = await Promise.race([stamp('no-cache'), new Promise(r => setTimeout(r, 2500, []))]), was = await Promise.race([had, []]); return now.length > 0 && now.some((t, i) => t && was[i] && t !== was[i]); }
+// url: where they were going. None when they pressed Refresh themselves, which always works.
+function reload(url){ const t = /#t=([\w-]{22})$/.exec(url || ''); try { if (url && Date.now() - (+sessionStorage.getItem('opaFresh') || 0) < 6e4) return false; sessionStorage.setItem('opaFresh', Date.now()); if (!t) sessionStorage.setItem('opaRoomStay', '1'); } catch (e) { return false; }
+  if (t) history.replaceState(null, '', location.pathname + location.search + '#room=' + t[1]); location.reload(); return true; }
 function open(url){
+  if (box) { size('full'); return; } if (asking) return;
+  if (Date.now() - born < 6e4) { put(url); return; }
+  asking = true; older().catch(() => false).then(o => { asking = false; if (!(o && reload(url))) put(url); });
+}
+function put(url){
   if (box) { size('full'); return; }
   if (!document.getElementById('olCss')) { const s = mk('style'); s.id = 'olCss'; s.textContent = CSS; document.head.append(s); }
   box = mk('section'); box.id = 'opaLive'; box.setAttribute('aria-label', 'Live session');
@@ -135,8 +149,9 @@ function open(url){
 function close(){ if (!box) return; mirror.stop(); music.stop(); clearTimeout(ready); have = []; bar(); keys.remove(); box.remove(); box = frame = keys = null; sound(false); }
 addEventListener('message', e => {
   const d = e.data; if (!frame || e.source !== frame.contentWindow || e.origin !== ROOM || !d || d.opa !== 1) return;
-  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share, can: 1, warm: 1, snd: 1, bar: 1 }); }
+  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share, can: 1, warm: 1, snd: 1, bar: 1, fresh: 1 }); }
   else if (d.k === 'who') { who = typeof d.id === 'string' ? d.id.slice(0, 64) : ''; align(); tellMine(); }
+  else if (d.k === 'fresh') reload('');
   else if (d.k === 'open') into(d.at);
   else if (d.k === 'round') round(d);
   else if (d.k === 'state') { const was = state; state = ['in', 'wait'].includes(d.v) ? d.v : 'out'; if (was === 'wait' && state === 'in') letIn(); if (state === 'out') { rec = wr = false; mirror.stop(); music.stop(); have = []; tall = false; if (mode !== 'full') size('full'); } words(); bar(); }
