@@ -4,7 +4,8 @@
   var LINKS = { portal: 'https://app.durhammusicacademy.com/portal.html', app: 'index.html', hub: 'https://hub.durhammusicacademy.com', share: 'https://www.videoask.com/frzose7wq', discovery: 'https://app.durhammusicacademy.com/schedule.html', requests: 'requests.html', room: 'https://dma-lesson-room.netlify.app/teacher.html', business: 'business.html', calendar: 'https://calendar.google.com', trial: 'https://carlyassistant.com/book/bsylvester/trial-lesson-with-bryant-sylvester', weekly: { 30: 'weekly.html?minutes=30', 45: 'weekly.html?minutes=45', 60: 'weekly.html?minutes=60' } };
   var DB = { url: 'https://uatwdodpvxfxutzzkkfz.supabase.co', key: 'sb_publishable_C4Tdvf2VBGBrRZ43LLHiIw_ZhtEJUzI' }; // the publishable key is meant to be public, as in index.html
   var demo = window.PORTAL_DEMO, sb = demo || !window.supabase ? null : window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
-  var app = document.getElementById('app'), sheet = document.getElementById('sheet'), D = null, desk = null, week = null, biz = null, mailer = null, wk = '', sets = [], tab = 'lessons', room = false, openSet = -1, book = { student: '', minutes: 0 };
+  if (sb && window.OPA_ROOM_IN) window.OPA_ROOM_IN.sb = sb;
+  var app = document.getElementById('app'), sheet = document.getElementById('sheet'), D = null, desk = null, week = null, biz = null, mailer = null, wk = '', sets = [], tab = 'lessons', room = false, toRoom = false, openSet = -1, book = { student: '', minutes: 0 };
   var now = function () { return demo ? demo.now() : Date.now(); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   // A scanned QR code signs in one student and nothing else. The server trades the code for a key (the same one, kept in the same place, as in One Path Away),
@@ -147,7 +148,7 @@
       return call('portal_codes').then(function (L) { d.codes = view ? L.filter(function (c) { return c.id === view.id; }) : L; }, function () { d.codes = null; });
     };
     var from = view;
-    return call('portal_me').then(function (d) { if (from !== view) throw new Error('moved'); D = d; return Promise.all([watch(), joins(), D.teacher || code || view || D.code ? 0 : call('portal_app').then(function (a) { d.app = a; }, function () {}), codes(d)]); }).then(function () { return D.teacher ? Promise.all([call('portal_desk'), call('portal_view_list').catch(function () { return null; }), homeData()]).then(function (k) { desk = k[0]; roster = k[1]; if (!/home|requests|learn|links|people|emails|codes/.test(tab)) tab = 'home'; }) : null; }).then(function () { if (from === view) draw(); }, function (e) {
+    return call('portal_me').then(function (d) { if (from !== view) throw new Error('moved'); if (toRoom) { toRoom = false; if (d.teacher && !demo) { window.OPA_ROOM_IN.open(); return new Promise(function () {}); } } D = d; return Promise.all([watch(), joins(), D.teacher || code || view || D.code ? 0 : call('portal_app').then(function (a) { d.app = a; }, function () {}), codes(d)]); }).then(function () { return D.teacher ? Promise.all([call('portal_desk'), call('portal_view_list').catch(function () { return null; }), homeData()]).then(function (k) { desk = k[0]; roster = k[1]; if (!/home|requests|learn|links|people|emails|codes/.test(tab)) tab = 'home'; }) : null; }).then(function () { if (from === view) draw(); }, function (e) {
       if (from !== view) return; // another account was opened meanwhile
       if (view) { var bad = view.name; view = null; if (!/sign_in|JWT|permission/i.test(e.message)) return open().then(function () { if (D) alertBar(bad + "'s account couldn't be opened just now. Check your internet connection and try again."); }); }
       if (code && /sign_in/.test(e.message)) { keep.set('opaCode', null); way = 'scan'; return gate("You're signed out. Scan your student code again. If it doesn't work, ask your teacher for a new one."); }
@@ -573,6 +574,8 @@
   // /teacher is the same page, opened on his side (Bryant, Dec 25: the address "should say ... slash teacher"). His website shows it inside its own /teacher page, so there every link opens in the whole window
   if (/^\/teacher\/?$/.test(location.pathname)) { way = 'teacher'; if (demo && !demo.me()) demo.setMe('bryant@example.com'); }
   if (window.top !== window) document.head.appendChild(Object.assign(document.createElement('base'), { target: '_top' }));
+  // The Session Room's own page sends him here when it doesn't know him yet (#room), and he goes straight back in
+  if (location.hash === '#room') { toRoom = !!window.OPA_ROOM_IN; way = 'teacher'; history.replaceState(null, '', location.pathname + location.search); }
   function fromAddress() { var m = /^#(scan|email|teacher)$/.exec(location.hash); if (m) { way = m[1]; history.replaceState(null, '', location.pathname + location.search); } return !!m; }
   addEventListener('hashchange', function () { if (fromAddress()) start(); });
   fromAddress(); try { sessionStorage.removeItem('opaMe'); } catch (e) {} // back from being a student in One Path Away

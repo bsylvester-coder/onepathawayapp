@@ -28,7 +28,14 @@ html.opa-focus #opaLiveKeys:not([hidden]),html.opa-focus #opaLive:is(.panel,.tal
 .ol-keys [data-n]::after{content:attr(data-n);position:absolute;top:1px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:#e6b04a;color:#1b1b24;font:700 11px/18px Montserrat,sans-serif}
 @media (max-height:500px){.ol-keys{height:calc(48px + env(safe-area-inset-bottom,0px))}.ol-keys button{grid-template-rows:21px auto;gap:1px;flex:1 1 0;padding:1px;font-size:11px}.ol-keys svg{width:21px;height:21px}}
 @media (max-width:560px) and (min-height:501px){.ol-keys{flex-wrap:wrap;height:calc(102px + env(safe-area-inset-bottom,0px))}.ol-keys button{flex:1 1 18%;max-width:none;height:47px;padding:1px;grid-template-rows:23px auto;gap:1px;font-size:11.5px}.ol-keys svg{width:23px;height:23px}}
-.ol-say{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12001;box-sizing:border-box;width:max-content;max-width:min(92vw,440px);padding:12px 18px;border-radius:18px;background:#f5f2ff;color:#1b1f4b;font:600 15px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 34px -12px #000;pointer-events:none}`;
+.ol-say{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12001;box-sizing:border-box;width:max-content;max-width:min(92vw,440px);padding:12px 18px;border-radius:18px;background:#f5f2ff;color:#1b1f4b;font:600 15px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 34px -12px #000;pointer-events:none}
+.ol-hand{position:fixed;left:0;top:0;z-index:12003;display:flex;align-items:flex-start;pointer-events:none;opacity:0;transition:transform .09s linear,opacity .25s;will-change:transform}.ol-hand.on{opacity:1}.ol-hand svg{flex:none;width:34px;height:38px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55))}
+.ol-hand b{margin:26px 0 0 -6px;padding:5px 10px;border-radius:99px;background:#ffcf5a;color:#1b1b24;font:700 12.5px/1.1 Montserrat,system-ui,sans-serif;white-space:nowrap}.ol-hand.left b{order:-1;margin:26px 2px 0 0}
+.ol-hit{position:fixed;z-index:12002;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 4px #ffcf5a,0 0 0 7px rgba(0,0,0,.4);background:rgba(255,207,90,.28);animation:olHit 1s ease-out forwards}@keyframes olHit{0%{transform:scale(.35);opacity:1}55%{transform:scale(1);opacity:1}100%{transform:scale(1.2);opacity:0}}
+.ol-ring{position:fixed;inset:0;z-index:11998;pointer-events:none;box-shadow:inset 0 0 0 4px #ffcf5a}
+.ol-held{position:fixed;z-index:12001;left:50%;top:env(safe-area-inset-top,0px);transform:translateX(-50%);display:flex;align-items:center;gap:4px;box-sizing:border-box;width:max-content;max-width:96vw;padding:0 4px 0 16px;border-radius:0 0 18px 18px;background:#ffcf5a;color:#1b1b24;font:700 13.5px/1.2 Montserrat,system-ui,sans-serif}.ol-held button{min-height:44px;padding:0 14px;border:0;border-radius:99px;background:none;color:#1b1b24;box-shadow:none;font:800 13.5px Montserrat,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ol-ask{position:fixed;inset:0;z-index:12002;display:grid;place-items:center;padding:16px;background:rgba(8,9,16,.72)}.ol-ask div{box-sizing:border-box;width:min(400px,100%);max-height:100%;overflow:auto;display:grid;gap:12px;padding:24px 22px 18px;border-radius:24px;background:#1d1c33;color:#ececf1;box-shadow:0 0 0 1.5px #d9b46a,0 24px 60px -16px #000;text-align:center;font:500 15.5px/1.45 Montserrat,system-ui,sans-serif}.ol-ask h2{margin:0;font:600 28px/1.1 'Cormorant Garamond',Georgia,serif;color:#fff}.ol-ask p{margin:0}
+.ol-ask button{min-height:50px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;box-shadow:none;font:700 16px Montserrat,system-ui,sans-serif;cursor:pointer}.ol-ask button.go{background:linear-gradient(120deg,#4a55a8,#6a5dd0)}.ol-ask button:focus-visible,.ol-held button:focus-visible{outline:3px solid #fff;outline-offset:-3px}`;
 let box = null, frame, keys, title, bApp, bBack, bHide, bOut, eye, eyeBox, eyeText, help, recLine, mode = 'full', state = 'out', share = true, seen = false, rec = false, wr = false, ready = 0, sayAt = 0, who = '', want = '';
 let have = [], tall = false;
 const kept = new Set;
@@ -144,13 +151,13 @@ function put(url){
   sound(true); // before the frame loads
   box.append(bar, recLine, eyeBox, help, frame); document.body.append(box); have = []; tall = false; keys = mk('div', 'ol-keys'); keys.id = 'opaLiveKeys'; keys.hidden = true; keys.setAttribute('role', 'toolbar'); keys.setAttribute('aria-label', 'Lesson buttons'); document.body.append(keys);
   if (!document.getElementById('olLift')) { const l = mk('link'); l.id = 'olLift'; l.rel = 'stylesheet'; l.href = 'live/lesson.css'; document.head.append(l); }
-  state = 'out'; who = want = ''; seen = rec = wr = false; mode = 'full'; size('full');
+  state = 'out'; who = want = ''; seen = rec = wr = false; hand.forget(); mode = 'full'; size('full');
   ready = setTimeout(() => { help.hidden = false; }, 12000);
 }
 function close(){ if (!box) return; mirror.stop(); music.stop(); clearTimeout(ready); have = []; bar(); keys.remove(); box.remove(); box = frame = keys = null; sound(false); }
 addEventListener('message', e => {
   const d = e.data; if (!frame || e.source !== frame.contentWindow || e.origin !== ROOM || !d || d.opa !== 1) return;
-  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share, can: 1, warm: 1, snd: 1, bar: 1, fresh: 1 }); }
+  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share, can: 1, warm: 1, snd: 1, bar: 1, fresh: 1, hand: 1 }); }
   else if (d.k === 'who') { who = typeof d.id === 'string' ? d.id.slice(0, 64) : ''; align(); tellMine(); }
   else if (d.k === 'fresh') reload('');
   else if (d.k === 'open') into(d.at);
@@ -166,6 +173,9 @@ addEventListener('message', e => {
   else if (d.k === 'ack') mirror.ack(d.f);
   else if (d.k === 'again') mirror.again();
   else if (d.k === 'move') { if (seen) mirror.move(d); }
+  else if (d.k === 'point') { if (seen) hand.point(d); }
+  else if (d.k === 'ctl') { if (seen) hand.ask(d.on === true); }
+  else if (d.k === 'act') { if (seen) hand.act(d); }
   else if (d.k === 'sound') { if (d.on && share && e.ports[0]) music.start(e.ports[0], d.relay === true); else music.stop(); }
 });
 // Let in while they were in the app: the lesson comes up by itself. What they finished is already saved.
@@ -191,21 +201,97 @@ const music = (() => {
   return { start, stop };
 })();
 
+// ---- The teacher's hand in the app (Bryant, Dec 29): "I can use my cursor and point to different things that I want them to notice", and "I want to be
+// able to control their app". Pointing only draws an arrow. Controlling is asked for once in a lesson, on the student's own screen, shows for as long as
+// it's on, and the student can stop it any time. Both reach this app's own page and nothing else on the device: a web page can't touch another app.
+// Left to the student: typing, choosing a file, links out of the app, and the pages the teacher never sees (sign-in, account, plans, messages).
+const hand = (() => {
+  const ID = 77001, GONE = ['#account', '#plans', '#teacher', '#messages'];
+  let arrow = null, at = null, still = 0, beat = 0, may = false, on = false, box2 = null, ring = null, held = null, press = null, cap = null, alive2 = 0, undo = null;
+  const own = (tag, cls, text) => { const e = mk(tag, cls + ' ol-own', text); document.body.append(e); return e; };
+  const num = v => typeof v === 'number' && Number.isFinite(v), spot = d => { const n = Number.isInteger(d.i) && d.i >= 0 ? mirror.node(d.i) : null; if (!n || !num(d.fx) || !num(d.fy)) return null; const r = n.getBoundingClientRect(); return { n, x: r.left + r.width * d.fx, y: r.top + r.height * d.fy }; };
+  // The arrow stays with the thing it points at when the page moves under it. Something off the screen is pointed to at the edge.
+  function place(){
+    if (!arrow || !at) return; let p = at.p; if (!p) { p = spot(at); if (!p) return hide(); }
+    if (performance.now() - still > 20000) return hide();
+    const low = innerHeight - (lifted() ? keys.offsetHeight : 0) - 22, x = Math.max(4, Math.min(innerWidth - 22, p.x)), y = Math.max(4, Math.min(low, p.y));
+    arrow.classList.toggle('left', x > innerWidth - 170); arrow.style.transform = 'translate(' + (x > innerWidth - 170 ? 'calc(' + (x + 30) + 'px - 100%)' : x - 4 + 'px') + ',' + (y - 3) + 'px)'; arrow.classList.add('on');
+  }
+  function hide(){ at = null; clearInterval(beat); beat = 0; if (arrow) arrow.classList.remove('on'); }
+  function show(a){
+    if (!arrow) { arrow = own('div', 'ol-hand'); arrow.setAttribute('aria-hidden', 'true'); arrow.innerHTML = '<svg viewBox="0 0 34 38"><path d="M4 3v26l7-6.200 4.600 10.600 5.200-2.300-4.600-10.300h9.600z" fill="#ffcf5a" stroke="#1b1b24" stroke-width="2.400" stroke-linejoin="round"/></svg>'; arrow.append(mk('b', '', 'Your teacher')); }
+    at = a; still = performance.now(); if (!beat) beat = setInterval(place, 100); place();
+  }
+  function hit(x, y){ const e = own('i', 'ol-hit'); e.style.left = x + 'px'; e.style.top = y + 'px'; setTimeout(() => e.remove(), 1000); }
+  function point(d){ if (d.i === -1) return hide(); const p = spot(d); if (!p) return hide(); show({ i: d.i, fx: d.fx, fy: d.fy }); if (d.p === 1) { p.n.scrollIntoView && (p.y < 0 || p.y > innerHeight) && p.n.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => { const q = spot(d); if (q) hit(q.x, q.y); }, p.y < 0 || p.y > innerHeight ? 450 : 0); } }
+
+  // ---- Control
+  const tell = v => post('ctl', { v });
+  function closeAsk(){ if (box2) { box2.remove(); box2 = null; } }
+  function ask(yes){
+    if (!yes) { if (on) end(); closeAsk(); return; }
+    if (on) return tell('on'); if (may) return begin(); if (box2) return;
+    box2 = own('div', 'ol-ask'); const c = mk('div'), h = mk('h2', '', 'Let your teacher help?'), p = mk('p', '', 'Your teacher would like to tap and scroll in One Path Away on your screen. They can\'t touch anything else on your device, and you can stop it any time.'), y = mk('button', 'go', 'Yes, let them'), n = mk('button', '', 'Not now');
+    box2.setAttribute('role', 'dialog'); box2.setAttribute('aria-modal', 'true'); box2.setAttribute('aria-label', 'Let your teacher help?'); y.type = n.type = 'button'; c.append(h, p, y, n); box2.append(c);
+    y.addEventListener('click', () => { closeAsk(); if (!seen) return; may = true; begin(); }); n.addEventListener('click', () => { closeAsk(); tell('no'); }); y.focus({ preventScroll: true });
+  }
+  function begin(){
+    on = true; ring = own('div', 'ol-ring'); held = own('div', 'ol-held'); held.setAttribute('role', 'status'); const b = mk('button', '', 'Stop'); b.type = 'button'; b.setAttribute('aria-label', 'Stop your teacher controlling the app'); b.addEventListener('click', () => { may = false; end(); say('Your teacher only sees your app now.'); }); held.append(mk('span', '', 'Your teacher is controlling your app'), b);
+    // The app holds on to a finger that's down. The browser only allows that for a real one, so the teacher's is kept here.
+    const E = Element.prototype, was = { s: E.setPointerCapture, r: E.releasePointerCapture, h: E.hasPointerCapture };
+    E.setPointerCapture = function (id) { if (id === ID) cap = this; else was.s.call(this, id); }; E.releasePointerCapture = function (id) { if (id === ID) { if (cap === this) cap = null; } else was.r.call(this, id); }; E.hasPointerCapture = function (id) { return id === ID ? cap === this : was.h.call(this, id); };
+    undo = () => { E.setPointerCapture = was.s; E.releasePointerCapture = was.r; E.hasPointerCapture = was.h; }; tell('on');
+  }
+  function end(){ if (!on) return; lift(true); on = false; undo(); undo = null; ring.remove(); held.remove(); ring = held = null; tell('off'); }
+  const fire = (n, type, x, y, down) => { const P = type.startsWith('pointer'), e = new (P ? PointerEvent : MouseEvent)(type, { bubbles: true, cancelable: true, composed: true, view: window, detail: P ? 0 : 1, clientX: x, clientY: y, screenX: x, screenY: y, button: type === 'pointermove' || type === 'mousemove' ? P ? -1 : 0 : 0, buttons: down ? 1 : 0, ...(P ? { pointerId: ID, pointerType: 'mouse', isPrimary: true, width: 1, height: 1, pressure: down ? .5 : 0 } : {}) }); e.opaHand = true; return n.dispatchEvent(e); };
+  // Not the teacher's to press, and why
+  function barred(n){
+    if (n.closest('#opaLive,#opaLiveKeys,.ol-own,.opa-gate')) return 'no';
+    const f = n.closest('input,textarea,[contenteditable]'), lab = n.closest('label'), c = f || lab && lab.control; if (c && !(c.tagName === 'INPUT' && ['checkbox', 'radio', 'range', 'button'].includes(c.type))) return c.type === 'file' ? 'no' : 'type';
+    const a = n.closest('a[href]'); if (a && (a.target === '_blank' || a.hasAttribute('download') || a.origin !== location.origin || a.pathname !== location.pathname)) return 'out'; if (a && GONE.includes(a.hash) || n.closest('#opaWhoBadge')) return 'own';
+    return '';
+  }
+  const slider = (n, x, last) => { const r = n.getBoundingClientRect(), a = +(n.min || 0), z = +(n.max || 100), pad = 8, rtl = getComputedStyle(n).direction === 'rtl', t = Math.max(0, Math.min(1, (x - r.left - pad) / Math.max(1, r.width - pad * 2))), was = n.value; n.value = a + (z - a) * (rtl ? 1 - t : t); if (n.value !== was) n.dispatchEvent(new Event('input', { bubbles: true })); if (last) n.dispatchEvent(new Event('change', { bubbles: true })); };
+  function down(d){
+    lift(true); const p = spot(d); if (!p) return; show({ p }); const why = barred(p.n); if (why || p.n.disabled) { if (why && why !== 'no') tell(why); return; }
+    const n = p.n, range = n.tagName === 'INPUT' && n.type === 'range'; press = { n, x: p.x, y: p.y, lx: p.x, ly: p.y, range, far: false }; cap = null; alive2 = setInterval(() => { if (press && performance.now() - press.t > 7000) lift(true); }, 1000); press.t = performance.now();
+    if (fire(n, 'pointerdown', p.x, p.y, 1)) fire(n, 'mousedown', p.x, p.y, 1); if (range && !n.disabled) slider(n, p.x);
+  }
+  function move(d){ if (!press || !num(d.dx) || !num(d.dy)) return; press.t = performance.now(); const x = press.x + d.dx, y = press.y + d.dy; if (x === press.lx && y === press.ly) return; press.lx = x; press.ly = y; if (Math.hypot(d.dx, d.dy) > 8) press.far = true; show({ p: { x, y } }); const n = to(); fire(n, 'pointermove', x, y, 1); fire(n, 'mousemove', x, y, 1); if (press && press.range) slider(press.n, x); }
+  const to = () => cap && cap.isConnected ? cap : press.n.isConnected ? press.n : document.body;
+  function lift(lost){
+    if (!press) return; const q = press, n = to(); clearInterval(alive2);
+    if (lost) fire(n, 'pointercancel', q.lx, q.ly, 0); else { if (!q.far) hit(q.lx, q.ly); fire(n, 'pointerup', q.lx, q.ly, 0); fire(n, 'mouseup', q.lx, q.ly, 0); } if (q.range) slider(q.n, q.lx, true); press = null; cap = null;
+    if (lost || q.range || q.n.isConnected && q.far && !q.n.contains(document.elementFromPoint(q.lx, q.ly))) return;
+    const was = location.hash; fire(q.n.isConnected ? q.n : document.body, 'click', q.lx, q.ly, 0);
+    // The press led to a page that's only theirs: straight back, and the teacher is told
+    if (GONE.includes(location.hash)) { location.replace(was || '#home'); tell('own'); }
+  }
+  function wheel(d){
+    if (!num(d.dx) || !num(d.dy)) return; let n = Number.isInteger(d.i) && d.i >= 0 ? mirror.node(d.i) : null; if (!n || n.closest('.ol-own')) return;
+    const can = el => { const s = getComputedStyle(el); return d.dy && /auto|scroll/.test(s.overflowY) && (d.dy > 0 ? el.scrollTop < el.scrollHeight - el.clientHeight - 1 : el.scrollTop > 0) || d.dx && /auto|scroll/.test(s.overflowX) && (d.dx > 0 ? el.scrollLeft < el.scrollWidth - el.clientWidth - 1 : el.scrollLeft > 0); };
+    while (n && n !== document.body && n !== document.documentElement && !can(n)) n = n.parentElement; if (!n || n === document.body || n === document.documentElement) n = document.scrollingElement; n.scrollBy({ left: d.dx, top: d.dy, behavior: 'instant' });
+  }
+  function set(d){ const n = mirror.node(d.i); if (!n || n.tagName !== 'SELECT' || n.disabled || !Number.isInteger(d.v) || !n.options[d.v] || n.options[d.v].disabled || n.selectedIndex === d.v) return; n.selectedIndex = d.v; for (const k of ['input', 'change']) n.dispatchEvent(new Event(k, { bubbles: true })); }
+  function act(d){ if (!on || mirror.hid) return; if (d.a === 'down') down(d); else if (d.a === 'move') move(d); else if (d.a === 'up') { if (num(d.dx)) move(d); lift(false); } else if (d.a === 'drop') lift(true); else if (d.a === 'wheel') wheel(d); else if (d.a === 'set') set(d); }
+  return { point, ask, act, stop(){ hide(); if (arrow) { arrow.remove(); arrow = null; } closeAsk(); end(); }, forget(){ may = false; } };
+})();
+
 // ---- What the teacher sees. Sent as small changes to the page, never as a video.
 const mirror = (() => {
   // Not sent: sign-in, account, plans and the teacher's own page, what's typed into a box, and this window itself.
   const PRIVATE = ['#account', '#plans', '#teacher', '#messages'], SKIP = new Set(['SCRIPT', 'NOSCRIPT', 'TEMPLATE', 'AUDIO', 'LINK', 'META']), SOLO = new Set(['IFRAME', 'VIDEO', 'CANVAS', 'OBJECT', 'EMBED']);
   const PIECE = 3000, BEAT = 120;
   let on = false, obs, beat = 0, ids, alive, kids, next, list, attrs, texts, fresh, scrolls, vals, taps, view, place, hid, whole, epoch = 0, no = 0, open = new Map, busy = false, last = 0;
-  const reset = () => { ids = new WeakMap; alive = new Set; kids = new Map; next = 1; list = new Set; attrs = new Map; texts = new Set; fresh = new WeakSet; scrolls = new Set; vals = new Map; taps = []; };
+  const reset = () => { ids = new WeakMap; alive = new Map; kids = new Map; next = 1; list = new Set; attrs = new Map; texts = new Set; fresh = new WeakSet; scrolls = new Set; vals = new Map; taps = []; };
   const room = () => [document.documentElement.clientWidth || innerWidth, innerHeight]; // without a scroll bar
   const isPrivate = () => document.documentElement.classList.contains('gated') || PRIVATE.includes(location.hash) || [...document.querySelectorAll('.opa-gate')].some(g => !g.hidden && g.getClientRects().length);
-  const skip = n => n.nodeType === 3 ? false : n.nodeType !== 1 || SKIP.has(n.tagName) || n.id === 'opaLive' || n.id === 'opaLiveKeys' || n.id === 'opaIntro' || n.classList.contains('ol-say') || n.classList.contains('opa-gate');
+  const skip = n => n.nodeType === 3 ? false : n.nodeType !== 1 || SKIP.has(n.tagName) || n.id === 'opaLive' || n.id === 'opaLiveKeys' || n.id === 'opaIntro' || n.classList.contains('ol-say') || n.classList.contains('ol-own') || n.classList.contains('opa-gate');
   const shut = el => el.nodeType === 1 && el.hasAttribute('hidden');
   const keepAttr = (el, n, v) => !/^on/i.test(n) && !['srcdoc', 'action', 'formaction', 'ping', 'placeholder'].includes(n) && (n !== 'value' || el.tagName !== 'INPUT') && (!/^(xlink:)?href$/.test(n) || v[0] === '#') && (n !== 'src' && n !== 'poster' && n !== 'srcset' || el.tagName === 'IMG' && !/^(https?:)?\/\//.test(v) && !/^(blob|javascript):/i.test(v));
   const value = el => el.tagName === 'SELECT' ? el.selectedIndex : el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.type === 'range' ? el.value : undefined;
   function pack(n){ // one node and everything under it, with a number for each
-    const i = next++; ids.set(n, i); alive.add(i);
+    const i = next++; ids.set(n, i); alive.set(i, n);
     if (n.nodeType === 3) return [i, n.data];
     const o = { i, g: n.localName }, a = {}; if (n.namespaceURI !== 'http://www.w3.org/1999/xhtml') o.s = 1;
     for (const x of n.attributes) if (keepAttr(n, x.name, x.value)) a[x.name] = x.value;
@@ -225,7 +311,7 @@ const mirror = (() => {
   } }
   const rootAttrs = el => Object.fromEntries([...el.attributes].filter(x => keepAttr(el, x.name, x.value)).map(x => [x.name, x.value]));
   function all(){ obs.takeRecords(); reset(); hid = isPrivate(); view = innerWidth + 'x' + innerHeight; place = location.hash; const w = room();
-    if (hid) return { p: 1, w }; const b = document.body; ids.set(b, 1); alive.add(1); next = 2; const c = [...b.childNodes].filter(k => !skip(k)).map(pack); kids.set(1, c.map(k => Array.isArray(k) ? k[0] : k.i));
+    if (hid) return { p: 1, w }; const b = document.body; ids.set(b, 1); alive.set(1, b); next = 2; const c = [...b.childNodes].filter(k => !skip(k)).map(pack); kids.set(1, c.map(k => Array.isArray(k) ? k[0] : k.i));
     return { all: 1, w, s: [...document.head.querySelectorAll('style')].slice(2).filter(x => x.id !== 'olCss' && x.textContent.length < 40000).map(x => x.textContent),  h: rootAttrs(document.documentElement), b: rootAttrs(b), c, y: [scrollX, scrollY] }; }
   function diff(){
     note(obs.takeRecords()); if (isPrivate() !== hid) return all(); if (hid) return null;
@@ -258,15 +344,18 @@ const mirror = (() => {
       for (let i = 0; i < n; i++) { if (!on || e !== epoch) return; post('bit', { e, f, i, n, z, s: s.slice(i * PIECE, (i + 1) * PIECE) }); if (i % 4 === 3) await new Promise(r => setTimeout(r, 60)); }
     } catch (err) { console.error(err); whole = true; } finally { busy = false; }
   }
-  const tap = e => { if (e.target.closest && e.target.closest('#opaLive,#opaLiveKeys,.ol-say')) return; if (e.type === 'pointermove' && !(e.buttons & 1)) return; const p = [Math.round(e.clientX), Math.round(e.clientY), e.type === 'pointermove' ? 0 : 1]; if (!p[2] && taps.length && !taps[taps.length - 1][2]) taps.pop(); if (taps.length < 20) taps.push(p); };
+  const tap = e => { if (e.target.closest && e.target.closest('#opaLive,#opaLiveKeys,.ol-say,.ol-own')) return; if (e.opaHand) return; if (e.type === 'pointermove' && !(e.buttons & 1)) return; const p = [Math.round(e.clientX), Math.round(e.clientY), e.type === 'pointermove' ? 0 : 1]; if (!p[2] && taps.length && !taps[taps.length - 1][2]) taps.pop(); if (taps.length < 20) taps.push(p); };
   const slide = e => { scrolls.add(e.target); };
   return {
     start(){ if (!on) { on = true; reset(); obs = new MutationObserver(note); obs.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
       addEventListener('pointerdown', tap, true); addEventListener('pointermove', tap, true); document.addEventListener('scroll', slide, true); beat = setInterval(tick, BEAT); } open.clear(); whole = true; tick(); },
-    stop(){ if (!on) return; on = false; obs.disconnect(); clearInterval(beat); open.clear(); removeEventListener('pointerdown', tap, true); removeEventListener('pointermove', tap, true); document.removeEventListener('scroll', slide, true); reset(); },
+    stop(){ if (!on) return; on = false; obs.disconnect(); clearInterval(beat); open.clear(); removeEventListener('pointerdown', tap, true); removeEventListener('pointermove', tap, true); document.removeEventListener('scroll', slide, true); reset(); hand.stop(); },
+    // The part of the page the teacher means, by its number. Nothing while a private page is open.
+    node(i){ if (!on || hid || isPrivate()) return null; const n = i === 0 ? document.documentElement : alive.get(i); return n && n.nodeType === 1 && n.isConnected ? n : null; },
+    get hid(){ return isPrivate(); },
     ack(f){ open.delete(f); }, again(){ if (on) { open.clear(); whole = true; } },
     // The teacher scrolled ahead and brings the student along. Scrolling is all it can do here.
-    move({ i, x, y }){ if (!on || hid || ![x, y].every(Number.isFinite)) return; const el = !i ? document.scrollingElement : alive.has(i) && [...document.querySelectorAll('body *')].find(n => ids.get(n) === i); if (el && !el.closest('#opaLive')) el.scrollTo({ left: x, top: y, behavior: 'smooth' }); }
+    move({ i, x, y }){ if (!on || hid || ![x, y].every(Number.isFinite)) return; const el = !i ? document.scrollingElement : alive.get(i); if (el && !el.closest('#opaLive')) el.scrollTo({ left: x, top: y, behavior: 'smooth' }); }
   };
 })();
 window.opaLive = { open, close, changed, get on(){ return !!box; } };

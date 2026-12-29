@@ -3,6 +3,7 @@
 window.HELP_LIVE = window.HELP_DEMO ? null : (function () {
   var DB = { url: 'https://uatwdodpvxfxutzzkkfz.supabase.co', key: 'sb_publishable_C4Tdvf2VBGBrRZ43LLHiIw_ZhtEJUzI' }; // the publishable key is meant to be public, as in index.html
   var sb = window.supabase ? window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null, email = '';
+  if (window.OPA_ROOM_IN) window.OPA_ROOM_IN.sb = sb;
   var fail = function (m) { throw new Error(m); };
   var session = function () { return sb ? sb.auth.getSession().then(function (r) { var s = r.data && r.data.session; email = s && s.user && s.user.email || ''; return s; }, function () { email = ''; return null; }) : Promise.resolve(null); };
   var ask = function (name, a) {

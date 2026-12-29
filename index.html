@@ -27,6 +27,7 @@ if(location.hash==='#asstudent'){sessionStorage.setItem('opaMe','1');sessionStor
 <link rel="stylesheet" href="improv.css">
 <link rel="stylesheet" href="focus.css">
 <script src="mine.js" defer></script>
+<script src="room-in.js" defer></script>
 <script src="pay.js"></script>
 <script>/* Inside the One Path Away iPhone app only: load the bridge that lets the page hear MIDI keyboards through the app */if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('opa-app');if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&!window.__opaMidiBridge)document.write('<script src="capacitor-midi-bridge.js"><\/script>');</script>
 <script>/* Bryant (Dec 20): iPhone/iPad Safari can't reach a keyboard; these tell the page where it is */
@@ -18222,7 +18223,7 @@ async function opaScanOpen(teach){
       const hit = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height), m = hit && /#s=([A-Za-z0-9_-]{22})$/.exec(hit.data);
       const isTeach = !!hit && hit.data === OPA_TEACH_PAGE;
       if (m && !teach) { try { sessionStorage.setItem('opaScan', m[1]); } catch (e) {} opaScanStop(); opaRoomStay(); location.reload(); return; }
-      if (isTeach && teach) { opaScanStop(); location.assign(OPA_TEACH_PAGE); return; }
+      if (isTeach && teach) { opaScanStop(); if (window.OPA_ROOM_IN) OPA_ROOM_IN.open(); else location.assign(OPA_TEACH_PAGE); return; }
       if (m) say('This is a student code. Tap Cancel, then tap Student code.', 'no');
       else if (isTeach) say('This is the teacher code. Tap Cancel, then tap Teacher code.', 'no');
       else if (hit && hit.data) say(teach ? "This isn't the teacher code." : "This isn't a One Path Away student code.", 'no');
