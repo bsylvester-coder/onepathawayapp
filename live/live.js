@@ -18,27 +18,54 @@ const CSS = `.ol{position:fixed;z-index:12000;display:flex;flex-direction:column
 .ol-eye{display:flex;align-items:center;gap:9px;margin:0;padding:8px 12px;min-height:44px;cursor:pointer;background:#1d1c33;font-size:13px}.ol-eye input{flex:none;width:20px;height:20px;margin:0;accent-color:#62c27e}
 .ol-rec{display:flex;align-items:center;gap:8px;padding:0 14px 10px;font-size:13px}.ol-rec::before{content:'';width:10px;height:10px;border-radius:50%;background:#ff6b6b}.ol-rec.w::before{background:#5fbf8a}
 .ol-help{padding:20px;display:grid;gap:14px;justify-items:center;text-align:center}.ol-help a{color:#c9bdff}
+.ol.small.tall{width:min(330px,94vw)}.ol.small.tall iframe{height:clamp(230px,42vh,300px)}
+html.opa-focus #opaLiveKeys:not([hidden]),html.opa-focus #opaLive:is(.panel,.tall){display:flex!important}
+@media (max-height:500px){.ol.small:not(.tall,.panel,.bare){width:196px}.ol.small:not(.tall,.panel,.bare) iframe{height:98px}}
+.ol.small.panel{width:min(400px,calc(100vw - 12px));height:min(660px,calc(100vh - var(--ol,62px) - 12px));height:min(660px,calc(100dvh - var(--ol,62px) - 12px))}.ol.small.panel iframe{height:auto;flex:1;min-height:0}
+.ol-keys{position:fixed;z-index:11999;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:clamp(0px,.6vw,8px);box-sizing:border-box;height:calc(62px + env(safe-area-inset-bottom,0px));padding:3px max(4px,env(safe-area-inset-right,0px)) calc(3px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));background:#17181f;border-top:1px solid rgba(255,255,255,.12);font-family:Montserrat,system-ui,sans-serif}
+.ol-keys[hidden]{display:none}.ol-keys button{position:relative;flex:1 1 auto;min-width:0;max-width:92px;min-height:0;margin:0;padding:3px 2px;display:grid;grid-template-rows:25px auto;gap:2px;justify-items:center;align-content:center;border:0;border-radius:13px;background:none;color:#e4e4ee;box-shadow:none;font:600 clamp(9px,2.5vw,12.5px)/1.15 Montserrat,system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.ol-keys svg{width:25px;height:25px;display:block}.ol-keys .cut{stroke:#17181f;stroke-width:6}.ol-keys .on{background:linear-gradient(120deg,#4a55a8,#6a5dd0);color:#fff}.ol-keys .off{background:#4d1c2a;color:#ffb3bf}.ol-keys .off .cut{stroke:#4d1c2a}.ol-keys button:focus-visible{outline:3px solid #ffcf5a;outline-offset:-3px}
+.ol-keys [data-n]::after{content:attr(data-n);position:absolute;top:1px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:#e6b04a;color:#1b1b24;font:700 11px/18px Montserrat,sans-serif}
+@media (max-height:500px){.ol-keys{height:calc(48px + env(safe-area-inset-bottom,0px))}.ol-keys button{grid-template:auto/22px auto;gap:6px;align-items:center;max-width:none;flex:0 1 auto;padding:3px 9px;font-size:12px}.ol-keys svg{width:22px;height:22px}}
 .ol-say{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12001;box-sizing:border-box;width:max-content;max-width:min(92vw,440px);padding:12px 18px;border-radius:18px;background:#f5f2ff;color:#1b1f4b;font:600 15px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 34px -12px #000;pointer-events:none}`;
-let box = null, frame, title, bApp, bBack, bHide, bOut, eye, eyeBox, eyeText, help, recLine, mode = 'full', state = 'out', share = true, seen = false, rec = false, wr = false, ready = 0, sayAt = 0, who = '', want = '';
+let box = null, frame, keys, title, bApp, bBack, bHide, bOut, eye, eyeBox, eyeText, help, recLine, mode = 'full', state = 'out', share = true, seen = false, rec = false, wr = false, ready = 0, sayAt = 0, who = '', want = '';
+let have = [], tall = false;
 const kept = new Set;
 const post = (k, more) => frame && frame.contentWindow && frame.contentWindow.postMessage({ opa: 1, k, ...more }, ROOM);
 function say(t, ms){ document.querySelector('.ol-say')?.remove(); const e = mk('div', 'ol-say', t); e.setAttribute('role', 'status'); document.body.append(e); clearTimeout(sayAt); sayAt = setTimeout(() => e.remove(), ms || 5000); }
 function size(v){
   if (v === 'full' && mode !== 'full' && state !== 'in') hold(); // the lesson screen covers the app: nothing plays on under it
   document.querySelector('.ol-say')?.remove();
-  mode = v; box.className = 'ol ' + (v === 'full' ? 'full' : 'small') + (v === 'bare' ? ' bare' : '');
+  if (v !== mode && (v === 'panel' || mode === 'panel')) box.style.left = box.style.top = box.style.right = box.style.bottom = ''; // the bigger window opens in its own corner
+  mode = v; box.className = 'ol ' + (v === 'full' ? 'full' : v === 'panel' ? 'small panel' : 'small') + (v === 'bare' ? ' bare' : '') + (v === 'small' && tall ? ' tall' : ''); bar();
   if (v === 'full') { box.style.left = box.style.top = box.style.right = box.style.bottom = ''; }
-  else if (!box.style.left) { box.style.right = 'max(10px,env(safe-area-inset-right,0px))'; box.style.bottom = 'calc(14px + env(safe-area-inset-bottom,0px))'; }
-  if (v === 'small' && location.hash === '#lesson') location.hash = '#home';
+  else if (!box.style.left) { box.style.right = v === 'panel' ? '6px' : 'max(10px,env(safe-area-inset-right,0px))'; box.style.bottom = v === 'panel' ? 'calc(var(--ol,0px) + 6px)' : 'calc(var(--ol,env(safe-area-inset-bottom,0px)) + 14px)'; }
+  if (v !== 'full' && location.hash === '#lesson') location.hash = '#home';
   words(); post('shown', { v }); if (v !== 'full') requestAnimationFrame(inside);
 }
+// ---- The lesson's buttons, at the bottom of the app (Bryant, Dec 28): "they should have the same icon at the bottom of the screen". The room says which
+// ones there are and how each one looks; a tap goes back to it. App is ours: whether the teacher sees this app.
+const ART = { mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',cam:'<rect x="2.5" y="6.5" width="13" height="11" rx="3"/><path d="m15.5 11 6-3.2v8.4l-6-3.2"/>',sound:'<path d="M5 4v6M5 14v6M12 4v3M12 11v9M19 4v9M19 17v3"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="19" cy="15" r="2"/>',hand:'<path d="M7.5 12.5V6.4a1.4 1.4 0 0 1 2.8 0V11M10.3 10.5V4.8a1.4 1.4 0 0 1 2.8 0v5.7M13.1 10.5V5.8a1.4 1.4 0 0 1 2.8 0V12M15.9 11.2V8.4a1.4 1.4 0 0 1 2.8 0v6c0 3.7-2.4 6.1-5.8 6.1-2.6 0-4.1-1-5.4-3.2l-2.4-3.9c-.9-1.6 1.1-2.7 2.4-1.4"/>',keys:'<rect x="3" y="4.5" width="18" height="15" rx="2.6"/><path d="M9 19v-6M15 19v-6"/><path d="M7.6 5h2.8v7.5H7.6zM13.6 5h2.8v7.5h-2.8z" fill="currentColor" stroke="none"/>',app:'<rect x="6" y="2.5" width="12" height="19" rx="2.8"/><path d="M10.5 18.2h3M9.5 13.5c3.5 0 5-1 5-2.8S9.5 9 9.5 6.5"/>',chat:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11L6.5 20v-4A2.5 2.5 0 0 1 4 13.5z"/>',share:'<rect x="3" y="4" width="18" height="12.5" rx="2.6"/><path d="M12 13.3V7.5M9.3 10 12 7.3l2.7 2.7M8.5 20h7"/>',metro:'<path d="M9.300 3.500h5.400l3.800 17h-13z"/><path d="M6.600 15.500h10.800M12 15.500l5.500-9.500"/>' };
+const lifted = () => document.documentElement.classList.contains('ol-on');
+function bar(){
+  if (!keys) return; const on = state === 'in' && mode !== 'full' && have.length > 0; keys.hidden = !on;
+  if (on !== lifted()) { document.documentElement.classList.toggle('ol-on', on); dispatchEvent(new Event('resize')); if (window.homeFit) requestAnimationFrame(window.homeFit); } // the page finds its new height
+  if (!on) return;
+  const app = ['app', 'app', share ? 'App on' : 'App off', share ? 'Your teacher can see your app. Turn it off' : 'Only you see your app. Let your teacher see it', share ? 'on' : 'off', !share, 0], at = have.findIndex(b => b[0] === 'chat'), all = have.slice(); all.splice(at < 0 ? all.length : at, 0, app);
+  const k = JSON.stringify(all); if (keys._k === k) return; keys._k = k; const was = document.activeElement && keys.contains(document.activeElement) ? document.activeElement.dataset.a : '';
+  keys.replaceChildren(...all.map(([a, pic, word, name, look, cut, n]) => { const b = mk('button', look === 'on' || look === 'off' ? look : ''); b.type = 'button'; b.dataset.a = a; if (n) b.dataset.n = n > 9 ? '9+' : n; b.setAttribute('aria-label', String(name)); b.title = String(name);
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (Object.hasOwn(ART, pic) ? ART[pic] : '') + (cut ? '<path class="cut" d="M4 4 20 20"/><path d="M4 4 20 20"/>' : '') + '</svg>'; b.append(mk('span', '', String(word)));
+    b.addEventListener('click', () => a === 'app' ? show(!share) : post('do', { a })); return b; }));
+  if (was) { const b = keys.querySelector('[data-a="' + was + '"]'); if (b) b.focus(); }
+}
+function show(v){ share = v; if (!v) { mirror.stop(); music.stop(); } post('share', { on: v }); words(); bar(); say(v ? 'Your teacher can see and hear your app.' : 'Your teacher no longer sees or hears your app.'); }
 function words(){
   const s = mode !== 'full';
-  title.textContent = mode === 'bare' && state === 'in' ? (share ? 'Teacher sees this' : 'Only you see this') : s ? (state === 'in' ? 'Live' : 'Waiting') : 'One Path Away';
-  bApp.hidden = s || state === 'out'; bBack.hidden = !s; bHide.hidden = !s; bHide.textContent = mode === 'bare' ? 'Show' : 'Hide'; bOut.hidden = s || state !== 'out';
+  title.textContent = mode === 'bare' && state === 'in' ? (share ? 'Teacher sees this' : 'Only you see this') : mode === 'panel' ? 'Your lesson' : s ? (state === 'in' ? 'Live' : 'Waiting') : 'One Path Away';
+  bApp.hidden = s || state === 'out'; bBack.hidden = !s; bHide.hidden = !s; bHide.textContent = mode === 'panel' ? 'Close' : mode === 'bare' ? 'Show' : 'Hide'; bOut.hidden = s || state !== 'out';
   recLine.hidden = !(mode === 'bare' && state === 'in' && (rec || wr)); // with the picture put away, the recording and the transcript still show
   recLine.textContent = rec ? wr ? 'Recording, transcript on' : 'Recording' : 'Transcript on'; recLine.classList.toggle('w', !rec);
-  eyeBox.hidden = mode !== 'small' || state !== 'in'; eyeText.textContent = !share ? 'Only you see the app' : seen ? 'Teacher sees your app' : 'Teacher can see your app';
+  eyeBox.hidden = mode !== 'small' || state !== 'in' || have.length > 0; eyeText.textContent = !share ? 'Only you see the app' : seen ? 'Teacher sees your app' : 'Teacher can see your app';
 }
 // ---- While they wait to be let in (Bryant, Dec 25): Path of Scales and Path of Chords in the waiting area "should bring you right
 // into the app", and "anything that you complete while you're waiting counts". Same day: everything in the Warm-Up Zone (#first) too, and a button to the whole path. The room says which student it belongs to (from their
@@ -76,7 +103,7 @@ function round(d){
 // Quiet, with a round of questions paused where it is, until the next tap in the app
 function hold(){ try { opaAwayP = performance.now(); opaHold(); } catch (e) { try { stopAllSound(); } catch (x) {} } }
 // The small window can be moved by its bar, and always stays on the screen
-function at(x, y){ const r = box.getBoundingClientRect(); box.style.right = box.style.bottom = 'auto'; box.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, x)) + 'px'; box.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, y)) + 'px'; }
+function at(x, y){ const r = box.getBoundingClientRect(); box.style.right = box.style.bottom = 'auto'; box.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, x)) + 'px'; box.style.top = Math.max(4, Math.min(innerHeight - r.height - 4 - (lifted() ? keys.offsetHeight : 0), y)) + 'px'; }
 function inside(){ if (!box || mode === 'full') return; const r = box.getBoundingClientRect(); if (box.style.left && box.style.left !== 'auto') at(r.left, r.top); }
 function drag(bar){ let d = null;
   bar.addEventListener('pointerdown', e => { if (mode === 'full' || e.target.closest('button')) return; const r = box.getBoundingClientRect(); d = [e.clientX - r.left, e.clientY - r.top]; bar.setPointerCapture(e.pointerId); });
@@ -91,7 +118,7 @@ function open(url){
   box = mk('section'); box.id = 'opaLive'; box.setAttribute('aria-label', 'Live session');
   const bar = mk('div', 'ol-bar'); title = mk('b', 'ol-t');
   const b = (t, f, c) => { const x = mk('button', c, t); x.type = 'button'; x.addEventListener('click', f); return x; };
-  bApp = b('Open the app', () => size('small'), 'ol-go'); bBack = b('Go back', () => size('full')); bHide = b('Hide', () => size(mode === 'bare' ? 'small' : 'bare')); bOut = b('Close', close);
+  bApp = b('Open the app', () => size('small'), 'ol-go'); bBack = b('Go back', () => size('full')); bHide = b('Hide', () => { if (mode === 'panel') post('do', { a: 'close' }); size(mode === 'small' ? 'bare' : 'small'); }); bOut = b('Close', close);
   bBack.setAttribute('aria-label', 'Back to the lesson screen'); bar.append(title, bHide, bBack, bApp, bOut); drag(bar);
   eyeBox = mk('label', 'ol-eye'); eye = mk('input'); eye.type = 'checkbox'; eye.checked = share = true; eyeText = mk('span'); eyeBox.append(eye, eyeText);
   eye.addEventListener('change', () => { share = eye.checked; if (!share) mirror.stop(); post('share', { on: share }); words(); });
@@ -100,38 +127,64 @@ function open(url){
   help = mk('div', 'ol-help'); help.hidden = true; const p = mk('p', '', "The Session Room didn't open here."), a = mk('a', '', 'Open it in its own tab'); a.target = '_blank'; a.rel = 'noopener'; a.href = '#lesson'; help.append(p, a);
   a.addEventListener('click', e => { const g = document.getElementById('rmGo'); a.href = g && g.href || url; setTimeout(close, 300); });
   sound(true); // before the frame loads
-  box.append(bar, recLine, eyeBox, help, frame); document.body.append(box); state = 'out'; who = want = ''; seen = rec = wr = false; mode = 'full'; size('full');
+  box.append(bar, recLine, eyeBox, help, frame); document.body.append(box); have = []; tall = false; keys = mk('div', 'ol-keys'); keys.id = 'opaLiveKeys'; keys.hidden = true; keys.setAttribute('role', 'toolbar'); keys.setAttribute('aria-label', 'Lesson buttons'); document.body.append(keys);
+  if (!document.getElementById('olLift')) { const l = mk('link'); l.id = 'olLift'; l.rel = 'stylesheet'; l.href = 'live/lesson.css'; document.head.append(l); }
+  state = 'out'; who = want = ''; seen = rec = wr = false; mode = 'full'; size('full');
   ready = setTimeout(() => { help.hidden = false; }, 12000);
 }
-function close(){ if (!box) return; mirror.stop(); clearTimeout(ready); box.remove(); box = frame = null; sound(false); }
+function close(){ if (!box) return; mirror.stop(); music.stop(); clearTimeout(ready); have = []; bar(); keys.remove(); box.remove(); box = frame = keys = null; sound(false); }
 addEventListener('message', e => {
   const d = e.data; if (!frame || e.source !== frame.contentWindow || e.origin !== ROOM || !d || d.opa !== 1) return;
-  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share, can: 1, warm: 1 }); }
+  if (d.k === 'ready') { clearTimeout(ready); help.hidden = true; post('hi', { v: mode, share, can: 1, warm: 1, snd: 1, bar: 1 }); }
   else if (d.k === 'who') { who = typeof d.id === 'string' ? d.id.slice(0, 64) : ''; align(); tellMine(); }
   else if (d.k === 'open') into(d.at);
   else if (d.k === 'round') round(d);
-  else if (d.k === 'state') { const was = state; state = ['in', 'wait'].includes(d.v) ? d.v : 'out'; if (was === 'wait' && state === 'in') letIn(); if (state === 'out') { rec = wr = false; mirror.stop(); if (mode !== 'full') size('full'); } words(); }
+  else if (d.k === 'state') { const was = state; state = ['in', 'wait'].includes(d.v) ? d.v : 'out'; if (was === 'wait' && state === 'in') letIn(); if (state === 'out') { rec = wr = false; mirror.stop(); music.stop(); have = []; tall = false; if (mode !== 'full') size('full'); } words(); bar(); }
   else if (d.k === 'rec') { rec = !!d.on; wr = !!d.w; words(); }
   else if (d.k === 'big') size('full');
+  else if (d.k === 'bar') { have = Array.isArray(d.b) ? d.b.filter(b => Array.isArray(b) && typeof b[0] === 'string').slice(0, 10) : []; words(); bar(); }
+  else if (d.k === 'grow') { tall = !!d.on; if (mode === 'small' || (tall && mode === 'bare')) size('small'); }
+  else if (d.k === 'size') { if (['panel', 'small'].includes(d.v) && state === 'in' && (mode !== 'full' || d.v === 'small')) size(d.v); }
   else if (d.k === 'say') say(String(d.x || '').slice(0, 200));
   else if (d.k === 'watch') { seen = !!d.on && share; if (seen) mirror.start(); else mirror.stop(); words(); }
   else if (d.k === 'ack') mirror.ack(d.f);
   else if (d.k === 'again') mirror.again();
+  else if (d.k === 'move') { if (seen) mirror.move(d); }
+  else if (d.k === 'sound') { if (d.on && share && e.ports[0]) music.start(e.ports[0], d.relay === true); else music.stop(); }
 });
 // Let in while they were in the app: the lesson comes up by itself. What they finished is already saved.
 function letIn(){ want = ''; if (mode === 'full') return; hold(); size('full'); say("You're in! Your lesson has started. Everything you finished is saved.", 7000); }
 addEventListener('resize', inside);
+
+// ---- What the teacher hears (Bryant, Dec 28): "I should be able to hear their piano. And the music in the app at the same time." The student's microphone
+// only carries the piano: with headphones it never hears the app, and on speakers the call's echo cleanup takes the app out. So a copy of what the
+// app plays goes to the lesson room in this page, which sends it with the piano. Only while the app is open in a lesson and the teacher may see it.
+const music = (() => {
+  let node = null, still = null, tick = 0, turn = 0;
+  function stop(){ turn++; clearInterval(tick); if (node) { try { master.disconnect(node); } catch (e) {} node.disconnect(); still.disconnect(); node.port.onmessage = null; node = still = null; } }
+  // How late sound comes out of this device, so the room can line it up with the piano from the microphone
+  const lag = c => post('sound', { lag: c.outputLatency || c.baseLatency || .02 });
+  async function start(port, relay){
+    stop(); const t = turn, c = audioMake(); if (!c.audioWorklet || !master) return;
+    try { await c.audioWorklet.addModule(new URL('live/tap.js', document.baseURI).href); } catch (e) { return; } if (t !== turn) return;
+    node = new AudioWorkletNode(c, 'opa-tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' }); still = c.createGain(); still.gain.value = 0;
+    master.connect(node); node.connect(still); still.connect(c.destination); // an unconnected node may never run
+    if (relay) node.port.onmessage = e => port.postMessage(e.data, [e.data.l.buffer, e.data.r.buffer]); else node.port.postMessage({ port }, [port]);
+    lag(c); tick = setInterval(() => lag(c), 3000);
+  }
+  return { start, stop };
+})();
 
 // ---- What the teacher sees. Sent as small changes to the page, never as a video.
 const mirror = (() => {
   // Not sent: sign-in, account, plans and the teacher's own page, what's typed into a box, and this window itself.
   const PRIVATE = ['#account', '#plans', '#teacher', '#messages'], SKIP = new Set(['SCRIPT', 'NOSCRIPT', 'TEMPLATE', 'AUDIO', 'LINK', 'META']), SOLO = new Set(['IFRAME', 'VIDEO', 'CANVAS', 'OBJECT', 'EMBED']);
   const PIECE = 3000, BEAT = 120;
-  let on = false, obs, beat = 0, ids, alive, kids, next, list, attrs, texts, fresh, scrolls, vals, taps, view, hid, whole, epoch = 0, no = 0, open = new Map, busy = false, last = 0;
+  let on = false, obs, beat = 0, ids, alive, kids, next, list, attrs, texts, fresh, scrolls, vals, taps, view, place, hid, whole, epoch = 0, no = 0, open = new Map, busy = false, last = 0;
   const reset = () => { ids = new WeakMap; alive = new Set; kids = new Map; next = 1; list = new Set; attrs = new Map; texts = new Set; fresh = new WeakSet; scrolls = new Set; vals = new Map; taps = []; };
   const room = () => [document.documentElement.clientWidth || innerWidth, innerHeight]; // without a scroll bar
   const isPrivate = () => document.documentElement.classList.contains('gated') || PRIVATE.includes(location.hash) || [...document.querySelectorAll('.opa-gate')].some(g => !g.hidden && g.getClientRects().length);
-  const skip = n => n.nodeType === 3 ? false : n.nodeType !== 1 || SKIP.has(n.tagName) || n.id === 'opaLive' || n.id === 'opaIntro' || n.classList.contains('ol-say') || n.classList.contains('opa-gate');
+  const skip = n => n.nodeType === 3 ? false : n.nodeType !== 1 || SKIP.has(n.tagName) || n.id === 'opaLive' || n.id === 'opaLiveKeys' || n.id === 'opaIntro' || n.classList.contains('ol-say') || n.classList.contains('opa-gate');
   const shut = el => el.nodeType === 1 && el.hasAttribute('hidden');
   const keepAttr = (el, n, v) => !/^on/i.test(n) && !['srcdoc', 'action', 'formaction', 'ping', 'placeholder'].includes(n) && (n !== 'value' || el.tagName !== 'INPUT') && (!/^(xlink:)?href$/.test(n) || v[0] === '#') && (n !== 'src' && n !== 'poster' && n !== 'srcset' || el.tagName === 'IMG' && !/^(https?:)?\/\//.test(v) && !/^(blob|javascript):/i.test(v));
   const value = el => el.tagName === 'SELECT' ? el.selectedIndex : el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.type === 'range' ? el.value : undefined;
@@ -155,9 +208,9 @@ const mirror = (() => {
     else { if (!attrs.has(r.target)) attrs.set(r.target, new Set); attrs.get(r.target).add(r.attributeName); if (r.attributeName === 'hidden') list.add(r.target); }
   } }
   const rootAttrs = el => Object.fromEntries([...el.attributes].filter(x => keepAttr(el, x.name, x.value)).map(x => [x.name, x.value]));
-  function all(){ obs.takeRecords(); reset(); hid = isPrivate(); view = innerWidth + 'x' + innerHeight; const w = room();
+  function all(){ obs.takeRecords(); reset(); hid = isPrivate(); view = innerWidth + 'x' + innerHeight; place = location.hash; const w = room();
     if (hid) return { p: 1, w }; const b = document.body; ids.set(b, 1); alive.add(1); next = 2; const c = [...b.childNodes].filter(k => !skip(k)).map(pack); kids.set(1, c.map(k => Array.isArray(k) ? k[0] : k.i));
-    return { all: 1, w, h: rootAttrs(document.documentElement), b: rootAttrs(b), c, y: [scrollX, scrollY] }; }
+    return { all: 1, w, s: [...document.head.querySelectorAll('style')].slice(2).filter(x => x.id !== 'olCss' && x.textContent.length < 40000).map(x => x.textContent),  h: rootAttrs(document.documentElement), b: rootAttrs(b), c, y: [scrollX, scrollY] }; }
   function diff(){
     note(obs.takeRecords()); if (isPrivate() !== hid) return all(); if (hid) return null;
     const o = {}, born = next, put = (k, v) => (o[k] = o[k] || []).push(v);
@@ -170,6 +223,7 @@ const mirror = (() => {
     for (const el of document.querySelectorAll('select,input')) { const i = known(el), v = i ? value(el) : undefined; if (v !== undefined && vals.get(i) !== v) { vals.set(i, v); put('v', [i, v]); } }
     for (const el of scrolls) { if (el === document) put('y', [0, scrollX, scrollY]); else { const i = known(el); if (i) put('y', [i, el.scrollLeft, el.scrollTop]); } } scrolls.clear();
     if (view !== innerWidth + 'x' + innerHeight) { view = innerWidth + 'x' + innerHeight; o.w = room(); }
+    if (place !== location.hash) { place = location.hash; o.n = 1; } // another page of the app: the teacher goes along
     if (taps.length) { o.p = taps; taps = []; }
     return Object.keys(o).length ? o : null;
   }
@@ -188,13 +242,15 @@ const mirror = (() => {
       for (let i = 0; i < n; i++) { if (!on || e !== epoch) return; post('bit', { e, f, i, n, z, s: s.slice(i * PIECE, (i + 1) * PIECE) }); if (i % 4 === 3) await new Promise(r => setTimeout(r, 60)); }
     } catch (err) { console.error(err); whole = true; } finally { busy = false; }
   }
-  const tap = e => { if (e.target.closest && e.target.closest('#opaLive,.ol-say')) return; if (e.type === 'pointermove' && !(e.buttons & 1)) return; const p = [Math.round(e.clientX), Math.round(e.clientY), e.type === 'pointermove' ? 0 : 1]; if (!p[2] && taps.length && !taps[taps.length - 1][2]) taps.pop(); if (taps.length < 20) taps.push(p); };
+  const tap = e => { if (e.target.closest && e.target.closest('#opaLive,#opaLiveKeys,.ol-say')) return; if (e.type === 'pointermove' && !(e.buttons & 1)) return; const p = [Math.round(e.clientX), Math.round(e.clientY), e.type === 'pointermove' ? 0 : 1]; if (!p[2] && taps.length && !taps[taps.length - 1][2]) taps.pop(); if (taps.length < 20) taps.push(p); };
   const slide = e => { scrolls.add(e.target); };
   return {
     start(){ if (!on) { on = true; reset(); obs = new MutationObserver(note); obs.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
       addEventListener('pointerdown', tap, true); addEventListener('pointermove', tap, true); document.addEventListener('scroll', slide, true); beat = setInterval(tick, BEAT); } open.clear(); whole = true; tick(); },
     stop(){ if (!on) return; on = false; obs.disconnect(); clearInterval(beat); open.clear(); removeEventListener('pointerdown', tap, true); removeEventListener('pointermove', tap, true); document.removeEventListener('scroll', slide, true); reset(); },
-    ack(f){ open.delete(f); }, again(){ if (on) { open.clear(); whole = true; } }
+    ack(f){ open.delete(f); }, again(){ if (on) { open.clear(); whole = true; } },
+    // The teacher scrolled ahead and brings the student along. Scrolling is all it can do here.
+    move({ i, x, y }){ if (!on || hid || ![x, y].every(Number.isFinite)) return; const el = !i ? document.scrollingElement : alive.has(i) && [...document.querySelectorAll('body *')].find(n => ids.get(n) === i); if (el && !el.closest('#opaLive')) el.scrollTo({ left: x, top: y, behavior: 'smooth' }); }
   };
 })();
 window.opaLive = { open, close, changed, get on(){ return !!box; } };
