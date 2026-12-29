@@ -284,7 +284,8 @@
     var L = (D.codes || []).filter(function (c) { return c.has; }); if (!L.length) return '';
     return '<ul class="lines codes">' + L.map(function (c) { return qrLine(c, D.students.length > 1 || view ? esc(first(c.name)) + "'s QR code" : 'Your QR code', 'Scan it to sign in on another phone or tablet'); }).join('') + '</ul>';
   }
-  function qrLib() { return window.qrcode ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'vendor/qrcode-2.0.4.js'; s.onload = ok; s.onerror = function () { s.remove(); no(new Error('failed')); }; document.head.appendChild(s); }); }
+  function lib(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error('failed')); }; document.head.appendChild(s); }); }
+  function qrLib() { return Promise.all([window.qrcode || lib('vendor/qrcode-2.0.4.js'), window.opaQrCard || lib('qrcard.js')]).then(function () { window.opaQrCard.ready(); }); }
   function showCode(id) {
     var c = D.codes.filter(function (x) { return x.id === id; })[0], n = esc(first(c.name)), title = '<h2 id="sheetT">' + (D.teacher ? esc(c.name) : n + "'s QR code") + '</h2>';
     show(title + '<p class="dim" style="margin-top:14px" role="status">One moment...</p>'); var mark = $('.sheet', sheet);
@@ -297,9 +298,7 @@
         '<div class="two"><button type="button" class="go" id="qrSave">Save picture</button><button type="button" class="go" id="qrPrint">Print</button></div><div class="row" style="justify-content:center"><button type="button" class="soft" id="qrSend">' + (touch ? 'Send link' : 'Copy link') + '</button></div><p class="say ok" id="qrSay" role="status"></p>' +
         '<p class="dim">Anyone with this code can practice as ' + n + ' and see ' + n + '\'s lessons, so keep it in the family. It never opens payments.' + (D.teacher ? ' If a code gets lost, you can replace it in One Path Away, under Students.' : ' If it gets lost, tell your teacher.') + '</p>');
       $('#qrSave').addEventListener('click', function () {
-        var m = q.getModuleCount(), k = 24, v = document.createElement('canvas'), x = v.getContext('2d'); v.width = v.height = (m + 8) * k; x.fillStyle = '#fff'; x.fillRect(0, 0, v.width, v.height); x.fillStyle = '#000';
-        for (var i = 0; i < m; i++) for (var j = 0; j < m; j++) if (q.isDark(i, j)) x.fillRect((j + 4) * k, (i + 4) * k, k, k);
-        var a = document.createElement('a'); a.href = v.toDataURL('image/png'); a.download = 'One Path Away code - ' + c.name + '.png'; document.body.appendChild(a); a.click(); a.remove();
+        window.opaQrCard.save(q, r[0].card || c.name); // the full name, so two students with the same first name stay apart
       });
       $('#qrPrint').addEventListener('click', function () {
         var p = $('#qrPaper') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'qrPaper' })); p.innerHTML = '<h1>' + esc(c.name) + '</h1>' + svg + '<p>Scan to open One Path Away</p><p>Durham Music Academy</p>';
