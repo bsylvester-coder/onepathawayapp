@@ -89,6 +89,7 @@
     var out = function () { gate(); }; way = byCode() ? 'scan' : D && D.teacher ? 'teacher' : '';
     if (demo) { demo.setMe(null); return out(); }
     var app1 = kept(); if (!code && app1 && keep.get('portalApp')) { keep.set('opaCode', null); keep.set('portalApp', null); pub.rpc('opa_code_close', { p_session: app1.s }).then(function () {}, function () {}); } // the child's app opened from here signs out too
+    try { sessionStorage.removeItem('opaKeepCode'); } catch (e) {}
     if (code) { var s = code.s; keep.set('opaCode', null); keep.set('portalWay', null); return pub.rpc('opa_code_close', { p_session: s }).then(out, out); } // signs this device out of One Path Away too, as in the app
     sb.auth.signOut({ scope: 'local' }).then(out, out);
   }
@@ -169,11 +170,11 @@
     app.innerHTML = demoBar() + mine() + '<header class="hello"><img src="dma-logo-white-llc.png" width="520" height="392" alt="Durham Music Academy LLC"><div><p>' + (D.teacher ? 'Teacher account' : 'Student portal') + '</p><h1>Hi' + (who ? ' ' + esc(who) : '') + '</h1></div></header>' +
       (none ? '<div class="card"><h3>This email isn\'t linked to a student yet</h3><p class="dim" style="margin-top:8px">You signed in with ' + esc(D.email) + '. If you use another email for your lessons, sign out and try that one.</p></div>'
         : D.teacher ? '<section id="panel">' + (tab === 'home' ? '' : '<button type="button" class="plain back" data-tab="home">&lsaquo; Teacher account</button>') + PAGE[tab]() + '</section>'
-        : (room ? '<a class="join" href="' + LINKS.app + '#lesson">' + ico('room') + 'Join live session</a>' : '') + '<div class="tabs" role="tablist">' + T.map(function (t) { return '<button role="tab" id="t-' + t[0] + '" aria-controls="panel" aria-selected="' + (t[0] === tab) + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><section id="panel" role="tabpanel" aria-labelledby="t-' + tab + '">' + PAGE[tab]() + '</section>') +
+        : (room ? '<a class="join" href="' + LINKS.app + '#lesson">' + ico('room') + 'Join live session</a>' : '') + (D.code && !view ? '<a class="join play" href="' + LINKS.app + '">' + ico('keys') + 'Open One Path Away</a>' : '') + '<div class="tabs" role="tablist">' + T.map(function (t) { return '<button role="tab" id="t-' + t[0] + '" aria-controls="panel" aria-selected="' + (t[0] === tab) + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><section id="panel" role="tabpanel" aria-labelledby="t-' + tab + '">' + PAGE[tab]() + '</section>') +
       (view ? '<div class="as" role="status"><span><b>Viewing as ' + esc(view.name) + '</b> Only looking<span class="wide">. Nothing is sent or changed</span></span><button type="button" id="mineBack">Back to my account</button></div>' : '<p class="foot"><span class="dim">' + (D.code ? 'Signed in with a QR code. Payments and invoices open with your family\'s email.</span><br><button class="plain" id="mail">Sign in with email</button> ' : esc(D.email) + '</span><br>') + (D.teacher ? '' : '<button class="plain" id="out">Sign out</button>') + '</p>');
     document.body.classList.toggle('viewing', !!view); document.body.classList.toggle('desk', !!D.teacher && tab === 'home'); if (view) $('#mineBack').addEventListener('click', function () { look(null); }); else if ($('#out')) $('#out').addEventListener('click', leave);
     // straight to the Live session page, without the app's intro first
-    if (room) $('.join').addEventListener('click', function () { try { sessionStorage.setItem('opaNoIntro', '1'); } catch (e) {} });
+    if (room) $('.join:not(.play)').addEventListener('click', function () { try { sessionStorage.setItem('opaNoIntro', '1'); } catch (e) {} });
     mineReady(); if (D.code) $('#mail').addEventListener('click', useEmail);
     all('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { tab = b.dataset.tab; draw(); scrollTo(0, 0); var f = $('#t-' + tab) || $('#panel .back'); if (f) f.focus({ preventScroll: true }); }); });
     all('[data-do]').forEach(function (b) { b.addEventListener('click', function () { DO[b.dataset.do](b.dataset.id, b); }); });
@@ -295,7 +296,7 @@
       if (!r[0].code) return show(title + '<p style="margin-top:14px">There\'s no QR code for ' + n + ' yet.' + (D.teacher ? '' : ' Ask your teacher for one.') + '</p>');
       var url = 'https://app.durhammusicacademy.com/#s=' + r[0].code, q = window.qrcode(0, 'M'), touch = navigator.share && matchMedia('(hover:none) and (pointer:coarse)').matches; q.addData(url); q.make();
       var svg = q.createSvgTag({ cellSize: 8, margin: 32, scalable: true });
-      show(title + '<div class="qrpic" role="img" aria-label="QR code for ' + esc(c.name) + '">' + svg + '</div><p>Scan it with a phone or tablet camera. It opens One Path Away signed in as ' + n + '. The same code signs in to the student portal.</p>' + (demo ? '<p class="dim" style="margin-top:10px">This one is made up, so scanning it opens nothing.</p>' : '') +
+      show(title + '<div class="qrpic" role="img" aria-label="QR code for ' + esc(c.name) + '">' + svg + '</div><p>Scan it with a phone or tablet camera. It opens ' + n + '\'s student portal, already signed in, with One Path Away one tap away.</p>' + (demo ? '<p class="dim" style="margin-top:10px">This one is made up, so scanning it opens nothing.</p>' : '') +
         '<div class="two"><button type="button" class="go" id="qrSave">Save picture</button><button type="button" class="go" id="qrPrint">Print</button></div><div class="row" style="justify-content:center"><button type="button" class="soft" id="qrSend">' + (touch ? 'Send link' : 'Copy link') + '</button></div><p class="say ok" id="qrSay" role="status"></p>' +
         '<p class="dim">Anyone with this code can practice as ' + n + ' and see ' + n + '\'s lessons, so keep it in the family. It never opens payments.' + (D.teacher ? ' If a code gets lost, you can replace it in One Path Away, under Students.' : ' If it gets lost, tell your teacher.') + '</p>');
       $('#qrSave').addEventListener('click', function () {

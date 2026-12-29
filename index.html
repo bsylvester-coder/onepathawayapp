@@ -63,7 +63,7 @@ if (location.origin + '/' === OPA_LIVE && !navigator.standalone && !matchMedia('
    there a live session opens in the browser: at this page, with the ticket for the room in the address (#room=). The room opens on top of the
    app, the same way it does on the web. The ticket works once, so it comes off the address bar first. '-' is a page that had the room open
    and started over (a student code was scanned): the room comes back by itself. */
-var opaRoomIn = '';
+var opaRoomIn = '', opaRoomCame = false; // came here for a live session
 function opaRoomGrab(){ var m = /^#room=([\w-]{22})$/.exec(location.hash); if (!m) return false; opaRoomIn = m[1]; history.replaceState(null, '', location.pathname + location.search); return true; }
 function opaRoomStay(){ try { if (window.opaLive && opaLive.on) sessionStorage.setItem('opaRoomStay', '1'); } catch (e) {} }
 if (!OPA_MOVING) try { opaRoomGrab(); if (sessionStorage.getItem('opaRoomStay')) { sessionStorage.removeItem('opaRoomStay'); if (!opaRoomIn) opaRoomIn = '-'; } if (opaRoomIn) sessionStorage.setItem('opaNoIntro', '1'); } catch (e) {}</script>
@@ -18132,7 +18132,9 @@ async function opaCodeStart(){
     if (scan && kept) opaSb.rpc('opa_code_close', { p_session: kept.s }).then(() => {}, () => {});
     opaCode = { s: scan ? d.session : kept.s, id: d.id, u: d.username };
     try { localStorage.setItem('opaCode', JSON.stringify(opaCode)); } catch (e) {}
-    if (scan) await opaKeep(scan, d.username, d.id);
+    if (scan && await opaPortalFirst(scan, d.id)) return; // the portal is opening
+    const keep = scan ? { c: scan, id: d.id } : opaKeepLater(d.id);
+    if (keep) await opaKeep(keep.c, d.username, d.id);
     opaScanDone(); opaCodeBusy = false; gateFeed(''); opaUserNow(); return;
   }
   if (!scan) try { localStorage.removeItem('opaCode'); } catch (e) {}
@@ -18146,6 +18148,21 @@ async function opaCodeStart(){
     gateFeed(msg, 'no'); const b = document.getElementById('gateRetry'); b.textContent = 'Go back to the app'; b.hidden = false; return;
   }
   opaCodeBusy = false; opaUserNow(); gateFeed(msg + ' You can also sign in with your email.', 'no');
+}
+// Bryant (Dec 29), with a picture of the student portal: "This is not show up for students when they first login with the QR code". So a scan opens
+// the portal first, already signed in, with One Path Away one tap from there. The app still opens by itself for a student who isn't on the portal,
+// from the icon on a Home Screen, on the way into a live session, and when the portal doesn't answer. No code or address changes.
+async function opaPortalFirst(code, id){
+  if (OPA_IN_APP || opaFromIcon || navigator.standalone || matchMedia('(display-mode: standalone)').matches || opaRoomIn || opaRoomCame || (window.opaLive && opaLive.on) || !/^(#home)?$/.test(location.hash)) return false;
+  let r = null; try { r = await Promise.race([opaSb.rpc('portal_code_codes', { p_session: opaCode.s }), new Promise(ok => setTimeout(ok, 5000))]); } catch (e) {}
+  if (!r || r.error || !r.data || (opaCodeKept() || {}).s !== opaCode.s) return false; // not on the portal, no answer, or this browser keeps nothing for the portal to read
+  try { localStorage.setItem('portalWay', 'code'); sessionStorage.setItem('opaKeepCode', JSON.stringify({ c: code, id: id })); } catch (e) {}
+  opaScanDone(); location.replace('portal.html#scan'); return true;
+}
+// how to keep the icon (below) waits until the student opens the app from the portal, in the same tab, and never stands in front of a live session
+function opaKeepLater(id){
+  if (opaRoomIn || opaRoomCame || !/^(#home)?$/.test(location.hash)) return null;
+  try { const k = JSON.parse(sessionStorage.getItem('opaKeepCode')); sessionStorage.removeItem('opaKeepCode'); return k && k.id === id ? k : null; } catch (e) { return null; }
 }
 // Bryant (Dec 24): the codes "need to be accessible... if they need to download it onto their phone so they'll have easy access to
 // get into their accounts." A phone can't scan its own screen, so Bryant sends the code as a link (Send link on his sheet). One tap
@@ -18178,7 +18195,7 @@ async function opaKeep(code, name, id){
     done();
   }));
 }
-function opaCodeForget(){ opaScanDone(); try { localStorage.removeItem('opaCode'); } catch (e) {} opaRoomStay(); location.reload(); }
+function opaCodeForget(){ opaScanDone(); try { sessionStorage.removeItem('opaKeepCode'); localStorage.removeItem('opaCode'); } catch (e) {} opaRoomStay(); location.reload(); }
 function opaSignOut(){
   try { sessionStorage.removeItem('opaMe'); } catch (e) {}
   const sb = opaClient(); if (!sb) return;
@@ -18464,7 +18481,7 @@ function opaLiveLoad(){ if (OPA_IN_APP || document.getElementById('opaLiveJs')) 
 document.getElementById('rmGo').addEventListener('click', e => { const a = e.currentTarget; if (!a.href) { e.preventDefault(); return; } if (window.opaLive) { e.preventDefault(); opaLive.open(a.href); } setTimeout(() => opaRoomTicket(true), 1500); }); // each ticket works once
 // Coming from the iPhone app (#room=, at the top of the page). If this page can't hold the room, the room opens on its own.
 function opaRoomEnter(){
-  if (!opaRoomIn || OPA_IN_APP) return; const url = OPA_ROOM + (opaRoomIn === '-' ? '' : '#t=' + opaRoomIn); opaRoomIn = '';
+  if (!opaRoomIn || OPA_IN_APP) return; const url = OPA_ROOM + (opaRoomIn === '-' ? '' : '#t=' + opaRoomIn); opaRoomIn = ''; opaRoomCame = true;
   if (window.opaLive) { opaLive.close(); opaLive.open(url); return; }
   opaLiveLoad(); const s = document.getElementById('opaLiveJs');
   s.addEventListener('load', () => opaLive.open(url)); s.addEventListener('error', () => location.replace(url));
@@ -18741,7 +18758,7 @@ async function opaQrSheet(key){
     w.innerHTML = '<div class="qrs-card"><h3>' + nm + '</h3>' + (code
       ? '<div class="qrs-pic">' + opaQrSvg(url(here)) + '</div>' +
         (live ? '' : '<div class="qrs-row"><button type="button" data-q="print-addr"' + (here ? '' : ' class="on"') + '>For printing</button><button type="button" data-q="here"' + (here ? ' class="on"' : '') + '>Try it on this preview</button></div>') +
-        '<p>' + (here ? 'This one opens the preview, for testing only. Print and Save picture use the one for the live app.' : 'Scan it with a phone or tablet camera. It opens One Path Away signed in as ' + nm + '.') + '</p>' +
+        '<p>' + (here ? 'This one opens the preview, for testing only. Print and Save picture use the one for the live app.' : 'Scan it with a phone or tablet camera. It signs in as ' + nm + ', on the student portal and in One Path Away.') + '</p>' +
         '<p>' + (info && info.last_used ? 'Last used ' + opaWhen(info.last_used) + '. Signed in on ' + info.devices + (info.devices === 1 ? ' device.' : ' devices.') : 'Not used yet.') + '</p>' +
         '<button type="button" class="main" data-q="send"' + off + '>' + (navigator.share && (OPA_IOS || OPA_ANDROID) ? 'Send link' : 'Copy link') + '</button><p style="font-size:13px">For a student with one phone: they tap the link and they\'re signed in, with nothing to scan.</p>' +
         '<div class="qrs-row"><button type="button" class="main" data-q="print"' + off + '>Print</button><button type="button" class="main" data-q="save"' + off + '>Save picture</button><button type="button" data-q="new"' + off + '>Replace code</button><button type="button" class="red" data-q="off"' + off + '>Turn off</button></div>' +
