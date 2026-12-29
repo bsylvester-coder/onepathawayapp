@@ -18763,9 +18763,10 @@ async function opaQrSheet(key){
     else if (q === 'off') { if (confirm('Turn off the code for ' + s.name + '? It stops working, and every device it signed in is signed out.')) call('opa_code_off', () => { code = null; info = { profile_id: pid, active: false }; s.code = info; opaTeacherTag(s); }); }
     else if (q === 'send') opaQrSend(s.name, url(false)).then(t => { if (t) { note = t; bad = false; draw(); } });
     else if (q === 'print') opaQrPrint(s.name, opaQrSvg(url(false)));
-    else if (q === 'save') opaQrSave(s.name, url(false));
+    else if (q === 'save') opaQrSave((OPA_CARD && OPA_CARD[pid]) || s.name, url(false));
   });
-  try { if (!window.qrcode) await opaLib('vendor/qrcode-2.0.4.js'); } catch (e) { busy = false; bad = true; note = "The code couldn't be drawn. Check your connection, then close this and try again."; draw(); return; }
+  if (!OPA_CARD) sb.rpc('portal_card_names').then(r => { if (r.data) OPA_CARD = r.data; }, () => {});
+  try { if (!window.qrcode) await opaLib('vendor/qrcode-2.0.4.js'); if (!window.opaQrCard) await opaLib('qrcard.js'); opaQrCard.ready(); } catch (e) { busy = false; bad = true; note = "The code couldn't be drawn. Check your connection, then close this and try again."; draw(); return; }
   if (info && info.active) call('opa_code_show', d => { code = d.ok ? d.code : null; if (!d.ok) info = null; }); else { busy = false; draw(); }
 }
 function opaTeacherTag(s){
@@ -18786,13 +18787,10 @@ function opaQrPrint(name, svg){
   addEventListener('afterprint', () => { document.documentElement.classList.remove('opa-printing'); }, { once: true });
   window.print();
 }
-function opaQrSave(name, url){
-  const q = window.qrcode(0, 'M'); q.addData(url); q.make();
-  const n = q.getModuleCount(), k = 24, c = document.createElement('canvas'); c.width = c.height = (n + 8) * k; const x = c.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
-  for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) x.fillRect((i + 4) * k, (r + 4) * k, k, k);
-  const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'One Path Away code - ' + name + '.png'; document.body.appendChild(a); a.click(); a.remove();
-}
+// Bryant (Dec 28): the picture carries the student's name under the code, so he can tell them apart. His list calls students by
+// username, so the full name comes from the student portal (OPA_CARD, by profile); without it, the username is used.
+function opaQrSave(name, url){ const q = window.qrcode(0, 'M'); q.addData(url); q.make(); opaQrCard.save(q, name); }
+let OPA_CARD = null;
 document.getElementById('tchList').addEventListener('click', e => { const b = e.target.closest('[data-qr]'); if (b) opaQrSheet(b.dataset.qr); });
 // Bryant (Dec 20): "log in as the student, so I can see like the stars that they've completed, like everything that
 // they've done." Stars are kept on the student's own device, so this rebuilds them from the rounds the app saves to the
