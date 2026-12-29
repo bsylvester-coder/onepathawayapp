@@ -101,6 +101,12 @@ window.PORTAL_DEMO = /^deploy-preview-|^localhost$/.test(location.hostname) ? (f
       lessons.forEach(function (l) { if (l.starts < at(31, 0)) out.push({ id: l.id, student: l.student, name: students[l.student][0], starts: iso(l.starts), ends: iso(l.ends) }); });
       return { copied_at: iso(NOW - 2 * H), lessons: out.sort(function (a, b) { return a.starts < b.starts ? -1 : 1; }) };
     },
+    // made-up QR codes: Sam has none, to show how that looks
+    portal_codes: function (a) {
+      var T = me() === 'bryant@example.com', L = T ? Object.keys(students) : mine(0), value = { maya: 'made-up-code-for-maya1', theo: 'made-up-code-for-theo1' }; if (!me()) fail('sign_in');
+      if (!a.p_student) return L.map(function (k) { return { id: k, name: students[k][0], has: !!value[k] }; });
+      return L.indexOf(a.p_student) < 0 ? fail('no_access') : { code: value[a.p_student] || null };
+    },
     portal_app: function () { return me() === 'dana@example.com' ? { own: false, kids: [{ id: 'maya', name: 'Maya Rivers' }, { id: 'theo', name: 'Theo Rivers' }] } : { own: true, kids: [] }; }, // Dana's children have their usernames under another email
     portal_app_open: function (a) { if ((sees[me()] || [[]])[0].indexOf(a.p_student) < 0) fail('no_access'); return { session: 'made-up', id: a.p_student, username: a.p_student }; },
     opa_teach_one: function (a) { if (me() !== 'bryant@example.com') fail('no_access'); return { ok: true, list: a.p_profile === 'try-maya' ? { items: [{ id: '1', text: 'C major scale, right hand' }, { id: '2', text: 'Engine Engine Number 9' }], note: 'Slow and steady first.', done: [] } : null }; },

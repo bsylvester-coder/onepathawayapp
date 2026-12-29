@@ -14,7 +14,7 @@
   var kept = function () { try { var c = JSON.parse(keep.get('opaCode')); return c && typeof c.s === 'string' ? c : null; } catch (e) { return null; } };
   var answer = function (r) { if (r.error) throw new Error(r.error.message || 'failed'); return r.data; };
   // Bryant's own sign-in can look at any student's account (Dec 25). It stays his sign-in the whole time: the portal_view_ functions only read, and only answer the teacher.
-  var view = null, roster = null, VIEW = { portal_me: 'portal_view_me', portal_open_times: 'portal_view_times', portal_watch: 'portal_watch' };
+  var view = null, roster = null, VIEW = { portal_me: 'portal_view_me', portal_open_times: 'portal_view_times', portal_watch: 'portal_watch', portal_codes: 'portal_codes' };
   var call = function (name, args) {
     if (view && !/^portal_view_/.test(name)) { if (!VIEW[name]) return Promise.reject(new Error('viewing')); if (name === 'portal_me') args = { p_student: view.id }; name = VIEW[name]; }
     if (demo) return demo.call(name, args);
@@ -141,8 +141,13 @@
     var watch = function () { return call('portal_watch').then(function (v) { sets = v || []; }, function () { sets = []; }); };
     // Join live session, the app's own button (Bryant, Dec 27: on the first pages after a QR sign-in), for a student it is on for in the app
     var joins = function () { room = !!(demo && D.code && !view); return demo || !code || view ? 0 : pub.rpc('opa_room_on', { p_session: code.s }).then(function (r) { room = r.data === true; }, function () {}); };
+    // which of these students has a QR code. The code itself is only asked for when someone opens it; if this fails, the rest of the portal still opens
+    var codes = function (d) {
+      if (code || D.code && !view) { d.codes = d.students.map(function (s) { return { id: s.id, name: s.name, has: true }; }); return 0; }
+      return call('portal_codes').then(function (L) { d.codes = view ? L.filter(function (c) { return c.id === view.id; }) : L; }, function () { d.codes = null; });
+    };
     var from = view;
-    return call('portal_me').then(function (d) { if (from !== view) throw new Error('moved'); D = d; return Promise.all([watch(), joins(), D.teacher || code || view || D.code ? 0 : call('portal_app').then(function (a) { d.app = a; }, function () {})]); }).then(function () { return D.teacher ? Promise.all([call('portal_desk'), call('portal_view_list').catch(function () { return null; }), homeData()]).then(function (k) { desk = k[0]; roster = k[1]; if (!/home|requests|learn|links|people|emails/.test(tab)) tab = 'home'; }) : null; }).then(function () { if (from === view) draw(); }, function (e) {
+    return call('portal_me').then(function (d) { if (from !== view) throw new Error('moved'); D = d; return Promise.all([watch(), joins(), D.teacher || code || view || D.code ? 0 : call('portal_app').then(function (a) { d.app = a; }, function () {}), codes(d)]); }).then(function () { return D.teacher ? Promise.all([call('portal_desk'), call('portal_view_list').catch(function () { return null; }), homeData()]).then(function (k) { desk = k[0]; roster = k[1]; if (!/home|requests|learn|links|people|emails|codes/.test(tab)) tab = 'home'; }) : null; }).then(function () { if (from === view) draw(); }, function (e) {
       if (from !== view) return; // another account was opened meanwhile
       if (view) { var bad = view.name; view = null; if (!/sign_in|JWT|permission/i.test(e.message)) return open().then(function () { if (D) alertBar(bad + "'s account couldn't be opened just now. Check your internet connection and try again."); }); }
       if (code && /sign_in/.test(e.message)) { keep.set('opaCode', null); way = 'scan'; return gate("You're signed out. Scan your student code again. If it doesn't work, ask your teacher for a new one."); }
@@ -156,7 +161,7 @@
 
   // ---------- the page ----------
   function draw() {
-    var T = D.teacher ? [['home'], ['requests'], ['learn'], ['links'], ['people'], ['emails']] : [['lessons', 'Lessons'], ['learn', 'Learn'], ['book', 'Book']].concat(D.payers.length ? [['money', 'Payments']] : []);
+    var T = D.teacher ? [['home'], ['requests'], ['learn'], ['links'], ['people'], ['emails'], ['codes']] : [['lessons', 'Lessons'], ['learn', 'Learn'], ['book', 'Book']].concat(D.payers.length ? [['money', 'Payments']] : []);
     if (!T.some(function (t) { return t[0] === tab; })) tab = T[0][0];
     var names = D.students.map(function (s) { return first(s.name); }), who = D.teacher ? 'Bryant' : D.payers.length ? first(D.payers[0].name) : names[0] || '';
     var none = !D.teacher && !D.students.length && !D.payers.length;
@@ -172,6 +177,7 @@
     all('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { tab = b.dataset.tab; draw(); scrollTo(0, 0); var f = $('#t-' + tab) || $('#panel .back'); if (f) f.focus({ preventScroll: true }); }); });
     all('[data-do]').forEach(function (b) { b.addEventListener('click', function () { DO[b.dataset.do](b.dataset.id, b); }); });
     if (tab === 'emails') { mailLetter(); all('[data-greet]').forEach(function (i) { i.addEventListener('change', function () { var e = i.dataset.greet, n = i.value.trim(); call('portal_remind_person', { p_email: e, p_name: n }).then(function () { mailer.who.forEach(function (w) { if (w.email === e) w.greet = n || null; }); i.classList.add('ok'); }, function (x) { alertBar(why(x)); }); }); }); }
+    if ($('#qrFind')) $('#qrFind').addEventListener('input', function () { var q = this.value.trim().toLowerCase(), n = 0; all('.codes li').forEach(function (l) { var hit = $('b', l).textContent.toLowerCase().indexOf(q) >= 0; l.hidden = !hit; if (hit) n++; }); $('#qrNone').hidden = n > 0; });
     var on = $('#panel'); if (on) all('[data-set]', on).forEach(function (b) { b.addEventListener('click', function () { book[b.dataset.set] = b.dataset.set === 'minutes' ? +b.dataset.v : b.dataset.v; draw(); }); });
   }
   // ---------- Bryant's own top row: his name with a menu on the right (Dec 25, after a picture he sent). The app's link is on the left only while he looks at a student's account; his own app is a box below ----------
@@ -271,10 +277,53 @@
     return (a.own ? link : '') + a.kids.map(function (k) { return '<button type="button" class="go" data-do="childApp" data-id="' + esc(k.id) + '">Open ' + (a.own || D.students.length > 1 ? esc(first(k.name)) + "'s" : 'the') + ' app</button>'; }).join('') || '<p class="dim">Your app isn\'t set up yet. Ask your teacher for a username.</p>';
   }
 
+  // ---------- each student's QR code (Bryant, Dec 28: "All students QR code should be in the" portal) ----------
+  // Shown, never made here: the server works out the code the student already has, and answers a family for its own students only.
+  var qrLine = function (c, t, sub) { return '<li><button type="button" class="ln" data-do="showCode" data-id="' + esc(c.id) + '">' + QR + '<span class="t"><b>' + t + '</b><small>' + sub + '</small></span>' + ico('go') + '</button></li>'; };
+  function myCodes() {
+    var L = (D.codes || []).filter(function (c) { return c.has; }); if (!L.length) return '';
+    return '<ul class="lines codes">' + L.map(function (c) { return qrLine(c, D.students.length > 1 || view ? esc(first(c.name)) + "'s QR code" : 'Your QR code', 'Scan it to sign in on another phone or tablet'); }).join('') + '</ul>';
+  }
+  function qrLib() { return window.qrcode ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'vendor/qrcode-2.0.4.js'; s.onload = ok; s.onerror = function () { s.remove(); no(new Error('failed')); }; document.head.appendChild(s); }); }
+  function showCode(id) {
+    var c = D.codes.filter(function (x) { return x.id === id; })[0], n = esc(first(c.name)), title = '<h2 id="sheetT">' + (D.teacher ? esc(c.name) : n + "'s QR code") + '</h2>';
+    show(title + '<p class="dim" style="margin-top:14px" role="status">One moment...</p>'); var mark = $('.sheet', sheet);
+    Promise.all([call('portal_codes', { p_student: id }), qrLib()]).then(function (r) {
+      if (!mark.isConnected) return; // closed, or something else was opened meanwhile
+      if (!r[0].code) return show(title + '<p style="margin-top:14px">There\'s no QR code for ' + n + ' yet.' + (D.teacher ? '' : ' Ask your teacher for one.') + '</p>');
+      var url = 'https://app.durhammusicacademy.com/#s=' + r[0].code, q = window.qrcode(0, 'M'), touch = navigator.share && matchMedia('(hover:none) and (pointer:coarse)').matches; q.addData(url); q.make();
+      var svg = q.createSvgTag({ cellSize: 8, margin: 32, scalable: true });
+      show(title + '<div class="qrpic" role="img" aria-label="QR code for ' + esc(c.name) + '">' + svg + '</div><p>Scan it with a phone or tablet camera. It opens One Path Away signed in as ' + n + '. The same code signs in to the student portal.</p>' + (demo ? '<p class="dim" style="margin-top:10px">This one is made up, so scanning it opens nothing.</p>' : '') +
+        '<div class="two"><button type="button" class="go" id="qrSave">Save picture</button><button type="button" class="go" id="qrPrint">Print</button></div><div class="row" style="justify-content:center"><button type="button" class="soft" id="qrSend">' + (touch ? 'Send link' : 'Copy link') + '</button></div><p class="say ok" id="qrSay" role="status"></p>' +
+        '<p class="dim">Anyone with this code can practice as ' + n + ' and see ' + n + '\'s lessons, so keep it in the family. It never opens payments.' + (D.teacher ? ' If a code gets lost, you can replace it in One Path Away, under Students.' : ' If it gets lost, tell your teacher.') + '</p>');
+      $('#qrSave').addEventListener('click', function () {
+        var m = q.getModuleCount(), k = 24, v = document.createElement('canvas'), x = v.getContext('2d'); v.width = v.height = (m + 8) * k; x.fillStyle = '#fff'; x.fillRect(0, 0, v.width, v.height); x.fillStyle = '#000';
+        for (var i = 0; i < m; i++) for (var j = 0; j < m; j++) if (q.isDark(i, j)) x.fillRect((j + 4) * k, (i + 4) * k, k, k);
+        var a = document.createElement('a'); a.href = v.toDataURL('image/png'); a.download = 'One Path Away code - ' + c.name + '.png'; document.body.appendChild(a); a.click(); a.remove();
+      });
+      $('#qrPrint').addEventListener('click', function () {
+        var p = $('#qrPaper') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'qrPaper' })); p.innerHTML = '<h1>' + esc(c.name) + '</h1>' + svg + '<p>Scan to open One Path Away</p><p>Durham Music Academy</p>';
+        document.documentElement.classList.add('paper'); addEventListener('afterprint', function () { document.documentElement.classList.remove('paper'); p.remove(); }, { once: true }); window.print();
+      });
+      $('#qrSend').addEventListener('click', function () {
+        var words = "Here's " + first(c.name) + "'s One Path Away link. Tap it to sign in, no password needed.\n" + url, tell = function (t) { if ($('#qrSay')) $('#qrSay').textContent = t; };
+        var copy = function () { (navigator.clipboard ? navigator.clipboard.writeText(words) : Promise.reject()).then(function () { tell('Copied. Paste it to someone in the family only.'); }, function () { tell("The link couldn't be copied here. Save the picture instead."); }); };
+        if (touch) navigator.share({ text: words }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); }); else copy();
+      });
+    }).catch(function (e) { if (mark.isConnected) show(title + '<p style="margin-top:14px">' + esc(why(e)) + '</p>'); });
+  }
+
   var PAGE = {
+    codes: function () {
+      if (!D.codes) return '<div class="card"><h3>These couldn\'t load just now</h3><p class="dim" style="margin-top:8px">Go back and open the page again.</p></div>';
+      var has = D.codes.filter(function (c) { return c.has; }), none = D.codes.filter(function (c) { return !c.has; });
+      return '<h2 class="head" style="margin-top:18px">QR codes</h2><p class="dim" style="margin-top:8px">Tap a student to show, print or save their code. Each family sees only their own in their portal.</p>' +
+        (none.length ? '<div class="card"><h3>No code yet</h3><p style="margin-top:6px">' + none.map(function (c) { return esc(c.name); }).join(', ') + '</p></div>' : '') +
+        '<label class="field">Find a student<input id="qrFind" type="search" autocomplete="off" autocapitalize="none" spellcheck="false"></label><ul class="lines codes">' + has.map(function (c) { return qrLine(c, esc(c.name), 'Show the QR code'); }).join('') + '</ul><p class="dim" id="qrNone" style="margin-top:14px" hidden>No student by that name.</p>';
+    },
     lessons: function () {
       var many = D.students.length > 1, L = D.lessons, extra = D.requests.filter(function (r) { return r.kind === 'new'; });
-      return notice() + (L.length ? '<h2 class="head">Coming up</h2>' + L.slice(0, 12).map(function (l) {
+      return notice() + myCodes() + (L.length ? '<h2 class="head">Coming up</h2>' + L.slice(0, 12).map(function (l) {
         return '<article class="card">' + (many ? '<h3>' + esc(student(l.student).name) + '</h3>' : '') + '<p class="when">' + esc(day(l.starts)) + '</p><p>' + esc(time(l.starts)) + ', ' + mins(l) + ' minutes</p>' + tagFor(asked(l.id)) + acts(l) + '</article>';
       }).join('') : '<div class="card"><h3>No lessons on the calendar yet</h3><p class="dim" style="margin-top:8px">Open Book to pick a time.</p></div>') +
         (extra.length ? '<h2 class="head">Lessons you asked for</h2>' + extra.map(function (r) { return '<article class="card">' + (many ? '<h3>' + esc(student(r.student).name) + '</h3>' : '') + '<p class="when">' + esc(day(r.starts)) + '</p><p>' + esc(time(r.starts)) + ', ' + r.minutes + ' minutes</p>' + (r.status === 'waiting' ? '<span class="tag">Waiting for an answer</span><div class="row"><button class="soft" data-do="take" data-id="' + esc(r.id) + '">Take back my request</button></div>' : r.status === 'approved' ? '<span class="tag good">Booked</span>' : '<span class="tag no">That time didn\'t work out</span>') + '</article>'; }).join('') : '') +
@@ -326,7 +375,7 @@
           : biz ? '<div class="card"><h3>All clear</h3><p class="dim" style="margin-top:6px">Lesson requests and support questions show here.</p></div>' : '') + (biz ? '' : '<p class="dim" style="margin-top:12px">Support questions couldn\'t load here just now. <a class="in" href="' + LINKS.business + '#questions">Open them</a></p>') +
         '<h2 class="head">Business</h2>' + (biz ? '<div class="nums">' + [[M ? whole(+M.total) : whole(0), 'received in ' + (mon || 'this month')], [whole(owed / 100), 'left to pay, ' + count + (count === 1 ? ' invoice' : ' invoices')], [plans, 'app plans']].map(function (x) { return '<a href="' + LINKS.business + '#money"><strong>' + x[0] + '</strong><span>' + x[1] + '</span></a>'; }).join('') + '</div>' : '') +
         '<ul class="lines">' + line('ask', 'Support questions', 'Read and answer what people ask', desk2('#questions'), Q.length) + line('money', 'Money', 'Payments, invoices and app plans', desk2('#money')) + line('people', 'Families', 'Students, invoices and practice for each', desk2('#people')) + '</ul></div><div>' +
-        '<h2 class="head">Teacher tools</h2><ul class="lines">' + line('people', 'Students', 'Scores, stars, practice lists and QR codes', app('#teacher')) + line('talk', 'Messages', 'Write to a student', app('#messages')) + (mailer ? line('bell', 'Automatic lesson emails', mailer.on ? 'On. Before each lesson, by themselves' : 'Off. Nothing goes out', tabTo('emails')) : '') + line('cal', 'Lesson requests', 'Move, cancel or add a lesson', tabTo('requests'), R.length) +
+        '<h2 class="head">Teacher tools</h2><ul class="lines">' + line('people', 'Students', 'Scores, stars and practice lists', app('#teacher')) + (D.codes ? '<li>' + tabTo('codes').replace('>', ' class="ln">') + QR + '<span class="t"><b>QR codes</b><small>Every student\'s code, to show, print or save</small></span>' + ico('go') + '</button></li>' : '') + line('talk', 'Messages', 'Write to a student', app('#messages')) + (mailer ? line('bell', 'Automatic lesson emails', mailer.on ? 'On. Before each lesson, by themselves' : 'Off. Nothing goes out', tabTo('emails')) : '') + line('cal', 'Lesson requests', 'Move, cancel or add a lesson', tabTo('requests'), R.length) +
           line('check', 'Applications and weekly times', 'Discovery Calls and bookings to approve', '<a href="' + LINKS.requests + '">') + line('play', 'Video lessons', 'Every lesson your students can watch', tabTo('learn')) + line('link', 'Links to send', 'The portal, booking pages and trial lesson', tabTo('links')) + '</ul>' +
         '<h2 class="head">Settings</h2><ul class="lines">' + line('room', 'Live sessions', 'Choose who can join the Session Room', app('#lesson')) + line('eye', 'Who sees what', 'The emails that open each family\'s page', tabTo('people')) + line('out', 'Log out', 'On this device', '<button type="button" data-do="logOut">') + '</ul></div></div>';
     },
@@ -489,7 +538,7 @@
     mailMeet: function (m) { mailSay('portal_remind_set', { p_meet: m }, function () { mailer.meet = m; }); },
     mailShow: function (k) { mailShow = k; all('[data-do="mailShow"]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.id === k); }); mailLetter(); },
     mailWho: function (e, b) { var w = mailer.who.filter(function (x) { return x.email === e && x.student === b.dataset.s; })[0]; mailSay('portal_remind_person', { p_email: e, p_student: w.student, p_on: !w.on }, function () { w.on = !w.on; }); },
-    only: function () { alertBar(SAY.viewing); },
+    only: function () { alertBar(SAY.viewing); }, showCode: function (id) { showCode(id); },
     set: function (i) { openSet = +i === openSet ? -1 : +i; draw(); var b = $('#set-' + i); b.focus({ preventScroll: true }); if (openSet >= 0) { var y = b.getBoundingClientRect().top; if (y < 70 || y > innerHeight * .6) scrollBy(0, y - 80); } },
     watch: function (id) {
       var p = id.split('.'), s = sets[+p[0]], k = +p[1], v = s.videos[k], ok = /^\w{6,20}$/.test(v.file || '');
