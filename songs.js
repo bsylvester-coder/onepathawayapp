@@ -12,6 +12,8 @@ const SG_BY = { rh: 'Right hand', lh: 'Left hand', turns: 'Hands take turns', bo
 const SG_T = [60, 80, 100], SG_SPEED = ['Slow', 'Medium', 'Fast'], SG_PASS = 80, SG_GROUPS = ['pieces', 'pairs', 'performance'];
 const SONGS = window.SONGS = { card: null, btn: null, timer: 0, gen: 0, jam: null, show: null, book: 1, n: 0, pc: 0, bpm: 60, part: null, id: '', hand: '', group: null, tab: '', metro: true, piano: true, mic: false, run: null, lit: {}, done: null };
 const sgEl = id => document.getElementById(id), sgSong = () => SG_BOOKS[SONGS.book].songs[SONGS.n];
+// the Jazz Standards swing: the piano's eighth notes and the drums (swing.js)
+const sgSwings = () => SG_BOOKS[SONGS.book].tab === 'Jazz Standards', sgHow = (S, B) => S.how || (B.tab === 'Jazz Standards' ? 'Swing' : '');
 const sgEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const sgPretty = nm => nm.replace('b', '♭').replace('#', '♯');
 const sgNames = S => keyNames(HOUSES.findIndex(h => h.name === (S.minor ? 'Aeolian (natural minor)' : 'Ionian (Major)')), SONGS.pc);
@@ -152,12 +154,12 @@ function sgEnter(){
   const play = location.hash === '#songplay', view = sgEl('libSongs');
   sgEl('sgLand').hidden = play; sgEl('sgPlayer').hidden = !play;
   navDeep(view, play, '#songs', 'The Path of Songs'); sgEl('sgNav').textContent = 'The Path of Songs';
-  if (play) { try { pianoLoad(); } catch (e) {} if (DRUM.on) try { drumLoad(); } catch (e) {} sgRender(); } else { sgStop(); sgSheet(''); sgLandRender(); }
+  if (play) { try { pianoLoad(); } catch (e) {} if (DRUM.on) try { sgSwings() ? swingLoad() : drumLoad(); } catch (e) {} sgRender(); } else { sgStop(); sgSheet(''); sgLandRender(); }
 }
 function sgRender(){
   const S = sgSong(), B = SG_BOOKS[SONGS.book], nm = sgNames(S)[SONGS.pc], d = sgGet(), n = sgStars(d, SONGS.pc), last = B.songs.length - 1;
   const ban = sgEl('sgBanner'); ban.style.setProperty('--g1', mixHex(B.c, '#1b1f4b', .28)); ban.style.setProperty('--g2', mixHex(B.c, '#ffffff', .12));
-  ban.innerHTML = '<span class="lkick">' + sgSec(B) + ' · Song\u00a0' + (SONGS.n + 1) + '</span><span class="lname">' + sgEsc(S.t) + '</span><span class="sg-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span><span class="lfam">' + S.from + (S.how ? ' · ' + S.how : '') + ' · ' + SG_BY[S.by] + '</span>' +
+  ban.innerHTML = '<span class="lkick">' + sgSec(B) + ' · Song\u00a0' + (SONGS.n + 1) + '</span><span class="lname">' + sgEsc(S.t) + '</span><span class="sg-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span><span class="lfam">' + S.from + (sgHow(S, B) ? ' · ' + sgHow(S, B) : '') + ' · ' + SG_BY[S.by] + '</span>' +
     '<button type="button" class="sg-turn l" data-sgturn="-1" aria-label="Song before"' + (SONGS.n ? '' : ' disabled') + '>&lsaquo;</button><button type="button" class="sg-turn r" data-sgturn="1" aria-label="Next song"' + (SONGS.n < last ? '' : ' disabled') + '>&rsaquo;</button>';
   sgEl('sgKey').textContent = sgPretty(nm) + (S.minor ? 'm' : ''); sgEl('sgBpm').textContent = SONGS.bpm;
   const pct = Math.round(SG_GROUPS.reduce((a, g) => a + sgRowPct(d, g), 0) / 3); sgEl('sgPct').textContent = pct; sgEl('sgRing').setAttribute('stroke-dasharray', pct * .9425 + ' 100');
@@ -386,6 +388,9 @@ async function sgStart(kind){
   // Play: a full bar of counting, then the song with the drums, the metronome and the piano
   // the tempo counts the beat you feel: the quarter note, or the dotted quarter in 6/8 (which gets four counts, two bars)
   const bt = M.beat, q = 60 / SONGS.bpm / bt, inBar = M.m / bt, cnt = inBar === 3 || inBar === 6 ? 3 : 4, down = r.from < 0 ? 0 : r.from, lead = cnt * bt * (r.from < 0 && M.pick > bt ? 2 : 1); r.q = q; r.t0 = audio().currentTime + .35 + (lead - down) * q; r.next = Math.round((down - lead) / bt); r.k = 0;
+  // when each note is played, in beats: as written, or swung
+  const W = sgSwings() ? swingOf(M, q) : null; r.st = M.ev.map(e => W ? swingT(W, e.t) : e.t);
+  if (W) { swingLoad(); r.W = { W, first: down, last: r.to >= M.end - 1e-6 ? M.beatOf(M.bars - 1) : 1e9, seed: [...S.key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 99991, 7) }; }
   rsSync('sg'); SONGS.gen++; SONGS.card = sgEl('sgCard'); SONGS.btn = sgEl('sgPlay'); chordNow = SONGS; SONGS.btn.innerHTML = '&#9632; Stop';
   voiceCount(r.t0 + down * q, q * bt, '', () => SONGS.run === r, cnt);
   sgSay('Play along with the beat. 80% earns a star.' + sgTip()); sgStaff(); sgKb(); sgFit(); musicIntoView(sgEl('sgStaff'), sgLast(), sgEl('sgBar'));
@@ -395,12 +400,12 @@ function sgTick(r){
   if (SONGS.run !== r || chordNow !== SONGS || location.hash !== '#songplay') { clearInterval(SONGS.tick); if (SONGS.run === r) sgStop(); return; }
   const now = audio().currentTime, M = r.M;
   intoChordOut(() => {
-    const bt = M.beat, inBar = M.m / bt; while (r.next * bt < r.to - 1e-6 && r.t0 + r.next * bt * r.q < now + .3) { const k = r.next, T = r.t0 + k * bt * r.q, one = ((k % inBar) + inBar) % inBar === 0; if (T > now - .02) { if (DRUM.on && M.m === 4) beatDrum(T, k + 400, r.q, .8); if (SONGS.metro) woodBlock(T, one, DRUM.on && M.m === 4 ? .6 : .9); } r.next++; }
+    const bt = M.beat, inBar = M.m / bt; while (r.next * bt < r.to - 1e-6 && r.t0 + r.next * bt * r.q < now + .3) { const k = r.next, T = r.t0 + k * bt * r.q, one = ((k % inBar) + inBar) % inBar === 0; if (T > now - .02) { if (DRUM.on && r.W) swingBeat(T, k, r.q, r.W); else if (DRUM.on && M.m === 4) beatDrum(T, k + 400, r.q, .8); if (SONGS.metro) woodBlock(T, one, DRUM.on && r.W ? .4 : DRUM.on && M.m === 4 ? .6 : .9); } r.next++; }
     // the piano plays the song too; with one hand picked it plays that hand. The microphone would hear it, so it rests then
-    while (r.k < r.idx.length && r.t0 + M.ev[r.idx[r.k]].t * r.q < now + .3) { const e = M.ev[r.idx[r.k]]; if (SONGS.piano && !SONGS.mic) sgSound(e, r.t0 + e.t * r.q, r.q); r.k++; }
+    while (r.k < r.idx.length && r.t0 + r.st[r.idx[r.k]] * r.q < now + .3) { const i = r.idx[r.k], e = M.ev[i], t = r.st[i]; if (SONGS.piano && !SONGS.mic) sgSound(r.W ? Object.assign({}, e, { ring: swingT(r.W.W, e.t + e.ring) - t }) : e, r.t0 + t * r.q, r.q); r.k++; }
   });
   const b = (now - r.t0) / r.q; let cur = null, bar = 0, ch = false;
-  for (const i of r.idx) { const e = M.ev[i]; if (e.t <= b + .02) { cur = e.t; bar = e.bar; } if (!r.res[i] && r.hits && b - e.t > .55) { r.res[i] = 'miss'; ch = true; } }
+  for (const i of r.idx) { const e = M.ev[i]; if (r.st[i] <= b + .02) { cur = e.t; bar = e.bar; } if (!r.res[i] && r.hits && b - r.st[i] > .55) { r.res[i] = 'miss'; ch = true; } }
   if (cur !== r.now) { r.now = cur; ch = true; if (cur !== null) sgFollow(bar, cur); }
   if (ch) { sgStaff(); sgKb(); }
   if (b >= r.to + .3) sgFinish(r);
@@ -435,8 +440,8 @@ SONGS.input = (m, lat) => {
     sgAsk(r); sgStaff(); sgKb(); return;
   }
   const b = (audio().currentTime - (lat || 0) - r.t0) / r.q; if (b < r.from - .5) { sgLight(m, 'hit'); return; }
-  let best = -1, bd = 9; r.idx.forEach(i => { const e = r.M.ev[i], d = Math.abs(b - e.t); if (r.res[i] && r.res[i] !== 'miss' || !sgSame(m, e.n)) return; if (d < bd) { bd = d; best = i; } });
-  const okW = Math.max(.2, .13 / r.q) + (lat ? .05 / r.q : 0); r.hits++;
+  let best = -1, bd = 9; r.idx.forEach(i => { const e = r.M.ev[i], d = Math.abs(b - r.st[i]); if (r.res[i] && r.res[i] !== 'miss' || !sgSame(m, e.n)) return; if (d < bd) { bd = d; best = i; } });
+  const okW = Math.max(r.W ? .24 : .2, .13 / r.q) + (lat ? .05 / r.q : 0); r.hits++;
   if ((best < 0 || bd > .5) && sgFree(r, r.idx.filter(i => { const e = r.M.ev[i]; return e.x && b > e.t - 1.2 && b < e.t + e.d + .5; }), m)) return sgLight(m, 'hit');
   if (best < 0 || bd > .5) { r.wrong++; sgLight(m, 'bad'); return; }
   r.idx.forEach(i => { const e = r.M.ev[i]; if (i === best || e.n === r.M.ev[best].n && Math.abs(e.t - r.M.ev[best].t) < 1e-6) r.res[i] = bd <= okW ? 'ok' : 'near'; }); sgLight(m, 'hit'); sgStaff();
@@ -473,7 +478,7 @@ function sgLearn(){
 }
 function sgOpts(){
   const chip = (k, v, on, t) => '<button type="button" class="ng-chip' + (on ? ' on' : '') + '" data-sgopt="' + k + ':' + v + '" aria-pressed="' + on + '">' + t + '</button>', row = (t, k, on) => '<div class="ng-row"><span class="field-label">' + t + '</span>' + chip(k, 1, on, 'On') + chip(k, 0, !on, 'Off') + '</div>';
-  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 && !sgSong().sig ? row('Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button><button type="button" class="id-plain" data-sgopt="pdf:1">Download PDF</button>';
+  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 && !sgSong().sig ? row(sgSwings() ? 'Swing drums' : 'Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button><button type="button" class="id-plain" data-sgopt="pdf:1">Download PDF</button>';
 }
 function sgSheet(v){
   const s = sgEl('sgSheet'); if (!s) return; s.hidden = !v; sgEl('sgShade').hidden = v !== 'learn'; s.classList.toggle('tall', v === 'learn'); document.documentElement.classList.toggle('lpp-open', v === 'learn'); sgEl('sgSheetT').textContent = v === 'learn' ? 'Learn' : 'Options';
