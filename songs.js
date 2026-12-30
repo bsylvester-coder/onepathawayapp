@@ -405,10 +405,11 @@ function sgTick(r){
     while (r.k < r.idx.length && r.t0 + r.st[r.idx[r.k]] * r.q < now + .3) { const i = r.idx[r.k], e = M.ev[i], t = r.st[i]; if (SONGS.piano && !SONGS.mic) sgSound(r.W ? Object.assign({}, e, { ring: swingT(r.W.W, e.t + e.ring) - t }) : e, r.t0 + t * r.q, r.q); r.k++; }
   });
   const b = (now - r.t0) / r.q; let cur = null, bar = 0, ch = false;
-  for (const i of r.idx) { const e = M.ev[i]; if (r.st[i] <= b + .02) { cur = e.t; bar = e.bar; } if (!r.res[i] && r.hits && b - r.st[i] > .55) { r.res[i] = 'miss'; ch = true; } }
+  for (const i of r.idx) { const e = M.ev[i]; if (r.st[i] <= b + .02) { cur = e.t; bar = e.bar; } if (!r.res[i] && r.hits && b - r.st[i] > Math.max(.55, OPA_LATE / r.q)) { r.res[i] = 'miss'; ch = true; } }
   if (cur !== r.now) { r.now = cur; ch = true; if (cur !== null) sgFollow(bar, cur); }
   if (ch) { sgStaff(); sgKb(); }
-  if (b >= r.to + .3) sgFinish(r);
+  // the song waits for the last notes as long as a late one can still count
+  if (b >= r.to + .3 && (!r.hits || r.idx.every(i => r.res[i] === 'ok' || r.res[i] === 'near' || b - r.st[i] > OPA_LATE / r.q))) sgFinish(r);
 }
 // a note as the piano plays it: the small notes come just before it, a trill shakes with the next key up, a rolled chord opens from the bottom
 function sgSound(e, T, q){
@@ -433,18 +434,19 @@ SONGS.input = (m, lat) => {
   if (r.kind === 'wait') {
     const G = r.groups[r.g]; if (!G) return;
     const hit = G.find(i => !r.got.has(i) && sgSame(m, r.M.ev[i].n)); r.first = r.first || r.groups.map(() => true);
-    if (hit == null) { if (sgFree(r, G.concat(r.g ? r.groups[r.g - 1] : []), m)) return sgLight(m, 'hit'); if (G.some(i => sgSame(m, r.M.ev[i].n)) || (r.g && r.groups[r.g - 1].some(i => sgSame(m, r.M.ev[i].n)) && performance.now() - r.at < 350)) return; r.first[r.g] = false; r.wrong++; sgLight(m, 'bad'); return sgAsk(r, 'Almost. '); }
+    if (hit == null) { if (sgFree(r, G.concat(r.g ? r.groups[r.g - 1] : []), m)) return sgLight(m, 'hit'); if (G.some(i => sgSame(m, r.M.ev[i].n)) || (r.g && r.groups[r.g - 1].some(i => sgSame(m, r.M.ev[i].n)) && performance.now() - r.at < OPA_LATE * 1000)) return; if (window.opaAgain) return; r.first[r.g] = false; r.wrong++; sgLight(m, 'bad'); return sgAsk(r, 'Almost. '); }
     G.forEach(i => { if (i === hit || r.M.ev[i].n === r.M.ev[hit].n) { r.got.add(i); r.res[i] = r.first[r.g] ? 'ok' : 'near'; } }); sgLight(m, 'hit'); // one key can be a note of both hands
     if (SONGS.mic) G.forEach(i => { r.got.add(i); r.res[i] = r.res[hit]; }); // the microphone hears one note at a time
     if (G.every(i => r.got.has(i))) { r.g++; r.got = new Set(); r.at = performance.now(); if (r.g >= r.groups.length) return sgWaitDone(r); r.now = r.M.ev[r.groups[r.g][0]].t; sgFollow(r.M.ev[r.groups[r.g][0]].bar, r.now); }
     sgAsk(r); sgStaff(); sgKb(); return;
   }
   const b = (audio().currentTime - (lat || 0) - r.t0) / r.q; if (b < r.from - .5) { sgLight(m, 'hit'); return; }
-  let best = -1, bd = 9; r.idx.forEach(i => { const e = r.M.ev[i], d = Math.abs(b - r.st[i]); if (r.res[i] && r.res[i] !== 'miss' || !sgSame(m, e.n)) return; if (d < bd) { bd = d; best = i; } });
+  // the oldest note of this key still waiting, up to OPA_LATE seconds late (or half a beat early)
+  let best = -1; r.idx.forEach(i => { const e = r.M.ev[i]; if (r.res[i] && r.res[i] !== 'miss' || !sgSame(m, e.n) || r.st[i] - b > .5 || (b - r.st[i]) * r.q > OPA_LATE) return; if (best < 0 || r.st[i] < r.st[best]) best = i; });
   const okW = Math.max(r.W ? .24 : .2, .13 / r.q) + (lat ? .05 / r.q : 0); r.hits++;
-  if ((best < 0 || bd > .5) && sgFree(r, r.idx.filter(i => { const e = r.M.ev[i]; return e.x && b > e.t - 1.2 && b < e.t + e.d + .5; }), m)) return sgLight(m, 'hit');
-  if (best < 0 || bd > .5) { r.wrong++; sgLight(m, 'bad'); return; }
-  r.idx.forEach(i => { const e = r.M.ev[i]; if (i === best || e.n === r.M.ev[best].n && Math.abs(e.t - r.M.ev[best].t) < 1e-6) r.res[i] = bd <= okW ? 'ok' : 'near'; }); sgLight(m, 'hit'); sgStaff();
+  if (best < 0 && sgFree(r, r.idx.filter(i => { const e = r.M.ev[i]; return e.x && b > e.t - 1.2 && b < e.t + e.d + .5; }), m)) return sgLight(m, 'hit');
+  if (best < 0) { if (window.opaAgain) return sgLight(m, 'hit'); r.wrong++; sgLight(m, 'bad'); return; }
+  r.idx.forEach(i => { const e = r.M.ev[i]; if (i === best || e.n === r.M.ev[best].n && Math.abs(e.t - r.M.ev[best].t) < 1e-6) r.res[i] = r.st[best] - b <= okW ? 'ok' : 'near'; }); sgLight(m, 'hit'); sgStaff();
 };
 SONGS.midi = m => { if (location.hash !== '#songplay' || sgEl('libSongs').hidden) return false; if (SONGS.mic) { SONGS.mic = false; lppMicOff(); sgOpts(); } SONGS.input(m, 0); return true; };
 function sgWaitDone(r){
