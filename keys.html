@@ -33,21 +33,17 @@ canvas{display:block;width:100%;height:100%}
   function ownWindow(){
     document.title = 'One Path Away · Keys';
     removeEventListener('resize', draw);
-    var font = document.createElement('link'); font.rel = 'stylesheet'; font.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Montserrat:wght@700;800&display=swap'; document.head.appendChild(font);
+    var font = document.createElement('link'); font.rel = 'stylesheet'; font.href = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap'; document.head.appendChild(font);
     var css = document.createElement('style');
     css.textContent = 'html,body{background:#111219}body{display:flex;flex-direction:column;font-family:Montserrat,system-ui,sans-serif;color:#fff}'
-      + '#c,#say{display:none}#top{flex:none;display:flex;align-items:center;justify-content:space-between;height:30px;padding:0 14px;border-top:3px solid #f4bf3a;background:linear-gradient(180deg,#2b2b2f,#111113)}'
-      + '#top b{font:600 18px "Cormorant Garamond",Georgia,serif}#info{margin-left:auto;margin-right:14px;font:700 12px Montserrat,system-ui,sans-serif;color:#b4b4bd}'
-      + '#sus{display:flex;align-items:center;gap:6px;font:700 12px Montserrat,system-ui,sans-serif;opacity:.55}#sus i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8)}'
-      + '#sus.on{opacity:1}#sus.on i{background:#ff3b30;box-shadow:0 0 0 2px #fff,0 0 10px 2px rgba(255,59,48,.75)}#kb{flex:1 1 0;min-height:0;background:#141416}#kb svg{display:block;width:100%;height:100%}';
+      + '#c,#say{display:none}#kb{flex:1 1 0;min-height:0;border-top:3px solid #f4bf3a;background:#141416}#kb svg{display:block;width:100%;height:100%}';
     document.head.appendChild(css);
-    var top = document.createElement('div'); top.id = 'top'; top.innerHTML = '<b>One Path Away</b><span id="info">Waiting for the app. Keep it open.</span><span id="sus"><i></i>Sustain</span>';
-    var box = document.createElement('div'); box.id = 'kb'; document.body.append(top, box);
+    var box = document.createElement('div'); box.id = 'kb'; document.body.append(box);
     var lit = new Set(), names = {}, bass = -1, from = lo, to = hi;
     function paint(){
       var W = 36, BW = 22, whites = [], m; for (m = from; m <= to; m++) if (!isBlack(m)) whites.push(m);
       var pw = box.clientWidth || innerWidth, ph = box.clientHeight || 200, keyPx = pw / whites.length, u = W / keyPx, vbW = whites.length * W, vbH = ph * u;
-      var fs = Math.min(keyPx * .9, 36, ph * .2) * u, fC = Math.min(keyPx * .44, 15) * u, T = Math.round(fs * 1.5), H = Math.max(40, vbH - T - 2 * u), BH = Math.round(H * .625);
+      var fs = Math.min(keyPx * .9, 36, ph * .2) * u, fC = Math.min(keyPx * .44, 15) * u, T = Math.round(fs * 1.16), H = Math.max(40, vbH - T - 2 * u), BH = Math.round(H * .625);
       var name = function(n){ return String(names[n] || (flats ? FL : SH)[n % 12]).replace(/[<>&]/g, ''); };
       var out = '', labs = [];
       var bar = '<rect x="0" y="0" width="' + vbW + '" height="' + T + '" rx="' + Math.min(8 * u, T / 3) + '" fill="rgba(0,0,0,.42)"/><defs><linearGradient id="kbW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ececf1"/></linearGradient><linearGradient id="kbB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a40"/><stop offset=".7" stop-color="#18181b"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>';
@@ -90,7 +86,6 @@ canvas{display:block;width:100%;height:100%}
       if (p.t !== 's') return;
       lit = notes([].concat(p.d || [], p.s || [])); flats = !!p.f; names = p.names || {}; bass = p.bass;
       if (Array.isArray(p.range)) { from = Math.max(21, p.range[0] | 0); to = Math.min(108, Math.max(from + 12, p.range[1] | 0)); }
-      document.getElementById('info').textContent = ''; document.getElementById('sus').className = p.sus ? 'on' : '';
       paint();
     };
     addEventListener('pagehide', function(){ bc.postMessage({ t: 'bye', v: 'keys' }); });
