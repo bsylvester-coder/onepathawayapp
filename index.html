@@ -501,12 +501,10 @@ tr.on td{color:var(--tint)}
   .name-out .name-main{font-size:24px;min-height:1.1em}
   .name-out .name-sub{min-height:1.4em;font-size:12px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .name-out .name-kind{font-size:12px}
-  #libIdent .name-kb{padding:6px 8px;border-radius:16px}
   #libIdent .ng-row{gap:6px}
   #libIdent .ng-row .ng-chip{padding:5px 11px;font-size:13px}
   #libIdent .id-actions button{min-height:34px;font-size:14px;flex-basis:120px}
   #midiStatus{display:none}
-  #libIdent .kb-size-row{display:none}
 }
 /* Detached (floating) panels: right-click, or long-press on a phone, to pop out; drag the bar to move; Dock puts it back */
 .float-win{position:fixed;z-index:60;background:rgba(30,30,38,.62);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border-radius:24px;box-shadow:0 30px 70px -30px rgba(0,0,0,.55),inset 0 0 0 .5px rgba(255,255,255,.14);padding:0 10px 10px;max-width:96vw}
@@ -2664,11 +2662,30 @@ html.lv-list .rh-walk .kp{display:block}
   <div id="libIdent" class="hl-page hl-top" style="display:grid;gap:18px" hidden>
     <nav class="navbar"><a class="nav-back" href="#home"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><span class="nav-title">Discovery Mode</span><span></span></nav>
     <header class="hl-hero" data-sec="discovery" data-mini></header>
-    <div class="name-out" id="nameOut" aria-live="polite"><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-staff" id="nameStaff" aria-hidden="true"></div><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
-    <div class="name-kb" id="midiKb"></div>
-    <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button><button type="button" class="ng-chip kb-pop" id="kbPop">Pop out</button></div>
-    <div class="ng-row kb-size-row" role="group" aria-label="Black key names"><span class="field-label">Black keys</span><button type="button" class="ng-chip" data-acc="sharp">Sharps ♯</button><button type="button" class="ng-chip" data-acc="flat">Flats ♭</button></div>
-    <div class="id-actions"><button type="button" id="discSoundBtn" class="id-plain" aria-pressed="true">Piano sound: On</button><button type="button" id="nameClear" class="id-plain">Clear</button><button type="button" id="midiBtn" class="id-main">Connect keyboard</button></div>
+    <div class="disc-top">
+    <div class="name-out" id="nameOut" aria-live="polite"><div class="disc-tools"><button type="button" class="hm-pi step-pi" id="discPi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><button type="button" class="disc-opt" id="discOptBtn" aria-expanded="false" aria-controls="discOpts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>Options</button></div><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-staff" id="nameStaff" aria-hidden="true"></div><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
+    <div class="disc-opts" id="discOpts" hidden role="dialog" aria-label="Keyboard options">
+      <div class="do-head"><b>Options</b><button type="button" id="discOptClose" aria-label="Close options">&#10005;</button></div>
+      <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button></div>
+      <div class="ng-row" role="group" aria-label="Black key names"><span class="field-label">Black keys</span><button type="button" class="ng-chip" data-acc="sharp">Sharps ♯</button><button type="button" class="ng-chip" data-acc="flat">Flats ♭</button></div>
+      <div class="id-actions"><button type="button" id="discSoundBtn" class="id-plain" aria-pressed="true">Piano sound: On</button><button type="button" id="nameClear" class="id-plain">Clear</button></div>
+      <div class="id-actions"><button type="button" id="midiBtn" class="id-main" hidden>Connect keyboard</button></div>
+      <div class="do-line" role="group" aria-label="Line the keys up with your camera"><span class="field-label">Line up with your camera</span>
+        <div class="do-steps"><span>Width</span><button type="button" data-dk="w-" aria-label="Narrower keys">&minus;</button><button type="button" data-dk="w+" aria-label="Wider keys">+</button></div>
+        <div class="do-steps"><span>Height</span><button type="button" data-dk="h-" aria-label="Shorter keys">&minus;</button><button type="button" data-dk="h+" aria-label="Taller keys">+</button></div>
+        <div class="do-steps"><span>Move</span><button type="button" data-dk="left" aria-label="Move left">&#8592;</button><button type="button" data-dk="right" aria-label="Move right">&#8594;</button><button type="button" data-dk="up" aria-label="Move up">&#8593;</button><button type="button" data-dk="down" aria-label="Move down">&#8595;</button></div>
+      </div>
+      <label class="do-see"><span class="field-label">See-through keys</span><input type="range" id="dkSee" min="0" max="85" step="5" value="0"><b id="dkSeeV">Off</b></label>
+      <div class="id-actions"><button type="button" id="dkDetach" class="id-plain">Detach keyboard</button><button type="button" id="dkReset" class="id-plain">Start over</button></div>
+      <div class="do-line ek" id="ekBox" hidden><b class="ek-h">Ecamm keys, over your camera</b>
+        <div class="id-actions"><button type="button" id="ekOn" class="id-plain" aria-pressed="false">Send my keys: Off</button><button type="button" id="ekCopy" class="id-plain">Copy Ecamm link</button></div>
+        <label class="do-see"><span class="field-label">See-through</span><input type="range" id="ekSee" min="0" max="90" step="5" value="60"><b id="ekSeeV">60%</b></label>
+        <input type="text" id="ekLink" readonly hidden aria-label="Ecamm link">
+        <p class="do-help" id="ekSay" aria-live="polite"></p>
+      </div>
+      <p class="do-help">Tap a key to hear and name it. Hold two or more at once to name an interval or chord. Detach, or drag the dark bar, to move the keyboard. Drag the gold edge to make it taller, or the corner arrow to stretch it. It stays how you leave it on this device.</p>
+    </div>
+    </div>
     <div class="ble-sheet" id="bleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bleTitle"><div class="ble-card"><h3 id="bleTitle">Connect by Bluetooth</h3><p>No keyboard is plugged in yet. Plug it in by USB and it connects on its own (an Android phone needs a USB-C or OTG adapter). Or turn on Bluetooth on your keyboard and pick it from the list.</p><div class="id-actions"><button type="button" id="bleCancel" class="id-plain">Cancel</button><button type="button" id="bleGo" class="id-main">Show Bluetooth keyboards</button></div></div></div>
     <div class="ble-sheet" id="kbAltSheet" hidden role="dialog" aria-modal="true" aria-labelledby="kbAltTitle"><div class="ble-card kb-alt"><h3 id="kbAltTitle">Play along on iPhone and iPad</h3><p id="kbAltLede">Safari on iPhone and iPad can't connect a keyboard to a web page. These work instead:</p>
       <a id="kbAltHow" class="kb-alt-opt kb-alt-how" href="keyboard-help.html" target="_blank" rel="noopener" hidden><b>Show me how to unblock it</b><span>Opens a page with the steps, with pictures, in a new tab.</span></a>
@@ -2676,7 +2693,12 @@ html.lv-list .rh-walk .kp{display:block}
       <button type="button" class="kb-alt-opt" data-kbalt="screen"><b>Use the keys on the screen</b><span>Tap the keys to play and answer.</span></button>
       <div id="kbAltApp" class="kb-alt-note"><b>Connect your keyboard by cable or Bluetooth</b><span>Keyboards connect in the One Path Away app for iPhone and iPad. Plug in with Apple's USB-C or Lightning to USB adapter, or pair by Bluetooth.</span><a id="kbAltGet" class="id-main" target="_blank" rel="noopener" hidden>Get the app</a></div>
       <div class="id-actions"><button type="button" class="id-plain" data-kbalt="close">Close</button></div></div></div>
-    <p class="lib-count" id="midiStatus">Tap a key to hear and name it. Hold two or more at once to name an interval or chord, or connect a keyboard by cable or Bluetooth (works in Chrome or Edge).</p>
+    <p class="lib-count" id="midiStatus"></p>
+    <div class="disc-dock" id="discDock">
+      <div class="dk-size" id="dkSize" role="slider" tabindex="0" aria-label="Keyboard height: drag, or use the up and down arrows" aria-orientation="vertical"><i></i></div>
+      <div class="dk-rail" id="dkRail"><span class="dk-grip" aria-hidden="true"><i></i>Drag to move</span><button type="button" class="dk-back" id="dkBack">Detach</button><span class="dk-corner" id="dkCorner" role="slider" tabindex="0" aria-label="Keyboard size: drag, or use the arrows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16l8-8M10 8h6v6M14 16H8v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div class="name-kb" id="midiKb"></div>
+    </div>
     <div id="midiPlayed" hidden></div>
   </div>
   <div id="libPath" class="hl-page hl-top" style="display:grid;gap:18px" hidden>
@@ -9526,11 +9548,10 @@ function floatDock(el){
 }
 // leaving Discovery Mode puts both back where they belong
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== 'discovery' && h !== 'identify') [...floats.keys()].forEach(floatDock); });
-[['midiKb', 'Keyboard'], ['nameOut', 'Notes']].forEach(([id, label]) => {
+[['nameOut', 'Notes']].forEach(([id, label]) => {
   const el = document.getElementById(id);
   el.addEventListener('contextmenu', e => { e.preventDefault(); floatToggle(el, label); });
 });
-document.getElementById('kbPop').addEventListener('click', () => floatToggle(document.getElementById('midiKb'), 'Keyboard'));
 (function(){
   const el = document.getElementById('nameOut'); let lp = 0;
   el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.target.closest('button')) return; lp = setTimeout(() => { lp = 0; floatToggle(el, 'Notes'); }, 600); });
@@ -9553,13 +9574,13 @@ function drawKb(held, bass){
   const BLACK = [1,3,6,8,10], whites = [];
   for (let m = lo; m <= hi; m++) if (!BLACK.includes(pc(m))) whites.push(m);
   // Bryant: on a computer the whole keyboard shows at once (Full included); on a phone (narrow screen) it scrolls sideways.
-  const el = document.getElementById('midiKb'), avail = Math.max(280, (el.clientWidth || 0) - 28 || 340);
-  const full = avail >= 700 || sideways; // a computer: every size fits the width; a phone: keys stay at least 34 px and it scrolls
+  const el = document.getElementById('midiKb'), avail = Math.max(280, el.clientWidth || innerWidth || 340);
+  const full = innerWidth >= 700 || sideways || !!(window.dkStretched && dkStretched()); // a computer: every size fits the width; a phone: keys keep a playable width and it scrolls
   // every size draws 124 px high, so switching sizes doesn't make the keyboard jump
   // Bryant: stretch the keyboard out a little so each letter in the bar has room: keys at least 34 px wide (was 28)
   // a phone turned sideways is short, so the keys are lower there (Bryant: make Discovery fit an iPhone in landscape)
   const shortScreen = innerHeight < 520 && innerWidth > innerHeight;
-  const drawnW = full ? avail : Math.max(avail, whites.length * 34), hpx = shortScreen ? 68 : 124;
+  const hpx = window.dkKeysH ? dkKeysH() : shortScreen ? 68 : 124, minW = Math.max(24, Math.min(52, Math.round(hpx * 0.23))), drawnW = full ? avail : Math.max(avail, whites.length * minW);
   const W = 36, BW = 22, H = Math.round(whites.length * W * hpx / drawnW);
   // Bryant: the letter names go in a black bar right above the keyboard (like the strip above a piano's keys), bold and
   // big, each one straight above its key, all on one level row (Bryant: black-key names level with the white-key names,
@@ -9569,20 +9590,22 @@ function drawKb(held, bass){
   // The sharp or flat sign is drawn a little smaller so two black-key names side by side still fit.
   const fs = Math.min(keyPx * 0.9, shortScreen ? 22 : 36) * u, fC = Math.min(keyPx * 0.44, 15) * u, T = Math.round(fs * 1.5);
   const BH = Math.round(H * 0.625);
+  const see = el.parentElement.classList.contains('see'), big = Math.min(keyPx * 0.92, 40) * u, onKey = [];
+  const key = (cx, y, m) => { const t = nm(m); onKey.push('<text x="' + cx + '" y="' + y + '" text-anchor="middle" font-size="' + (t.length > 1 ? big * 0.82 : big) + '" font-weight="900" fill="#fff" stroke="#06223f" stroke-width="' + big * 0.16 + '" paint-order="stroke" style="pointer-events:none">' + t + '</text>'); };
   const labs = [], lab = (cx, row, m, b) => { labs.push({ cx, m, b, w: nm(m).length > 1 ? 1.12 : 0.72 }); return ''; };
   let out = '', bar = '<rect x="0" y="0" width="' + (whites.length * W) + '" height="' + T + '" rx="' + Math.min(8 * u, T / 3) + '" fill="rgba(0,0,0,.42)"/>' + '<defs><linearGradient id="kbW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ececf1"/></linearGradient><linearGradient id="kbB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a40"/><stop offset=".7" stop-color="#18181b"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>';
   whites.forEach((m, i) => {
     const on = held.has(m), b = m === bass;
-    out += '<rect data-n="' + m + '" x="' + (i * W + 1) + '" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="6" fill="' + (b ? '#7556dc' : on ? '#b39cf4' : 'url(#kbW)') + '" stroke="rgba(0,0,0,.14)"/>';
-    if (on && !tiny) bar += lab(i * W + W / 2, 1, m, b);
-    if (!on && m === 60) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - fC * 0.7) + '" text-anchor="middle" font-size="' + fC + '" font-weight="700" fill="#48484a" style="pointer-events:none">C4</text>';
+    out += '<rect data-n="' + m + '" x="' + (i * W + 1) + '" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="6" fill="' + (b && on ? '#3d5afe' : on ? '#1e9bff' : 'url(#kbW)') + '" stroke="rgba(0,0,0,.14)"/>';
+    if (on && see) key(i * W + W / 2, H - big * 0.35, m); else if (on && !tiny) bar += lab(i * W + W / 2, 1, m, b);
+    if (!on && pc(m) === 0) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - fC * 0.7) + '" text-anchor="middle" font-size="' + Math.max(fC, 8 * u) + '" font-weight="700" fill="#48484a" style="pointer-events:none">C' + (Math.floor(m / 12) - 1) + '</text>';
   });
   for (let m = lo; m <= hi; m++) {
     if (!BLACK.includes(pc(m))) continue;
     const x = whites.filter(w => w < m).length * W - BW / 2, on = held.has(m), b = m === bass;
     // A pressed black key is teal with a dark ring, so it never blends into a lit white key next to it (A# beside B, D# beside E)
-    out += '<rect data-n="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" rx="4" fill="' + (b ? '#7556dc' : on ? '#3fbfb2' : 'url(#kbB)') + '"' + (on ? ' stroke="#1b1f4b" stroke-width="3"' : '') + '/>';
-    if (on && !tiny) bar += lab(x + BW / 2, 0, m, b);
+    out += '<rect data-n="' + m + '" x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" rx="4" fill="' + (b && on ? '#2c3fd0' : on ? '#0b72cf' : 'url(#kbB)') + '"' + (on ? ' stroke="#04121f" stroke-width="3"' : '') + '/>';
+    if (on && see) key(x + BW / 2, BH - big * 0.3, m); else if (on && !tiny) bar += lab(x + BW / 2, 0, m, b);
   }
   // Bryant: neighbours (a white key and the black key beside it) keep their full size. When two names would touch,
   // they slide apart just enough to clear each other, staying level and centred on their two keys as a group.
@@ -9600,8 +9623,8 @@ function drawKb(held, bass){
     i0 = i;
   }
   labs.forEach(L => { const f = fs;
-    bar += '<text x="' + L.cx + '" y="' + (T / 2 + f * 0.36) + '" text-anchor="middle" font-size="' + f + '" font-weight="800" fill="' + (L.b ? '#c9b8ff' : '#ffffff') + '" style="pointer-events:none">' + nm(L.m).replace(/([#b♯♭])/, '<tspan font-size="' + f * 0.7 + '">$1</tspan>') + '</text>'; });
-  el.innerHTML = '<svg class="kb-fixed" viewBox="0 0 ' + (whites.length * W) + ' ' + (H + T + 2 * u) + '" style="width:100%;min-width:' + (full ? 0 : whites.length * 34) + 'px" role="img" aria-label="Keyboard: tap keys to add or remove notes">' + bar + '<g transform="translate(0 ' + (T + 2 * u) + ')">' + out + '</g></svg>';
+    bar += '<text x="' + L.cx + '" y="' + (T / 2 + f * 0.36) + '" text-anchor="middle" font-size="' + f + '" font-weight="800" fill="' + (L.b ? '#b9c6ff' : '#ffffff') + '" style="pointer-events:none">' + nm(L.m).replace(/([#b♯♭])/, '<tspan font-size="' + f * 0.7 + '">$1</tspan>') + '</text>'; });
+  el.innerHTML = '<svg class="kb-fixed" viewBox="0 0 ' + (whites.length * W) + ' ' + (H + T + 2 * u) + '" style="width:100%;min-width:' + (full ? 0 : whites.length * minW) + 'px" role="img" aria-label="Keyboard: tap keys to add or remove notes">' + bar + '<g transform="translate(0 ' + (T + 2 * u) + ')">' + out + onKey.join('') + '</g></svg>';
 }
 // After the first note, letting go of every key clears the readout (it stays while the sustain pedal holds the notes);
 // the "Play or tap" prompt shows only when the page opens or the Discovery Mode tab is opened again.
@@ -9611,6 +9634,7 @@ addEventListener('hashchange', () => {
   if (h === 'discovery' || h === 'identify') { identPlayed = false; renderIdent(); }
 });
 function renderIdent(){
+  if (window.opaKeysChanged) queueMicrotask(window.opaKeysChanged);
   const held = new Set([...midiState.held, ...tapped]);
   const notes = [...held].sort((a, b) => a - b);
   if (!notes.length && identPlayed) {
@@ -9772,7 +9796,9 @@ const midiBase = onMidiMessage;
 // When it lifts, any key no longer pressed drops off.
 const fingersDown = new Set();
 let pedalDown = false;
+window.opaKeysNow = () => { const d = new Set([...fingersDown, ...identPtr.values()]); return { d: [...d].sort((a, b) => a - b), s: [...new Set([...midiState.held, ...tapped])].filter(n => !d.has(n)).sort((a, b) => a - b), f: discAcc === 'flat' ? 1 : 0 }; };
 onMidiMessage = function(e){
+  if (window.opaKeysChanged) queueMicrotask(window.opaKeysChanged);
   if (window.opaHeld) opaLet(); // playing a note counts as the first tap
   const [st, note, vel] = e.data, cmd = st & 0xf0;
   if (cmd === 0xb0 && note === 64) {
@@ -9826,7 +9852,7 @@ function kbNoteFlash(){
   document.querySelectorAll('.kb-pill, #hmMidi, #heMidi, .lpp-pi, .qbar-kb').forEach(p => p.classList.add('hit'));
   clearTimeout(kbHitTimer); kbHitTimer = setTimeout(() => document.querySelectorAll('.kb-pill, #hmMidi, #heMidi, .lpp-pi, .qbar-kb').forEach(p => p.classList.remove('hit')), 160);
 }
-const kbStatus = t => { document.getElementById('midiStatus').textContent = t; const g = document.getElementById('ngMidiStatus'); if (g) g.textContent = t; const k = document.getElementById('skMidiStatus'); if (k) k.textContent = t; const ea = document.getElementById('earMidiStatus'); if (ea) ea.textContent = t; };
+const kbStatus = t => { document.getElementById('midiStatus').textContent = t.replace(/tap Connect keyboard/g, 'tap the round piano button').replace(/Tap Connect keyboard/g, 'Tap the round piano button'); const g = document.getElementById('ngMidiStatus'); if (g) g.textContent = t; const k = document.getElementById('skMidiStatus'); if (k) k.textContent = t; const ea = document.getElementById('earMidiStatus'); if (ea) ea.textContent = t; };
 function setConnected(kind, dev){
   kbConn.kind = kind; kbConn.dev = dev || null;
   window.kbConnected = !!kind;
@@ -19817,4 +19843,276 @@ addEventListener('load', opaStartOnce);
   <button type="button" class="id-main fs-vlesson" id="fsVNext" hidden></button>
   <div class="fs-vfirst" id="fsVFirst" hidden></div>
 </div>
+<style>
+/* Bryant (Dec 30, on a call): Discovery's buttons live in a little Options card, the round piano button connects the
+   keyboard, and the keyboard sits across the whole bottom of the screen like the one on his live stream */
+.disc-top{position:relative;min-width:0}
+.disc-top>.name-out{padding-top:64px}
+@media (max-width:560px){.disc-top>.name-out{min-height:370px;padding-bottom:14px;gap:4px}.disc-top>.name-out .name-staff svg{height:128px}}
+.name-out>.disc-tools{grid-column:auto!important;grid-row:auto!important;position:absolute;top:10px;left:10px;z-index:2;display:flex;align-items:center;gap:8px}
+.step-pi.hm-pi[data-st="off"]{filter:none;animation:none;box-shadow:0 0 0 2.5px #f4bf3a,0 0 12px 1px rgba(244,191,58,.5)}
+.disc-tools .hm-pi{width:44px;height:44px}.disc-tools .hm-pi svg{width:29px;height:29px}
+.disc-opt{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:rgba(17,18,28,.5);color:#fff;font:700 15px Montserrat,system-ui,sans-serif;cursor:pointer}
+.disc-opt svg{width:20px;height:20px}.disc-opt[aria-expanded="true"]{background:#f6f3ff;color:#1b1f4b}
+.disc-opts{position:absolute;top:60px;left:10px;z-index:55;width:min(440px,calc(100% - 20px));max-height:min(64vh,520px);overflow:auto;box-sizing:border-box;display:grid;gap:12px;padding:14px;border-radius:22px;background:#1b1b26;color:var(--fg);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 30px 60px -20px #000}
+.disc-opts[hidden]{display:none}
+.disc-opts{grid-template-columns:minmax(0,1fr)}.disc-opts>*,.do-line>*{min-width:0}.disc-opts .do-steps>span{min-width:48px}.disc-opts .do-steps button{min-width:0}
+.do-head{display:flex;justify-content:space-between;align-items:center;font:800 18px Montserrat,system-ui,sans-serif}
+.do-head button{width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:var(--fg);font:700 15px Montserrat,system-ui,sans-serif;cursor:pointer}
+.disc-opts .id-actions button{min-height:44px;min-width:0;font-size:15px;flex-basis:120px}
+.disc-opts .id-plain{background:#2c2c36;box-shadow:none}
+.disc-opts .kb-pill{flex:0 1 auto}
+.disc-opts .id-actions button[hidden]{display:none}
+.do-line{display:grid;gap:8px}
+.ek{border-top:1px solid rgba(255,255,255,.12);padding-top:10px}.ek[hidden]{display:none}.ek-h{font:800 14px Montserrat,system-ui,sans-serif}
+#ekLink{width:100%;box-sizing:border-box;border:0;border-radius:10px;padding:8px 10px;background:#2c2c36;color:#fff;font:500 12px ui-monospace,monospace}#ekSay:empty{display:none}
+.do-see{display:flex;align-items:center;gap:10px}.do-see input{flex:1;min-width:0;accent-color:#f4bf3a;min-height:32px}.do-see b{min-width:36px;text-align:right;font:800 13px Montserrat,system-ui,sans-serif}
+.do-steps{display:flex;align-items:center;gap:6px;font:700 13px Montserrat,system-ui,sans-serif;color:var(--muted)}
+.do-steps>span{min-width:56px}
+.do-steps button{flex:1 1 0;max-width:72px;min-height:40px;border:0;border-radius:999px;background:#2c2c36;color:#fff;font:800 18px Montserrat,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.do-help{margin:0;font:500 13px/1.45 Montserrat,system-ui,sans-serif;color:var(--muted)}
+#midiStatus:empty{display:none}
+.disc-dock{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#0b0b0d;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -12px 30px -18px #000}
+.disc-dock[hidden]{display:none}
+.dk-size{position:absolute;left:0;right:0;top:-11px;height:18px;cursor:ns-resize;touch-action:none}
+.dk-size::after{content:"";position:absolute;left:0;right:0;top:9px;height:3px;background:#f4bf3a}
+.dk-size i{position:absolute;left:50%;top:4px;width:64px;height:13px;margin-left:-32px;border-radius:99px;background:#f4bf3a;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.dk-size i::after{content:"";position:absolute;left:20px;right:20px;top:4px;height:5px;border-block:1.5px solid #6b4c06}
+.dk-rail{display:flex;align-items:center;justify-content:space-between;gap:10px;height:26px;padding:1px 6px 0 12px;background:linear-gradient(180deg,#2b2b2f,#111113);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#b4b4bd;font:700 11.5px Montserrat,system-ui,sans-serif}
+.dk-rail:active{cursor:grabbing}
+.dk-grip{display:inline-flex;align-items:center;gap:7px}
+.dk-grip i{width:14px;height:10px;background:radial-gradient(circle,#b4b4bd 1.3px,transparent 1.7px) 0 0/5px 5px}
+.dk-back{margin-left:auto;border:0;border-radius:999px;min-height:24px;padding:2px 12px;background:#f4bf3a;color:#1b1406;font:800 12px Montserrat,system-ui,sans-serif;cursor:pointer}
+.dk-corner{display:grid;place-items:center;width:34px;height:28px;cursor:nwse-resize;touch-action:none;color:#e8e8ee}
+.dk-corner svg{width:22px;height:22px}
+.disc-dock .name-kb{margin:0;padding:0;border-radius:0;background:#141416;-webkit-backdrop-filter:none;backdrop-filter:none}
+.disc-dock .name-kb svg{margin:0 auto}
+.disc-dock.see{background:transparent;box-shadow:none}
+.disc-dock.see .name-kb{background:transparent}
+.disc-dock.see .dk-rail{background:rgba(17,17,19,.5)}
+.disc-dock.see rect[data-n][fill^="url("]{fill-opacity:var(--kbo);stroke:rgba(255,255,255,.55);stroke-width:1}
+.disc-dock.see svg>rect{fill-opacity:var(--kbo)}
+.disc-dock.see rect[data-n]:not([fill^="url("]){fill-opacity:.82}
+.disc-dock.see text[fill="#48484a"]{fill:#fff;stroke:#000;stroke-width:.6px;paint-order:stroke}
+.disc-dock.floating{right:auto;bottom:auto;padding-bottom:0;border-radius:0 0 14px 14px;box-shadow:0 30px 70px -24px #000,0 0 0 1px rgba(255,255,255,.14)}
+.disc-dock.floating .name-kb{border-radius:0 0 14px 14px}
+/* the round piano button beside Learn, Practice and Play on every step */
+.lpp-bar:has(>.step-pi),.lpp-pop-tabs:has(>.step-pi){display:flex;align-items:center;border-radius:999px}
+.lpp-bar:has(>.step-pi)>.lpp-tab,.lpp-pop-tabs:has(>.step-pi)>button:not(.step-pi){flex:1 1 0}
+.lpp-bar>.step-pi,.lpp-pop-tabs>.step-pi,.pbar-keys>.step-pi,.pbar-play>.step-pi{flex:none;width:40px;height:40px;padding:0;margin:0 0 0 2px}
+.pbar>.pbar-keys:has(>.step-pi){display:flex;align-items:center}.pbar-keys:has(>.step-pi)>.lpp-tab{flex:1 1 0}
+.pbar-play:has(>.step-pi){display:flex;align-items:center;gap:6px}.pbar-play:has(>.step-pi)>.play-big{flex:1 1 0;min-width:0}
+.lpp-bar>.step-pi svg,.lpp-pop-tabs>.step-pi svg,.pbar-keys>.step-pi svg,.pbar-play>.step-pi svg{width:27px;height:27px}
+</style>
+<script>
+/* Discovery's keyboard dock and Options card, and the round piano button on every step (Bryant, Dec 30) */
+(function(){
+  const $ = id => document.getElementById(id), dock = $('discDock'), ident = $('libIdent'), opts = $('discOpts'), optBtn = $('discOptBtn');
+  if (!dock || !ident) return;
+  document.body.appendChild(dock); // its own layer, so no page animation can move it
+  const KEY = 'discKbBox';
+  let box = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(box)); } catch (e) {} };
+  const short = () => innerHeight < 520 && innerWidth > innerHeight;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const maxH = () => Math.max(90, Math.min(560, Math.round(innerHeight * (short() ? .42 : .6))));
+  const minW = () => Math.min(280, innerWidth), maxW = () => innerWidth * 3;
+  const wide = () => innerWidth >= 1000 && innerWidth > innerHeight;
+  const stdH = () => short() ? 84 : wide() ? Math.round(innerHeight * .272) - 26 - Math.round(Math.min(innerWidth / 52 * .9, 36) * 1.5) : innerWidth < 700 ? clamp(Math.round(innerHeight * .15), 104, 150) : clamp(Math.round(innerHeight * .17), 130, 210);
+  window.dkKeysH = () => clamp(Number(box.h) || stdH(), 70, maxH());
+  window.dkStretched = () => !!(box.f && box.f.w > innerWidth + 1);
+  const onDisc = () => !ident.hidden && !document.documentElement.classList.contains('gated') && !document.documentElement.classList.contains('intro-on');
+  function room(){ // leave the page room to scroll above a keyboard that sits at the bottom
+    ident.style.paddingBottom = onDisc() && !box.f ? (dock.offsetHeight + 14) + 'px' : '';
+  }
+  function place(){
+    dock.classList.toggle('floating', !!box.f);
+    $('dkBack').textContent = box.f ? 'Back to bottom' : 'Detach'; $('dkDetach').textContent = box.f ? 'Back to bottom' : 'Detach keyboard';
+    // see-through: the keys that aren't being played fade, the lit ones stay solid
+    const see = clamp(Number(box.see) || 0, 0, 85);
+    dock.classList.toggle('see', see > 0); dock.style.setProperty('--kbo', (100 - see) / 100);
+    $('dkSee').value = see; $('dkSeeV').textContent = see ? see + '%' : 'Off';
+    if (box.f) {
+      const w = clamp(box.f.w, minW(), maxW());
+      dock.style.width = w + 'px';
+      dock.style.left = clamp(box.f.x, 90 - w, innerWidth - 90) + 'px';
+      dock.style.top = clamp(box.f.y, 12, Math.max(12, innerHeight - 70)) + 'px';
+      // the two handles stay on the screen when the keys are stretched past its sides
+      const x = parseFloat(dock.style.left);
+      $('dkRail').style.paddingLeft = (12 + Math.max(0, -x)) + 'px';
+      $('dkRail').style.paddingRight = (6 + Math.max(0, x + w - innerWidth)) + 'px';
+      $('dkSize').firstElementChild.style.left = (clamp(innerWidth / 2 - x, 32, w - 32)) + 'px';
+    } else dock.style.width = dock.style.left = dock.style.top = $('dkRail').style.paddingLeft = $('dkRail').style.paddingRight = $('dkSize').firstElementChild.style.left = '';
+  }
+  function centre(){ const k = $('midiKb'); if (k.scrollWidth > k.clientWidth) k.scrollLeft = (k.scrollWidth - k.clientWidth) / 2; }
+  function draw(keep){
+    if (dock.hidden) return;
+    const k = $('midiKb'), at = k.scrollWidth > k.clientWidth ? (k.scrollLeft + k.clientWidth / 2) / k.scrollWidth : .5;
+    place(); try { renderIdent(); } catch (e) {}
+    if (keep) k.scrollLeft = at * k.scrollWidth - k.clientWidth / 2; else centre();
+    $('dkSize').setAttribute('aria-valuenow', window.dkKeysH()); room();
+  }
+  let was = false;
+  function show(){
+    const on = onDisc(); dock.hidden = !on;
+    if (!on) { closeOpts(); ident.style.paddingBottom = ''; was = false; return; }
+    if (!was) { was = true; draw(); setTimeout(() => draw(), 380); } // again once the page has finished sliding in
+  }
+  new MutationObserver(show).observe(ident, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', () => requestAnimationFrame(() => draw(true)));
+  // drag: the dark rail moves it, the gold edge and the corner size it
+  function drag(el, start){
+    el.addEventListener('pointerdown', e => {
+      if (e.target.closest('button') || (el.id === 'dkRail' && e.target.closest('.dk-corner')) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault(); e.stopPropagation();
+      const move = start(e); let raf = 0, last = e;
+      try { el.setPointerCapture(e.pointerId); } catch (er) {}
+      const mv = ev => { last = ev; if (!raf) raf = requestAnimationFrame(() => { raf = 0; move(last); }); };
+      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+        if (raf) { cancelAnimationFrame(raf); raf = 0; move(last); }
+        if (box.f && el.id === 'dkRail' && box.f.y + dock.offsetHeight >= innerHeight - 6) { delete box.f; draw(true); } // let go at the bottom: it docks again
+        save(); room(); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  }
+  function lift(){ // from the bottom to a box that can be put anywhere
+    const r = dock.getBoundingClientRect(), w = innerWidth >= 700 ? Math.round(innerWidth * .7) : innerWidth;
+    box.f = { x: Math.round((innerWidth - w) / 2), y: Math.round(r.top), w };
+  }
+  drag($('dkRail'), e => {
+    let sx = e.clientX, sy = e.clientY, from = null;
+    return ev => {
+      if (!from) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+        if (!box.f) { lift(); draw(true); }
+        const r = dock.getBoundingClientRect(); from = { x: r.left, y: r.top }; sx = ev.clientX; sy = ev.clientY;
+      }
+      box.f.x = clamp(from.x + ev.clientX - sx, 90 - dock.offsetWidth, innerWidth - 90);
+      box.f.y = clamp(from.y + ev.clientY - sy, 12, innerHeight - 70);
+      place();
+    };
+  });
+  drag($('dkSize'), e => {
+    const sy = e.clientY, h = window.dkKeysH(), y = box.f ? dock.getBoundingClientRect().top : 0;
+    return ev => { box.h = clamp(h + sy - ev.clientY, 70, maxH()); if (box.f) box.f.y = y - (box.h - h); draw(true); };
+  });
+  drag($('dkCorner'), e => {
+    const sx = e.clientX, sy = e.clientY, h = window.dkKeysH();
+    let from = null;
+    return ev => {
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (!box.f && Math.abs(dx) < 16) { box.h = clamp(h - dy, 70, maxH()); draw(true); return; } // still docked: straight up and down
+      if (!box.f) { const r = dock.getBoundingClientRect(); box.f = { x: r.left, y: r.top, w: r.width }; }
+      if (!from) from = { w: box.f.w, h: window.dkKeysH(), x: sx };
+      box.f.w = clamp(from.w + ev.clientX - from.x, minW(), maxW());
+      box.h = clamp(h + dy, 70, maxH());
+      draw(true);
+    };
+  });
+  // fine steps, for lining the keys up exactly over a camera picture of the real keys
+  function step(k){
+    if (!box.f && k !== 'h-' && k !== 'h+') { const r = dock.getBoundingClientRect(); box.f = { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) }; }
+    if (k === 'h+' || k === 'h-') { const h = window.dkKeysH(); box.h = clamp(h + (k === 'h+' ? 4 : -4), 70, maxH()); if (box.f) box.f.y -= box.h - h; }
+    else if (k === 'w+' || k === 'w-') { const w = clamp(box.f.w + (k === 'w+' ? 10 : -10), minW(), maxW()); box.f.x -= Math.round((w - box.f.w) / 2); box.f.w = w; }
+    else if (k === 'left') box.f.x -= 4; else if (k === 'right') box.f.x += 4; else if (k === 'up') box.f.y -= 4; else box.f.y += 4;
+    if (box.f) { box.f.x = clamp(box.f.x, 90 - box.f.w, innerWidth - 90); box.f.y = clamp(box.f.y, 12, innerHeight - 70); }
+    draw(true);
+  }
+  let holdT = 0, holdI = 0;
+  const holdStop = () => { clearTimeout(holdT); clearInterval(holdI); if (holdT) save(); holdT = 0; };
+  opts.addEventListener('pointerdown', e => { const b = e.target.closest('[data-dk]'); if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return; holdStop(); step(b.dataset.dk); holdT = setTimeout(() => { holdI = setInterval(() => step(b.dataset.dk), 60); }, 380); });
+  opts.addEventListener('click', e => { const b = e.target.closest('[data-dk]'); if (b && e.detail === 0) { step(b.dataset.dk); save(); } }); // the keyboard's Enter or Space
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, holdStop)); addEventListener('blur', holdStop);
+  const arrows = (el, wide) => el.addEventListener('keydown', e => {
+    const d = { ArrowUp: 12, ArrowDown: -12 }[e.key], x = wide && box.f ? { ArrowRight: 40, ArrowLeft: -40 }[e.key] : 0;
+    if (!d && !x) return; e.preventDefault();
+    if (d) box.h = clamp(window.dkKeysH() + d, 70, maxH()); if (x) box.f.w = clamp(box.f.w + x, minW(), maxW());
+    save(); draw(true);
+  });
+  arrows($('dkSize')); arrows($('dkCorner'), true);
+  function detach(){ if (box.f) delete box.f; else { lift(); box.f.y = Math.max(70, box.f.y - 110); } save(); draw(true); }
+  $('dkBack').addEventListener('click', detach); $('dkDetach').addEventListener('click', detach);
+  $('midiKb').addEventListener('contextmenu', e => { e.preventDefault(); detach(); });
+  $('dkSee').addEventListener('input', e => { box.see = Number(e.target.value); save(); place(); });
+  $('dkRail').addEventListener('dblclick', e => { if (!box.f || e.target.closest('button,.dk-corner')) return; delete box.f; save(); draw(true); });
+  $('dkReset').addEventListener('click', () => { box = {}; save(); closeOpts(); draw(); });
+  // the Options card
+  function closeOpts(){ opts.hidden = true; optBtn.setAttribute('aria-expanded', 'false'); }
+  optBtn.addEventListener('click', () => { const open = opts.hidden; opts.hidden = !open; optBtn.setAttribute('aria-expanded', String(open)); });
+  $('discOptClose').addEventListener('click', () => { closeOpts(); optBtn.focus(); });
+  document.addEventListener('pointerdown', e => { if (!opts.hidden && !opts.contains(e.target) && !optBtn.contains(e.target) && !dock.contains(e.target) && !e.target.closest('.ble-sheet')) closeOpts(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !opts.hidden) closeOpts(); });
+  // ---- Ecamm keys: send what is played to keys.html, the see-through keyboard Ecamm lays over the camera ----
+  let ek = (() => { try { return JSON.parse(localStorage.getItem('ecammKeys')) || {}; } catch (e) { return {}; } })();
+  const ekSave = () => { try { localStorage.setItem('ecammKeys', JSON.stringify(ek)); } catch (e) {} };
+  let ekSb = null, ekCh = null, ekLast = '', ekUp = false;
+  const ekSee = () => typeof ek.see === 'number' ? ek.see : 60;
+  function ekCode(){
+    if (!ek.code) { const a = crypto.getRandomValues(new Uint8Array(20)); ek.code = [...a].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); ekSave(); }
+    return ek.code;
+  }
+  const ekUrl = () => location.origin + '/keys.html?k=' + ekCode();
+  function ekSend(force){
+    if (!ek.on || !ekCh || !ekUp || !window.opaKeysNow) return;
+    const p = window.opaKeysNow(); p.see = ekSee();
+    const t = JSON.stringify(p); if (t === ekLast && !force) return; ekLast = t;
+    ekCh.send({ type: 'broadcast', event: 'k', payload: p });
+  }
+  window.opaKeysChanged = () => ekSend();
+  function ekShow(){
+    $('ekOn').textContent = 'Send my keys: ' + (ek.on ? 'On' : 'Off'); $('ekOn').setAttribute('aria-pressed', String(!!ek.on));
+    $('ekSee').value = ekSee(); $('ekSeeV').textContent = ekSee() + '%';
+  }
+  const ekSay = t => { $('ekSay').textContent = t; };
+  function ekStart(){
+    if (ekCh || !ek.on) return;
+    if (!window.supabase || !window.supabase.createClient || typeof OPA_DB === 'undefined') { setTimeout(ekStart, 500); return; }
+    // its own connection, with a heartbeat that keeps going while the window is behind Ecamm
+    if (!ekSb) ekSb = window.supabase.createClient(OPA_DB.url, OPA_DB.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'opa-keys-send' }, realtime: { worker: true } });
+    ekCh = ekSb.channel('opa-keys-' + ekCode());
+    ekCh.on('broadcast', { event: 'hello' }, () => { ekSend(true); ekSay('Ecamm is connected.'); });
+    ekCh.subscribe(st => { ekUp = st === 'SUBSCRIBED'; if (ekUp) { ekSend(true); if (/^(Connecting|Not sending|$)/.test($('ekSay').textContent)) ekSay('Sending. Keep this window open while you stream.'); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') ekSay('Not sending yet. Check the internet connection.'); });
+  }
+  function ekStop(){
+    if (ekCh) { if (ekUp) ekCh.send({ type: 'broadcast', event: 'k', payload: { d: [], s: [], f: 0 } }); const c = ekCh; ekCh = null; ekUp = false; setTimeout(() => ekSb.removeChannel(c), 300); }
+    ekLast = '';
+  }
+  $('ekOn').addEventListener('click', () => { ek.on = !ek.on; ekSave(); ekShow(); if (ek.on) { ekSay('Connecting…'); ekStart(); } else { ekStop(); ekSay(''); } });
+  $('ekSee').addEventListener('input', e => { ek.see = Number(e.target.value); ekSave(); ekShow(); ekSend(); });
+  $('ekCopy').addEventListener('click', () => {
+    if (!ek.on) $('ekOn').click();
+    const u = ekUrl(), f = $('ekLink'); f.value = u; f.hidden = false;
+    const byHand = () => { f.focus(); f.select(); ekSay('Copy the link above, then paste it into Ecamm.'); };
+    try { navigator.clipboard.writeText(u).then(() => ekSay('Link copied. Paste it into a new web widget in Ecamm.'), byHand); } catch (e) { byHand(); }
+  });
+  optBtn.addEventListener('click', () => { $('ekBox').hidden = !(ek.code || (typeof opaTeacher !== 'undefined' && (opaTeacher || (typeof opaMe !== 'undefined' && opaMe)))); ekShow(); });
+  ekStart();
+  // a held chord is said again now and then, in case Ecamm's page reloaded or a message was lost
+  setInterval(() => { if (ek.on && ekUp && window.opaKeysNow) { const p = window.opaKeysNow(); if (p.d.length || p.s.length) ekSend(true); else ekSend(); } }, 2000);
+  // ---- the round piano button on every step ----
+  const PIANO = $('discPi').innerHTML;
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.step-pi'); if (!b) return; e.preventDefault(); if (window.connectKeyboard) window.connectKeyboard(); });
+  $('discPi').classList.add('lpp-pi'); // lights up and flashes with the other round buttons
+  const BARS = '.lpp-bar[aria-label="Learn, Practice, Play"], .lpp-bar:has(>[data-lpptab], >#sgLearnB, >#imLearnB), .lpp-pop-tabs';
+  function pianoIn(bar){
+    if (bar.querySelector(':scope>.step-pi')) return;
+    const b = document.createElement('button'), ref = $('discPi');
+    b.type = 'button'; b.className = 'hm-pi lpp-pi step-pi'; b.dataset.st = ref.dataset.st; b.title = ref.title; b.setAttribute('aria-label', ref.getAttribute('aria-label')); b.classList.toggle('on', !!window.kbConnected); b.innerHTML = PIANO;
+    bar.appendChild(b);
+  }
+  function addPianos(){
+    document.querySelectorAll(BARS).forEach(bar => { if (!bar.classList.contains('pbar-keys')) pianoIn(bar); });
+    // a Play bar with no Learn, Practice, Play of its own (sequences, progressions, chord paths): beside its Play
+    document.querySelectorAll('.pbar').forEach(pb => {
+      const own = pb.querySelector('.lpp-bar:not(.pbar-keys), .lpp-pop-tabs'), spot = pb.querySelector(':scope>.pbar-keys') || pb.querySelector(':scope>.pbar-play');
+      if (!spot) return;
+      if (own) { const extra = spot.querySelector(':scope>.step-pi'); if (extra) extra.remove(); } else pianoIn(spot);
+    });
+  }
+  let q = 0;
+  new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; addPianos(); }); }).observe(document.body, { childList: true, subtree: true });
+  addPianos(); show();
+})();
+</script>
 </body></html>
