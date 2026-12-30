@@ -2676,6 +2676,12 @@ html.lv-list .rh-walk .kp{display:block}
       </div>
       <label class="do-see"><span class="field-label">See-through keys</span><input type="range" id="dkSee" min="0" max="85" step="5" value="0"><b id="dkSeeV">Off</b></label>
       <div class="id-actions"><button type="button" id="dkDetach" class="id-plain">Detach keyboard</button><button type="button" id="dkReset" class="id-plain">Start over</button></div>
+      <div class="do-line ek" id="ekBox" hidden><b class="ek-h">Ecamm keys, over your camera</b>
+        <div class="id-actions"><button type="button" id="ekOn" class="id-plain" aria-pressed="false">Send my keys: Off</button><button type="button" id="ekCopy" class="id-plain">Copy Ecamm link</button></div>
+        <label class="do-see"><span class="field-label">See-through</span><input type="range" id="ekSee" min="0" max="90" step="5" value="60"><b id="ekSeeV">60%</b></label>
+        <input type="text" id="ekLink" readonly hidden aria-label="Ecamm link">
+        <p class="do-help" id="ekSay" aria-live="polite"></p>
+      </div>
       <p class="do-help">Tap a key to hear and name it. Hold two or more at once to name an interval or chord. Detach, or drag the dark bar, to move the keyboard. Drag the gold edge to make it taller, or the corner arrow to stretch it. It stays how you leave it on this device.</p>
     </div>
     </div>
@@ -9611,6 +9617,7 @@ addEventListener('hashchange', () => {
   if (h === 'discovery' || h === 'identify') { identPlayed = false; renderIdent(); }
 });
 function renderIdent(){
+  if (window.opaKeysChanged) queueMicrotask(window.opaKeysChanged);
   const held = new Set([...midiState.held, ...tapped]);
   const notes = [...held].sort((a, b) => a - b);
   if (!notes.length && identPlayed) {
@@ -9772,7 +9779,9 @@ const midiBase = onMidiMessage;
 // When it lifts, any key no longer pressed drops off.
 const fingersDown = new Set();
 let pedalDown = false;
+window.opaKeysNow = () => { const d = new Set([...fingersDown, ...identPtr.values()]); return { d: [...d].sort((a, b) => a - b), s: [...new Set([...midiState.held, ...tapped])].filter(n => !d.has(n)).sort((a, b) => a - b), f: discAcc === 'flat' ? 1 : 0 }; };
 onMidiMessage = function(e){
+  if (window.opaKeysChanged) queueMicrotask(window.opaKeysChanged);
   if (window.opaHeld) opaLet(); // playing a note counts as the first tap
   const [st, note, vel] = e.data, cmd = st & 0xf0;
   if (cmd === 0xb0 && note === 64) {
@@ -19771,6 +19780,8 @@ addEventListener('load', opaStartOnce);
 .disc-opts .kb-pill{flex:0 1 auto}
 .disc-opts .id-actions button[hidden]{display:none}
 .do-line{display:grid;gap:8px}
+.ek{border-top:1px solid rgba(255,255,255,.12);padding-top:10px}.ek[hidden]{display:none}.ek-h{font:800 14px Montserrat,system-ui,sans-serif}
+#ekLink{width:100%;box-sizing:border-box;border:0;border-radius:10px;padding:8px 10px;background:#2c2c36;color:#fff;font:500 12px ui-monospace,monospace}#ekSay:empty{display:none}
 .do-see{display:flex;align-items:center;gap:10px}.do-see input{flex:1;min-width:0;accent-color:#f4bf3a;min-height:32px}.do-see b{min-width:36px;text-align:right;font:800 13px Montserrat,system-ui,sans-serif}
 .do-steps{display:flex;align-items:center;gap:6px;font:700 13px Montserrat,system-ui,sans-serif;color:var(--muted)}
 .do-steps>span{min-width:56px}
@@ -19948,6 +19959,53 @@ addEventListener('load', opaStartOnce);
   $('discOptClose').addEventListener('click', () => { closeOpts(); optBtn.focus(); });
   document.addEventListener('pointerdown', e => { if (!opts.hidden && !opts.contains(e.target) && !optBtn.contains(e.target) && !dock.contains(e.target) && !e.target.closest('.ble-sheet')) closeOpts(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !opts.hidden) closeOpts(); });
+  // ---- Ecamm keys: send what is played to keys.html, the see-through keyboard Ecamm lays over the camera ----
+  let ek = (() => { try { return JSON.parse(localStorage.getItem('ecammKeys')) || {}; } catch (e) { return {}; } })();
+  const ekSave = () => { try { localStorage.setItem('ecammKeys', JSON.stringify(ek)); } catch (e) {} };
+  let ekSb = null, ekCh = null, ekLast = '', ekUp = false;
+  const ekSee = () => typeof ek.see === 'number' ? ek.see : 60;
+  function ekCode(){
+    if (!ek.code) { const a = crypto.getRandomValues(new Uint8Array(20)); ek.code = [...a].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); ekSave(); }
+    return ek.code;
+  }
+  const ekUrl = () => location.origin + '/keys.html?k=' + ekCode();
+  function ekSend(force){
+    if (!ek.on || !ekCh || !ekUp || !window.opaKeysNow) return;
+    const p = window.opaKeysNow(); p.see = ekSee();
+    const t = JSON.stringify(p); if (t === ekLast && !force) return; ekLast = t;
+    ekCh.send({ type: 'broadcast', event: 'k', payload: p });
+  }
+  window.opaKeysChanged = () => ekSend();
+  function ekShow(){
+    $('ekOn').textContent = 'Send my keys: ' + (ek.on ? 'On' : 'Off'); $('ekOn').setAttribute('aria-pressed', String(!!ek.on));
+    $('ekSee').value = ekSee(); $('ekSeeV').textContent = ekSee() + '%';
+  }
+  const ekSay = t => { $('ekSay').textContent = t; };
+  function ekStart(){
+    if (ekCh || !ek.on) return;
+    if (!window.supabase || !window.supabase.createClient || typeof OPA_DB === 'undefined') { setTimeout(ekStart, 500); return; }
+    // its own connection, with a heartbeat that keeps going while the window is behind Ecamm
+    if (!ekSb) ekSb = window.supabase.createClient(OPA_DB.url, OPA_DB.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'opa-keys-send' }, realtime: { worker: true } });
+    ekCh = ekSb.channel('opa-keys-' + ekCode());
+    ekCh.on('broadcast', { event: 'hello' }, () => { ekSend(true); ekSay('Ecamm is connected.'); });
+    ekCh.subscribe(st => { ekUp = st === 'SUBSCRIBED'; if (ekUp) { ekSend(true); if (/^(Connecting|Not sending|$)/.test($('ekSay').textContent)) ekSay('Sending. Keep this window open while you stream.'); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') ekSay('Not sending yet. Check the internet connection.'); });
+  }
+  function ekStop(){
+    if (ekCh) { if (ekUp) ekCh.send({ type: 'broadcast', event: 'k', payload: { d: [], s: [], f: 0 } }); const c = ekCh; ekCh = null; ekUp = false; setTimeout(() => ekSb.removeChannel(c), 300); }
+    ekLast = '';
+  }
+  $('ekOn').addEventListener('click', () => { ek.on = !ek.on; ekSave(); ekShow(); if (ek.on) { ekSay('Connecting…'); ekStart(); } else { ekStop(); ekSay(''); } });
+  $('ekSee').addEventListener('input', e => { ek.see = Number(e.target.value); ekSave(); ekShow(); ekSend(); });
+  $('ekCopy').addEventListener('click', () => {
+    if (!ek.on) $('ekOn').click();
+    const u = ekUrl(), f = $('ekLink'); f.value = u; f.hidden = false;
+    const byHand = () => { f.focus(); f.select(); ekSay('Copy the link above, then paste it into Ecamm.'); };
+    try { navigator.clipboard.writeText(u).then(() => ekSay('Link copied. Paste it into a new web widget in Ecamm.'), byHand); } catch (e) { byHand(); }
+  });
+  optBtn.addEventListener('click', () => { $('ekBox').hidden = !(ek.code || (typeof opaTeacher !== 'undefined' && (opaTeacher || (typeof opaMe !== 'undefined' && opaMe)))); ekShow(); });
+  ekStart();
+  // a held chord is said again now and then, in case Ecamm's page reloaded or a message was lost
+  setInterval(() => { if (ek.on && ekUp && window.opaKeysNow) { const p = window.opaKeysNow(); if (p.d.length || p.s.length) ekSend(true); else ekSend(); } }, 2000);
   // ---- the round piano button on every step ----
   const PIANO = $('discPi').innerHTML;
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.step-pi'); if (!b) return; e.preventDefault(); if (window.connectKeyboard) window.connectKeyboard(); });

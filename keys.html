@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>One Path Away keys for Ecamm</title>
+<!-- A see-through keyboard to lay over a camera picture in Ecamm Live (a web widget). It lights up with the notes the
+     One Path Away app sends while you play (Options, Ecamm keys). It carries note numbers only: no names or accounts. -->
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
+canvas{display:block;width:100%;height:100%}
+#say{position:fixed;left:8px;top:8px;padding:3px 10px;border-radius:99px;background:rgba(17,18,28,.75);color:#fff;font:700 13px system-ui,sans-serif}
+#say[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Keyboard showing the notes being played"></canvas>
+<div id="say">Connecting…</div>
+<script src="vendor/supabase-2.120.1.js"></script>
+<script>
+(function(){
+  // the same public address and publishable key as the app itself
+  var DB = { url: 'https://uatwdodpvxfxutzzkkfz.supabase.co', key: 'sb_publishable_C4Tdvf2VBGBrRZ43LLHiIw_ZhtEJUzI' };
+  var q = new URLSearchParams(location.search), code = (q.get('k') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+  var num = function(n, d, a, b){ var v = q.has(n) ? Number(q.get(n)) : d; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+  var lo = num('lo', 21, 21, 96), hi = num('hi', 108, lo + 12, 108), see = num('see', 60, 0, 90);
+  var BLACK = [1, 3, 6, 8, 10], SH = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'], FL = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+  var down = new Set(), held = new Set(), flats = false;
+  var cv = document.getElementById('c'), g = cv.getContext('2d'), say = document.getElementById('say');
+  function isBlack(m){ return BLACK.indexOf(m % 12) >= 0; }
+  function round(x, y, w, h, r){ g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.closePath(); }
+  function wash(y, h, a){ var gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(30,155,255,' + a + ')'); gr.addColorStop(1, 'rgba(30,155,255,' + a * .6 + ')'); return gr; }
+  function letter(m, cx, cy, size){
+    var t = (flats ? FL : SH)[m % 12];
+    g.font = '900 ' + size * (t.length > 1 ? .85 : 1) + 'px system-ui,-apple-system,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.lineJoin = 'round'; g.lineWidth = size * .2; g.strokeStyle = '#06223f'; g.strokeText(t, cx, cy); g.fillStyle = '#fff'; g.fillText(t, cx, cy);
+  }
+  function draw(){
+    var dpr = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var whites = [], m; for (m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
+    var ww = W / whites.length, bw = ww * .62, gold = Math.max(3, H * .018), rail = H * .13, top = gold + rail, kh = H - top, bh = kh * .62, a = 1 - see / 100;
+    g.fillStyle = 'rgba(17,17,19,' + Math.max(.35, a) + ')'; g.fillRect(0, gold, W, rail);
+    g.fillStyle = '#f4bf3a'; g.fillRect(0, 0, W, gold);
+    var size = Math.max(12, Math.min(ww * 1.15, H * .22)), later = [];
+    whites.forEach(function(n, i){
+      var x = i * ww, on = down.has(n), sus = !on && held.has(n);
+      round(x + .75, top, ww - 1.5, kh - 1, Math.min(6, ww * .18));
+      g.fillStyle = on ? wash(top, kh, .96) : sus ? wash(top, kh, .45) : 'rgba(255,255,255,' + a + ')'; g.fill();
+      g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.6)'; g.stroke();
+      if (on) later.push([n, x + ww / 2, H - size * .3]);
+      else if (n % 12 === 0) { var f = Math.max(9, Math.min(ww * .55, 18)); g.font = '700 ' + f + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText('C' + (n / 12 - 1), x + ww / 2, H - f * .6); g.fillStyle = '#fff'; g.fillText('C' + (n / 12 - 1), x + ww / 2, H - f * .6); }
+    });
+    for (m = lo; m <= hi; m++) {
+      if (!isBlack(m)) continue;
+      var x = whites.filter(function(w){ return w < m; }).length * ww - bw / 2, on = down.has(m), sus = !on && held.has(m);
+      round(x, top, bw, bh, Math.min(4, bw * .2));
+      g.fillStyle = on ? '#0b72cf' : sus ? 'rgba(11,114,207,.55)' : 'rgba(12,12,14,' + Math.min(1, a * 1.25) + ')'; g.fill();
+      g.lineWidth = on ? 2 : 1; g.strokeStyle = on ? '#fff' : 'rgba(255,255,255,.35)'; g.stroke();
+      if (on) later.push([m, x + bw / 2, top + bh - size * .3]);
+    }
+    later.forEach(function(l){ letter(l[0], l[1], l[2], size); });
+  }
+  addEventListener('resize', draw);
+  var quiet = 0;
+  function tell(t, ms){ clearTimeout(quiet); say.textContent = t; say.hidden = false; if (ms) quiet = setTimeout(function(){ say.hidden = true; }, ms); }
+  function notes(list){ return new Set((Array.isArray(list) ? list : []).filter(function(n){ return Number.isInteger(n) && n >= 0 && n < 128; }).slice(0, 40)); }
+  function show(p){
+    if (!p) return;
+    down = notes(p.d); held = notes(p.s); flats = !!p.f;
+    if (typeof p.see === 'number' && p.see >= 0 && p.see <= 90) see = p.see;
+    say.hidden = true; draw();
+  }
+  draw();
+  if (q.get('demo') === '1') { down = new Set([48, 64, 67, 70]); held = new Set([52]); flats = true; say.hidden = true; draw(); return; }
+  if (!code) { tell('Copy the link again from the app: Options, Ecamm keys'); return; }
+  var sb = window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'opa-keys-page' } });
+  var ch = sb.channel('opa-keys-' + code);
+  // ?test=send plays three notes into the link from this page, to check the path without a piano
+  var sender = q.get('test') === 'send';
+  ch.on('broadcast', { event: 'k' }, function(m){ show(m.payload); });
+  ch.subscribe(function(s){
+    if (s === 'SUBSCRIBED') {
+      tell('Ready. Play in the app.', 6000);
+      ch.send({ type: 'broadcast', event: 'hello', payload: {} });
+      if (sender) setInterval(function(){ ch.send({ type: 'broadcast', event: 'k', payload: { d: [60, 63, 67], s: [], f: 1 } }); }, 1000);
+    } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') tell('Not connected. Trying again…');
+  });
+})();
+</script>
+</body>
+</html>
