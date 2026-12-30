@@ -2456,8 +2456,9 @@ html.lv-list .rh-walk .kp{display:block}
 /* paused: Resume is the button to press; what would do nothing until then steps out of the way */
 #earDrill.held :is(#earPause,#earReplay,#earAllKeysHear,#earMic){display:none!important}
 #earDrill.held :is(#earBtns,.ear-kb){opacity:.4;pointer-events:none}
-#earHome .rh-pick{flex-direction:column;align-items:center;gap:10px}
-#earHome .ear-pp{width:min(420px,100%)}
+.rh-pick:has(>.sec-pp){flex-direction:column;align-items:center;gap:10px}
+.rh-pick>.sec-pp{width:min(420px,100%)}
+#pgpBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#pgpBox[hidden]{display:none}#pgpBox>.sec-pp{width:min(420px,100%)}#pgpSay{margin:0}#pgpSay:empty{display:none}.sec-pp[hidden]{display:none!important}
 #earTime{font:700 15px Montserrat,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .ng-drill>.ng-drill-head{display:none}
 .xh-step{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -10088,7 +10089,8 @@ const NG_RANGE = { treble: [60, 84], bass: [36, 60], grand: [36, 84] };
 function ngRounds(){ try { const v = Number(localStorage.getItem('ngRounds')); return [10, 20, 30].includes(v) ? v : 10; } catch (e) { return 10; } }
 const NG_INT_NAMES = { 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7: '7th', 8: 'Octave' };
 // Twelve interval levels (Bryant, Dec 16: "the intervals, let's break it down into 12"), small steps, mixing back in
-const NG_INT_LEVELS = [[2, 3], [3, 4], [2, 3, 4], [4, 5], [3, 5], [2, 3, 4, 5], [5, 6], [6, 7], [2, 3, 4, 5, 6], [7, 8], [5, 6, 7, 8], [2, 3, 4, 5, 6, 7, 8]];
+// Levels 1 to 3 (Bryant, Dec 29): "only minor seconds and major seconds", then minor and major thirds, then all of them together.
+const NG_INT_LEVELS = [[2], [3], [2, 3], [4, 5], [3, 5], [2, 3, 4, 5], [5, 6], [6, 7], [2, 3, 4, 5, 6], [7, 8], [5, 6, 7, 8], [2, 3, 4, 5, 6, 7, 8]];
 // How an interval is named (NG.ask). Bryant (Dec 27) asked for minor and major thirds, and (Dec 28, on a call) for every
 // interval: "I need to specify perfect fourth, perfect fifth ... Right now, it's just giving the distance, but not the
 // quality. And we want to have both", with "an option where we can turn it off and on ... practicing just the distance
@@ -10096,14 +10098,18 @@ const NG_INT_LEVELS = [[2, 3], [3, 4], [2, 3, 4], [4, 5], [3, 5], [2, 3, 4, 5], 
 // name. 'both': two rows, distance and quality, with augmented and diminished too. The levels are the same ones in every
 // way of naming, so their stars are shared (ngKey).
 const NG_FULL_QUALS = { 2: ['m', 'M'], 3: ['m', 'M'], 4: ['P'], 5: ['P'], 6: ['m', 'M'], 7: ['m', 'M'], 8: ['P'] };
-const ngBare = () => NG.ask === 'dist' || NG.ask === 'full';
-const ngQualsFor = n => NG.ask === 'full' ? NG_FULL_QUALS[n] : NG_QUALS[n];
-const ngIntSaid = t => (NG.ask !== 'dist' ? NG_QUAL_NAMES[t.q] + ' ' : '') + NG_INT_NAMES[t.n].toLowerCase();
+// A level with one distance (2nds, or 3rds) has nothing to tell apart by distance, so it asks for the full name
+const ngAsk = () => NG.ask === 'dist' && NG.pat === 'intervals' && NG_INT_LEVELS[NG.level] && NG_INT_LEVELS[NG.level].length === 1 ? 'full' : NG.ask;
+// Levels 1 to 3 are minor and major only, whichever way they are named
+const ngLevelQuals = n => NG.level < 3 ? NG_FULL_QUALS[n] : NG_QUALS[n];
+const ngBare = () => ngAsk() === 'dist' || ngAsk() === 'full';
+const ngQualsFor = n => ngAsk() === 'full' ? NG_FULL_QUALS[n] : ngLevelQuals(n);
+const ngIntSaid = t => (ngAsk() !== 'dist' ? NG_QUAL_NAMES[t.q] + ' ' : '') + NG_INT_NAMES[t.n].toLowerCase();
 // the answers for these distances: [distance, quality or '', the name in full]
-const ngAnswers = ns => ns.flatMap(n => NG.ask === 'full' ? NG_FULL_QUALS[n].map(q => [n, q, NG_QUAL_NAMES[q] + ' ' + NG_INT_NAMES[n].toLowerCase()]) : [[n, '', NG_INT_NAMES[n]]]);
+const ngAnswers = ns => ns.flatMap(n => ngAsk() === 'full' ? NG_FULL_QUALS[n].map(q => [n, q, NG_QUAL_NAMES[q] + ' ' + NG_INT_NAMES[n].toLowerCase()]) : [[n, '', NG_INT_NAMES[n]]]);
 // a level's intervals in a few words for its card: "Minor and major 2nd, 3rd, perfect 4th"
 function ngIntCap(ns){
-  if (NG.ask !== 'full' && NG.ask !== 'both') return ns.map(n => NG_INT_NAMES[n]).join(', ');
+  if (NG.ask !== 'full' && NG.ask !== 'both' && ns.length > 1) return ns.map(n => NG_INT_NAMES[n]).join(', ');
   if (ns.length > 3) return 'Every interval, ' + NG_INT_NAMES[ns[0]] + ' to ' + NG_INT_NAMES[ns[ns.length - 1]].toLowerCase(); // these levels run without a gap
   const say = f => ns.filter(n => !!NG_PERFECT[n] === f).map(n => NG_INT_NAMES[n].toLowerCase()).join(', '), mm = say(false), pf = say(true);
   return mm ? 'Minor and major ' + mm + (pf ? ', perfect ' + pf : '') : 'Perfect ' + pf;
@@ -10432,7 +10438,10 @@ let ncGot = false;
 function ncLoad(){ if (ncGot || !ncOn()) return; ncGot = true; Object.keys(NC_WORD).forEach(m => { new Image().src = ncSrc(Number(m)); }); }
 // Notes and Intervals can show the question on the staff, on a piano keyboard, or both.
 // The keyboard covers the clef's whole range (C4 to C6 treble, C2 to C4 bass, C2 to C6 grand staff) with C marked on each octave.
-function ngView(){ try { const v = localStorage.getItem('ngView'); return ['staff', 'piano', 'both'].includes(v) ? v : 'staff'; } catch (e) { return 'staff'; } }
+// Intervals keeps its own choice and starts on Both, like Chords (Bryant, Dec 29: "where did the keyboard visual go"): the
+// Show on switch is out of reach once a round starts, so a Staff picked for Notes must not hide the keys here
+const ngViewKey = () => NG.pat === 'intervals' ? 'ngViewInt' : 'ngView';
+function ngView(){ const d = NG.pat === 'intervals' ? 'both' : 'staff'; try { const v = localStorage.getItem(ngViewKey()); return ['staff', 'piano', 'both'].includes(v) ? v : d; } catch (e) { return d; } }
 function ngShowSVG(notes){
   if (ngIsChord()) return ngChordStaffSVG(NG.target) + ngKeysSVG(NG.target ? NG.target.keys : null);
   const v = ngView(), [lo, hi] = NG_RANGE[NG.clef];
@@ -10455,8 +10464,8 @@ function ngButtons(){
   const L = document.getElementById('ngLetters');
   const naming = ngIsInt() && NG.mode === 'name', ints = naming ? ngPool().ints : [];
   // only the intervals and qualities this level can ask about get a button
-  const quals = Object.keys(NG_QUAL_NAMES).filter(q => ints.some(n => NG_QUALS[n].includes(q)));
-  const want = ngIsChord() ? 'chords:' + ngPool().chords.join() : naming ? NG.ask + ':' + ints.join() : 'letters';
+  const quals = Object.keys(NG_QUAL_NAMES).filter(q => ints.some(n => ngLevelQuals(n).includes(q)));
+  const want = ngIsChord() ? 'chords:' + ngPool().chords.join() : naming ? ngAsk() + ':' + ints.join() + ':' + quals.join() : 'letters';
   if (L.dataset.kind !== want && ngIsChord()) {
     // only the chord types in this level, so the choice stays fair
     L.dataset.kind = want;
@@ -10475,7 +10484,7 @@ function ngButtons(){
     const dist = each.map(([n, q, name]) => '<button type="button" data-int="' + n + '"' + (q ? ' data-iq="' + q + '" aria-label="' + name + '"' : '') + ngIntStyle(n, q) + '>' + (q ? '<small>' + NG_QUAL_NAMES[q] + '</small>' : '') + NG_INT_NAMES[n] + '</button>').join('');
     const qual = quals.map(q => '<button type="button" data-qual="' + q + '" aria-label="' + NG_QUAL_NAMES[q] + '"' + ngAnsStyle(NG_QUAL_ANS[q][1]) + '>' + NG_QUAL_ANS[q][0] + '</button>').join('');
     L.innerHTML = !naming ? NG_LETTERS.map(l => '<button type="button" data-letter="' + l + '">' + l + '</button>').join('')
-      : ngBare() ? dist : NG.ask === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
+      : ngBare() ? dist : ngAsk() === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
     // spread the buttons across the row when the level has only a few
     // --c: answers in a row on a phone, --cw: on a wider screen; a short last row sits in the middle
     L.style.setProperty('--c', { 5: 3, 6: 3 }[cnt] || Math.min(4, cnt)); L.style.setProperty('--cw', cnt > 8 ? 6 : cnt);
@@ -10622,13 +10631,13 @@ function ngNext(){
       const i = Math.floor(Math.random() * (nat.length - (n - 1)));
       const lo = nat[i], hiNat = nat[i + n - 1];
       let acc = 0, q = ngQualOf(n, hiNat - lo);
-      if (NG.ask !== 'dist') {
+      if (ngAsk() !== 'dist') {
         const qs = ngQualsFor(n), want = qs[Math.floor(Math.random() * qs.length)];
         acc = NG_BASE_SEMI[n] + ngQualShift(n, want) - (hiNat - lo);
         // no F flat or C flat (Bryant): those intervals stay natural
         if (Math.abs(acc) > 1 || hiNat + acc > top || (acc === -1 && [0, 5].includes(hiNat % 12))) { acc = 0; } else q = want;
       }
-      if (q === '?' || (NG.ask === 'full' && !NG_FULL_QUALS[n].includes(q))) continue; // every question has its button
+      if (q === '?' || (ngAsk() === 'full' && !NG_FULL_QUALS[n].includes(q))) continue; // every question has its button
       NG.target = { lo, hi: hiNat + acc, hiDia: ngDia(hiNat), acc, n, q };
       key = lo + ':' + (hiNat + acc);
     } while ((key === NG.prev || NG.target == null) && ++tries < 50);
@@ -10703,7 +10712,7 @@ function ngAnswer(a){
   const said = ngIntSaid(t) + ': ' + ngName(t.lo) + ' up to ' + hiName;
   if (NG.mode === 'name' && a.midi == null) {
     if (a.int == null && a.qual == null) return;
-    if (NG.ask === 'full') {
+    if (ngAsk() === 'full') {
       const all = NG_FULL_QUALS[a.int] || [], iq = a.iq || (all.length === 1 ? all[0] : ''); // typing 3 can't say which 3rd; 4 can only be perfect
       const b = iq && L.querySelector('[data-int="' + a.int + '"][data-iq="' + iq + '"]');
       if (!b) return;
@@ -10714,16 +10723,16 @@ function ngAnswer(a){
     if (a.int != null) NG.pickN = a.int;
     if (a.qual != null) NG.pickQ = a.qual;
     const btn = a.int != null ? L.querySelector('[data-int="' + a.int + '"]') : L.querySelector('[data-qual="' + a.qual + '"]');
-    if (NG.ask === 'both') {
+    if (ngAsk() === 'both') {
       // both rows: the picks wait until one of each is chosen
       L.querySelectorAll('.pick').forEach(b => { if ((a.int != null && b.dataset.int) || (a.qual != null && b.dataset.qual)) b.classList.remove('pick'); });
       if (btn) btn.classList.add('pick');
       if (NG.pickN == null || NG.pickQ == null) return;
     }
-    const okN = NG.ask === 'qual' || NG.pickN === t.n, okQ = NG.ask === 'dist' || NG.pickQ === t.q;
+    const okN = ngAsk() === 'qual' || NG.pickN === t.n, okQ = ngAsk() === 'dist' || NG.pickQ === t.q;
     if (okN && okQ) { L.querySelectorAll('.pick').forEach(b => b.classList.replace('pick', 'ok')); if (btn) btn.classList.add('ok'); ngRight(said.charAt(0).toUpperCase() + said.slice(1), [t.lo, t.hi]); }
     else {
-      const what = NG.ask === 'dist' ? 'Not a ' + NG_INT_NAMES[NG.pickN].toLowerCase() : NG.ask === 'qual' ? 'Not ' + NG_QUAL_NAMES[NG.pickQ].toLowerCase()
+      const what = ngAsk() === 'dist' ? 'Not a ' + NG_INT_NAMES[NG.pickN].toLowerCase() : ngAsk() === 'qual' ? 'Not ' + NG_QUAL_NAMES[NG.pickQ].toLowerCase()
         : (okN ? 'Right distance, wrong quality' : okQ ? 'Right quality, wrong distance' : 'Not ' + NG_QUAL_NAMES[NG.pickQ].toLowerCase() + ' ' + NG_INT_NAMES[NG.pickN].toLowerCase());
       L.querySelectorAll('.pick').forEach(b => b.classList.remove('pick'));
       ngWrong(btn, what + '. Try again.');
@@ -11130,7 +11139,7 @@ document.getElementById('libNotes').addEventListener('click', e => {
   if (e.target.closest('#ngPickGo')) { if ((NG.pick || []).length >= 2) ngOpen('chords', 0, NG.pick.slice()); return; }
   if (e.target.closest('#ngBack')) { ngShowHome(); return; }
   const rd = e.target.closest('[data-rounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.rounds); } catch (er) {} if (document.getElementById('ngDrill').hidden) { ngRender(); ngHome(); return; } document.getElementById('ngEnd').hidden = true; ngStart(); return; }
-  const vw = e.target.closest('[data-view]'); if (vw) { try { localStorage.setItem('ngView', vw.dataset.view); } catch (er) {} document.querySelectorAll('#libNotes [data-view]').forEach(b => b.classList.toggle('on', b === vw)); document.getElementById('ngStaff').innerHTML = ngShowSVG(NG.on ? NG.notes : null); return; }
+  const vw = e.target.closest('[data-view]'); if (vw) { try { localStorage.setItem(ngViewKey(), vw.dataset.view); } catch (er) {} document.querySelectorAll('#libNotes [data-view]').forEach(b => b.classList.toggle('on', b === vw)); document.getElementById('ngStaff').innerHTML = ngShowSVG(NG.on ? NG.notes : null); return; }
   const tm = e.target.closest('[data-timed]');
   if (tm) {
     NG.timed = tm.dataset.timed === '1'; try { localStorage.setItem('ngTimed', NG.timed ? '1' : '0'); } catch (er) {}
@@ -11174,7 +11183,7 @@ window.addEventListener('keydown', e => {
   if (document.getElementById('libNotes').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = (e.key || '').toUpperCase();
   if (ngIsChord()) return;
-  if (ngIsInt() && NG.mode === 'name') { if (NG.ask !== 'qual' && /^[2-8]$/.test(k)) { e.preventDefault(); ngAnswer({ int: Number(k) }); } return; }
+  if (ngIsInt() && NG.mode === 'name') { if (ngAsk() !== 'qual' && /^[2-8]$/.test(k)) { e.preventDefault(); ngAnswer({ int: Number(k) }); } return; }
   if (k.length === 1 && NG_LETTERS.includes(k)) { e.preventDefault(); ngAnswer({ letter: k }); }
 });
 // ===== Ear Training: a drone holds do; Listen names pitches heard, Sing sings the syllables shown =====
@@ -11569,19 +11578,22 @@ function earSetHow(how){ EAR.how = how === 'play' ? 'play' : 'practice'; try { l
 function earSecs(){ return (EAR.secs || 0) + (EAR.on && EAR.from ? (performance.now() - EAR.from) / 1000 : 0); }
 const earClockText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const EAR_HOW_TITLES = { listen: ['No clock, no score', 'Against the clock, for stars'], sing: ['Take your time on each pitch', '20 seconds for each pitch, for stars'], play: ['No drum loop, take your time', 'In time with the drum loop, for stars'] };
-function earTabs(tab, mode){
+// Learn, Practice and Play as three buttons, the same everywhere. words: what Practice and Play mean there; data: each
+// button's data- attributes
+function modeTabs(tab, words, data){
   const svg = d => '<svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
-  const words = EAR_HOW_TITLES[mode || EAR.mode];
   return [['learn', 'Learn', 'The levels and your stars', svg('<path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>')],
     ['practice', 'Practice', words[0], svg('<path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/>')],
     ['play', 'Play', words[1], svg('<path d="M7 4.5v15l12.5-7.5z"/>')]]
-    .map(([k, name, title, ic]) => '<button type="button" class="lpp-tab" role="tab" data-eartab="' + k + '"' + (mode ? ' data-earfor="' + mode + '"' : '') + ' title="' + title + '" aria-selected="' + (k === tab) + '">' + ic + name + '</button>').join('');
+    .map(([k, name, title, ic]) => '<button type="button" class="lpp-tab" role="tab" ' + data(k) + ' title="' + title + '" aria-selected="' + (k === tab) + '">' + ic + name + '</button>').join('');
 }
+const modeBar = inner => '<div class="lpp-bar sec-pp" role="tablist" aria-label="Learn, Practice, Play">' + inner + '</div>';
+function earTabs(tab, mode){ return modeTabs(tab, EAR_HOW_TITLES[mode || EAR.mode], k => 'data-eartab="' + k + '"' + (mode ? ' data-earfor="' + mode + '"' : '')); }
 // inside a level the three buttons sit under the level line, in the strip that stays on screen (as in Note Reading)
 function earTabsDraw(){
   const x = xhBox('ear'); if (!x) return;
   let bar = document.getElementById('earPP');
-  if (!bar) { bar = document.createElement('div'); bar.className = 'lpp-bar ear-pp'; bar.id = 'earPP'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Learn, Practice, Play'); x.querySelector('.lvline').after(bar); }
+  if (!bar) { bar = document.createElement('div'); bar.className = 'lpp-bar sec-pp'; bar.id = 'earPP'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Learn, Practice, Play'); x.querySelector('.lvline').after(bar); }
   const want = EAR.how === 'play' ? 'play' : 'practice';
   if (bar.dataset.tab !== EAR.mode + want) { bar.dataset.tab = EAR.mode + want; bar.innerHTML = earTabs(want); }
 }
@@ -12075,7 +12087,7 @@ function earHome(){
   });
   const opts = pick => HOUSES.map((h, i) => h.arp ? '' : '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
   const n = g => g.length + ' notes', LS = earListenSets(), SS = earSingLevels(EAR.scale);
-  const pp = mode => '<div class="lpp-bar ear-pp" role="tablist" aria-label="Learn, Practice, Play">' + earTabs('learn', mode) + '</div>';
+  const pp = mode => modeBar(earTabs('learn', mode));
   document.getElementById('earHome').innerHTML = '<div class="rh-list">' +
     lvCard('Listen', 'Hear a note, know its name', '#5f6fe0', tiles('listen', LS, 'Listen'), { kick: 'Use your ears', words: LS.map(n), start: true, extra: pp('listen') + '<label>Scale <select id="earLScale">' + opts(EAR.lscale) + '</select></label>' }) +
     lvCard('Sing', 'See it, then sing it', '#d4608f', tiles('sing', SS, 'Sing'), { kick: 'Use your voice', words: SS.map(n), start: true, extra: pp('sing') + '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>' }) +
@@ -13004,6 +13016,7 @@ function lppMidiNote(m){
   if (window.GM && GM.run) { gmPlayed(m); return; } // a First Steps game is open
   if (window.NK && NK.run) { nkPlayed(m); return; }
   if (window.FS && FS.open) { if (LPP.input !== 'midi') { LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} fsPop(); } fsInput(m, 0); return; }
+  if (pgpAlive(PGP.run)) { pgpInput(m); return; }
   if (!LPP.tab) return;
   if (LPP.input !== 'midi') { if (LPP.input === 'mic') lppMicOff(); LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} lppRender(); }
   lppInput(m, 0);
@@ -14083,6 +14096,17 @@ const NK_LEVELS = [
 const NK_N = 10;
 const NK = { lv: 0, run: null, input: 'tap', key: false };
 window.NK = NK;
+// Learn, Practice, Play in the Warm-Up Zone games and Name the Key (Bryant, Dec 29: "That learn, practice, play should be in
+// every section"). Learn: the levels. A level opens in Practice, with no stars and no best. Play: the round that counts.
+const WU = { how: 'practice' };
+const WU_WORDS = ['No stars, take your time', 'A round that counts, for stars'];
+const wuTabs = (tab, g) => modeTabs(tab, WU_WORDS, k => 'data-wutab="' + k + '" data-wufor="' + g + '"');
+function wuTabsDraw(g, on){
+  const x = xhBox(g); if (!x) return;
+  let bar = x.querySelector('.sec-pp');
+  if (!bar) { bar = document.createElement('div'); bar.className = 'lpp-bar sec-pp'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Learn, Practice, Play'); x.querySelector('.lvline').after(bar); }
+  bar.hidden = !on; bar.innerHTML = wuTabs(WU.how, g);
+}
 try { const v = localStorage.getItem('nkIn'); if (['tap', 'midi', 'mic'].includes(v)) NK.input = v; } catch (e) {}
 // Bryant (Dec 16): the student can also play the lit key in, on a keyboard that's connected (MIDI) or on their own
 // piano through the microphone. Any octave counts; the name buttons always work too.
@@ -14114,7 +14138,7 @@ function nkRender(){
   const host = nkEl('nkLevels'); if (!host) return;
   const d = nkGet();
   host.innerHTML = lvCard('Name the Key', 'A key lights up, tap its name', '#d9628f',
-    NK_LEVELS.map((L, i) => lvRow('data-nklv="' + i + '"', i, L.t, L.t, d[i] ? 'Best ' + d[i] + '%' : '', d[i] ? d[i] / 100 : 0)), { kick: 'Know your keys' });
+    NK_LEVELS.map((L, i) => lvRow('data-nklv="' + i + '"', i, L.t, L.t, d[i] ? 'Best ' + d[i] + '%' : '', d[i] ? d[i] / 100 : 0)), { kick: 'Know your keys', extra: modeBar(wuTabs('learn', 'nk')) });
   if (!NK.run) nkEl('nkGame').hidden = true;
 }
 function nkStart(lv){
@@ -14122,7 +14146,7 @@ function nkStart(lv){
   NK.run = { lv, lo, hi: lo + (L.two ? 24 : 12), done: 0, right: 0, wrong: 0, t0: performance.now(), m: null, missed: false, lock: false, peek: NK.key, log: [] };
   nkEl('nkKeyOn').checked = NK.key;
   nkEl('nkGame').hidden = false; nkEl('nkDone').hidden = true; nkEl('nkAns').hidden = false;
-  nkEl('nkTitle').textContent = 'Name the Key'; xhLevel('nk', lv, L.t, NK_LEVELS.length);
+  nkEl('nkTitle').textContent = 'Name the Key'; xhLevel('nk', lv, L.t, NK_LEVELS.length); wuTabsDraw('nk', true);
   const ans = nkEl('nkAns'), pcs = L.names === 'white' ? [0, 2, 4, 5, 7, 9, 11] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   ans.className = 'ng-letters nk-ans' + (pcs.length === 12 ? ' twelve' : '') + (L.names === 'both' ? ' both' : '');
   ans.innerHTML = pcs.map(pc => '<button type="button" data-nkpc="' + pc + '">' + nkName(pc, L.names).replace('/', '<br>') + '</button>').join('');
@@ -14171,8 +14195,9 @@ function nkPick(pc, btn, played){
 }
 function nkFinish(){
   const r = NK.run, L = NK_LEVELS[r.lv], score = Math.round(100 * r.right / NK_N), secs = (performance.now() - r.t0) / 1000;
-  const d = nkGet(), best = r.peek ? (d[r.lv] || 0) : Math.max(d[r.lv] || 0, score);
-  if (!r.peek) { d[r.lv] = best; try { localStorage.setItem(nkKey(), JSON.stringify(d)); } catch (e) {}
+  const practice = WU.how === 'practice', d = nkGet(), best = r.peek || practice ? (d[r.lv] || 0) : Math.max(d[r.lv] || 0, score);
+  if (practice && !r.peek) try { opaRoundSave('key-names', 'Level ' + (r.lv + 1) + ': ' + L.t + ', practice', score, 100, { seconds: Math.round(secs), wrong: r.wrong }); } catch (e) {}
+  if (!r.peek && !practice) { d[r.lv] = best; try { localStorage.setItem(nkKey(), JSON.stringify(d)); } catch (e) {}
     try { opaRecord('key-names', 'Level ' + (r.lv + 1) + ': ' + L.t, score, 100, { seconds: Math.round(secs), wrong: r.wrong }); } catch (e) {} }
   if (r.right >= NK_N) opaCelebrate(); // 10 out of 10, answer key or not
   NK.run = null; try { lppMicOff(); } catch (e) {}
@@ -14182,14 +14207,23 @@ function nkFinish(){
     (x.tries.length ? '<span class="no">You said ' + x.tries.map(pc => nkName(pc, L.names)).join(', ') + '</span>' : '<span class="ok">Right first time</span>') + '</li>').join('') + '</ol>';
   nkEl('nkDone').hidden = false;
   nkEl('nkDone').innerHTML = '<div class="nk-score">' + score + '%</div><p class="label" style="margin:0">' + r.right + ' of ' + NK_N + ' right the first time, in ' + secs.toFixed(1) + ' seconds. ' +
-    (r.peek ? 'The answer key was on, so this was a practice round: no stars, and it isn\'t saved.' : '★'.repeat(stars) + '☆'.repeat(3 - stars) + (best > score ? ' Your best: ' + best + '%.' : '')) + '</p>' +
+    (r.peek ? 'The answer key was on, so this was a practice round: no stars, and it isn\'t saved.' : practice ? 'Practice round done. Tap Play to earn stars.' : '★'.repeat(stars) + '☆'.repeat(3 - stars) + (best > score ? ' Your best: ' + best + '%.' : '')) + '</p>' +
     '<div class="row"><button type="button" data-nkagain="' + r.lv + '">Try again</button>' + (next ? '<button type="button" data-nkagain="' + (r.lv + 1) + '">Next level</button>' : '') + '</div>' + review;
   nkRender(); nkEl('nkGame').hidden = false;
 }
 function nkStop(){ NK.run = null; try { lppMicOff(); } catch (e) {} nkEl('nkGame').hidden = true; nkRender(); }
 document.addEventListener('click', e => {
   if (!e.target.closest) return;
-  const lv = e.target.closest('[data-nklv]'); if (lv) { nkStart(Number(lv.dataset.nklv)); return; }
+  const lv = e.target.closest('[data-nklv]'); if (lv) { WU.how = 'practice'; nkStart(Number(lv.dataset.nklv)); return; }
+  const tab = e.target.closest('[data-wutab]');
+  if (tab) {
+    const v = tab.dataset.wutab, g = tab.dataset.wufor;
+    if (v === 'learn') { if (g === 'gm') gmStop(); else nkStop(); window.scrollTo(0, 0); return; }
+    WU.how = v;
+    if (g === 'gm') { if (GM.run) gmOpen(GM.run.G.id, GM.run.lv); return; }
+    const d = nkGet(), nx = NK_LEVELS.findIndex((L, i) => !d[i]);
+    nkStart(NK.run || !nkEl('nkGame').hidden ? NK.lv : Math.max(0, nx)); return;
+  }
   const b = e.target.closest('[data-nkpc]'); if (b) { nkAnswer(b); return; }
   const a = e.target.closest('[data-nkagain]'); if (a) { nkStart(Number(a.dataset.nkagain)); return; }
   if (e.target.closest('#nkStop')) { nkStop(); return; }
@@ -14675,7 +14709,7 @@ function gmOpen(id, lv){
   gmEl('libFirst').classList.add('gm-on');
   const box = gmEl('gmGame'); box.hidden = false; box.style.setProperty('--c', G.c);
   gmEl('gmTitle').textContent = G.t;
-  xhLevel('gm', lv, L.t, G.levels.length);
+  xhLevel('gm', lv, L.t, G.levels.length); wuTabsDraw('gm', !(G.free || L.free));
   gmLvs(); gmEl('gmDone').hidden = true; ['gmAsk', 'gmStage', 'gmFeed'].forEach(i => { gmEl(i).hidden = false; });
   gmEl('gmMidi').hidden = !G.midi; try { qbKb(); } catch (e) {}
   gmFeed('');
@@ -14695,15 +14729,16 @@ QB_BACK.gm = () => { const r = GM.run; if (!r || r.lock) return; const c = qbBac
 const gmRoundName = (G, lv) => G.t + ', level ' + (lv + 1) + ': ' + G.levels[lv].t;
 function gmFinish(){
   const r = GM.run, G = r.G, secs = Math.round((performance.now() - r.t0) / 1000), score = r.total ? (r.first >= r.total ? 100 : Math.min(99, Math.round(100 * r.first / r.total))) : 0, before = (gmGet()[G.id] || {})[r.lv] || 0;
+  const practice = WU.how === 'practice' && !(G.free || r.L.free);
   r.tok++; r.lock = true; r.over = true;
-  gmPut1(d => { d[G.id] = d[G.id] || {}; d[G.id][r.lv] = Math.max(before, score, 1); });
+  if (!practice) gmPut1(d => { d[G.id] = d[G.id] || {}; d[G.id][r.lv] = Math.max(before, score, 1); });
   qbOff('gm'); ['gmAsk', 'gmStage', 'gmFeed'].forEach(i => { gmEl(i).hidden = true; });
   const stars = lvStars(score / 100), next = r.lv + 1 < G.levels.length;
   gmEl('gmDone').hidden = false;
-  gmEl('gmDone').innerHTML = '<div class="nk-score">' + score + '%</div><div class="gm-star" aria-label="' + stars + ' of 3 stars">' + '★'.repeat(stars) + '<span style="opacity:.25">' + '★'.repeat(3 - stars) + '</span></div><p class="opa-sc">' + r.first + ' of ' + r.total + ' right the first time</p><div class="gm-acts">' +
+  gmEl('gmDone').innerHTML = (practice ? '<div class="nk-score">' + r.first + ' of ' + r.total + '</div><p>Practice round done, right the first time. Tap Play to earn stars.</p>' : '<div class="nk-score">' + score + '%</div><div class="gm-star" aria-label="' + stars + ' of 3 stars">' + '★'.repeat(stars) + '<span style="opacity:.25">' + '★'.repeat(3 - stars) + '</span></div><p class="opa-sc">' + r.first + ' of ' + r.total + ' right the first time</p>') + '<div class="gm-acts">' +
     (next ? '<button type="button" class="main" data-gmlv="' + (r.lv + 1) + '">Next: ' + G.levels[r.lv + 1].t + '</button>' : '') + '<button type="button" class="' + (next ? 'quiet' : 'main') + '" data-gmlv="' + r.lv + '">' + (G.free ? 'Back to my tune' : 'Play again') + '</button><button type="button" class="quiet" data-gmall>All games</button></div>';
   gmLvs();
-  try { opaRecord('first-steps', gmRoundName(G, r.lv), score, 100, { seconds: secs, wrong: r.wrong }); } catch (e) {}
+  try { if (practice) opaRoundSave('first-steps', gmRoundName(G, r.lv) + ', practice', score, 100, { seconds: secs, wrong: r.wrong }); else opaRecord('first-steps', gmRoundName(G, r.lv), score, 100, { seconds: secs, wrong: r.wrong }); } catch (e) {}
 }
 function gmStop(){ gmDragEnd(true); if (GM.run) GM.run.tok++; GM.run = null; try { opaCutAll(); } catch (e) {} qbOff('gm'); gmEl('gmGame').hidden = true; gmEl('gmStage').innerHTML = ''; gmEl('libFirst').classList.remove('gm-on'); gmHome(); }
 // a key, from the screen or a connected keyboard. Any octave counts.
@@ -14776,7 +14811,7 @@ document.addEventListener('pointercancel', e => gmDrop(e, true));
 document.addEventListener('contextmenu', e => { if (GM.run && e.target.closest && e.target.closest('#gmGame')) e.preventDefault(); }); // a long press is a slow drag, not a menu
 document.addEventListener('click', e => {
   if (!e.target.closest) return; const q = s => e.target.closest(s);
-  const op = q('[data-gmopen]'); if (op) { gmOpen(op.dataset.gmopen); return; }
+  const op = q('[data-gmopen]'); if (op) { WU.how = 'practice'; gmOpen(op.dataset.gmopen); return; }
   if (!q('#gmGame')) return;
   if (q('#gmStop') || q('[data-gmall]')) { gmStop(); window.scrollTo(0, 0); return; }
   const lv = q('[data-gmlv]'); if (lv) { gmOpen(GM.run.G.id, Number(lv.dataset.gmlv)); return; }
@@ -15038,6 +15073,21 @@ const RH_LEVELS = [
   { b: 4, name: 'Long dotted rhythms', keys: RHY_SETS.longdot.keys, focus: RHY_SETS.longdot.focus, id: 33 },
   { b: 4, name: 'Everything', keys: ['q', 'e', 's', 't', 'ess', 'sse', 'ses', 'ds', 'qr', 're', 'h', 'dqe', 'syn', 'qt', 'dh', 'w'], id: 10 }
 ];
+// Bryant (Dec 29): Learn, Practice and Play on every Rhythm game. Learn is the levels, their stars and Start here; Practice
+// is the same game with no score and no star; Play is scored and earns the stars. The beat stays in both (Options turns it off)
+const RXH = { how: (() => { try { return localStorage.getItem('rhHow') === 'play' ? 'play' : 'practice'; } catch (e) { return 'practice'; } })(), last: {} };
+const RXH_WORDS = ['No score and no star, take your time', 'Scored, for stars'];
+function rxSetHow(how){ RXH.how = how === 'play' ? 'play' : 'practice'; try { localStorage.setItem('rhHow', RXH.how); } catch (e) {} }
+const rxPlay = () => RXH.how === 'play';
+const rxBar = g => modeBar(modeTabs('learn', RXH_WORDS, k => 'data-rxtab="' + k + '" data-rxfor="' + g + '"'));
+const rxStarHint = best => best ? '' : '<p class="label" style="margin:0">Finish it in Play to earn this level\'s star.</p>';
+// inside a level the three buttons sit under the level line
+function rxTabsDraw(g){
+  const x = xhBox(g); if (!x) return;
+  let bar = x.querySelector('.sec-pp');
+  if (!bar) { bar = document.createElement('div'); bar.className = 'lpp-bar sec-pp'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Learn, Practice, Play'); x.querySelector('.lvline').after(bar); }
+  if (bar.dataset.tab !== RXH.how) { bar.dataset.tab = RXH.how; bar.innerHTML = modeTabs(RXH.how, RXH_WORDS, k => 'data-rxtab="' + k + '" data-rxfor="' + g + '"'); }
+}
 const RH = { level: 0, on: false, done: 0, red: 0, clean: 0, target: null, ans: [], marks: [], missed: false, lock: false, prev: '', clk: null };
 function rhBpm(){ try { const v = Number(localStorage.getItem('rhBpm')); return [60, 80, 100].includes(v) ? v : 80; } catch (e) { return 80; } }
 function rhBest(lv){ try { return Number(localStorage.getItem('rhBest:' + lv)) || 0; } catch (e) { return 0; } }
@@ -15273,7 +15323,8 @@ function rhBackspace(){
 }
 function rhRender(){
   const L = RH_LEVELS[RH.level], m = rhLM(), beats = m.beats, sig = m.n + '/' + m.d;
-  xhLevel('rh', RH.level, rhWord(RH_LEVELS[RH.level]));
+  RXH.last.rh = RH.level;
+  xhLevel('rh', RH.level, rhWord(RH_LEVELS[RH.level])); rxTabsDraw('rh');
   document.getElementById('rhLvDown').disabled = RH.level === 0;
   document.getElementById('rhLvUp').disabled = RH.level === RH_LEVELS.length - 1;
   document.getElementById('rhNotes').textContent = sig + (L.name ? ', ' + L.name : '') + ': ' + (m.compound ? 'the eighth note gets one beat, ' + m.n + ' counts' : beats === 1 ? 'one beat' : beats + ' beats') + '. The click keeps a steady beat the whole time: listen to the rhythm over it, then tap the tiles in order to fill the measure. Backspace takes back the last one. ' + (L.name ? 'The rhythms: ' + L.keys.map(k => RHY[k].short + (RHY[k].word ? ' (' + RHY[k].word + ')' : '')).join('; ') + '.' : 'Each beat is a Beet (quarter), Cherry (two eighths), Pineapple (triplet) or Avocado (four sixteenths).') + ' Best: ' + rhBest(RH_LEVELS[RH.level].id) + ' right the first time.';
@@ -15292,10 +15343,12 @@ function rhStart(){
 function rhFinish(){
   RH.on = false; RH.lock = true; rhClickStop(); rhDraw(); rhGoBtn(false);
   const best = rhBest(RH_LEVELS[RH.level].id), more = RH.level < RH_LEVELS.length - 1;
-  if (RH.clean > best) { try { localStorage.setItem('rhBest:' + RH_LEVELS[RH.level].id, String(RH.clean)); } catch (e) {} }
-  if (typeof opaRecord === 'function') opaRecord('rhythm-hear', 'level ' + (RH.level + 1), RH.clean, ngRounds(), { red: RH.red });
+  if (rxPlay()) {
+    if (RH.clean > best) { try { localStorage.setItem('rhBest:' + RH_LEVELS[RH.level].id, String(RH.clean)); } catch (e) {} }
+    if (typeof opaRecord === 'function') opaRecord('rhythm-hear', 'level ' + (RH.level + 1), RH.clean, ngRounds(), { red: RH.red });
+  } else opaRoundSave('rhythm-hear', 'level ' + (RH.level + 1) + ', practice', RH.clean, ngRounds(), { red: RH.red });
   const e = document.getElementById('rhEnd');
-  e.innerHTML = '<span>' + (RH.clean > best ? 'New best' : 'Round done') + '</span><b>' + RH.clean + ' of ' + ngRounds() + '</b><span>right the first time, ' + RH.red + ' red</span><div class="id-actions">' +
+  e.innerHTML = '<span>' + (!rxPlay() ? 'Practice round done' : RH.clean > best ? 'New best' : 'Round done') + '</span><b>' + RH.clean + ' of ' + ngRounds() + '</b><span>right the first time, ' + RH.red + ' red</span>' + (rxPlay() ? '' : rxStarHint(best)) + '<div class="id-actions">' +
     (more ? '<button type="button" class="id-plain" id="rhAgain">Again</button><button type="button" class="id-main" id="rhUp">Next level</button>' : '<button type="button" class="id-main" id="rhAgain">Again</button>') + '</div>';
   e.hidden = false;
   document.getElementById('rhCount').textContent = 'Round done';
@@ -15332,14 +15385,31 @@ function rhHome(){
   try { opaCutAll(); } catch (e) {}
   const home = document.getElementById('rhHome'); home.hidden = false;
   // Bryant (Dec 29): call and response (Tap the rhythm) first, then Add the beats, and the writing-down ones last
-  home.innerHTML = '<div class="rh-list">' + lvCard('Tap the rhythm', 'One hand or two', '#dc8040', tpTiles(), { kick: 'Use your hands', words: TP_LEVELS.map(rhWord) }) +
-    (window.abReady ? lvCard('Add the beats', 'How many beats do they make?', '#9a5cc4', abTiles(), { kick: 'Do the math', words: AB_WORDS }) : '') +
-    lvCard('Write the counts', 'See it, then count it', '#3f7fd6', ctTiles(), { kick: 'Use your eyes', words: CT_LEVELS.map(rhWord) }) +
-    lvCard('Hear the rhythm', 'Hear it, then name it', '#2fa3ac', rhTiles(), { kick: 'Use your ears', words: RH_LEVELS.map(rhWord) }) + '</div>';
+  home.innerHTML = '<div class="rh-list">' + lvCard('Tap the rhythm', 'One hand or two', '#dc8040', tpTiles(), { kick: 'Use your hands', words: TP_LEVELS.map(rhWord), start: true, extra: rxBar('tp') }) +
+    (window.abReady ? lvCard('Add the beats', 'How many beats do they make?', '#9a5cc4', abTiles(), { kick: 'Do the math', words: AB_WORDS, start: true, extra: rxBar('ab') }) : '') +
+    lvCard('Write the counts', 'See it, then count it', '#3f7fd6', ctTiles(), { kick: 'Use your eyes', words: CT_LEVELS.map(rhWord), start: true, extra: rxBar('ct') }) +
+    lvCard('Hear the rhythm', 'Hear it, then name it', '#2fa3ac', rhTiles(), { kick: 'Use your ears', words: RH_LEVELS.map(rhWord), start: true, extra: rxBar('rh') }) + '</div>';
   hlDraw(home);
   const ab = document.getElementById('abDrill'); if (ab && window.AB) { ab.hidden = true; window.AB.on = false; }
 }
 function rhEnter(){ if (!document.getElementById('tpDrill').hidden) { tpReset(); return; } if (!document.getElementById('ctDrill').hidden) { if (!CT.on) ctStart(); return; } if (document.getElementById('rhDrill').hidden) rhHome(); else if (!RH.on) rhStart(); }
+// a level tapped on a card opens in Practice (before the handlers below open it)
+document.getElementById('libRhythm').addEventListener('click', e => { if (e.target.closest('#rhHome [data-rhlv], #rhHome [data-ctlv], #rhHome [data-tplv], #rhHome [data-ablv]')) rxSetHow('practice'); }, true);
+function rxBest(g, i){ return g === 'tp' ? tpBest(TP_LEVELS[i].id) : g === 'ct' ? ctBest(CT_LEVELS[i].id) : g === 'rh' ? rhBest(RH_LEVELS[i].id) : abGet()[AB_LEVELS[i].id] || 0; }
+const rxLevels = g => g === 'tp' ? TP_LEVELS : g === 'ct' ? CT_LEVELS : g === 'rh' ? RH_LEVELS : AB_LEVELS;
+function rxOpen(g, lv){ if (g === 'tp') tpOpen(lv); else if (g === 'ct') ctOpen(lv); else if (g === 'rh') rhOpen(lv); else abOpen(lv); }
+document.getElementById('libRhythm').addEventListener('click', e => {
+  const tb = e.target.closest('[data-rxtab]'); if (!tb) return;
+  const v = tb.dataset.rxtab, g = tb.dataset.rxfor, inLevel = !!tb.closest('.xh');
+  if (v === 'learn') { if (inLevel) { if (g === 'rh') rhShowHome(); else if (g === 'tp') { tpStop(); document.getElementById('tpDrill').hidden = true; rhHome(); } else if (g === 'ct') { CT.on = false; ctClickStop(); document.getElementById('ctDrill').hidden = true; rhHome(); } else { AB.on = false; clearTimeout(AB.t); abEl('abDrill').hidden = true; rhHome(); } } window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (inLevel && v === RXH.how) return;
+  rxSetHow(v);
+  if (inLevel) { rxOpen(g, RXH.last[g] || 0); return; }
+  // from the card: the level you were on, or the one marked Start here
+  let lv = RXH.last[g];
+  if (lv == null) { lv = rxLevels(g).findIndex((_, i) => !rxBest(g, i)); if (lv < 0) lv = 0; }
+  rxOpen(g, lv);
+});
 document.getElementById('libRhythm').addEventListener('click', e => {
   const t = e.target.closest('[data-rhlv]'); if (t) { rhOpen(Number(t.dataset.rhlv)); return; }
   if (document.getElementById('rhDrill').hidden) return;
@@ -15428,7 +15498,7 @@ function abOpen(lv){
   clearTimeout(AB.t);
   Object.assign(AB, { on: true, lv, i: 0, pts: 0, notes: [], firsts: 0 });
   abEl('abDrill').hidden = false; abEl('abDone').hidden = true; abEl('abAns').hidden = false;
-  abEl('abTitle').textContent = 'Level ' + (lv + 1) + ': ' + AB_LEVELS[lv].t; xhLevel('ab', lv, AB_LEVELS[lv].t, AB_LEVELS.length);
+  abEl('abTitle').textContent = 'Level ' + (lv + 1) + ': ' + AB_LEVELS[lv].t; xhLevel('ab', lv, AB_LEVELS[lv].t, AB_LEVELS.length); rxTabsDraw('ab'); RXH.last.ab = lv;
   qbStart('ab', AB_N);
   abNext();
   rxFit('abDrill');
@@ -15466,13 +15536,16 @@ QB_BACK.ab = () => { if (!AB.on || AB.lock) return; const c = qbBack('ab'); if (
 function abAfter(){ if (!AB.on) return; AB.i++; if (AB.i >= AB_N) abFinish(); else abNext(); }
 function abFinish(){
   AB.on = false;
-  const L = AB_LEVELS[AB.lv], d = abGet(), best = Math.max(d[L.id] || 0, AB.pts); d[L.id] = best;
-  try { localStorage.setItem(abKey(), JSON.stringify(d)); } catch (e) {}
-  try { opaRecord('rhythm-add', 'Level ' + (AB.lv + 1) + ': ' + L.t, AB.pts, AB_N * 10, { firstTry: AB.firsts }); } catch (e) {}
+  const L = AB_LEVELS[AB.lv], d = abGet(), had = d[L.id] || 0, best = rxPlay() ? Math.max(had, AB.pts) : had;
+  if (rxPlay()) {
+    d[L.id] = best;
+    try { localStorage.setItem(abKey(), JSON.stringify(d)); } catch (e) {}
+    try { opaRecord('rhythm-add', 'Level ' + (AB.lv + 1) + ': ' + L.t, AB.pts, AB_N * 10, { firstTry: AB.firsts }); } catch (e) {}
+  } else try { opaRoundSave('rhythm-add', 'Level ' + (AB.lv + 1) + ': ' + L.t + ', practice', AB.pts, AB_N * 10, { firstTry: AB.firsts }); } catch (e) {}
   const stars = lvStars(AB.pts / (AB_N * 10)), next = AB.lv + 1 < AB_LEVELS.length;
   abEl('abAns').hidden = true; abEl('abFeed').textContent = ''; abEl('abCount').textContent = 'Round done';
   abEl('abDone').hidden = false;
-  abEl('abDone').innerHTML = '<div class="ab-pts">' + AB.pts + ' points</div><p class="label" style="margin:0">' + AB.firsts + ' of ' + AB_N + ' right the first time. ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) + (best > AB.pts ? ' Your best: ' + best + '.' : '') + '</p>' +
+  abEl('abDone').innerHTML = '<div class="ab-pts">' + (rxPlay() ? AB.pts + ' points' : 'Practice round done') + '</div><p class="label" style="margin:0">' + AB.firsts + ' of ' + AB_N + ' right the first time. ' + (rxPlay() ? '★'.repeat(stars) + '☆'.repeat(3 - stars) + (best > AB.pts ? ' Your best: ' + best + '.' : '') : '') + '</p>' + (rxPlay() ? '' : rxStarHint(had)) +
     '<div class="id-actions"><button type="button" class="id-plain" data-ablv="' + AB.lv + '">Again</button>' + (next ? '<button type="button" class="id-main" data-ablv="' + (AB.lv + 1) + '">Next level</button>' : '') + '</div>';
 }
 document.getElementById('libRhythm').addEventListener('click', e => {
@@ -15626,7 +15699,8 @@ function ctCall(first){
 function ctPlay(){ ctCall(false); }
 function ctRender(){
   const m = ctMeter(), S = RHY_SETS[CT_LEVELS[CT.level].set];
-  xhLevel('ct', CT.level, m.n + '/' + m.d + (S.name ? ' ' + S.name.toLowerCase() : ''));
+  RXH.last.ct = CT.level;
+  xhLevel('ct', CT.level, m.n + '/' + m.d + (S.name ? ' ' + S.name.toLowerCase() : '')); rxTabsDraw('ct');
   document.getElementById('ctLvDown').disabled = CT.level === 0;
   document.getElementById('ctLvUp').disabled = CT.level === CT_LEVELS.length - 1;
   document.getElementById('ctNotes').textContent = m.compound
@@ -15645,10 +15719,12 @@ function ctStart(){
 function ctFinish(){
   CT.on = false; CT.lock = true; ctClickStop(); ctGoBtn(false);
   const best = ctBest(CT_LEVELS[CT.level].id), more = CT.level < CT_LEVELS.length - 1;
-  if (CT.clean > best) { try { localStorage.setItem('ctBest:' + CT_LEVELS[CT.level].id, String(CT.clean)); } catch (e) {} }
-  if (typeof opaRecord === 'function') opaRecord('rhythm-count', 'level ' + (CT.level + 1), CT.clean, ngRounds(), { red: CT.red });
+  if (rxPlay()) {
+    if (CT.clean > best) { try { localStorage.setItem('ctBest:' + CT_LEVELS[CT.level].id, String(CT.clean)); } catch (e) {} }
+    if (typeof opaRecord === 'function') opaRecord('rhythm-count', 'level ' + (CT.level + 1), CT.clean, ngRounds(), { red: CT.red });
+  } else opaRoundSave('rhythm-count', 'level ' + (CT.level + 1) + ', practice', CT.clean, ngRounds(), { red: CT.red });
   const e = document.getElementById('ctEnd');
-  e.innerHTML = '<span>' + (CT.clean > best ? 'New best' : 'Round done') + '</span><b>' + CT.clean + ' of ' + ngRounds() + '</b><span>counted right the first time, ' + CT.red + ' red</span><div class="id-actions">' +
+  e.innerHTML = '<span>' + (!rxPlay() ? 'Practice round done' : CT.clean > best ? 'New best' : 'Round done') + '</span><b>' + CT.clean + ' of ' + ngRounds() + '</b><span>counted right the first time, ' + CT.red + ' red</span>' + (rxPlay() ? '' : rxStarHint(best)) + '<div class="id-actions">' +
     (more ? '<button type="button" class="id-plain" id="ctAgain">Again</button><button type="button" class="id-main" id="ctUp">Next level</button>' : '<button type="button" class="id-main" id="ctAgain">Again</button>') + '</div>';
   e.hidden = false;
   document.getElementById('ctCount').textContent = 'Round done';
@@ -15733,7 +15809,8 @@ function tpDraw(){
 }
 function tpRender(){
   const m = tpMeter();
-  xhLevel('tp', TP.level, rhWord(TP_LEVELS[TP.level]));
+  RXH.last.tp = TP.level;
+  xhLevel('tp', TP.level, rhWord(TP_LEVELS[TP.level])); rxTabsDraw('tp');
   document.getElementById('tpLvDown').disabled = TP.level === 0;
   document.getElementById('tpLvUp').disabled = TP.level === TP_LEVELS.length - 1;
   document.getElementById('tpNotes').textContent = 'Call and response: the click keeps a steady beat. Four steps. 1 Hear it: I play the rhythm and count it out loud. 2 Move with the beat: sway your shoulders with the little figure for one measure. 3 Say it: say the rhythm out loud as the notes light up. 4 Play it: start tapping whenever you\u2019re ready, on any beat (the steps are only a guide, so you can start at any step). Your first tap is your first note. After each try you see what was on time, early, late or missed, and the next rhythm comes up by itself. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
@@ -16060,10 +16137,12 @@ function tpScore(){
   });
   tpDraw(); tpRender();
   const pct = Math.round(ok / all * 100), best = tpBest(TP_LEVELS[TP.level].id);
-  if (pct > best) { try { localStorage.setItem('tpBest:' + TP_LEVELS[TP.level].id, String(pct)); } catch (e) {} }
-  if (typeof opaRecord === 'function') opaRecord('rhythm-tap', 'level ' + (TP.level + 1), pct, 100);
+  if (rxPlay()) {
+    if (pct > best) { try { localStorage.setItem('tpBest:' + TP_LEVELS[TP.level].id, String(pct)); } catch (e) {} }
+    if (typeof opaRecord === 'function') opaRecord('rhythm-tap', 'level ' + (TP.level + 1), pct, 100);
+  } else opaRoundSave('rhythm-tap', 'level ' + (TP.level + 1) + ', practice', pct, 100);
   if (pct === 100 && !extra) opaCelebrate(); // every note on time, no extra taps (Bryant, Dec 20: only a real 100%)
-  document.getElementById('tpScore').textContent = pct + '% on time' + (pct > best ? ' (new best)' : '');
+  document.getElementById('tpScore').textContent = pct + '% on time' + (!rxPlay() ? ' (practice)' : pct > best ? ' (new best)' : '');
   if (QB.tp && QB.tp.hist[QB.tp.pos]) QB.tp.hist[QB.tp.pos].pct = pct;
   if (!taps) { tpFeed('No taps came in. After the count-in, tap the big pad (or the space bar) on each note. Next rhythm coming up…', 'no'); }
   else tpFeed((pct === 100 ? 'All ' + all + ' on time (✓)' : ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '')) + '. Next rhythm coming up…', pct >= 80 ? 'ok' : 'no');
@@ -16194,6 +16273,7 @@ const PG_LIST = [
 const PG_JAMS = PG_LIST.filter(P => P.jam || P.roots).length, PG_PROGS = PG_LIST.filter(P => !P.seq && !P.oneRoot).length, PG_QUALS = PG_LIST.filter(P => P.oneRoot).length;
 const PG_PLAIN = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const PG_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], PG_MIN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+const PGP = { tab: 'learn', run: null };
 const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], inv: 0, rhythm: (() => { try { const r = localStorage.getItem('pgRhythm'); return ['q', 'e', 't', 's'].includes(r) ? r : 'q' /* Bryant, Dec 15: no half notes here */; } catch (e) { return 'q'; } })(), style: (() => { try { const v = localStorage.getItem('pgStyle3'); return v === 'harm' || v === 'mel' ? v : 'bass'; } catch (e) { return 'bass'; } })() /* Bryant, Dec 21: "let's do it for all the progressions ... no chords, right? Just bass line and drums": every progression opens on that; Melodic and Harmonic are the other two choices */ };
 function pgBpmSaved(){ try { const v = Number(localStorage.getItem('pgBpm')); return v >= 40 && v <= 160 ? v : 80; } catch (e) { return 80; } }
 function pgKeyName(k, minor){ return (minor ? PG_MIN : PG_MAJ)[k] + (minor ? ' minor' : ' major'); }
@@ -16532,6 +16612,7 @@ function pgRender(){
   if (P.oneRoot && PG.inv === 3 && !four) PG.inv = 0;
   invRow.querySelector('[data-inv="3"]').hidden = !four;
   invRow.querySelectorAll('[data-inv]').forEach(b => b.classList.toggle('on', Number(b.dataset.inv) === PG.inv));
+  pgpDraw();
   if (jam) { pgJamRender(); return; }
   document.getElementById('pgKey').textContent = (P.minor ? PG_MIN : PG_MAJ)[PG.key] + (P.minor ? 'm' : '');
   kpRender('pgKeyPath', PG.key, ...pgRoadArgs(P));
@@ -16629,7 +16710,7 @@ function pgLandRender(){
       nm(pc).replace('b', '♭').replace('#', '♯').replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + L.kpTag(j + 1, sig ? sig(pc) : null) + '</i></button>').join('') + '</div></div></section>';
   }).join('') || '<p class="lempty">No progressions match that search.</p>';
 }
-function pgOpen(i, key){ pgStop(); PG.prog = i; PG.key = key; PG.cur = -1; location.hash = '#progplay'; }
+function pgOpen(i, key){ pgStop(); PGP.tab = 'learn'; PGP.run = null; PG.prog = i; PG.key = key; PG.cur = -1; location.hash = '#progplay'; }
 // Harmonic: the whole chord together for its bar. Melodic: the root held in the left hand, the right hand broken up a note a beat
 // One hand only (Bryant, Dec 22): the left hand's root, or the right hand's chord or arpeggio, on its own
 const pgKeys = c => HANDS.v === 'rh' ? c.rh : HANDS.v === 'lh' ? [c.bass] : c.keys;
@@ -16702,6 +16783,7 @@ function pgLoop(at){
   }, Math.max(0, (next - audio().currentTime) * 1000 - 300));
 }
 function pgStart(){
+  if (PGP.tab !== 'learn' && pgpCan()) { pgpStart(PGP.tab === 'play' ? 'play' : 'wait'); return; }
   if (pgJamOn()) { pgJamStart(); return; }
   if (typeof playing !== 'undefined' && playing) stopPlayback();
   stopChordPlayer();
@@ -16719,6 +16801,98 @@ function pgStart(){
   PG.t0 = c0 + 4 * q;
   vcPrime(); { const g0 = PG.gen; voiceCount(PG.t0, q, '', () => chordNow === PG && PG.gen === g0); }
   pgLoop(PG.t0);
+}
+// ===== Learn, Practice, Play on Progressions (Bryant, Dec 29: "That learn, practice, play should be in every section")
+// Learn: the Play button, to watch and listen. Practice: the app waits for each chord. Play: each chord in its measure with
+// the drum loop, for a score. The bass line and drums and the root exercise are play-along only, so they have no tabs.
+const PGP_WORDS = ['The app waits for each chord', 'Each chord in its measure, for a score'];
+const pgpCan = () => { const P = PG_LIST[PG.prog]; return !!P && !P.jam && !P.roots; };
+const pgpWant = c => HANDS.v === 'lh' ? [c.bass] : c.rh;
+const pgpName = (c, m) => (c.map[m % 12] || NG_PC[m % 12]).replace(/b/g, '♭').replace(/#/g, '♯');
+const pgpAlive = r => !!r && PGP.run === r && chordNow === PG && PG.gen === r.gen;
+const pgpKey = r => 'pgpBest:' + PG_LIST[r.prog].name + ':' + r.key;
+const pgpSay = t => { const e = document.getElementById('pgpSay'); if (e) e.textContent = t; };
+function pgpDraw(){
+  let box = document.getElementById('pgpBox');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'pgpBox';
+    box.innerHTML = '<div class="lpp-bar sec-pp" id="pgpTabs" role="tablist" aria-label="Learn, Practice, Play"></div><p class="pg-now" id="pgpSay" aria-live="polite"></p>';
+    const st = document.getElementById('pgStaff'); st.parentNode.insertBefore(box, st);
+    box.addEventListener('click', e => { const b = e.target.closest('[data-pgptab]'); if (b) pgpTab(b.dataset.pgptab); });
+    document.getElementById('pgKb').addEventListener('pointerdown', e => {
+      const k = e.target.closest('rect[data-m]'); if (!k || !pgpAlive(PGP.run)) return;
+      e.preventDefault();
+      const m = Number(k.dataset.m);
+      try { tone(m, audio().currentTime + 0.005, 0.6); } catch (er) {}
+      pgpInput(m);
+    });
+  }
+  box.hidden = !pgpCan();
+  document.getElementById('pgpTabs').innerHTML = modeTabs(PGP.tab, PGP_WORDS, k => 'data-pgptab="' + k + '"');
+  if (!pgpAlive(PGP.run) && PGP.said !== PG.prog + '|' + PG.key) pgpSay('');
+}
+function pgpTab(t){
+  pgStop(); document.getElementById('pgPlay').innerHTML = '&#9654; Play'; PGP.tab = t; PGP.run = null; PG.cur = -1; pgRender(); pgpSay('');
+  if (t !== 'learn') pgStart();
+}
+function pgpStart(kind){
+  if (typeof playing !== 'undefined' && playing) stopPlayback();
+  stopChordPlayer();
+  PG.card = document.getElementById('pgCard'); PG.btn = document.getElementById('pgPlay');
+  chordNow = PG; PG.gen++; PG.ui.forEach(opaUnwait); PG.ui = [];
+  PG.btn.innerHTML = '&#9632; Stop';
+  const all = pgChords(PG.prog, PG.key), [pa, pb] = mpRange('prog', all.length);
+  const r = PGP.run = { kind, ch: all.slice(pa, pb + 1), pa, at: 0, got: [], res: [], wrong: 0, cur: -1, gen: PG.gen, prog: PG.prog, key: PG.key };
+  PGP.said = r.prog + '|' + r.key;
+  if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('pgStaff'), document.getElementById('pgKb'), document.getElementById('pgBar') || PG.btn);
+  if (kind === 'wait') { pgpAsk(r, ''); return; }
+  const a = audio(), q = 60 / PG.bpm; r.q = q; r.bar = 4 * q; r.t0 = a.currentTime + 0.3 + 4 * q;
+  intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(r.t0 - (4 - i) * q, i, q); grooveSchedule(r.t0, r.t0, r.t0 + r.ch.length * r.bar, q); });
+  vcPrime(); voiceCount(r.t0, q, '', () => pgpAlive(r));
+  pgShow(pa);
+  pgpSay('Four clicks, then one chord in each measure.');
+  r.timer = setInterval(() => pgpTick(r), 40);
+}
+function pgpAsk(r, before){
+  const c = r.ch[r.at];
+  pgShow(r.pa + r.at);
+  pgpSay(before + 'Play ' + c.sym + ': ' + pgpWant(c).map(m => pgpName(c, m)).join(' ') + '. (' + (r.at + 1) + ' of ' + r.ch.length + ')');
+}
+function pgpTick(r){
+  if (!pgpAlive(r)) { clearInterval(r.timer); return; }
+  if (window.opaPaused) return;
+  const t = audio().currentTime - r.t0;
+  if (t >= r.ch.length * r.bar - r.q / 2) { clearInterval(r.timer); pgpDone(r); return; }
+  const i = Math.floor(t / r.bar);
+  if (i >= 0 && i !== r.cur) { r.cur = i; pgShow(r.pa + i); if (!r.res[i]) pgpSay('Chord ' + (i + 1) + ' of ' + r.ch.length); }
+}
+function pgpInput(m){
+  const r = PGP.run; if (!pgpAlive(r) || window.opaPaused) return;
+  let i = r.at;
+  if (r.kind === 'play') { i = Math.floor((audio().currentTime - r.t0 + r.q / 2) / r.bar); if (i < 0 || i >= r.ch.length || r.res[i]) return; }
+  const c = r.ch[i], want = pgpWant(c);
+  if (!want.includes(m)) {
+    if (r.kind === 'wait' && m !== c.bass) { r.wrong++; pgpAsk(r, 'Not that one. '); }
+    return;
+  }
+  const got = r.got[i] = r.got[i] || new Set(); got.add(m);
+  if (!want.every(x => got.has(x))) return;
+  r.res[i] = 'ok';
+  if (r.kind === 'play') { pgpSay('Got it: ' + c.sym); return; }
+  r.at++;
+  if (r.at >= r.ch.length) pgpDone(r); else pgpAsk(r, c.sym + ', yes. ');
+}
+function pgpDone(r){
+  const n = r.ch.length, hit = r.res.filter(x => x === 'ok').length, name = PG_LIST[r.prog].name + ', ' + (PG_LIST[r.prog].minor ? PG_MIN[r.key] + ' minor' : PG_MAJ[r.key]);
+  PGP.run = null; stopChordPlayer(); PG.cur = -1; pgRender();
+  if (r.kind === 'wait') {
+    pgpSay('You played all ' + n + ' chords. Tap Play above to do it in time.');
+    opaRoundSave('progressions', name + ', practice', Math.max(0, n - r.wrong), n);
+    return;
+  }
+  let best = 0; try { best = Number(localStorage.getItem(pgpKey(r))) || 0; if (hit > best) localStorage.setItem(pgpKey(r), String(hit)); } catch (e) {}
+  pgpSay(hit + ' of ' + n + ' chords in time. Best ' + Math.max(best, hit) + ' of ' + n + '. Press Play to go again.');
+  opaRecord('progressions', name, hit, n);
 }
 function pgStop(){ jamDroneCut(PG); PG.jam = null; if (chordNow === PG) stopChordPlayer(); PG.gen++; PG.ui.forEach(opaUnwait); PG.ui = []; }
 function pgEnter(){
@@ -16764,7 +16938,8 @@ const JAM = {
 // the ability to play it through in all 12 keys." So any progression plays this way too (Play as: Bass line and drums): the
 // bass follows its chords in each key, nothing else sounds, and nothing is scored. jamAt(b) says what bar b holds: the key
 // it is in, the chord (c, the i-th of the progression) and which measure of that chord it is (m).
-const pgJamOn = () => !!PG_LIST[PG.prog].jam || rpOn() || PG.style === 'bass';
+// Practice and Play (PGP) always show the chords on the music, whatever Play as is set to
+const pgJamOn = () => !!PG_LIST[PG.prog].jam || rpOn() || (PG.style === 'bass' && PGP.tab === 'learn');
 const jamBars = () => rpOn() ? RP.bars || 1 : PG_LIST[PG.prog].jam ? JAM.bars : JAM.pbars;
 const jamAll = () => rpOn() ? RP.keys : !!PG_LIST[PG.prog].jam || JAM.all;
 let jamSet = { id: '' };

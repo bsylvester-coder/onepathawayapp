@@ -55,8 +55,9 @@ const OF_WAYS = [
     stop: () => stopChordPlayer() },
   { id: 'progressions',
     token: () => typeof chordNow !== 'undefined' && chordNow === PG ? 'pg' + PG.gen : null, view: () => location.hash === '#progplay', result: () => false,
-    practice: () => false, title: () => ofText(ofEl('pgNavTitle'), 'Progressions'),
-    keep: () => ({ info: ofEl('pgStaff').hidden ? [] : ['pgJam'], staff: [ofEl('pgStaff').hidden ? 'pgJam' : 'pgStaff'], after: ['pgNow'], kbd: ['pgKb'] }),
+    practice: () => !!(PGP.run && PGP.run.kind === 'wait'), title: () => ofText(ofEl('pgNavTitle'), 'Progressions'),
+    kbFirst: () => !!PGP.run && !window.kbConnected, // Practice and Play without a keyboard are played on the screen keys
+    keep: () => ({ info: ofEl('pgStaff').hidden ? [] : ['pgJam'], staff: [ofEl('pgStaff').hidden ? 'pgJam' : 'pgStaff'], after: ['pgNow', 'pgpSay'], kbd: ['pgKb'] }),
     stop: () => { pgStop(); ofEl('pgPlay').innerHTML = '&#9654; Play'; if (pgJamOn()) pgRender(); } },
   { id: 'path', // Play on The Path of Chords
     token: () => typeof chordNow !== 'undefined' && chordNow === TPA ? 'tp' + TPA.gen : null, view: () => location.hash === '#pathplay', result: () => false,
@@ -101,7 +102,7 @@ function ofEnter(a){
   if (!a.view()) return;
   if (OPAF.a && OPAF.a !== a) ofExit();
   const first = !OPAF.a, practice = !!a.practice();
-  if (first) { OPAF.y = OPAF.lastY; OPAF.kb = false; OPAF.was = a.kbSave ? a.kbSave() : null; }
+  if (first) { OPAF.y = OPAF.lastY; OPAF.kb = a.kbFirst ? !!a.kbFirst() : false; OPAF.was = a.kbSave ? a.kbSave() : null; }
   if (!ofArrange(a)) { if (!first) ofExit(); return; }
   OPAF.a = a; OPAF.on = true; OPAF.practice = practice;
   const html = document.documentElement; html.classList.add('opa-focus'); html.classList.toggle('opa-kb', OPAF.kb); html.classList.toggle('opa-practice', practice);
