@@ -172,7 +172,7 @@
   }
   let turn = 0;
   function open(t, d, i){
-    run = { t, d, i }; keep(); clean(); bar();
+    run = { t, d, i }; keep(); setTrack(t); shown = d; clean(); bar();
     const [, , , , sec, how] = items(t)[list(t, d)[i]], mine = ++turn;
     // Always set out from the challenge page, as from the list: going straight from one section's player to the next
     // could leave the last exercise's screen standing.
@@ -215,7 +215,7 @@
     if (i > 0) open(t, d, i - 1);
     else if (d > 0) open(t, d - 1, list(t, d - 1).length - 1);
   }
-  function stop(){ turn++; run = null; keep(); bar(); if (location.hash === '#challenge') render(); }
+  function stop(){ turn++; run = null; shown = null; keep(); bar(); if (location.hash === '#challenge') render(); }
   // a finished round or video lights the Next button
   const ready = () => { const b = q('#chRun .ch-next'); if (b) b.classList.add('ready'); };
   const saved = window.opaRoundSave;
@@ -225,7 +225,7 @@
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('[data-chgo],[data-chday],[data-chtrack],[data-chnext],[data-chprev],[data-chplan],[data-chstop],[data-chleave],#hmChal'); if (!t) return;
     if (t.id === 'hmChal') { shown = null; return; }
-    if (t.dataset.chgo) { const [d, i] = t.dataset.chgo.split(':').map(Number); shown = null; open(track(), d, i); }
+    if (t.dataset.chgo) { const [d, i] = t.dataset.chgo.split(':').map(Number); open(track(), d, i); }
     else if (t.dataset.chtrack) { setTrack(Number(t.dataset.chtrack)); shown = null; render(); home(); const b = q('.ch-tr.on'); if (b) b.focus({ preventScroll: true }); }
     else if (t.dataset.chday) { shown = Number(t.dataset.chday); render(); const c = q('#chCard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     else if (t.hasAttribute('data-chnext')) next();
@@ -246,7 +246,7 @@
   // the phone's or browser's own Back, out of an exercise: the same place
   addEventListener('hashchange', () => {
     const h = location.hash;
-    if (run && run.at && h !== run.at && (h === '' || h === '#home' || h === run.sec || h.startsWith('#step-'))) { delete run.at; keep(); location.replace('#challenge'); }
+    if (run && run.at && h !== run.at && (h === '' || h === '#home' || h === run.sec || h.startsWith('#step-'))) { turn++; delete run.at; keep(); clean(); location.replace('#challenge'); }
   });
   addEventListener('hashchange', home);
   window.opaChal = { render, home, days: DAYS, list, items, minutes: mins };
