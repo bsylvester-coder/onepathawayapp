@@ -2458,7 +2458,7 @@ html.lv-list .rh-walk .kp{display:block}
 #earDrill.held :is(#earBtns,.ear-kb){opacity:.4;pointer-events:none}
 .rh-pick:has(>.sec-pp){flex-direction:column;align-items:center;gap:10px}
 .rh-pick>.sec-pp{width:min(420px,100%)}
-#pgpBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#pgpBox[hidden]{display:none}#pgpBox>.sec-pp{width:min(420px,100%)}#pgpSay{margin:0}#pgpSay:empty{display:none}
+#pgpBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#pgpBox[hidden]{display:none}#pgpBox>.sec-pp{width:min(420px,100%)}#pgpSay{margin:0}#pgpSay:empty{display:none}.sec-pp[hidden]{display:none!important}
 #earTime{font:700 15px Montserrat,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .ng-drill>.ng-drill-head{display:none}
 .xh-step{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -14096,6 +14096,17 @@ const NK_LEVELS = [
 const NK_N = 10;
 const NK = { lv: 0, run: null, input: 'tap', key: false };
 window.NK = NK;
+// Learn, Practice, Play in the Warm-Up Zone games and Name the Key (Bryant, Dec 29: "That learn, practice, play should be in
+// every section"). Learn: the levels. A level opens in Practice, with no stars and no best. Play: the round that counts.
+const WU = { how: 'practice' };
+const WU_WORDS = ['No stars, take your time', 'A round that counts, for stars'];
+const wuTabs = (tab, g) => modeTabs(tab, WU_WORDS, k => 'data-wutab="' + k + '" data-wufor="' + g + '"');
+function wuTabsDraw(g, on){
+  const x = xhBox(g); if (!x) return;
+  let bar = x.querySelector('.sec-pp');
+  if (!bar) { bar = document.createElement('div'); bar.className = 'lpp-bar sec-pp'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Learn, Practice, Play'); x.querySelector('.lvline').after(bar); }
+  bar.hidden = !on; bar.innerHTML = wuTabs(WU.how, g);
+}
 try { const v = localStorage.getItem('nkIn'); if (['tap', 'midi', 'mic'].includes(v)) NK.input = v; } catch (e) {}
 // Bryant (Dec 16): the student can also play the lit key in, on a keyboard that's connected (MIDI) or on their own
 // piano through the microphone. Any octave counts; the name buttons always work too.
@@ -14127,7 +14138,7 @@ function nkRender(){
   const host = nkEl('nkLevels'); if (!host) return;
   const d = nkGet();
   host.innerHTML = lvCard('Name the Key', 'A key lights up, tap its name', '#d9628f',
-    NK_LEVELS.map((L, i) => lvRow('data-nklv="' + i + '"', i, L.t, L.t, d[i] ? 'Best ' + d[i] + '%' : '', d[i] ? d[i] / 100 : 0)), { kick: 'Know your keys' });
+    NK_LEVELS.map((L, i) => lvRow('data-nklv="' + i + '"', i, L.t, L.t, d[i] ? 'Best ' + d[i] + '%' : '', d[i] ? d[i] / 100 : 0)), { kick: 'Know your keys', extra: modeBar(wuTabs('learn', 'nk')) });
   if (!NK.run) nkEl('nkGame').hidden = true;
 }
 function nkStart(lv){
@@ -14135,7 +14146,7 @@ function nkStart(lv){
   NK.run = { lv, lo, hi: lo + (L.two ? 24 : 12), done: 0, right: 0, wrong: 0, t0: performance.now(), m: null, missed: false, lock: false, peek: NK.key, log: [] };
   nkEl('nkKeyOn').checked = NK.key;
   nkEl('nkGame').hidden = false; nkEl('nkDone').hidden = true; nkEl('nkAns').hidden = false;
-  nkEl('nkTitle').textContent = 'Name the Key'; xhLevel('nk', lv, L.t, NK_LEVELS.length);
+  nkEl('nkTitle').textContent = 'Name the Key'; xhLevel('nk', lv, L.t, NK_LEVELS.length); wuTabsDraw('nk', true);
   const ans = nkEl('nkAns'), pcs = L.names === 'white' ? [0, 2, 4, 5, 7, 9, 11] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   ans.className = 'ng-letters nk-ans' + (pcs.length === 12 ? ' twelve' : '') + (L.names === 'both' ? ' both' : '');
   ans.innerHTML = pcs.map(pc => '<button type="button" data-nkpc="' + pc + '">' + nkName(pc, L.names).replace('/', '<br>') + '</button>').join('');
@@ -14184,8 +14195,9 @@ function nkPick(pc, btn, played){
 }
 function nkFinish(){
   const r = NK.run, L = NK_LEVELS[r.lv], score = Math.round(100 * r.right / NK_N), secs = (performance.now() - r.t0) / 1000;
-  const d = nkGet(), best = r.peek ? (d[r.lv] || 0) : Math.max(d[r.lv] || 0, score);
-  if (!r.peek) { d[r.lv] = best; try { localStorage.setItem(nkKey(), JSON.stringify(d)); } catch (e) {}
+  const practice = WU.how === 'practice', d = nkGet(), best = r.peek || practice ? (d[r.lv] || 0) : Math.max(d[r.lv] || 0, score);
+  if (practice && !r.peek) try { opaRoundSave('key-names', 'Level ' + (r.lv + 1) + ': ' + L.t + ', practice', score, 100, { seconds: Math.round(secs), wrong: r.wrong }); } catch (e) {}
+  if (!r.peek && !practice) { d[r.lv] = best; try { localStorage.setItem(nkKey(), JSON.stringify(d)); } catch (e) {}
     try { opaRecord('key-names', 'Level ' + (r.lv + 1) + ': ' + L.t, score, 100, { seconds: Math.round(secs), wrong: r.wrong }); } catch (e) {} }
   if (r.right >= NK_N) opaCelebrate(); // 10 out of 10, answer key or not
   NK.run = null; try { lppMicOff(); } catch (e) {}
@@ -14195,14 +14207,23 @@ function nkFinish(){
     (x.tries.length ? '<span class="no">You said ' + x.tries.map(pc => nkName(pc, L.names)).join(', ') + '</span>' : '<span class="ok">Right first time</span>') + '</li>').join('') + '</ol>';
   nkEl('nkDone').hidden = false;
   nkEl('nkDone').innerHTML = '<div class="nk-score">' + score + '%</div><p class="label" style="margin:0">' + r.right + ' of ' + NK_N + ' right the first time, in ' + secs.toFixed(1) + ' seconds. ' +
-    (r.peek ? 'The answer key was on, so this was a practice round: no stars, and it isn\'t saved.' : '★'.repeat(stars) + '☆'.repeat(3 - stars) + (best > score ? ' Your best: ' + best + '%.' : '')) + '</p>' +
+    (r.peek ? 'The answer key was on, so this was a practice round: no stars, and it isn\'t saved.' : practice ? 'Practice round done. Tap Play to earn stars.' : '★'.repeat(stars) + '☆'.repeat(3 - stars) + (best > score ? ' Your best: ' + best + '%.' : '')) + '</p>' +
     '<div class="row"><button type="button" data-nkagain="' + r.lv + '">Try again</button>' + (next ? '<button type="button" data-nkagain="' + (r.lv + 1) + '">Next level</button>' : '') + '</div>' + review;
   nkRender(); nkEl('nkGame').hidden = false;
 }
 function nkStop(){ NK.run = null; try { lppMicOff(); } catch (e) {} nkEl('nkGame').hidden = true; nkRender(); }
 document.addEventListener('click', e => {
   if (!e.target.closest) return;
-  const lv = e.target.closest('[data-nklv]'); if (lv) { nkStart(Number(lv.dataset.nklv)); return; }
+  const lv = e.target.closest('[data-nklv]'); if (lv) { WU.how = 'practice'; nkStart(Number(lv.dataset.nklv)); return; }
+  const tab = e.target.closest('[data-wutab]');
+  if (tab) {
+    const v = tab.dataset.wutab, g = tab.dataset.wufor;
+    if (v === 'learn') { if (g === 'gm') gmStop(); else nkStop(); window.scrollTo(0, 0); return; }
+    WU.how = v;
+    if (g === 'gm') { if (GM.run) gmOpen(GM.run.G.id, GM.run.lv); return; }
+    const d = nkGet(), nx = NK_LEVELS.findIndex((L, i) => !d[i]);
+    nkStart(NK.run || !nkEl('nkGame').hidden ? NK.lv : Math.max(0, nx)); return;
+  }
   const b = e.target.closest('[data-nkpc]'); if (b) { nkAnswer(b); return; }
   const a = e.target.closest('[data-nkagain]'); if (a) { nkStart(Number(a.dataset.nkagain)); return; }
   if (e.target.closest('#nkStop')) { nkStop(); return; }
@@ -14688,7 +14709,7 @@ function gmOpen(id, lv){
   gmEl('libFirst').classList.add('gm-on');
   const box = gmEl('gmGame'); box.hidden = false; box.style.setProperty('--c', G.c);
   gmEl('gmTitle').textContent = G.t;
-  xhLevel('gm', lv, L.t, G.levels.length);
+  xhLevel('gm', lv, L.t, G.levels.length); wuTabsDraw('gm', !(G.free || L.free));
   gmLvs(); gmEl('gmDone').hidden = true; ['gmAsk', 'gmStage', 'gmFeed'].forEach(i => { gmEl(i).hidden = false; });
   gmEl('gmMidi').hidden = !G.midi; try { qbKb(); } catch (e) {}
   gmFeed('');
@@ -14708,15 +14729,16 @@ QB_BACK.gm = () => { const r = GM.run; if (!r || r.lock) return; const c = qbBac
 const gmRoundName = (G, lv) => G.t + ', level ' + (lv + 1) + ': ' + G.levels[lv].t;
 function gmFinish(){
   const r = GM.run, G = r.G, secs = Math.round((performance.now() - r.t0) / 1000), score = r.total ? (r.first >= r.total ? 100 : Math.min(99, Math.round(100 * r.first / r.total))) : 0, before = (gmGet()[G.id] || {})[r.lv] || 0;
+  const practice = WU.how === 'practice' && !(G.free || r.L.free);
   r.tok++; r.lock = true; r.over = true;
-  gmPut1(d => { d[G.id] = d[G.id] || {}; d[G.id][r.lv] = Math.max(before, score, 1); });
+  if (!practice) gmPut1(d => { d[G.id] = d[G.id] || {}; d[G.id][r.lv] = Math.max(before, score, 1); });
   qbOff('gm'); ['gmAsk', 'gmStage', 'gmFeed'].forEach(i => { gmEl(i).hidden = true; });
   const stars = lvStars(score / 100), next = r.lv + 1 < G.levels.length;
   gmEl('gmDone').hidden = false;
-  gmEl('gmDone').innerHTML = '<div class="nk-score">' + score + '%</div><div class="gm-star" aria-label="' + stars + ' of 3 stars">' + '★'.repeat(stars) + '<span style="opacity:.25">' + '★'.repeat(3 - stars) + '</span></div><p class="opa-sc">' + r.first + ' of ' + r.total + ' right the first time</p><div class="gm-acts">' +
+  gmEl('gmDone').innerHTML = (practice ? '<div class="nk-score">' + r.first + ' of ' + r.total + '</div><p>Practice round done, right the first time. Tap Play to earn stars.</p>' : '<div class="nk-score">' + score + '%</div><div class="gm-star" aria-label="' + stars + ' of 3 stars">' + '★'.repeat(stars) + '<span style="opacity:.25">' + '★'.repeat(3 - stars) + '</span></div><p class="opa-sc">' + r.first + ' of ' + r.total + ' right the first time</p>') + '<div class="gm-acts">' +
     (next ? '<button type="button" class="main" data-gmlv="' + (r.lv + 1) + '">Next: ' + G.levels[r.lv + 1].t + '</button>' : '') + '<button type="button" class="' + (next ? 'quiet' : 'main') + '" data-gmlv="' + r.lv + '">' + (G.free ? 'Back to my tune' : 'Play again') + '</button><button type="button" class="quiet" data-gmall>All games</button></div>';
   gmLvs();
-  try { opaRecord('first-steps', gmRoundName(G, r.lv), score, 100, { seconds: secs, wrong: r.wrong }); } catch (e) {}
+  try { if (practice) opaRoundSave('first-steps', gmRoundName(G, r.lv) + ', practice', score, 100, { seconds: secs, wrong: r.wrong }); else opaRecord('first-steps', gmRoundName(G, r.lv), score, 100, { seconds: secs, wrong: r.wrong }); } catch (e) {}
 }
 function gmStop(){ gmDragEnd(true); if (GM.run) GM.run.tok++; GM.run = null; try { opaCutAll(); } catch (e) {} qbOff('gm'); gmEl('gmGame').hidden = true; gmEl('gmStage').innerHTML = ''; gmEl('libFirst').classList.remove('gm-on'); gmHome(); }
 // a key, from the screen or a connected keyboard. Any octave counts.
@@ -14789,7 +14811,7 @@ document.addEventListener('pointercancel', e => gmDrop(e, true));
 document.addEventListener('contextmenu', e => { if (GM.run && e.target.closest && e.target.closest('#gmGame')) e.preventDefault(); }); // a long press is a slow drag, not a menu
 document.addEventListener('click', e => {
   if (!e.target.closest) return; const q = s => e.target.closest(s);
-  const op = q('[data-gmopen]'); if (op) { gmOpen(op.dataset.gmopen); return; }
+  const op = q('[data-gmopen]'); if (op) { WU.how = 'practice'; gmOpen(op.dataset.gmopen); return; }
   if (!q('#gmGame')) return;
   if (q('#gmStop') || q('[data-gmall]')) { gmStop(); window.scrollTo(0, 0); return; }
   const lv = q('[data-gmlv]'); if (lv) { gmOpen(GM.run.G.id, Number(lv.dataset.gmlv)); return; }
