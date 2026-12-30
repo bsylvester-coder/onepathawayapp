@@ -10088,7 +10088,8 @@ const NG_RANGE = { treble: [60, 84], bass: [36, 60], grand: [36, 84] };
 function ngRounds(){ try { const v = Number(localStorage.getItem('ngRounds')); return [10, 20, 30].includes(v) ? v : 10; } catch (e) { return 10; } }
 const NG_INT_NAMES = { 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7: '7th', 8: 'Octave' };
 // Twelve interval levels (Bryant, Dec 16: "the intervals, let's break it down into 12"), small steps, mixing back in
-const NG_INT_LEVELS = [[2, 3], [3, 4], [2, 3, 4], [4, 5], [3, 5], [2, 3, 4, 5], [5, 6], [6, 7], [2, 3, 4, 5, 6], [7, 8], [5, 6, 7, 8], [2, 3, 4, 5, 6, 7, 8]];
+// Levels 1 to 3 (Bryant, Dec 29): "only minor seconds and major seconds", then minor and major thirds, then all of them together.
+const NG_INT_LEVELS = [[2], [3], [2, 3], [4, 5], [3, 5], [2, 3, 4, 5], [5, 6], [6, 7], [2, 3, 4, 5, 6], [7, 8], [5, 6, 7, 8], [2, 3, 4, 5, 6, 7, 8]];
 // How an interval is named (NG.ask). Bryant (Dec 27) asked for minor and major thirds, and (Dec 28, on a call) for every
 // interval: "I need to specify perfect fourth, perfect fifth ... Right now, it's just giving the distance, but not the
 // quality. And we want to have both", with "an option where we can turn it off and on ... practicing just the distance
@@ -10096,14 +10097,18 @@ const NG_INT_LEVELS = [[2, 3], [3, 4], [2, 3, 4], [4, 5], [3, 5], [2, 3, 4, 5], 
 // name. 'both': two rows, distance and quality, with augmented and diminished too. The levels are the same ones in every
 // way of naming, so their stars are shared (ngKey).
 const NG_FULL_QUALS = { 2: ['m', 'M'], 3: ['m', 'M'], 4: ['P'], 5: ['P'], 6: ['m', 'M'], 7: ['m', 'M'], 8: ['P'] };
-const ngBare = () => NG.ask === 'dist' || NG.ask === 'full';
-const ngQualsFor = n => NG.ask === 'full' ? NG_FULL_QUALS[n] : NG_QUALS[n];
-const ngIntSaid = t => (NG.ask !== 'dist' ? NG_QUAL_NAMES[t.q] + ' ' : '') + NG_INT_NAMES[t.n].toLowerCase();
+// A level with one distance (2nds, or 3rds) has nothing to tell apart by distance, so it asks for the full name
+const ngAsk = () => NG.ask === 'dist' && NG.pat === 'intervals' && NG_INT_LEVELS[NG.level] && NG_INT_LEVELS[NG.level].length === 1 ? 'full' : NG.ask;
+// Levels 1 to 3 are minor and major only, whichever way they are named
+const ngLevelQuals = n => NG.level < 3 ? NG_FULL_QUALS[n] : NG_QUALS[n];
+const ngBare = () => ngAsk() === 'dist' || ngAsk() === 'full';
+const ngQualsFor = n => ngAsk() === 'full' ? NG_FULL_QUALS[n] : ngLevelQuals(n);
+const ngIntSaid = t => (ngAsk() !== 'dist' ? NG_QUAL_NAMES[t.q] + ' ' : '') + NG_INT_NAMES[t.n].toLowerCase();
 // the answers for these distances: [distance, quality or '', the name in full]
-const ngAnswers = ns => ns.flatMap(n => NG.ask === 'full' ? NG_FULL_QUALS[n].map(q => [n, q, NG_QUAL_NAMES[q] + ' ' + NG_INT_NAMES[n].toLowerCase()]) : [[n, '', NG_INT_NAMES[n]]]);
+const ngAnswers = ns => ns.flatMap(n => ngAsk() === 'full' ? NG_FULL_QUALS[n].map(q => [n, q, NG_QUAL_NAMES[q] + ' ' + NG_INT_NAMES[n].toLowerCase()]) : [[n, '', NG_INT_NAMES[n]]]);
 // a level's intervals in a few words for its card: "Minor and major 2nd, 3rd, perfect 4th"
 function ngIntCap(ns){
-  if (NG.ask !== 'full' && NG.ask !== 'both') return ns.map(n => NG_INT_NAMES[n]).join(', ');
+  if (NG.ask !== 'full' && NG.ask !== 'both' && ns.length > 1) return ns.map(n => NG_INT_NAMES[n]).join(', ');
   if (ns.length > 3) return 'Every interval, ' + NG_INT_NAMES[ns[0]] + ' to ' + NG_INT_NAMES[ns[ns.length - 1]].toLowerCase(); // these levels run without a gap
   const say = f => ns.filter(n => !!NG_PERFECT[n] === f).map(n => NG_INT_NAMES[n].toLowerCase()).join(', '), mm = say(false), pf = say(true);
   return mm ? 'Minor and major ' + mm + (pf ? ', perfect ' + pf : '') : 'Perfect ' + pf;
@@ -10432,7 +10437,10 @@ let ncGot = false;
 function ncLoad(){ if (ncGot || !ncOn()) return; ncGot = true; Object.keys(NC_WORD).forEach(m => { new Image().src = ncSrc(Number(m)); }); }
 // Notes and Intervals can show the question on the staff, on a piano keyboard, or both.
 // The keyboard covers the clef's whole range (C4 to C6 treble, C2 to C4 bass, C2 to C6 grand staff) with C marked on each octave.
-function ngView(){ try { const v = localStorage.getItem('ngView'); return ['staff', 'piano', 'both'].includes(v) ? v : 'staff'; } catch (e) { return 'staff'; } }
+// Intervals keeps its own choice and starts on Both, like Chords (Bryant, Dec 29: "where did the keyboard visual go"): the
+// Show on switch is out of reach once a round starts, so a Staff picked for Notes must not hide the keys here
+const ngViewKey = () => NG.pat === 'intervals' ? 'ngViewInt' : 'ngView';
+function ngView(){ const d = NG.pat === 'intervals' ? 'both' : 'staff'; try { const v = localStorage.getItem(ngViewKey()); return ['staff', 'piano', 'both'].includes(v) ? v : d; } catch (e) { return d; } }
 function ngShowSVG(notes){
   if (ngIsChord()) return ngChordStaffSVG(NG.target) + ngKeysSVG(NG.target ? NG.target.keys : null);
   const v = ngView(), [lo, hi] = NG_RANGE[NG.clef];
@@ -10455,8 +10463,8 @@ function ngButtons(){
   const L = document.getElementById('ngLetters');
   const naming = ngIsInt() && NG.mode === 'name', ints = naming ? ngPool().ints : [];
   // only the intervals and qualities this level can ask about get a button
-  const quals = Object.keys(NG_QUAL_NAMES).filter(q => ints.some(n => NG_QUALS[n].includes(q)));
-  const want = ngIsChord() ? 'chords:' + ngPool().chords.join() : naming ? NG.ask + ':' + ints.join() : 'letters';
+  const quals = Object.keys(NG_QUAL_NAMES).filter(q => ints.some(n => ngLevelQuals(n).includes(q)));
+  const want = ngIsChord() ? 'chords:' + ngPool().chords.join() : naming ? ngAsk() + ':' + ints.join() + ':' + quals.join() : 'letters';
   if (L.dataset.kind !== want && ngIsChord()) {
     // only the chord types in this level, so the choice stays fair
     L.dataset.kind = want;
@@ -10475,7 +10483,7 @@ function ngButtons(){
     const dist = each.map(([n, q, name]) => '<button type="button" data-int="' + n + '"' + (q ? ' data-iq="' + q + '" aria-label="' + name + '"' : '') + ngIntStyle(n, q) + '>' + (q ? '<small>' + NG_QUAL_NAMES[q] + '</small>' : '') + NG_INT_NAMES[n] + '</button>').join('');
     const qual = quals.map(q => '<button type="button" data-qual="' + q + '" aria-label="' + NG_QUAL_NAMES[q] + '"' + ngAnsStyle(NG_QUAL_ANS[q][1]) + '>' + NG_QUAL_ANS[q][0] + '</button>').join('');
     L.innerHTML = !naming ? NG_LETTERS.map(l => '<button type="button" data-letter="' + l + '">' + l + '</button>').join('')
-      : ngBare() ? dist : NG.ask === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
+      : ngBare() ? dist : ngAsk() === 'qual' ? qual : qual + '<div class="ng-sep"></div>' + dist;
     // spread the buttons across the row when the level has only a few
     // --c: answers in a row on a phone, --cw: on a wider screen; a short last row sits in the middle
     L.style.setProperty('--c', { 5: 3, 6: 3 }[cnt] || Math.min(4, cnt)); L.style.setProperty('--cw', cnt > 8 ? 6 : cnt);
@@ -10622,13 +10630,13 @@ function ngNext(){
       const i = Math.floor(Math.random() * (nat.length - (n - 1)));
       const lo = nat[i], hiNat = nat[i + n - 1];
       let acc = 0, q = ngQualOf(n, hiNat - lo);
-      if (NG.ask !== 'dist') {
+      if (ngAsk() !== 'dist') {
         const qs = ngQualsFor(n), want = qs[Math.floor(Math.random() * qs.length)];
         acc = NG_BASE_SEMI[n] + ngQualShift(n, want) - (hiNat - lo);
         // no F flat or C flat (Bryant): those intervals stay natural
         if (Math.abs(acc) > 1 || hiNat + acc > top || (acc === -1 && [0, 5].includes(hiNat % 12))) { acc = 0; } else q = want;
       }
-      if (q === '?' || (NG.ask === 'full' && !NG_FULL_QUALS[n].includes(q))) continue; // every question has its button
+      if (q === '?' || (ngAsk() === 'full' && !NG_FULL_QUALS[n].includes(q))) continue; // every question has its button
       NG.target = { lo, hi: hiNat + acc, hiDia: ngDia(hiNat), acc, n, q };
       key = lo + ':' + (hiNat + acc);
     } while ((key === NG.prev || NG.target == null) && ++tries < 50);
@@ -10703,7 +10711,7 @@ function ngAnswer(a){
   const said = ngIntSaid(t) + ': ' + ngName(t.lo) + ' up to ' + hiName;
   if (NG.mode === 'name' && a.midi == null) {
     if (a.int == null && a.qual == null) return;
-    if (NG.ask === 'full') {
+    if (ngAsk() === 'full') {
       const all = NG_FULL_QUALS[a.int] || [], iq = a.iq || (all.length === 1 ? all[0] : ''); // typing 3 can't say which 3rd; 4 can only be perfect
       const b = iq && L.querySelector('[data-int="' + a.int + '"][data-iq="' + iq + '"]');
       if (!b) return;
@@ -10714,16 +10722,16 @@ function ngAnswer(a){
     if (a.int != null) NG.pickN = a.int;
     if (a.qual != null) NG.pickQ = a.qual;
     const btn = a.int != null ? L.querySelector('[data-int="' + a.int + '"]') : L.querySelector('[data-qual="' + a.qual + '"]');
-    if (NG.ask === 'both') {
+    if (ngAsk() === 'both') {
       // both rows: the picks wait until one of each is chosen
       L.querySelectorAll('.pick').forEach(b => { if ((a.int != null && b.dataset.int) || (a.qual != null && b.dataset.qual)) b.classList.remove('pick'); });
       if (btn) btn.classList.add('pick');
       if (NG.pickN == null || NG.pickQ == null) return;
     }
-    const okN = NG.ask === 'qual' || NG.pickN === t.n, okQ = NG.ask === 'dist' || NG.pickQ === t.q;
+    const okN = ngAsk() === 'qual' || NG.pickN === t.n, okQ = ngAsk() === 'dist' || NG.pickQ === t.q;
     if (okN && okQ) { L.querySelectorAll('.pick').forEach(b => b.classList.replace('pick', 'ok')); if (btn) btn.classList.add('ok'); ngRight(said.charAt(0).toUpperCase() + said.slice(1), [t.lo, t.hi]); }
     else {
-      const what = NG.ask === 'dist' ? 'Not a ' + NG_INT_NAMES[NG.pickN].toLowerCase() : NG.ask === 'qual' ? 'Not ' + NG_QUAL_NAMES[NG.pickQ].toLowerCase()
+      const what = ngAsk() === 'dist' ? 'Not a ' + NG_INT_NAMES[NG.pickN].toLowerCase() : ngAsk() === 'qual' ? 'Not ' + NG_QUAL_NAMES[NG.pickQ].toLowerCase()
         : (okN ? 'Right distance, wrong quality' : okQ ? 'Right quality, wrong distance' : 'Not ' + NG_QUAL_NAMES[NG.pickQ].toLowerCase() + ' ' + NG_INT_NAMES[NG.pickN].toLowerCase());
       L.querySelectorAll('.pick').forEach(b => b.classList.remove('pick'));
       ngWrong(btn, what + '. Try again.');
@@ -11130,7 +11138,7 @@ document.getElementById('libNotes').addEventListener('click', e => {
   if (e.target.closest('#ngPickGo')) { if ((NG.pick || []).length >= 2) ngOpen('chords', 0, NG.pick.slice()); return; }
   if (e.target.closest('#ngBack')) { ngShowHome(); return; }
   const rd = e.target.closest('[data-rounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.rounds); } catch (er) {} if (document.getElementById('ngDrill').hidden) { ngRender(); ngHome(); return; } document.getElementById('ngEnd').hidden = true; ngStart(); return; }
-  const vw = e.target.closest('[data-view]'); if (vw) { try { localStorage.setItem('ngView', vw.dataset.view); } catch (er) {} document.querySelectorAll('#libNotes [data-view]').forEach(b => b.classList.toggle('on', b === vw)); document.getElementById('ngStaff').innerHTML = ngShowSVG(NG.on ? NG.notes : null); return; }
+  const vw = e.target.closest('[data-view]'); if (vw) { try { localStorage.setItem(ngViewKey(), vw.dataset.view); } catch (er) {} document.querySelectorAll('#libNotes [data-view]').forEach(b => b.classList.toggle('on', b === vw)); document.getElementById('ngStaff').innerHTML = ngShowSVG(NG.on ? NG.notes : null); return; }
   const tm = e.target.closest('[data-timed]');
   if (tm) {
     NG.timed = tm.dataset.timed === '1'; try { localStorage.setItem('ngTimed', NG.timed ? '1' : '0'); } catch (er) {}
@@ -11174,7 +11182,7 @@ window.addEventListener('keydown', e => {
   if (document.getElementById('libNotes').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = (e.key || '').toUpperCase();
   if (ngIsChord()) return;
-  if (ngIsInt() && NG.mode === 'name') { if (NG.ask !== 'qual' && /^[2-8]$/.test(k)) { e.preventDefault(); ngAnswer({ int: Number(k) }); } return; }
+  if (ngIsInt() && NG.mode === 'name') { if (ngAsk() !== 'qual' && /^[2-8]$/.test(k)) { e.preventDefault(); ngAnswer({ int: Number(k) }); } return; }
   if (k.length === 1 && NG_LETTERS.includes(k)) { e.preventDefault(); ngAnswer({ letter: k }); }
 });
 // ===== Ear Training: a drone holds do; Listen names pitches heard, Sing sings the syllables shown =====
