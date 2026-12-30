@@ -15228,10 +15228,11 @@ function rhWord(L){
 function rhHome(){
   try { opaCutAll(); } catch (e) {}
   const home = document.getElementById('rhHome'); home.hidden = false;
-  home.innerHTML = '<div class="rh-list">' + lvCard('Hear the rhythm', 'Hear it, then name it', '#2fa3ac', rhTiles(), { kick: 'Use your ears', words: RH_LEVELS.map(rhWord) }) +
+  // Bryant (Dec 29): call and response (Tap the rhythm) first, then Add the beats, and the writing-down ones last
+  home.innerHTML = '<div class="rh-list">' + lvCard('Tap the rhythm', 'One hand or two', '#dc8040', tpTiles(), { kick: 'Use your hands', words: TP_LEVELS.map(rhWord) }) +
+    (window.abReady ? lvCard('Add the beats', 'How many beats do they make?', '#9a5cc4', abTiles(), { kick: 'Do the math', words: AB_WORDS }) : '') +
     lvCard('Write the counts', 'See it, then count it', '#3f7fd6', ctTiles(), { kick: 'Use your eyes', words: CT_LEVELS.map(rhWord) }) +
-    lvCard('Tap the rhythm', 'One hand or two', '#dc8040', tpTiles(), { kick: 'Use your hands', words: TP_LEVELS.map(rhWord) }) +
-    (window.abReady ? lvCard('Add the beats', 'How many beats do they make?', '#9a5cc4', abTiles(), { kick: 'Do the math', words: AB_WORDS }) : '') + '</div>';
+    lvCard('Hear the rhythm', 'Hear it, then name it', '#2fa3ac', rhTiles(), { kick: 'Use your ears', words: RH_LEVELS.map(rhWord) }) + '</div>';
   hlDraw(home);
   const ab = document.getElementById('abDrill'); if (ab && window.AB) { ab.hidden = true; window.AB.on = false; }
 }
