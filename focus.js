@@ -50,8 +50,9 @@ const OF_WAYS = [
     card: null,
     token(){ const p = typeof chordNow !== 'undefined' ? chordNow : null; return p && p !== PG && p !== TPA && p !== window.SONGS && p !== window.IMP && p.card && p.card.querySelector('.seq-staff') ? (this.card = p.card).id + ':' + p.gen : null; },
     view(){ return !!this.card && !this.card.closest('[hidden]'); }, result: () => false,
-    practice: () => false, title(){ return ofText(this.card.querySelector('h2,h3,.group-title')); },
-    keep(){ return { info: [], staff: [this.card.querySelector('.seq-staff')], after: [this.card.querySelector('.arp-now')], kbd: [this.card.querySelector('.kbox .kb')] }; },
+    practice: () => arppAlive() && ARPP.run.kind === 'wait', title(){ return ofText(this.card.querySelector('h2,h3,.group-title')); },
+    kbFirst: () => arppAlive() && !window.kbConnected, // Practice and Play on Sequences without a keyboard use the screen keys
+    keep(){ return { info: [], staff: [this.card.querySelector('.seq-staff')], after: [this.card.querySelector('.arp-now'), this.card.querySelector('#arppSay')], kbd: [this.card.querySelector('.kbox .kb')] }; },
     stop: () => stopChordPlayer() },
   { id: 'progressions',
     token: () => typeof chordNow !== 'undefined' && chordNow === PG ? 'pg' + PG.gen : null, view: () => location.hash === '#progplay', result: () => false,
