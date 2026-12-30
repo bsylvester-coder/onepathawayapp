@@ -78,14 +78,18 @@ canvas{display:block;width:100%;height:100%}
   if (!code) { tell('Copy the link again from the app: Options, Ecamm keys'); return; }
   var sb = window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'opa-keys-page' } });
   var ch = sb.channel('opa-keys-' + code);
-  // ?test=send plays three notes into the link from this page, to check the path without a piano
+  // ?test=send plays three notes into the link over a second connection, to check the path without a piano
   var sender = q.get('test') === 'send';
+  function testSend(){
+    var other = window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'opa-keys-test' } }).channel('opa-keys-' + code);
+    other.subscribe(function(s){ if (s === 'SUBSCRIBED') setInterval(function(){ other.send({ type: 'broadcast', event: 'k', payload: { d: [60, 63, 67], s: [], f: 1 } }); }, 1000); });
+  }
   ch.on('broadcast', { event: 'k' }, function(m){ show(m.payload); });
   ch.subscribe(function(s){
     if (s === 'SUBSCRIBED') {
       tell('Ready. Play in the app.', 6000);
       ch.send({ type: 'broadcast', event: 'hello', payload: {} });
-      if (sender) setInterval(function(){ ch.send({ type: 'broadcast', event: 'k', payload: { d: [60, 63, 67], s: [], f: 1 } }); }, 1000);
+      if (sender) { sender = false; testSend(); }
     } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') tell('Not connected. Trying again…');
   });
 })();
