@@ -5331,6 +5331,10 @@ rhMetroRows();
 try { drumLoad(); } catch (e) {}
 // MIDI keyboard input (Web MIDI): registers the keys you play and checks them against the families
 const midiState = { held: new Set(), access: null };
+// Bryant (Dec 30): the app can register a note late, so a right note that arrives up to OPA_LATE seconds after its time
+// still counts, for the note it was meant for (the oldest one still waiting for that key), never against the next one.
+const OPA_LATE = 3;
+window.opaAgain = false; // set while the microphone reports the same pitch struck again: it may score, but is never a mistake
 function midiNoteName(m){ return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
 function onMidiMessage(e){
   const [st, note, vel] = e.data;
@@ -8438,6 +8442,7 @@ tone = function(m, when, dur){
   try {
     const src = paSource();
     if (src) {
+      if (PA.tail) paScore(); // something new started: score the last play first
       if (!PA.on) { PA.on = true; PA.src = src; PA.label = paLabel(src) + paHand(); PA.exp = []; PA.played = [];
         PA.pgKey = typeof PG !== 'undefined' && chordNow === PG && !PG.jam && !paHand().replace(/, (right|left) hand only/, '') ? PG.key : null; }
       if (!PA.exp.some(e => e.m === m && Math.abs(e.t - when) < 0.01)) PA.exp.push({ m, pc: ((m % 12) + 12) % 12, t: when, d: dur || 0.3, hit: false });
@@ -8447,16 +8452,18 @@ tone = function(m, when, dur){
   return paTone0(m, when, dur);
 };
 function paMidi(m){
-  if (!PA.on || !paSource()) return;
+  if (!PA.on || !(paSource() || PA.tail)) return;
   const a = audio(), t = a.currentTime - (a.outputLatency || 0), pc = ((m % 12) + 12) % 12;
-  let best = null, bd = 1e9;
+  let best = null, bd = 1e12;
   PA.exp.forEach(e => {
-    if (e.pc !== pc) return;
+    if (e.pc !== pc || (PA.tail && e.t > PA.stopT)) return;
     const d = t - e.t;
-    if (d < -0.25 || d > Math.max(0.3, Math.min(e.d, 0.6))) return;
-    const s = Math.abs(d) + (e.hit ? 0.5 : 0);
+    // a note still waiting can be up to OPA_LATE late (the key itself before its octave, then the oldest); one already played only right beside it
+    if (d < -0.25 || d > (e.hit ? Math.max(0.3, Math.min(e.d, 0.6)) : OPA_LATE)) return;
+    const s = e.hit ? 2e9 + Math.abs(d) : (e.m === m ? 0 : 1e9) + e.t;
     if (s < bd) { bd = s; best = e; }
   });
+  if (!best && PA.tail) return; // playing after the music stopped is not a mistake
   let ok = false, want = null;
   if (best) { ok = true; if (!best.hit) { best.hit = true; best.off = t - best.t; } }
   else {
@@ -8481,12 +8488,21 @@ function paShow(){
 }
 function paHide(){ const b = document.getElementById('paBox'); if (b) b.hidden = true; }
 function paEnd(){
+  if (!PA.on || PA.tail) return;
+  const now = audio().currentTime;
+  // the last notes can still arrive late: the score waits for them
+  if (PA.src !== 'tprun' && PA.played.length && PA.exp.some(e => !e.hit && e.t <= now - 0.05 && now - e.t < OPA_LATE)) { PA.stopT = now; PA.tail = setTimeout(paScore, OPA_LATE * 1000); return; }
+  PA.stopT = now; paScore();
+}
+function paScore(){
+  clearTimeout(PA.tail); PA.tail = null;
   if (!PA.on) return;
   PA.on = false;
-  const src = PA.src, played = PA.played, stopT = audio().currentTime;
+  const src = PA.src, played = PA.played, stopT = PA.stopT;
   PA.hideT = setTimeout(paHide, 2500);
   if (src === 'tprun' || played.length < 4) return; // the Paths steps give their own score
-  const from = played[0].t - 0.3, exp = PA.exp.filter(e => e.t >= from && e.t <= stopT - 0.05).sort((x, y) => x.t - y.t);
+  // from the first note you were playing along with, even when it arrived late
+  const from = Math.min(played[0].t - 0.3, ...PA.exp.filter(e => e.hit).map(e => e.t)), exp = PA.exp.filter(e => e.t >= from && e.t <= stopT - 0.05).sort((x, y) => x.t - y.t);
   if (!exp.length) return;
   // notes that sound together make one moment; each moment counts for the share of its notes you played
   const moments = [];
@@ -12814,9 +12830,12 @@ function lppTick(r){
   if (b >= -0.5 && !r.started) { r.started = true; changed = true; }
   const cur = Math.max(0, Math.min(N - 1, Math.round(b)));
   if (r.started && cur !== r.cur) { r.cur = cur; changed = true; lppKb(); }
-  for (let i = 0; i < N && i < b - 0.55; i++) if (!r.res[i]) { r.res[i] = 'miss'; changed = true; }
+  const late = Math.max(0.55, OPA_LATE / r.beat);
+  for (let i = 0; i < N && i < b - late; i++) if (!r.res[i]) { r.res[i] = 'miss'; changed = true; }
   if (changed) lppStrip();
-  if (b >= N - 0.4) lppFinish(r);
+  // the round waits for the last notes as long as a late one can still count
+  let all = true; for (let i = 0; i < N; i++) if (r.res[i] !== 'ok' && r.res[i] !== 'near') { all = false; break; }
+  if (b >= N - 0.4 && (all || b >= N - 1 + late + 0.05)) lppFinish(r);
 }
 function lppLight(m, cls){
   LPP.lit = { m, cls }; lppKb();
@@ -12835,57 +12854,93 @@ function lppInput(m, lat){
   if (window.opaPaused) return;
   if (window.SONGS && SONGS.run) return SONGS.input(m, lat);
   if (window.IMP && IMP.run) return IMP.input(m, lat);
-  if (window.NK && NK.run) return nkPlayed(m);
+  if (window.NK && NK.run) return window.opaAgain ? undefined : nkPlayed(m);
   if (window.FS && FS.run) return fsInput(m, lat);
   const r = LPP.run; if (lppViewHidden()) return;
   if (!r) { if (LPP.tab) lppLight(m, 'dn'); return; }
   if (r.notes[0] && r.notes[0].ch) return lppChordIn(r, m, lat);
-  if (r.kind === 'wait' && !r.done && lppPartner(r, m)) { lppLight(m, 'hit'); return; }
-  if (r.kind === 'wait') { if (!r.done) { const ok = lppMatch(m, r.notes[r.at]); lppMark(r, r.notes[r.at], ok); lppLight(m, ok ? 'hit' : 'bad'); } }
-  else if (r.t0 != null) { const ib = Math.round((audio().currentTime - lat - r.t0) / r.beat); if (ib >= 0 && ib < r.notes.length) { const ok = lppMatch(m, r.notes[ib]); lppMark(r, r.notes[ib], ok); lppLight(m, ok ? 'hit' : 'bad'); } else lppLight(m, 'dn'); }
-  if (r.kind === 'wait') return lppWaitNote(r, m);
-  if (r.t0 == null) return;
-  const b = (audio().currentTime - lat - r.t0) / r.beat, i = Math.round(b);
-  if (i < 0 || i >= r.notes.length) return;
-  const off = Math.abs(b - i) * r.beat, win = 0.18 * r.beat + 0.07 + (lat ? 0.05 : 0), prev = r.res[i];
-  if (lppMatch(m, r.notes[i])) { if (!prev || prev === 'miss') r.res[i] = off <= win ? 'ok' : 'near'; else if (prev === 'no') r.res[i] = 'near'; }
-  else { r.wrong++; if (!prev) r.res[i] = 'no'; }
-  lppStrip();
+  if (r.kind === 'wait') {
+    if (r.done) return;
+    // the other hand's note, or the note just played arriving again, is not a mistake on the next one
+    const last = r.at > 0 && performance.now() - (r.stepT || 0) < OPA_LATE * 1000 ? r.notes[r.at - 1] : null;
+    if (lppPartner(r, m) || (last && !lppMatch(m, r.notes[r.at]) && lppMatch(m, last))) { lppLight(m, 'hit'); return; }
+    const ok = lppMatch(m, r.notes[r.at]); if (!ok && window.opaAgain) return;
+    lppMark(r, r.notes[r.at], ok); lppLight(m, ok ? 'hit' : 'bad'); return lppWaitNote(r, m);
+  }
+  if (r.t0 != null) lppTimedNote(r, m, lat);
+}
+// Play in time: the key goes to the oldest step still waiting for it, up to OPA_LATE seconds late
+function lppTimedNote(r, m, lat){
+  const b = (audio().currentTime - lat - r.t0) / r.beat, N = r.notes.length, near = Math.round(b);
+  if (near < 0) { lppLight(m, 'dn'); return; }
+  const open = k => !r.res[k] || r.res[k] === 'miss' || r.res[k] === 'no';
+  const lo = Math.max(0, Math.ceil(b - OPA_LATE / r.beat)), hi = Math.min(N - 1, near);
+  r.used = r.used || {};
+  // both hands: the second hand of a step already counted
+  for (let k = lo; k <= hi; k++) { const x = r.notes[k], u = r.used[k]; if (u && x.m2 != null && lppMatch(m, x)) { const is2 = lppPcEq(m, x.m2) && (m === x.m2 || LPP.input === 'mic'); if (is2 !== u.two) { delete r.used[k]; lppLight(m, 'hit'); return; } } }
+  let j = -1; for (let k = lo; k <= hi; k++) if (open(k) && lppMatch(m, r.notes[k])) { j = k; break; }
+  if (j >= 0) {
+    const x = r.notes[j], early = (j - b) * r.beat > 0.18 * r.beat + 0.07 + (lat ? 0.05 : 0);
+    r.res[j] = r.res[j] === 'no' || early ? 'near' : 'ok';
+    if (x.m2 != null) r.used[j] = { two: lppPcEq(m, x.m2) && (m === x.m2 || LPP.input === 'mic') };
+    lppMark(r, x, true); lppLight(m, 'hit'); lppStrip(); return;
+  }
+  if (near < N && lppMatch(m, r.notes[near])) { lppLight(m, 'hit'); return; } // the same note pressed again
+  if (near >= N || window.opaAgain) { lppLight(m, 'dn'); return; }
+  let w = -1; for (let k = lo; k <= hi; k++) if (open(k)) { w = k; break; }
+  r.wrong++; if (w >= 0) { if (!r.res[w]) r.res[w] = 'no'; lppMark(r, r.notes[w], false); }
+  lppLight(m, 'bad'); lppStrip();
 }
 // A key while a Paths step runs: a chord counts once all its notes are down (any octave, as with the scale names on
 // the chords); in Play they have to land within about half a beat of each other, in Practice within a second and a half.
 function lppChordIn(r, m, lat){
-  const now = audio().currentTime - (lat || 0), i = r.kind === 'wait' ? r.at : r.t0 == null ? -1 : Math.round((now - r.t0) / r.beat), want = r.notes[i];
-  if (!want || r.done) { lppLight(m, 'dn'); return; }
-  const pc = ((m % 12) + 12) % 12;
-  // the left hand's note landing just after the right hand finished the chord before belongs to that chord (unless it is
+  const now = audio().currentTime - (lat || 0), timed = r.kind !== 'wait';
+  if (r.done || (timed && r.t0 == null)) { lppLight(m, 'dn'); return; }
+  const b = timed ? (now - r.t0) / r.beat : 0, near = timed ? Math.round(b) : r.at, pc = ((m % 12) + 12) % 12;
+  // the chords still waiting for notes: in Practice the current one, in Play any that came due in the last OPA_LATE seconds
+  const open = [];
+  if (timed) { for (let k = Math.max(0, Math.ceil(b - OPA_LATE / r.beat)); k <= Math.min(r.notes.length - 1, near); k++) if (!r.res[k] || r.res[k] === 'miss' || r.res[k] === 'no') open.push(k); }
+  else if (r.notes[r.at]) open.push(r.at);
+  const has = k => r.notes[k].ch.some(x => lppPcEq(x, m)), cands = open.filter(has);
+  const want = r.notes[cands.length ? cands[0] : open.length ? open[0] : near];
+  if (!want) { lppLight(m, 'dn'); return; }
+  // the left hand's note landing after the right hand finished the chord before belongs to that chord (unless it is
   // the very key this chord starts on, as from G/B down to G: that one is the right hand moving on)
-  { const d = r.lastDone; if (d && now - d.t < 0.6 && m < d.low && lppPcEq(m, d.top) && (m === d.lh || !want.ch.includes(m))) { r.lastDone = null; lppLight(m, 'hit'); return; } }
-  if (!want.ch.some(x => lppPcEq(x, m))) {
+  { const d = r.lastDone; if (d && now - d.t < OPA_LATE && m < d.low && lppPcEq(m, d.top) && (m === d.lh || !want.ch.includes(m))) { r.lastDone = null; lppLight(m, 'hit'); return; } }
+  if (!cands.length) {
+    const prev = timed ? (near >= 0 ? r.notes[near] : null) : r.at > 0 && now - (r.prevT || 0) < OPA_LATE ? r.notes[r.at - 1] : null;
+    if (prev && prev.ch.some(x => lppPcEq(x, m))) { lppLight(m, 'hit'); return; }
+    if (window.opaAgain || !open.length) { lppLight(m, 'dn'); return; }
     lppLight(m, 'bad'); r.wrong++;
-    if (r.kind === 'wait') { r.passWrong++; lppFeed(NAMES[pc] + ' isn\'t in ' + want.n + '. Play ' + want.ch.map(x => NAMES[((x % 12) + 12) % 12]).join(' ') + ' with fingers ' + want.f + '.', 'no'); }
-    else if (!r.res[i]) r.res[i] = 'no';
+    if (!timed) { r.passWrong++; lppFeed(NAMES[pc] + ' isn\'t in ' + want.n + '. Play ' + want.ch.map(x => NAMES[((x % 12) + 12) % 12]).join(' ') + ' with fingers ' + want.f + '.', 'no'); }
+    else if (!r.res[open[0]]) r.res[open[0]] = 'no';
     lppStrip(); return;
   }
   lppLight(m, 'hit');
-  r.held = r.held || {}; const h = r.held[i] = r.held[i] || {}, win = r.kind === 'wait' ? 1.5 : r.beat * 0.6;
-  h[pc] = now; Object.keys(h).forEach(k => { if (now - h[k] > win) delete h[k]; });
-  const hm = r.heldM = r.heldM || {}, hmi = hm[i] = hm[i] || {}; hmi[m] = now; Object.keys(hmi).forEach(x => { if (now - hmi[x] > win) delete hmi[x]; });
+  r.held = r.held || {}; const hm = r.heldM = r.heldM || {}, win = timed ? r.beat * 0.6 : OPA_LATE;
+  cands.forEach(k => {
+    const h = r.held[k] = r.held[k] || {}; h[pc] = now; Object.keys(h).forEach(p => { if (now - h[p] > win) delete h[p]; });
+    const hmk = hm[k] = hm[k] || {}; hmk[m] = now; Object.keys(hmk).forEach(x => { if (now - hmk[x] > win) delete hmk[x]; });
+  });
   try { lppPageLight(); } catch (e) {}
-  if (!want.ch.every(x => (((x % 12) + 12) % 12) in h)) return;
-  // Bryant (Dec 21): the left hand walks the scale under the chords. Its note has the same letter as the chord's top note,
-  // so once a note below the chord has filled in that letter, the top note still has to come in the right hand (else the
-  // chord would count before the right hand finished, and its last note would land on the next chord as a wrong one).
-  // Playing the chord without the left hand counts as before.
-  { const low = Math.min(...want.ch), ms = Object.keys(hmi).map(Number);
-    if (want.st && want.st.lh != null && ms.some(x => x < low && lppPcEq(x, want.m)) && !ms.some(x => x >= low && lppPcEq(x, want.m))) return;
-    r.lastDone = want.st && want.st.lh != null && !ms.some(x => x < low && lppPcEq(x, want.m)) ? { t: now, low, top: want.m, lh: want.st.lh } : null;
-    hm[i] = {}; }
-  r.held[i] = {};
-  if (r.kind === 'wait') return lppWaitNote(r, m, true);
-  const b = (now - r.t0) / r.beat, off = Math.abs(b - i) * r.beat, w = 0.18 * r.beat + 0.07 + (lat ? 0.05 : 0), prev = r.res[i];
-  if (!prev || prev === 'miss') r.res[i] = off <= w ? 'ok' : 'near'; else if (prev === 'no') r.res[i] = 'near';
-  lppStrip();
+  for (const k of cands) {
+    const c = r.notes[k], h = r.held[k], ms = Object.keys(hm[k]).map(Number);
+    if (!c.ch.every(x => (((x % 12) + 12) % 12) in h)) continue;
+    // Bryant (Dec 21): the left hand walks the scale under the chords. Its note has the same letter as the chord's top note,
+    // so once a note below the chord has filled in that letter, the top note still has to come in the right hand (else the
+    // chord would count before the right hand finished, and its last note would land on the next chord as a wrong one).
+    // Playing the chord without the left hand counts as before.
+    const low = Math.min(...c.ch);
+    if (c.st && c.st.lh != null && ms.some(x => x < low && lppPcEq(x, c.m)) && !ms.some(x => x >= low && lppPcEq(x, c.m))) continue;
+    r.lastDone = c.st && c.st.lh != null && !ms.some(x => x < low && lppPcEq(x, c.m)) ? { t: now, low, top: c.m, lh: c.st.lh } : null;
+    // these notes are used up: they don't also count toward another chord that shares them
+    open.forEach(o => { if (o === k) return; const oh = r.held[o], om = hm[o]; if (oh) Object.keys(h).forEach(p => delete oh[p]); if (om) ms.forEach(x => delete om[x]); });
+    hm[k] = {}; r.held[k] = {};
+    if (!timed) { r.prevT = now; return lppWaitNote(r, m, true); }
+    const early = (k - b) * r.beat > 0.18 * r.beat + 0.07 + (lat ? 0.05 : 0);
+    r.res[k] = r.res[k] === 'no' || early ? 'near' : 'ok';
+    lppStrip(); return;
+  }
 }
 function lppWaitNote(r, m, whole){
   if (r.done) return;
@@ -12899,7 +12954,7 @@ function lppWaitNote(r, m, whole){
     lppFeed(w ? 'Right note, wrong octave: that was ' + w.n + oct(m) + '. Play ' + w.n + oct(w.m) + ' with finger ' + w.f + '.' : 'That was ' + NAMES[((m % 12) + 12) % 12] + '. Play ' + lppAsk(want) + '.', 'no'); return;
   }
   if (r.at === 0) r.tw0 = performance.now(); // the time starts on the first right note
-  r.res[r.at] = 'ok'; r.at++; r.hitM = m;
+  r.res[r.at] = 'ok'; r.at++; r.hitM = m; r.stepT = performance.now();
   if (r.at < r.notes.length) { const nx = r.notes[r.at]; lppFeed('Right, ' + (want.n2 != null ? NAMES[((m % 12) + 12) % 12] : want.n) + '. Next: ' + lppAsk(nx) + '.', 'ok'); lppStrip(); lppKb(); return; }
   // through the step once
   const own = r.step.id === 'mine', clean = !r.passWrong, d = own ? mpOwn(r) : lppGet(), k = r.hand + ':' + r.step.id, before = d.p[k] || 0;
@@ -12956,7 +13011,7 @@ function lppFinish(r){
   if (score >= 100) opaCelebrate(); // only a real 100% (Bryant, Dec 20)
   lppSummary(d); lppPut(d);
   if (r.kind === 'star' && LPP.sel === r.hand + '|' + r.step.id) LPP.bpm = lppOpenTempo(r.hand, r.step.id); // Play moves on to the next tempo once a star is earned
-  const res = score + '%. ' + on + ' of ' + N + ' ' + lppNoun(N) + ' right on the click' + (near ? ', ' + near + ' right but a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong ' + (r.wrong === 1 ? 'note' : 'notes') : '') + '.';
+  const res = score + '%. ' + on + ' of ' + N + ' ' + lppNoun(N) + ' right' + (near ? ', ' + near + ' more a little early or after a slip' : '') + (r.wrong ? ', ' + r.wrong + ' wrong ' + (r.wrong === 1 ? 'note' : 'notes') : '') + '.';
   let win = '';
   if (r.kind === 'star') {
     const i = LPP_TEMPOS.indexOf(r.bpm);
@@ -13019,16 +13074,22 @@ async function lppMicOn(){
     const c = audio(), src = c.createMediaStreamSource(stream), an = c.createAnalyser(), sink = c.createGain();
     an.fftSize = 2048; sink.gain.value = 0; src.connect(an); an.connect(sink); sink.connect(c.destination);
     const buf = new Float32Array(an.fftSize);
+    let low = 1, top = 0; // the quietest and loudest since the last note, to hear the same key struck again
     const timer = setInterval(() => {
       if (performance.now() < LPP.quietUntil) return;
       an.getFloatTimeDomainData(buf);
       let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length);
+      low = Math.min(low, rms);
       if (rms < 0.006) { if (++LPP.quiet >= 4) LPP.last = null; LPP.same = 0; return; }
       LPP.quiet = 0;
       const hz = earPitch(buf, c.sampleRate); if (!hz) { LPP.same = 0; return; }
       const m = Math.round(69 + 12 * Math.log2(hz / 440));
       if (m === LPP.cand) LPP.same++; else { LPP.cand = m; LPP.same = 1; }
-      if (LPP.same === 3 && m !== LPP.last) { LPP.last = m; lppInput(m, 0.12); }
+      if (LPP.same < 3) return;
+      if (m !== LPP.last) { if (LPP.same === 3) { LPP.last = m; top = low = rms; lppInput(m, 0.12); } }
+      else if (low < top * 0.5 && rms > low * 1.6) { // the sound fell away and jumped again: a repeated note
+        top = low = rms; window.opaAgain = true; try { lppInput(m, 0.12); } finally { window.opaAgain = false; }
+      } else top = Math.max(top, rms);
     }, 40);
     LPP.mic = { stream, src, an, sink, timer };
     return true;
@@ -13972,9 +14033,10 @@ function fsTick(r){
   // the current note: the last one whose time has come
   let cur = -1; for (let i = 0; i < r.ev.length && r.ev[i].t <= b + 0.02; i++) cur = i;
   if (cur !== r.cur) { r.cur = cur; changed = true; if (r.kind === 'learn' && cur >= 0) { const t = r.ev[cur].t; r.ev.forEach((e, i) => { if (Math.abs(e.t - t) < 1e-6) fsLight(e.m, 'hit'); }); } }
-  if (r.kind !== 'learn') for (let i = 0; i < r.ev.length; i++) { const e = r.ev[i]; if (!r.res[i] && b - e.t > 0.5 / e.sub + 0.05) { r.res[i] = 'miss'; changed = true; } }
+  if (r.kind !== 'learn') for (let i = 0; i < r.ev.length; i++) { const e = r.ev[i]; if (!r.res[i] && b - e.t > Math.max(0.5 / e.sub + 0.05, OPA_LATE / r.beat)) { r.res[i] = 'miss'; changed = true; } }
   if (changed) { fsMusic(); fsKb(); }
-  if (b >= beats + 0.2) fsFinish(r);
+  // the round waits for the last notes as long as a late one can still count
+  if (b >= beats + 0.2 && (r.kind === 'learn' || r.ev.every((e, i) => r.res[i] === 'ok' || r.res[i] === 'near' || b - e.t > OPA_LATE / r.beat))) fsFinish(r);
 }
 // a note played: the nearest note of that hand that hasn't been played yet (by octave on a keyboard; any hand by mic)
 function fsInput(m, lat){
@@ -13984,15 +14046,20 @@ function fsInput(m, lat){
   if (!r || r.kind === 'learn' || r.t0 == null) { fsLight(m, 'dn'); return; }
   const b = (audio().currentTime - lat - r.t0) / r.beat, L = fsL(r.lv, r.ex);
   const hands = LPP.input === 'mic' || !(L.rh && L.lh) ? ['rh', 'lh'] : [m >= 60 ? 'rh' : 'lh'];
-  let best = -1, bd = 9;
-  // in a chord several notes share one time: the one with the key played wins the tie
-  r.ev.forEach((e, i) => { if (r.res[i] && r.res[i] !== 'miss') return; if (!hands.includes(e.hand)) return; const dd = Math.abs(b - e.t) - (lppPcEq(m, e.m) ? 0.02 : 0); if (dd < bd) { bd = dd; best = i; } });
-  if (best < 0) { r.wrong++; fsLight(m, 'bad'); return; }
-  bd = Math.abs(b - r.ev[best].t);
-  const e = r.ev[best], spacing = 1 / e.sub, okWin = Math.min(0.32 * spacing, 0.11 / r.beat) + (lat ? 0.04 / r.beat : 0), nearWin = 0.5 * spacing;
-  if (!lppPcEq(m, e.m)) { r.wrong++; fsLight(m, 'bad'); if (bd <= nearWin && !r.res[best]) r.res[best] = 'no'; fsMusic(); return; }
-  if (bd > nearWin) { r.wrong++; fsLight(m, 'bad'); return; }
-  r.res[best] = bd <= okWin ? 'ok' : 'near'; fsLight(m, bd <= okWin ? 'hit' : 'near');
+  // the oldest note of this key still waiting, up to OPA_LATE seconds late (the key itself before its octave)
+  const due = (e, i) => hands.includes(e.hand) && (!r.res[i] || r.res[i] === 'miss' || r.res[i] === 'no') && e.t - b <= 0.5 / e.sub && (b - e.t) * r.beat <= OPA_LATE;
+  let best = -1;
+  const rank = e => (e.m === m ? 0 : 1e6) + e.t;
+  r.ev.forEach((e, i) => { if (!due(e, i) || !lppPcEq(m, e.m)) return; if (best < 0 || rank(e) < rank(r.ev[best])) best = i; });
+  if (best < 0) {
+    if (window.opaAgain) { fsLight(m, 'dn'); return; }
+    r.wrong++; fsLight(m, 'bad');
+    const w = r.ev.findIndex(due); if (w >= 0 && !r.res[w]) r.res[w] = 'no';
+    fsMusic(); return;
+  }
+  const e = r.ev[best], spacing = 1 / e.sub, okWin = Math.min(0.32 * spacing, 0.11 / r.beat) + (lat ? 0.04 / r.beat : 0);
+  const ok = r.res[best] !== 'no' && e.t - b <= okWin;
+  r.res[best] = ok ? 'ok' : 'near'; fsLight(m, ok ? 'hit' : 'near');
   fsMusic();
 }
 function fsFinish(r){
@@ -14010,20 +14077,23 @@ function fsFinish(r){
   else { const pk = fsKeyOf(r.lv, r.ex, r.hand, r.part), prev = d.p[pk] || 0; if (score > prev) { d.p[pk] = score; if (prev) head = 'New best! ' + head; } }
   fsPut(d);
   if (typeof opaRecord === 'function') opaRecord(r.ex === 'song' ? 'songs-' + (r.kind === 'play' ? 'play' : 'practice') : 'first-steps', r.ex === 'song' ? 'Milestone 1A, ' + FS_SONGS[r.lv].t + ', ' + fsHandNm(r.lv, r.hand).toLowerCase() + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM') : (r.ex === 'int' ? 'Intervals, fingers ' + FS_PAIRS[FS.pair].join('-') + ', from ' : 'One note ') + fsName(FS.pc) + ', level ' + (r.lv + 1) + ' ' + fsTitle(L) + ', ' + (r.kind === 'play' ? r.bpm + ' BPM' : 'practice ' + r.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong, input: LPP.input });
-  fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + head + '</b><span>' + on + ' of ' + N + ' notes right on time' + (near ? ', ' + near + ' a little early or late' : '') + (r.wrong ? ', ' + r.wrong + ' wrong or extra' : '') + '.' + (own ? ' The stars are for the pieces in Learn.' : r.kind === 'play' ? ' ' + FS_PASS + '% earns the star.' : ' ' + FS_PASS + '% finishes this step.') + '</span></div></div>' + (own ? '' : fsNextBtn(r, score)) + '<button type="button" class="' + (score >= FS_PASS ? 'id-plain' : 'id-main') + '" data-fsagain="1">Try again</button>';
+  fsEl('fsActions').innerHTML = '<div class="lpp-psc"><span class="lpp-psc-n">' + score + '</span><div><b>' + head + '</b><span>' + on + ' of ' + N + ' notes right' + (near ? ', ' + near + ' more a little early or after a slip' : '') + (r.wrong ? ', ' + r.wrong + ' wrong or extra' : '') + '.' + (own ? ' The stars are for the pieces in Learn.' : r.kind === 'play' ? ' ' + FS_PASS + '% earns the star.' : ' ' + FS_PASS + '% finishes this step.') + '</span></div></div>' + (own ? '' : fsNextBtn(r, score)) + '<button type="button" class="' + (score >= FS_PASS ? 'id-plain' : 'id-main') + '" data-fsagain="1">Try again</button>';
   fsFeed(''); fsPop();
 }
 function fsWaitNote(r, m){
   const grp = r.groups[r.g]; if (!grp) return;
   const i = grp.find(k => !r.res[k] && lppPcEq(m, r.ev[k].m));
   if (i == null) {
+    // the note just played, arriving again, is not a mistake on the next one
+    if (r.g && performance.now() - (r.stepT || 0) < OPA_LATE * 1000 && r.groups[r.g - 1].some(k => lppPcEq(m, r.ev[k].m))) { fsLight(m, 'hit'); return; }
+    if (window.opaAgain) return;
     r.wrong++; fsLight(m, 'bad');
     const w = r.ev[grp.find(k => !r.res[k])];
     fsFeed('That was ' + fsName(m) + '. Play ' + fsName(w.m) + ' with finger ' + w.f + '.', 'no'); return;
   }
   r.res[i] = 'ok'; fsLight(m, 'hit');
   if (grp.every(k => r.res[k])) {
-    r.g++;
+    r.g++; r.stepT = performance.now();
     if (r.g >= r.groups.length) { fsWaitDone(r); return; }
     r.cur = r.groups[r.g][0];
   }
@@ -16902,23 +16972,33 @@ function pgpTick(r){
   if (!pgpAlive(r)) { clearInterval(r.timer); return; }
   if (window.opaPaused) return;
   const t = audio().currentTime - r.t0;
-  if (t >= r.ch.length * r.bar - r.q / 2) { clearInterval(r.timer); pgpDone(r); return; }
+  // the last chords wait as long as a late one can still count
+  const end = r.ch.length * r.bar;
+  if (t >= end - r.q / 2 && (r.ch.every((c, i) => r.res[i]) || t >= end + OPA_LATE)) { clearInterval(r.timer); pgpDone(r); return; }
   const i = Math.floor(t / r.bar);
   if (i >= 0 && i !== r.cur) { r.cur = i; pgShow(r.pa + i); if (!r.res[i]) pgpSay('Chord ' + (i + 1) + ' of ' + r.ch.length); }
 }
 function pgpInput(m){
   const r = PGP.run; if (!pgpAlive(r) || window.opaPaused) return;
-  let i = r.at;
-  if (r.kind === 'play') { i = Math.floor((audio().currentTime - r.t0 + r.q / 2) / r.bar); if (i < 0 || i >= r.ch.length || r.res[i]) return; }
-  const c = r.ch[i], want = pgpWant(c);
+  if (r.kind === 'play') {
+    // a late note goes to the chord it was meant for: any chord from the last OPA_LATE seconds that still waits for it
+    const t = audio().currentTime - r.t0;
+    const open = r.ch.map((c, i) => i).filter(i => !r.res[i] && t >= i * r.bar - r.q / 2 && t <= (i + 1) * r.bar + OPA_LATE);
+    const cands = open.filter(i => pgpWant(r.ch[i]).includes(m));
+    cands.forEach(i => (r.got[i] = r.got[i] || new Set()).add(m));
+    const k = cands.find(i => pgpWant(r.ch[i]).every(x => r.got[i].has(x))); if (k == null) return;
+    r.res[k] = 'ok'; open.forEach(o => { if (o !== k && r.got[o]) pgpWant(r.ch[k]).forEach(x => r.got[o].delete(x)); });
+    pgpSay('Got it: ' + r.ch[k].sym); return;
+  }
+  const i = r.at, c = r.ch[i], want = pgpWant(c);
   if (!want.includes(m)) {
-    if (r.kind === 'wait' && m !== c.bass) { r.wrong++; pgpAsk(r, 'Not that one. '); }
+    const last = i && performance.now() - (r.stepT || 0) < OPA_LATE * 1000 ? r.ch[i - 1] : null; // the chord just played, arriving again
+    if (m !== c.bass && !(last && (m === last.bass || pgpWant(last).includes(m)))) { r.wrong++; pgpAsk(r, 'Not that one. '); }
     return;
   }
   const got = r.got[i] = r.got[i] || new Set(); got.add(m);
   if (!want.every(x => got.has(x))) return;
-  r.res[i] = 'ok';
-  if (r.kind === 'play') { pgpSay('Got it: ' + c.sym); return; }
+  r.res[i] = 'ok'; r.stepT = performance.now();
   r.at++;
   if (r.at >= r.ch.length) pgpDone(r); else pgpAsk(r, c.sym + ', yes. ');
 }
