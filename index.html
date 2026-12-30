@@ -2456,8 +2456,8 @@ html.lv-list .rh-walk .kp{display:block}
 /* paused: Resume is the button to press; what would do nothing until then steps out of the way */
 #earDrill.held :is(#earPause,#earReplay,#earAllKeysHear,#earMic){display:none!important}
 #earDrill.held :is(#earBtns,.ear-kb){opacity:.4;pointer-events:none}
-#earHome .rh-pick{flex-direction:column;align-items:center;gap:10px}
-#earHome .ear-pp{width:min(420px,100%)}
+.rh-pick:has(>.sec-pp){flex-direction:column;align-items:center;gap:10px}
+.rh-pick>.sec-pp{width:min(420px,100%)}
 #earTime{font:700 15px Montserrat,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .ng-drill>.ng-drill-head{display:none}
 .xh-step{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -11569,19 +11569,22 @@ function earSetHow(how){ EAR.how = how === 'play' ? 'play' : 'practice'; try { l
 function earSecs(){ return (EAR.secs || 0) + (EAR.on && EAR.from ? (performance.now() - EAR.from) / 1000 : 0); }
 const earClockText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const EAR_HOW_TITLES = { listen: ['No clock, no score', 'Against the clock, for stars'], sing: ['Take your time on each pitch', '20 seconds for each pitch, for stars'], play: ['No drum loop, take your time', 'In time with the drum loop, for stars'] };
-function earTabs(tab, mode){
+// Learn, Practice and Play as three buttons, the same everywhere. words: what Practice and Play mean there; data: each
+// button's data- attributes
+function modeTabs(tab, words, data){
   const svg = d => '<svg class="lpp-ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
-  const words = EAR_HOW_TITLES[mode || EAR.mode];
   return [['learn', 'Learn', 'The levels and your stars', svg('<path d="M4 5.5h7a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5.5h-5a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>')],
     ['practice', 'Practice', words[0], svg('<path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="16.5" cy="16" r="2.7"/>')],
     ['play', 'Play', words[1], svg('<path d="M7 4.5v15l12.5-7.5z"/>')]]
-    .map(([k, name, title, ic]) => '<button type="button" class="lpp-tab" role="tab" data-eartab="' + k + '"' + (mode ? ' data-earfor="' + mode + '"' : '') + ' title="' + title + '" aria-selected="' + (k === tab) + '">' + ic + name + '</button>').join('');
+    .map(([k, name, title, ic]) => '<button type="button" class="lpp-tab" role="tab" ' + data(k) + ' title="' + title + '" aria-selected="' + (k === tab) + '">' + ic + name + '</button>').join('');
 }
+const modeBar = inner => '<div class="lpp-bar sec-pp" role="tablist" aria-label="Learn, Practice, Play">' + inner + '</div>';
+function earTabs(tab, mode){ return modeTabs(tab, EAR_HOW_TITLES[mode || EAR.mode], k => 'data-eartab="' + k + '"' + (mode ? ' data-earfor="' + mode + '"' : '')); }
 // inside a level the three buttons sit under the level line, in the strip that stays on screen (as in Note Reading)
 function earTabsDraw(){
   const x = xhBox('ear'); if (!x) return;
   let bar = document.getElementById('earPP');
-  if (!bar) { bar = document.createElement('div'); bar.className = 'lpp-bar ear-pp'; bar.id = 'earPP'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Learn, Practice, Play'); x.querySelector('.lvline').after(bar); }
+  if (!bar) { bar = document.createElement('div'); bar.className = 'lpp-bar sec-pp'; bar.id = 'earPP'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Learn, Practice, Play'); x.querySelector('.lvline').after(bar); }
   const want = EAR.how === 'play' ? 'play' : 'practice';
   if (bar.dataset.tab !== EAR.mode + want) { bar.dataset.tab = EAR.mode + want; bar.innerHTML = earTabs(want); }
 }
@@ -12075,7 +12078,7 @@ function earHome(){
   });
   const opts = pick => HOUSES.map((h, i) => h.arp ? '' : '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
   const n = g => g.length + ' notes', LS = earListenSets(), SS = earSingLevels(EAR.scale);
-  const pp = mode => '<div class="lpp-bar ear-pp" role="tablist" aria-label="Learn, Practice, Play">' + earTabs('learn', mode) + '</div>';
+  const pp = mode => modeBar(earTabs('learn', mode));
   document.getElementById('earHome').innerHTML = '<div class="rh-list">' +
     lvCard('Listen', 'Hear a note, know its name', '#5f6fe0', tiles('listen', LS, 'Listen'), { kick: 'Use your ears', words: LS.map(n), start: true, extra: pp('listen') + '<label>Scale <select id="earLScale">' + opts(EAR.lscale) + '</select></label>' }) +
     lvCard('Sing', 'See it, then sing it', '#d4608f', tiles('sing', SS, 'Sing'), { kick: 'Use your voice', words: SS.map(n), start: true, extra: pp('sing') + '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>' }) +
@@ -15038,6 +15041,21 @@ const RH_LEVELS = [
   { b: 4, name: 'Long dotted rhythms', keys: RHY_SETS.longdot.keys, focus: RHY_SETS.longdot.focus, id: 33 },
   { b: 4, name: 'Everything', keys: ['q', 'e', 's', 't', 'ess', 'sse', 'ses', 'ds', 'qr', 're', 'h', 'dqe', 'syn', 'qt', 'dh', 'w'], id: 10 }
 ];
+// Bryant (Dec 29): Learn, Practice and Play on every Rhythm game. Learn is the levels, their stars and Start here; Practice
+// is the same game with no score and no star; Play is scored and earns the stars. The beat stays in both (Options turns it off)
+const RXH = { how: (() => { try { return localStorage.getItem('rhHow') === 'play' ? 'play' : 'practice'; } catch (e) { return 'practice'; } })(), last: {} };
+const RXH_WORDS = ['No score and no star, take your time', 'Scored, for stars'];
+function rxSetHow(how){ RXH.how = how === 'play' ? 'play' : 'practice'; try { localStorage.setItem('rhHow', RXH.how); } catch (e) {} }
+const rxPlay = () => RXH.how === 'play';
+const rxBar = g => modeBar(modeTabs('learn', RXH_WORDS, k => 'data-rxtab="' + k + '" data-rxfor="' + g + '"'));
+const rxStarHint = best => best ? '' : '<p class="label" style="margin:0">Finish it in Play to earn this level\'s star.</p>';
+// inside a level the three buttons sit under the level line
+function rxTabsDraw(g){
+  const x = xhBox(g); if (!x) return;
+  let bar = x.querySelector('.sec-pp');
+  if (!bar) { bar = document.createElement('div'); bar.className = 'lpp-bar sec-pp'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Learn, Practice, Play'); x.querySelector('.lvline').after(bar); }
+  if (bar.dataset.tab !== RXH.how) { bar.dataset.tab = RXH.how; bar.innerHTML = modeTabs(RXH.how, RXH_WORDS, k => 'data-rxtab="' + k + '" data-rxfor="' + g + '"'); }
+}
 const RH = { level: 0, on: false, done: 0, red: 0, clean: 0, target: null, ans: [], marks: [], missed: false, lock: false, prev: '', clk: null };
 function rhBpm(){ try { const v = Number(localStorage.getItem('rhBpm')); return [60, 80, 100].includes(v) ? v : 80; } catch (e) { return 80; } }
 function rhBest(lv){ try { return Number(localStorage.getItem('rhBest:' + lv)) || 0; } catch (e) { return 0; } }
@@ -15273,7 +15291,8 @@ function rhBackspace(){
 }
 function rhRender(){
   const L = RH_LEVELS[RH.level], m = rhLM(), beats = m.beats, sig = m.n + '/' + m.d;
-  xhLevel('rh', RH.level, rhWord(RH_LEVELS[RH.level]));
+  RXH.last.rh = RH.level;
+  xhLevel('rh', RH.level, rhWord(RH_LEVELS[RH.level])); rxTabsDraw('rh');
   document.getElementById('rhLvDown').disabled = RH.level === 0;
   document.getElementById('rhLvUp').disabled = RH.level === RH_LEVELS.length - 1;
   document.getElementById('rhNotes').textContent = sig + (L.name ? ', ' + L.name : '') + ': ' + (m.compound ? 'the eighth note gets one beat, ' + m.n + ' counts' : beats === 1 ? 'one beat' : beats + ' beats') + '. The click keeps a steady beat the whole time: listen to the rhythm over it, then tap the tiles in order to fill the measure. Backspace takes back the last one. ' + (L.name ? 'The rhythms: ' + L.keys.map(k => RHY[k].short + (RHY[k].word ? ' (' + RHY[k].word + ')' : '')).join('; ') + '.' : 'Each beat is a Beet (quarter), Cherry (two eighths), Pineapple (triplet) or Avocado (four sixteenths).') + ' Best: ' + rhBest(RH_LEVELS[RH.level].id) + ' right the first time.';
@@ -15292,10 +15311,12 @@ function rhStart(){
 function rhFinish(){
   RH.on = false; RH.lock = true; rhClickStop(); rhDraw(); rhGoBtn(false);
   const best = rhBest(RH_LEVELS[RH.level].id), more = RH.level < RH_LEVELS.length - 1;
-  if (RH.clean > best) { try { localStorage.setItem('rhBest:' + RH_LEVELS[RH.level].id, String(RH.clean)); } catch (e) {} }
-  if (typeof opaRecord === 'function') opaRecord('rhythm-hear', 'level ' + (RH.level + 1), RH.clean, ngRounds(), { red: RH.red });
+  if (rxPlay()) {
+    if (RH.clean > best) { try { localStorage.setItem('rhBest:' + RH_LEVELS[RH.level].id, String(RH.clean)); } catch (e) {} }
+    if (typeof opaRecord === 'function') opaRecord('rhythm-hear', 'level ' + (RH.level + 1), RH.clean, ngRounds(), { red: RH.red });
+  } else opaRoundSave('rhythm-hear', 'level ' + (RH.level + 1) + ', practice', RH.clean, ngRounds(), { red: RH.red });
   const e = document.getElementById('rhEnd');
-  e.innerHTML = '<span>' + (RH.clean > best ? 'New best' : 'Round done') + '</span><b>' + RH.clean + ' of ' + ngRounds() + '</b><span>right the first time, ' + RH.red + ' red</span><div class="id-actions">' +
+  e.innerHTML = '<span>' + (!rxPlay() ? 'Practice round done' : RH.clean > best ? 'New best' : 'Round done') + '</span><b>' + RH.clean + ' of ' + ngRounds() + '</b><span>right the first time, ' + RH.red + ' red</span>' + (rxPlay() ? '' : rxStarHint(best)) + '<div class="id-actions">' +
     (more ? '<button type="button" class="id-plain" id="rhAgain">Again</button><button type="button" class="id-main" id="rhUp">Next level</button>' : '<button type="button" class="id-main" id="rhAgain">Again</button>') + '</div>';
   e.hidden = false;
   document.getElementById('rhCount').textContent = 'Round done';
@@ -15332,14 +15353,31 @@ function rhHome(){
   try { opaCutAll(); } catch (e) {}
   const home = document.getElementById('rhHome'); home.hidden = false;
   // Bryant (Dec 29): call and response (Tap the rhythm) first, then Add the beats, and the writing-down ones last
-  home.innerHTML = '<div class="rh-list">' + lvCard('Tap the rhythm', 'One hand or two', '#dc8040', tpTiles(), { kick: 'Use your hands', words: TP_LEVELS.map(rhWord) }) +
-    (window.abReady ? lvCard('Add the beats', 'How many beats do they make?', '#9a5cc4', abTiles(), { kick: 'Do the math', words: AB_WORDS }) : '') +
-    lvCard('Write the counts', 'See it, then count it', '#3f7fd6', ctTiles(), { kick: 'Use your eyes', words: CT_LEVELS.map(rhWord) }) +
-    lvCard('Hear the rhythm', 'Hear it, then name it', '#2fa3ac', rhTiles(), { kick: 'Use your ears', words: RH_LEVELS.map(rhWord) }) + '</div>';
+  home.innerHTML = '<div class="rh-list">' + lvCard('Tap the rhythm', 'One hand or two', '#dc8040', tpTiles(), { kick: 'Use your hands', words: TP_LEVELS.map(rhWord), start: true, extra: rxBar('tp') }) +
+    (window.abReady ? lvCard('Add the beats', 'How many beats do they make?', '#9a5cc4', abTiles(), { kick: 'Do the math', words: AB_WORDS, start: true, extra: rxBar('ab') }) : '') +
+    lvCard('Write the counts', 'See it, then count it', '#3f7fd6', ctTiles(), { kick: 'Use your eyes', words: CT_LEVELS.map(rhWord), start: true, extra: rxBar('ct') }) +
+    lvCard('Hear the rhythm', 'Hear it, then name it', '#2fa3ac', rhTiles(), { kick: 'Use your ears', words: RH_LEVELS.map(rhWord), start: true, extra: rxBar('rh') }) + '</div>';
   hlDraw(home);
   const ab = document.getElementById('abDrill'); if (ab && window.AB) { ab.hidden = true; window.AB.on = false; }
 }
 function rhEnter(){ if (!document.getElementById('tpDrill').hidden) { tpReset(); return; } if (!document.getElementById('ctDrill').hidden) { if (!CT.on) ctStart(); return; } if (document.getElementById('rhDrill').hidden) rhHome(); else if (!RH.on) rhStart(); }
+// a level tapped on a card opens in Practice (before the handlers below open it)
+document.getElementById('libRhythm').addEventListener('click', e => { if (e.target.closest('#rhHome [data-rhlv], #rhHome [data-ctlv], #rhHome [data-tplv], #rhHome [data-ablv]')) rxSetHow('practice'); }, true);
+function rxBest(g, i){ return g === 'tp' ? tpBest(TP_LEVELS[i].id) : g === 'ct' ? ctBest(CT_LEVELS[i].id) : g === 'rh' ? rhBest(RH_LEVELS[i].id) : abGet()[AB_LEVELS[i].id] || 0; }
+const rxLevels = g => g === 'tp' ? TP_LEVELS : g === 'ct' ? CT_LEVELS : g === 'rh' ? RH_LEVELS : AB_LEVELS;
+function rxOpen(g, lv){ if (g === 'tp') tpOpen(lv); else if (g === 'ct') ctOpen(lv); else if (g === 'rh') rhOpen(lv); else abOpen(lv); }
+document.getElementById('libRhythm').addEventListener('click', e => {
+  const tb = e.target.closest('[data-rxtab]'); if (!tb) return;
+  const v = tb.dataset.rxtab, g = tb.dataset.rxfor, inLevel = !!tb.closest('.xh');
+  if (v === 'learn') { if (inLevel) { if (g === 'rh') rhShowHome(); else if (g === 'tp') { tpStop(); document.getElementById('tpDrill').hidden = true; rhHome(); } else if (g === 'ct') { CT.on = false; ctClickStop(); document.getElementById('ctDrill').hidden = true; rhHome(); } else { AB.on = false; clearTimeout(AB.t); abEl('abDrill').hidden = true; rhHome(); } } window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (inLevel && v === RXH.how) return;
+  rxSetHow(v);
+  if (inLevel) { rxOpen(g, RXH.last[g] || 0); return; }
+  // from the card: the level you were on, or the one marked Start here
+  let lv = RXH.last[g];
+  if (lv == null) { lv = rxLevels(g).findIndex((_, i) => !rxBest(g, i)); if (lv < 0) lv = 0; }
+  rxOpen(g, lv);
+});
 document.getElementById('libRhythm').addEventListener('click', e => {
   const t = e.target.closest('[data-rhlv]'); if (t) { rhOpen(Number(t.dataset.rhlv)); return; }
   if (document.getElementById('rhDrill').hidden) return;
@@ -15428,7 +15466,7 @@ function abOpen(lv){
   clearTimeout(AB.t);
   Object.assign(AB, { on: true, lv, i: 0, pts: 0, notes: [], firsts: 0 });
   abEl('abDrill').hidden = false; abEl('abDone').hidden = true; abEl('abAns').hidden = false;
-  abEl('abTitle').textContent = 'Level ' + (lv + 1) + ': ' + AB_LEVELS[lv].t; xhLevel('ab', lv, AB_LEVELS[lv].t, AB_LEVELS.length);
+  abEl('abTitle').textContent = 'Level ' + (lv + 1) + ': ' + AB_LEVELS[lv].t; xhLevel('ab', lv, AB_LEVELS[lv].t, AB_LEVELS.length); rxTabsDraw('ab'); RXH.last.ab = lv;
   qbStart('ab', AB_N);
   abNext();
   rxFit('abDrill');
@@ -15466,13 +15504,16 @@ QB_BACK.ab = () => { if (!AB.on || AB.lock) return; const c = qbBack('ab'); if (
 function abAfter(){ if (!AB.on) return; AB.i++; if (AB.i >= AB_N) abFinish(); else abNext(); }
 function abFinish(){
   AB.on = false;
-  const L = AB_LEVELS[AB.lv], d = abGet(), best = Math.max(d[L.id] || 0, AB.pts); d[L.id] = best;
-  try { localStorage.setItem(abKey(), JSON.stringify(d)); } catch (e) {}
-  try { opaRecord('rhythm-add', 'Level ' + (AB.lv + 1) + ': ' + L.t, AB.pts, AB_N * 10, { firstTry: AB.firsts }); } catch (e) {}
+  const L = AB_LEVELS[AB.lv], d = abGet(), had = d[L.id] || 0, best = rxPlay() ? Math.max(had, AB.pts) : had;
+  if (rxPlay()) {
+    d[L.id] = best;
+    try { localStorage.setItem(abKey(), JSON.stringify(d)); } catch (e) {}
+    try { opaRecord('rhythm-add', 'Level ' + (AB.lv + 1) + ': ' + L.t, AB.pts, AB_N * 10, { firstTry: AB.firsts }); } catch (e) {}
+  } else try { opaRoundSave('rhythm-add', 'Level ' + (AB.lv + 1) + ': ' + L.t + ', practice', AB.pts, AB_N * 10, { firstTry: AB.firsts }); } catch (e) {}
   const stars = lvStars(AB.pts / (AB_N * 10)), next = AB.lv + 1 < AB_LEVELS.length;
   abEl('abAns').hidden = true; abEl('abFeed').textContent = ''; abEl('abCount').textContent = 'Round done';
   abEl('abDone').hidden = false;
-  abEl('abDone').innerHTML = '<div class="ab-pts">' + AB.pts + ' points</div><p class="label" style="margin:0">' + AB.firsts + ' of ' + AB_N + ' right the first time. ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) + (best > AB.pts ? ' Your best: ' + best + '.' : '') + '</p>' +
+  abEl('abDone').innerHTML = '<div class="ab-pts">' + (rxPlay() ? AB.pts + ' points' : 'Practice round done') + '</div><p class="label" style="margin:0">' + AB.firsts + ' of ' + AB_N + ' right the first time. ' + (rxPlay() ? '★'.repeat(stars) + '☆'.repeat(3 - stars) + (best > AB.pts ? ' Your best: ' + best + '.' : '') : '') + '</p>' + (rxPlay() ? '' : rxStarHint(had)) +
     '<div class="id-actions"><button type="button" class="id-plain" data-ablv="' + AB.lv + '">Again</button>' + (next ? '<button type="button" class="id-main" data-ablv="' + (AB.lv + 1) + '">Next level</button>' : '') + '</div>';
 }
 document.getElementById('libRhythm').addEventListener('click', e => {
@@ -15626,7 +15667,8 @@ function ctCall(first){
 function ctPlay(){ ctCall(false); }
 function ctRender(){
   const m = ctMeter(), S = RHY_SETS[CT_LEVELS[CT.level].set];
-  xhLevel('ct', CT.level, m.n + '/' + m.d + (S.name ? ' ' + S.name.toLowerCase() : ''));
+  RXH.last.ct = CT.level;
+  xhLevel('ct', CT.level, m.n + '/' + m.d + (S.name ? ' ' + S.name.toLowerCase() : '')); rxTabsDraw('ct');
   document.getElementById('ctLvDown').disabled = CT.level === 0;
   document.getElementById('ctLvUp').disabled = CT.level === CT_LEVELS.length - 1;
   document.getElementById('ctNotes').textContent = m.compound
@@ -15645,10 +15687,12 @@ function ctStart(){
 function ctFinish(){
   CT.on = false; CT.lock = true; ctClickStop(); ctGoBtn(false);
   const best = ctBest(CT_LEVELS[CT.level].id), more = CT.level < CT_LEVELS.length - 1;
-  if (CT.clean > best) { try { localStorage.setItem('ctBest:' + CT_LEVELS[CT.level].id, String(CT.clean)); } catch (e) {} }
-  if (typeof opaRecord === 'function') opaRecord('rhythm-count', 'level ' + (CT.level + 1), CT.clean, ngRounds(), { red: CT.red });
+  if (rxPlay()) {
+    if (CT.clean > best) { try { localStorage.setItem('ctBest:' + CT_LEVELS[CT.level].id, String(CT.clean)); } catch (e) {} }
+    if (typeof opaRecord === 'function') opaRecord('rhythm-count', 'level ' + (CT.level + 1), CT.clean, ngRounds(), { red: CT.red });
+  } else opaRoundSave('rhythm-count', 'level ' + (CT.level + 1) + ', practice', CT.clean, ngRounds(), { red: CT.red });
   const e = document.getElementById('ctEnd');
-  e.innerHTML = '<span>' + (CT.clean > best ? 'New best' : 'Round done') + '</span><b>' + CT.clean + ' of ' + ngRounds() + '</b><span>counted right the first time, ' + CT.red + ' red</span><div class="id-actions">' +
+  e.innerHTML = '<span>' + (!rxPlay() ? 'Practice round done' : CT.clean > best ? 'New best' : 'Round done') + '</span><b>' + CT.clean + ' of ' + ngRounds() + '</b><span>counted right the first time, ' + CT.red + ' red</span>' + (rxPlay() ? '' : rxStarHint(best)) + '<div class="id-actions">' +
     (more ? '<button type="button" class="id-plain" id="ctAgain">Again</button><button type="button" class="id-main" id="ctUp">Next level</button>' : '<button type="button" class="id-main" id="ctAgain">Again</button>') + '</div>';
   e.hidden = false;
   document.getElementById('ctCount').textContent = 'Round done';
@@ -15733,7 +15777,8 @@ function tpDraw(){
 }
 function tpRender(){
   const m = tpMeter();
-  xhLevel('tp', TP.level, rhWord(TP_LEVELS[TP.level]));
+  RXH.last.tp = TP.level;
+  xhLevel('tp', TP.level, rhWord(TP_LEVELS[TP.level])); rxTabsDraw('tp');
   document.getElementById('tpLvDown').disabled = TP.level === 0;
   document.getElementById('tpLvUp').disabled = TP.level === TP_LEVELS.length - 1;
   document.getElementById('tpNotes').textContent = 'Call and response: the click keeps a steady beat. Four steps. 1 Hear it: I play the rhythm and count it out loud. 2 Move with the beat: sway your shoulders with the little figure for one measure. 3 Say it: say the rhythm out loud as the notes light up. 4 Play it: start tapping whenever you\u2019re ready, on any beat (the steps are only a guide, so you can start at any step). Your first tap is your first note. After each try you see what was on time, early, late or missed, and the next rhythm comes up by itself. ' + (TP.hands === 2 ? 'Right thumb taps the top line, left thumb the bottom line.' : 'Tap anywhere on the pad, or press the space bar.');
@@ -16060,10 +16105,12 @@ function tpScore(){
   });
   tpDraw(); tpRender();
   const pct = Math.round(ok / all * 100), best = tpBest(TP_LEVELS[TP.level].id);
-  if (pct > best) { try { localStorage.setItem('tpBest:' + TP_LEVELS[TP.level].id, String(pct)); } catch (e) {} }
-  if (typeof opaRecord === 'function') opaRecord('rhythm-tap', 'level ' + (TP.level + 1), pct, 100);
+  if (rxPlay()) {
+    if (pct > best) { try { localStorage.setItem('tpBest:' + TP_LEVELS[TP.level].id, String(pct)); } catch (e) {} }
+    if (typeof opaRecord === 'function') opaRecord('rhythm-tap', 'level ' + (TP.level + 1), pct, 100);
+  } else opaRoundSave('rhythm-tap', 'level ' + (TP.level + 1) + ', practice', pct, 100);
   if (pct === 100 && !extra) opaCelebrate(); // every note on time, no extra taps (Bryant, Dec 20: only a real 100%)
-  document.getElementById('tpScore').textContent = pct + '% on time' + (pct > best ? ' (new best)' : '');
+  document.getElementById('tpScore').textContent = pct + '% on time' + (!rxPlay() ? ' (practice)' : pct > best ? ' (new best)' : '');
   if (QB.tp && QB.tp.hist[QB.tp.pos]) QB.tp.hist[QB.tp.pos].pct = pct;
   if (!taps) { tpFeed('No taps came in. After the count-in, tap the big pad (or the space bar) on each note. Next rhythm coming up…', 'no'); }
   else tpFeed((pct === 100 ? 'All ' + all + ' on time (✓)' : ok + ' of ' + all + ' on time (✓)' + (early ? ', ' + early + ' early (E)' : '') + (late ? ', ' + late + ' late (L)' : '') + (all - ok - early - late ? ', ' + (all - ok - early - late) + ' missed (✗)' : '') + (extra ? ', ' + extra + ' extra ' + (extra === 1 ? 'tap' : 'taps') : '')) + '. Next rhythm coming up…', pct >= 80 ? 'ok' : 'no');
