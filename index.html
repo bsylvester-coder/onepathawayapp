@@ -9802,6 +9802,8 @@ const midiBase = onMidiMessage;
 const fingersDown = new Set();
 let pedalDown = false;
 window.opaKeysNow = () => { const d = new Set([...fingersDown, ...identPtr.values()]); return { d: [...d].sort((a, b) => a - b), s: [...new Set([...midiState.held, ...tapped])].filter(n => !d.has(n)).sort((a, b) => a - b), f: discAcc === 'flat' ? 1 : 0 }; };
+// for the separate keys window: the names and keyboard size the app's own keyboard is showing
+window.opaKbLook = () => { const names = {}; [...fingersDown, ...identPtr.values(), ...midiState.held, ...tapped].forEach(n => { names[n] = nm(n); }); return { names, range: KB_SIZES[kbSize] }; };
 onMidiMessage = function(e){
   if (window.opaKeysChanged) queueMicrotask(window.opaKeysChanged);
   if (window.opaHeld) opaLet(); // playing a note counts as the first tap
@@ -19867,7 +19869,7 @@ addEventListener('load', opaStartOnce);
 .disc-opts .id-actions button{min-height:44px;min-width:0;font-size:15px;flex-basis:120px}
 .disc-opts .id-plain{background:#2c2c36;box-shadow:none}
 .pop-box[hidden]{display:none}.pop-box{border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:10px}
-.disc-opts .pop-box .id-actions button{flex-basis:90px}.disc-opts .pop-box button[aria-pressed="true"]{background:#f4bf3a;color:#1b1406}
+.disc-opts .pop-box .id-actions button{flex-basis:90px}.disc-opts .pop-box button[aria-pressed="true"]{background:linear-gradient(120deg,#6a2d7c,#b45cb2);color:#fff}
 .pop-back{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;white-space:nowrap;border:0;border-radius:999px;min-height:44px;padding:8px 20px;background:#f4bf3a;color:#1b1406;font:800 13px Montserrat,system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 24px -10px #000}
 .pop-back[hidden]{display:none}
 .disc-opts .kb-pill{flex:0 1 auto}
@@ -20081,7 +20083,10 @@ addEventListener('load', opaStartOnce);
   const anyPop = () => !!(popped.keys || popped.chords || popped.staff);
   function popState(){
     const p = window.opaKeysNow ? window.opaKeysNow() : { d: [], s: [], f: 0 }, card = $('nameOut'), t = id => $(id).textContent;
-    return { t: 's', d: p.d, s: p.s, f: p.f, kind: t('nameKind'), main: t('nameMain'), sub: t('nameSub'), chips: [...$('nameNotes').children].map(c => c.textContent),
+    // the same names, lowest note and keyboard size the app's own keyboard is showing
+    const look = window.opaKbLook ? window.opaKbLook() : {};
+    const low = $('midiKb').querySelector('rect[fill="#3d5afe"],rect[fill="#2c3fd0"]');
+    return { t: 's', d: p.d, s: p.s, f: p.f, names: look.names, range: look.range, bass: low ? Number(low.dataset.n) : -1, sus: $('susDot').classList.contains('on'), kind: t('nameKind'), main: t('nameMain'), sub: t('nameSub'), chips: [...$('nameNotes').children].map(c => c.textContent),
       staff: $('nameStaff').innerHTML, g1: card.style.getPropertyValue('--g1'), g2: card.style.getPropertyValue('--g2') };
   }
   let popQueued = false, popNotes = '';
@@ -20122,7 +20127,7 @@ addEventListener('load', opaStartOnce);
     };
     bc.postMessage({ t: 'ping' }); // windows left open from before say hello again
     setInterval(() => { for (const v in wins) if (wins[v].closed) { delete wins[v]; popped[v] = false; popShow(); } }, 800);
-    new MutationObserver(popSend).observe($('nameOut'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    new MutationObserver(popSend).observe($('nameOut'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
   }
   window.opaKeysChanged = () => { ekSend(); popNow(); };
   function ekShow(){

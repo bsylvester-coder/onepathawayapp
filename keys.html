@@ -29,8 +29,74 @@ canvas{display:block;width:100%;height:100%}
   var down = new Set(), held = new Set(), flats = false;
   // ?win=1: the keyboard in its own window (Detach in the app): solid keys, fed straight from the app, no internet needed
   var win = q.get('win') === '1';
-  if (win) { see = 0; document.title = 'One Path Away · Keys'; document.documentElement.style.background = document.body.style.background = '#0b0b0d'; }
   var cv = document.getElementById('c'), g = cv.getContext('2d'), say = document.getElementById('say');
+  function ownWindow(){
+    document.title = 'One Path Away · Keys';
+    removeEventListener('resize', draw);
+    var font = document.createElement('link'); font.rel = 'stylesheet'; font.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Montserrat:wght@700;800&display=swap'; document.head.appendChild(font);
+    var css = document.createElement('style');
+    css.textContent = 'html,body{background:#111219}body{display:flex;flex-direction:column;font-family:Montserrat,system-ui,sans-serif;color:#fff}'
+      + '#c,#say{display:none}#top{flex:none;display:flex;align-items:center;justify-content:space-between;height:30px;padding:0 14px;border-top:3px solid #f4bf3a;background:linear-gradient(180deg,#2b2b2f,#111113)}'
+      + '#top b{font:600 18px "Cormorant Garamond",Georgia,serif}#info{margin-left:auto;margin-right:14px;font:700 12px Montserrat,system-ui,sans-serif;color:#b4b4bd}'
+      + '#sus{display:flex;align-items:center;gap:6px;font:700 12px Montserrat,system-ui,sans-serif;opacity:.55}#sus i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8)}'
+      + '#sus.on{opacity:1}#sus.on i{background:#ff3b30;box-shadow:0 0 0 2px #fff,0 0 10px 2px rgba(255,59,48,.75)}#kb{flex:1 1 0;min-height:0;background:#141416}#kb svg{display:block;width:100%;height:100%}';
+    document.head.appendChild(css);
+    var top = document.createElement('div'); top.id = 'top'; top.innerHTML = '<b>One Path Away</b><span id="info">Waiting for the app. Keep it open.</span><span id="sus"><i></i>Sustain</span>';
+    var box = document.createElement('div'); box.id = 'kb'; document.body.append(top, box);
+    var lit = new Set(), names = {}, bass = -1, from = lo, to = hi;
+    function paint(){
+      var W = 36, BW = 22, whites = [], m; for (m = from; m <= to; m++) if (!isBlack(m)) whites.push(m);
+      var pw = box.clientWidth || innerWidth, ph = box.clientHeight || 200, keyPx = pw / whites.length, u = W / keyPx, vbW = whites.length * W, vbH = ph * u;
+      var fs = Math.min(keyPx * .9, 36, ph * .2) * u, fC = Math.min(keyPx * .44, 15) * u, T = Math.round(fs * 1.5), H = Math.max(40, vbH - T - 2 * u), BH = Math.round(H * .625);
+      var name = function(n){ return String(names[n] || (flats ? FL : SH)[n % 12]).replace(/[<>&]/g, ''); };
+      var out = '', labs = [];
+      var bar = '<rect x="0" y="0" width="' + vbW + '" height="' + T + '" rx="' + Math.min(8 * u, T / 3) + '" fill="rgba(0,0,0,.42)"/><defs><linearGradient id="kbW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ececf1"/></linearGradient><linearGradient id="kbB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a40"/><stop offset=".7" stop-color="#18181b"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>';
+      var label = function(cx, n){ labs.push({ cx: cx, m: n, w: name(n).length > 1 ? 1.12 : .72 }); };
+      whites.forEach(function(n, i){
+        var on = lit.has(n);
+        out += '<rect x="' + (i * W + 1) + '" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="6" fill="' + (on ? (n === bass ? '#3d5afe' : '#1e9bff') : 'url(#kbW)') + '" stroke="rgba(0,0,0,.14)"/>';
+        if (on) label(i * W + W / 2, n);
+        else if (n % 12 === 0) out += '<text x="' + (i * W + W / 2) + '" y="' + (H - fC * .7) + '" text-anchor="middle" font-size="' + Math.max(fC, 8 * u) + '" font-weight="700" fill="#48484a">C' + (n / 12 - 1) + '</text>';
+      });
+      for (m = from; m <= to; m++) {
+        if (!isBlack(m)) continue;
+        var x = whites.filter(function(w){ return w < m; }).length * W - BW / 2, on = lit.has(m);
+        out += '<rect x="' + x + '" y="0" width="' + BW + '" height="' + BH + '" rx="4" fill="' + (on ? (m === bass ? '#2c3fd0' : '#0b72cf') : 'url(#kbB)') + '"' + (on ? ' stroke="#04121f" stroke-width="3"' : '') + '/>';
+        if (on) label(x + BW / 2, m);
+      }
+      // names that would touch slide apart a little, as in the app
+      labs.sort(function(a, c){ return a.cx - c.cx; });
+      var gap = function(a, c){ return (a.w + c.w) / 2 * fs + .12 * fs; }, i0 = 0;
+      for (var i = 1; i <= labs.length; i++) {
+        if (i < labs.length && labs[i].cx - labs[i - 1].cx < gap(labs[i - 1], labs[i])) continue;
+        if (i - i0 > 1) (function(grp){
+          var mid = grp.reduce(function(t, L){ return t + L.cx; }, 0) / grp.length, x = 0, xs = grp.map(function(L, j){ return (x += j ? gap(grp[j - 1], L) : 0); });
+          var m2 = xs.reduce(function(t, v){ return t + v; }, 0) / xs.length;
+          grp.forEach(function(L, j){ L.cx = Math.max(L.w * fs / 2, Math.min(vbW - L.w * fs / 2, mid + xs[j] - m2)); });
+        })(labs.slice(i0, i));
+        i0 = i;
+      }
+      labs.forEach(function(L){ bar += '<text x="' + L.cx + '" y="' + (T / 2 + fs * .36) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + (L.m === bass ? '#b9c6ff' : '#ffffff') + '">' + name(L.m).replace(/([#b♯♭])$/, '<tspan font-size="' + fs * .7 + '">$1</tspan>') + '</text>'; });
+      box.innerHTML = '<svg viewBox="0 0 ' + vbW + ' ' + (H + T + 2 * u) + '" preserveAspectRatio="none" role="img" aria-label="Keyboard showing the notes being played" style="font-family:Montserrat,system-ui,sans-serif">' + bar + '<g transform="translate(0 ' + (T + 2 * u) + ')">' + out + '</g></svg>';
+    }
+    addEventListener('resize', paint);
+    paint();
+    if (!window.BroadcastChannel) return;
+    var bc = new BroadcastChannel('opa-pop'), hello = function(){ bc.postMessage({ t: 'hello', v: 'keys' }); };
+    bc.onmessage = function(e){
+      var p = e.data || {};
+      if (p.t === 'ping') return hello();
+      if (p.t === 'close' && p.v === 'keys') return window.close();
+      if (p.t !== 's') return;
+      lit = notes([].concat(p.d || [], p.s || [])); flats = !!p.f; names = p.names || {}; bass = p.bass;
+      if (Array.isArray(p.range)) { from = Math.max(21, p.range[0] | 0); to = Math.min(108, Math.max(from + 12, p.range[1] | 0)); }
+      document.getElementById('info').textContent = ''; document.getElementById('sus').className = p.sus ? 'on' : '';
+      paint();
+    };
+    addEventListener('pagehide', function(){ bc.postMessage({ t: 'bye', v: 'keys' }); });
+    addEventListener('pageshow', hello);
+    hello();
+  }
   function isBlack(m){ return BLACK.indexOf(m % 12) >= 0; }
   function round(x, y, w, h, r){ g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.closePath(); }
   function wash(y, h, a){ var gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(30,155,255,' + a + ')'); gr.addColorStop(1, 'rgba(30,155,255,' + a * .6 + ')'); return gr; }
@@ -52,9 +118,9 @@ canvas{display:block;width:100%;height:100%}
       var x = i * ww, on = down.has(n), sus = !on && held.has(n);
       round(x + .75, top, ww - 1.5, kh - 1, Math.min(6, ww * .18));
       g.fillStyle = on ? wash(top, kh, .96) : sus ? wash(top, kh, .45) : 'rgba(255,255,255,' + a + ')'; g.fill();
-      g.lineWidth = 1; g.strokeStyle = win ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.6)'; g.stroke();
+      g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.6)'; g.stroke();
       if (on) later.push([n, x + ww / 2, H - size * .3]);
-      else if (n % 12 === 0) { var f = Math.max(9, Math.min(ww * .55, 18)); g.font = '700 ' + f + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.75)'; if (!win) g.strokeText('C' + (n / 12 - 1), x + ww / 2, H - f * .6); g.fillStyle = win ? '#48484a' : '#fff'; g.fillText('C' + (n / 12 - 1), x + ww / 2, H - f * .6); }
+      else if (n % 12 === 0) { var f = Math.max(9, Math.min(ww * .55, 18)); g.font = '700 ' + f + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText('C' + (n / 12 - 1), x + ww / 2, H - f * .6); g.fillStyle = '#fff'; g.fillText('C' + (n / 12 - 1), x + ww / 2, H - f * .6); }
     });
     for (m = lo; m <= hi; m++) {
       if (!isBlack(m)) continue;
@@ -76,14 +142,8 @@ canvas{display:block;width:100%;height:100%}
     if (typeof p.see === 'number' && p.see >= 0 && p.see <= 90) see = p.see;
     say.hidden = true; draw();
   }
+  if (win) { ownWindow(); return; }
   draw();
-  if (win && window.BroadcastChannel) {
-    var bc = new BroadcastChannel('opa-pop'), hello = function(){ bc.postMessage({ t: 'hello', v: 'keys' }); };
-    bc.onmessage = function(e){ var m = e.data || {}; if (m.t === 's') show(m); else if (m.t === 'ping') hello(); else if (m.t === 'close' && m.v === 'keys') window.close(); };
-    addEventListener('pagehide', function(){ bc.postMessage({ t: 'bye', v: 'keys' }); });
-    addEventListener('pageshow', hello);
-    tell('Play on your piano. Keep the app open.', 5000); hello(); return;
-  }
   if (q.get('demo') === '1') { down = new Set([48, 64, 67, 70]); held = new Set([52]); flats = true; say.hidden = true; draw(); return; }
   if (!code) { tell('Copy the link again from the app: Options, Ecamm keys'); return; }
   var sb = window.supabase.createClient(DB.url, DB.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'opa-keys-page' } });
