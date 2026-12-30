@@ -9,7 +9,7 @@ const ofEl = id => document.getElementById(id), ofShown = id => { const e = ofEl
 const ofHas = e => !!e && !!e.children.length;
 const ofText = (e, or) => (e && [...e.childNodes].map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim()) || or || '';
 // what stays on top of the music: the count, the confetti, the sign-in screens and the piano connection windows
-const OF_OVER = '#countBig,.cele-canvas,.cele-banner,.opa-gate,.opa-intro,.float-win,.ble-sheet,.opa-aswait,#opaFocusBar,#opaFocusTop';
+const OF_OVER = '#countBig,.cele-canvas,.cele-banner,.opa-gate,.opa-intro,.float-win,.ble-sheet,.opa-aswait,#opaFocusBar,#opaFocusTop,#chRun';
 
 // One entry for each place with Practice or Play. token: what is running (a new one means a new round just started);
 // view: its page is still up; result: the round is over and its score or next step is showing.

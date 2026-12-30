@@ -40,6 +40,7 @@ const STEPS = [
 
   { at: 'home', part: 'Your tools', el: '#hmMidi', head: 'Connect your piano', say: () => typeof OPA_IOS !== 'undefined' && OPA_IOS && !inApp()
       ? 'Tap here to see how to play along on an iPhone or iPad.' : 'Plug in a digital piano and tap here, so the app can hear what you play.' },
+  { at: 'home', part: 'Your tools', el: '#hmChal', opt: true, head: '30-Day Challenge', say: 'Pick your track and follow the path, 15 minutes a day or less.' },
   { at: 'home', part: 'Your tools', el: '#hmRoom', opt: true, head: 'Join your lesson', say: 'When it\'s lesson time, one tap takes you to your live session.' },
   { at: 'home', part: 'Your tools', el: '#hmList', opt: true, head: 'Your practice list', say: 'See what to get ready before your next lesson, and check it off.' },
   { at: 'home', part: 'Your tools', el: '#hmTalk', opt: true, head: 'Message your teacher', say: 'Stuck between lessons? Send a note.' },
