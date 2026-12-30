@@ -117,7 +117,7 @@ if (SG_TUTOR_ON) [['Part 1', '5:23'], ['Part 2', '5:52'], ['Part 3', '12:39']].f
 const sgOver = (b, n) => sgBest(b, n) >= (SG_BOOKS[b].fs ? 3 : 1);
 const sgCount = b => SG_BOOKS[b].songs.filter((S, n) => sgOver(b, n)).length;
 const sgWhole = b => sgCount(b) === SG_BOOKS[b].songs.length;
-const sgLv = B => B.lv || B.id[0], sgShort = B => B.tab ? B.sec.replace(/^Milestone /, B.tab + ' ') : B.sec || B.id;
+const sgLv = B => B.lv || B.id[0], sgShort = B => B.tab ? B.sec.replace(/^Milestone /, B.tab.replace(' Standards', '') + ' ') : B.sec || B.id;
 // Bryant (Dec 25): "a shelf of stars, and then for every book that they complete, they'll see like a big star ... a trophy shelf, but
 // something different". A case with the night sky in it: finished books shine from the left, then come the places still to light.
 function sgCase(){
@@ -157,7 +157,7 @@ function sgEnter(){
 function sgRender(){
   const S = sgSong(), B = SG_BOOKS[SONGS.book], nm = sgNames(S)[SONGS.pc], d = sgGet(), n = sgStars(d, SONGS.pc), last = B.songs.length - 1;
   const ban = sgEl('sgBanner'); ban.style.setProperty('--g1', mixHex(B.c, '#1b1f4b', .28)); ban.style.setProperty('--g2', mixHex(B.c, '#ffffff', .12));
-  ban.innerHTML = '<span class="lkick">' + sgSec(B) + ' · Song ' + (SONGS.n + 1) + '</span><span class="lname">' + sgEsc(S.t) + '</span><span class="sg-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span><span class="lfam">' + S.from + (S.how ? ' · ' + S.how : '') + ' · ' + SG_BY[S.by] + '</span>' +
+  ban.innerHTML = '<span class="lkick">' + sgSec(B) + ' · Song\u00a0' + (SONGS.n + 1) + '</span><span class="lname">' + sgEsc(S.t) + '</span><span class="sg-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span><span class="lfam">' + S.from + (S.how ? ' · ' + S.how : '') + ' · ' + SG_BY[S.by] + '</span>' +
     '<button type="button" class="sg-turn l" data-sgturn="-1" aria-label="Song before"' + (SONGS.n ? '' : ' disabled') + '>&lsaquo;</button><button type="button" class="sg-turn r" data-sgturn="1" aria-label="Next song"' + (SONGS.n < last ? '' : ' disabled') + '>&rsaquo;</button>';
   sgEl('sgKey').textContent = sgPretty(nm) + (S.minor ? 'm' : ''); sgEl('sgBpm').textContent = SONGS.bpm;
   const pct = Math.round(SG_GROUPS.reduce((a, g) => a + sgRowPct(d, g), 0) / 3); sgEl('sgPct').textContent = pct; sgEl('sgRing').setAttribute('stroke-dasharray', pct * .9425 + ' 100');
