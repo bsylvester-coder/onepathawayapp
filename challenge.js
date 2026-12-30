@@ -174,8 +174,8 @@
   function open(t, d, i){
     run = { t, d, i }; keep(); setTrack(t); shown = d; clean(); bar();
     const [, , , , sec, how] = items(t)[list(t, d)[i]], mine = ++turn;
-    // Always set out from the challenge page, as from the list: going straight from one section's player to the next
-    // could leave the last exercise's screen standing.
+    // Always set out from the challenge page, as from the list, so an exercise opens the same way by any road, and the
+    // phone's own Back has the list behind it.
     const start = () => {
       if (mine !== turn || !run) return;
       go(sec);
