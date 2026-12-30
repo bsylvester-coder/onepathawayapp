@@ -125,7 +125,7 @@ function sheets(I){
 function song(){
   const keep = Object.assign({}, SONGS), S = sgSong(), B = SG_BOOKS[SONGS.book], lv = Number(sgLv(B)) || 1;
   const set = W => { Object.assign(SONGS, { hand: '', part: null, id: '', run: null, done: null, lay: null }); const d = sgStaff(Math.round(1.3 * W)), key = sgPretty(sgNames(S)[SONGS.pc]) + (S.minor ? ' minor' : ' major');
-    return { t: S.t, key, left: sgSec(B) + '  ·  ' + key, right: S.from + (S.how ? '  ·  ' + S.how : ''), W: d.W + 2, x: 0, lines: d.parts.map((svg, i) => ({ svg, y: d.sizes[i].y, h: d.sizes[i].h + 12 })) }; };
+    return { t: S.t, key, left: sgSec(B) + '  ·  ' + key, right: S.from + (sgHow(S, B) ? '  ·  ' + sgHow(S, B) : ''), W: d.W + 2, x: 0, lines: d.parts.map((svg, i) => ({ svg, y: d.sizes[i].y, h: d.sizes[i].h + 12 })) }; };
   // big for a beginner, a little smaller for a longer piece, and smaller still when that saves a sheet of a short one
   try { const W = lv < 2 ? 760 : lv < 4 ? 860 : 940, a = set(W), n = split(a).length; if (n > 1 && n < 4) for (const w of [W + 70, W + 140, 1080]) { const b = set(w); if (split(b).length < n) return b; } return a;
   } finally { Object.keys(SONGS).forEach(q => { if (!(q in keep)) delete SONGS[q]; }); Object.assign(SONGS, keep); }
