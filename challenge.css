@@ -1,0 +1,66 @@
+/* The 30-day challenge (challenge.js) */
+body.in-step #hmChal{display:none}
+.hm-ch span{white-space:nowrap}
+
+#libChallenge{max-width:560px;width:100%;margin:0 auto;color:#ececf1}
+#chBody{display:grid;gap:18px}
+.ch-head{text-align:center;display:grid;gap:8px;padding-top:4px}
+.ch-head h2{margin:0;font:700 34px/1.1 "Cormorant Garamond",Georgia,serif;color:#fff}
+.ch-head p{margin:0;font-size:15px;line-height:1.4;color:#b9b9c6}
+.ch-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:6px}
+.ch-bar i{display:block;height:100%;background:linear-gradient(90deg,#7fd98c,#f5c542,#c58cf0,#ff8f70);border-radius:99px}
+.ch-head .ch-count{font-size:13px}
+.ch-card{background:#1d1e2c;border:1px solid rgba(255,255,255,.09);border-radius:22px;padding:16px;display:grid;gap:12px;scroll-margin-top:84px}
+.ch-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.ch-top b{font-size:22px;color:#fff}
+.ch-top span{font-size:14px;color:#e6c478;font-weight:700}
+.ch-won{margin:0;color:#7fd98c;font-weight:700;font-size:15px}
+.ch-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ch-item{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:16px;padding:10px 12px;background:rgba(255,255,255,.06);color:#fff;font:inherit;cursor:pointer}
+.ch-item:active{transform:scale(.985)}
+.ch-mark{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}
+.ch-item.got .ch-mark{background:var(--c);color:#14151f}
+.ch-mark svg{width:18px;height:18px}
+.ch-txt{flex:1;min-width:0;display:grid;line-height:1.3}
+.ch-txt small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
+.ch-txt b{font-size:16px}
+.ch-txt span{font-size:13px;color:#b9b9c6}
+.ch-min{flex:none;font-size:13px;color:#b9b9c6;white-space:nowrap}
+.ch-start{border:0;border-radius:999px;min-height:54px;font:800 18px Montserrat,system-ui,sans-serif;background:#e6c478;color:#1d1508;cursor:pointer}
+.ch-start:active{transform:scale(.98)}
+.ch-back{border:0;background:none;color:#b9b9c6;font:600 14px Montserrat,system-ui,sans-serif;cursor:pointer;min-height:36px}
+.ch-track{display:grid;gap:4px;padding-bottom:12px}
+.ch-week{margin:14px 0 4px;text-align:center;font:700 13px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#e6c478}
+.ch-road{list-style:none;margin:0;padding:0;display:grid;justify-items:center}
+.ch-road li{position:relative;transform:translateX(calc(var(--x) * 42px));padding:7px 0}
+.ch-road li+li::before{content:"";position:absolute;left:50%;bottom:50%;width:5px;height:var(--len);margin-left:-2.5px;border-radius:4px;background:rgba(255,255,255,.14);transform-origin:50% 100%;transform:rotate(var(--turn))}
+.ch-stop{position:relative;z-index:1;width:58px;height:58px;border-radius:50%;border:0;display:grid;place-items:center;font:800 19px Montserrat,system-ui,sans-serif;background:#26273a;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18),0 6px 0 #0c0d15;cursor:pointer}
+.ch-stop svg{width:26px;height:26px}
+.ch-stop.got{background:#e6c478;color:#1d1508;box-shadow:0 6px 0 #6d5a2f}
+.ch-stop.now{box-shadow:inset 0 0 0 3px #7fd98c,0 0 0 7px rgba(127,217,140,.18),0 6px 0 #0c0d15}
+.ch-stop.on:not(.now){box-shadow:inset 0 0 0 3px #fff,0 6px 0 #0c0d15}
+.ch-road em{position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);font:700 12px Montserrat,system-ui,sans-serif;font-style:normal;color:#7fd98c;white-space:nowrap}
+.ch-stop:focus-visible,.ch-item:focus-visible,.ch-start:focus-visible,#chRun button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* the bar that walks a day's list. Anything of the app's own that sits at the bottom moves up above it */
+#chRun{position:fixed;left:0;right:0;bottom:0;z-index:11000;display:flex;align-items:center;gap:8px;box-sizing:border-box;height:calc(64px + env(safe-area-inset-bottom,0px));padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));background:#14151f;border-top:1.5px solid #6d5a2f;font-family:Montserrat,system-ui,sans-serif;color:#fff}
+#chRun button{border:0;cursor:pointer;font-family:inherit}
+#chRun .ch-x{flex:none;width:36px;height:44px;background:none;color:#8f8fa3;font-size:24px;line-height:1}
+#chRun .ch-where{flex:1;min-width:0;display:grid;text-align:left;background:none;color:#fff;padding:0;line-height:1.3}
+#chRun .ch-where small{font-size:11.5px;color:#e6c478;font-weight:700}
+#chRun .ch-where b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chRun .ch-next{flex:none;min-height:44px;padding:0 18px;border-radius:999px;font-weight:800;font-size:15px;background:#2c2d42;color:#fff;box-shadow:inset 0 0 0 1.5px #e6c478}
+#chRun .ch-next.ready{background:#e6c478;color:#1d1508;animation:chPulse 1.4s ease-in-out 3}
+@keyframes chPulse{50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){#chRun .ch-next.ready{animation:none}}
+html.ch-on{--ch-h:calc(64px + env(safe-area-inset-bottom,0px))}
+html.ch-on body{padding-bottom:calc(var(--ch-h) + 20px)}
+html.ch-on #lppBody,html.ch-on #fsBody,html.ch-on .psheet,html.ch-on #opaFocusBar,html.ch-on #opaViewBar,html.ch-on #opaMeBar{bottom:var(--ch-h)!important}
+html.ch-on .lpp-dock:not(.lpp-dock-top){bottom:var(--ch-h)!important}
+html.ch-on .pa-box{bottom:calc(var(--ch-h) + 14px)!important}
+html.ch-on .fs-vpage{padding-bottom:calc(var(--ch-h) + 20px)!important}
+/* the music view lays itself out in a column (focus.css), and Home holds still: both need the room kept below */
+html.ch-on.opa-focus body{padding-bottom:calc(var(--ch-h) + 8px)!important}
+html.ch-on.home-still body{padding-bottom:var(--ch-h)}
+/* the path has its own Next, so a lesson's "next video" button stays out of the way */
+html.ch-on #fsVNext,html.ch-on #fsVLesson{display:none!important}
