@@ -2666,6 +2666,10 @@ html.lv-list .rh-walk .kp{display:block}
     <div class="name-out" id="nameOut" aria-live="polite"><div class="disc-tools"><button type="button" class="hm-pi step-pi" id="discPi" data-st="off" aria-label="Connect your piano" title="Connect your piano"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="hp-arc" d="M11 9.2a7 7 0 0 1 10 0M8.2 6.4a11 11 0 0 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect class="hp-k" x="7.5" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="13.3" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-k" x="19.1" y="13" width="5.4" height="12" rx="1.4"/><rect class="hp-b" x="11.4" y="13" width="3.2" height="6.8" rx=".8"/><rect class="hp-b" x="17.4" y="13" width="3.2" height="6.8" rx=".8"/></svg></button><button type="button" class="disc-opt" id="discOptBtn" aria-expanded="false" aria-controls="discOpts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>Options</button></div><span class="sus" id="susDot" title="Sustain pedal"><i></i>Sustain</span><div class="name-staff" id="nameStaff" aria-hidden="true"></div><div class="name-notes" id="nameNotes"></div><span class="name-kind" id="nameKind">Ready</span><span class="name-main" id="nameMain"></span><span class="name-sub" id="nameSub"></span><button type="button" id="nameOpen" hidden></button></div>
     <div class="disc-opts" id="discOpts" hidden role="dialog" aria-label="Keyboard options">
       <div class="do-head"><b>Options</b><button type="button" id="discOptClose" aria-label="Close options">&#10005;</button></div>
+      <div class="do-line pop-box" id="popBox" hidden><b class="ek-h">Separate windows</b>
+        <div class="id-actions"><button type="button" class="id-plain" data-pop="keys" aria-pressed="false">Keys</button><button type="button" class="id-plain" data-pop="chords" aria-pressed="false">Chords</button><button type="button" class="id-plain" data-pop="staff" aria-pressed="false">Staff</button></div>
+        <p class="do-help" id="popSay" aria-live="polite">Each opens on its own. Put it anywhere, and keep this window open.</p>
+      </div>
       <div class="ng-row kb-size-row"><span class="field-label">Keyboard</span><button type="button" class="ng-chip" data-kbsize="full">Full 88 keys</button><button type="button" class="ng-chip" data-kbsize="c7">C2 to C7</button><button type="button" class="ng-chip" data-kbsize="std">C2 to C6</button></div>
       <div class="ng-row" role="group" aria-label="Black key names"><span class="field-label">Black keys</span><button type="button" class="ng-chip" data-acc="sharp">Sharps ♯</button><button type="button" class="ng-chip" data-acc="flat">Flats ♭</button></div>
       <div class="id-actions"><button type="button" id="discSoundBtn" class="id-plain" aria-pressed="true">Piano sound: On</button><button type="button" id="nameClear" class="id-plain">Clear</button></div>
@@ -2699,6 +2703,7 @@ html.lv-list .rh-walk .kp{display:block}
       <div class="dk-rail" id="dkRail"><span class="dk-grip" aria-hidden="true"><i></i>Drag to move</span><button type="button" class="dk-back" id="dkBack">Detach</button><span class="dk-corner" id="dkCorner" role="slider" tabindex="0" aria-label="Keyboard size: drag, or use the arrows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16l8-8M10 8h6v6M14 16H8v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
       <div class="name-kb" id="midiKb"></div>
     </div>
+    <button type="button" class="pop-back" id="popBack" hidden>Keys are in their own window &middot; Bring them back</button>
     <div id="midiPlayed" hidden></div>
   </div>
   <div id="libPath" class="hl-page hl-top" style="display:grid;gap:18px" hidden>
@@ -19781,6 +19786,10 @@ addEventListener('load', opaStartOnce);
 .do-head button{width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:var(--fg);font:700 15px Montserrat,system-ui,sans-serif;cursor:pointer}
 .disc-opts .id-actions button{min-height:44px;min-width:0;font-size:15px;flex-basis:120px}
 .disc-opts .id-plain{background:#2c2c36;box-shadow:none}
+.pop-box[hidden]{display:none}.pop-box{border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:10px}
+.disc-opts .pop-box .id-actions button{flex-basis:90px}.disc-opts .pop-box button[aria-pressed="true"]{background:#f4bf3a;color:#1b1406}
+.pop-back{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;white-space:nowrap;border:0;border-radius:999px;min-height:44px;padding:8px 20px;background:#f4bf3a;color:#1b1406;font:800 13px Montserrat,system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 24px -10px #000}
+.pop-back[hidden]{display:none}
 .disc-opts .kb-pill{flex:0 1 auto}
 .disc-opts .id-actions button[hidden]{display:none}
 .do-line{display:grid;gap:8px}
@@ -19830,6 +19839,8 @@ addEventListener('load', opaStartOnce);
   const $ = id => document.getElementById(id), dock = $('discDock'), ident = $('libIdent'), opts = $('discOpts'), optBtn = $('discOptBtn');
   if (!dock || !ident) return;
   document.body.appendChild(dock); // its own layer, so no page animation can move it
+  document.body.appendChild($('popBack'));
+  const popped = {}, wins = {}; // the separate windows that are open (keys, chords, staff)
   const KEY = 'discKbBox';
   let box = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(box)); } catch (e) {} };
@@ -19845,9 +19856,10 @@ addEventListener('load', opaStartOnce);
   function room(){ // leave the page room to scroll above a keyboard that sits at the bottom
     ident.style.paddingBottom = onDisc() && !box.f ? (dock.offsetHeight + 14) + 'px' : '';
   }
+  const dkLabel = () => popped.keys ? 'Bring keys back' : box.f ? 'Back to bottom' : 'Detach keyboard';
   function place(){
     dock.classList.toggle('floating', !!box.f);
-    $('dkBack').textContent = box.f ? 'Back to bottom' : 'Detach'; $('dkDetach').textContent = box.f ? 'Back to bottom' : 'Detach keyboard';
+    $('dkBack').textContent = box.f ? 'Back to bottom' : 'Detach'; $('dkDetach').textContent = dkLabel();
     // see-through: the keys that aren't being played fade, the lit ones stay solid
     const see = clamp(Number(box.see) || 0, 0, 85);
     dock.classList.toggle('see', see > 0); dock.style.setProperty('--kbo', (100 - see) / 100);
@@ -19874,8 +19886,9 @@ addEventListener('load', opaStartOnce);
   }
   let was = false;
   function show(){
-    const on = onDisc(); dock.hidden = !on;
+    const on = onDisc(); dock.hidden = !on || !!popped.keys; $('popBack').hidden = !on || !popped.keys;
     if (!on) { closeOpts(); ident.style.paddingBottom = ''; was = false; return; }
+    if (popped.keys) { ident.style.paddingBottom = '70px'; was = false; return; }
     if (!was) { was = true; draw(); setTimeout(() => draw(), 380); } // again once the page has finished sliding in
   }
   new MutationObserver(show).observe(ident, { attributes: true, attributeFilter: ['hidden'] });
@@ -19951,9 +19964,11 @@ addEventListener('load', opaStartOnce);
     save(); draw(true);
   });
   arrows($('dkSize')); arrows($('dkCorner'), true);
-  function detach(){ if (box.f) delete box.f; else { lift(); box.f.y = Math.max(70, box.f.y - 110); } save(); draw(true); }
+  function floatInApp(){ if (box.f) delete box.f; else { lift(); box.f.y = Math.max(70, box.f.y - 110); } save(); draw(true); }
+  // Bryant: Detach makes the keyboard its own window, outside the app (phones and tablets keep it floating in the app)
+  function detach(){ if (popped.keys) popClose('keys'); else if (box.f || !canPop) floatInApp(); else popOpen('keys'); }
   $('dkBack').addEventListener('click', detach); $('dkDetach').addEventListener('click', detach);
-  $('midiKb').addEventListener('contextmenu', e => { e.preventDefault(); detach(); });
+  $('midiKb').addEventListener('contextmenu', e => { e.preventDefault(); floatInApp(); });
   $('dkSee').addEventListener('input', e => { box.see = Number(e.target.value); save(); place(); });
   $('dkRail').addEventListener('dblclick', e => { if (!box.f || e.target.closest('button,.dk-corner')) return; delete box.f; save(); draw(true); });
   $('dkReset').addEventListener('click', () => { box = {}; save(); closeOpts(); draw(); });
@@ -19979,7 +19994,57 @@ addEventListener('load', opaStartOnce);
     const t = JSON.stringify(p); if (t === ekLast && !force) return; ekLast = t;
     ekCh.send({ type: 'broadcast', event: 'k', payload: p });
   }
-  window.opaKeysChanged = () => ekSend();
+  // ---- separate windows: keys, chords and staff, each one its own window to put anywhere (beside or over Ecamm) ----
+  const canPop = !!window.BroadcastChannel && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const bc = canPop ? new BroadcastChannel('opa-pop') : null;
+  const POPS = { keys: ['keys.html?win=1', 1400, 260], chords: ['pop.html?v=chords', 640, 420], staff: ['pop.html?v=staff', 400, 520] };
+  const anyPop = () => !!(popped.keys || popped.chords || popped.staff);
+  function popState(){
+    const p = window.opaKeysNow ? window.opaKeysNow() : { d: [], s: [], f: 0 }, card = $('nameOut'), t = id => $(id).textContent;
+    return { t: 's', d: p.d, s: p.s, f: p.f, kind: t('nameKind'), main: t('nameMain'), sub: t('nameSub'), chips: [...$('nameNotes').children].map(c => c.textContent),
+      staff: $('nameStaff').innerHTML, g1: card.style.getPropertyValue('--g1'), g2: card.style.getPropertyValue('--g2') };
+  }
+  let popQueued = false, popNotes = '';
+  function popSend(){
+    if (!bc || popQueued || !anyPop()) return;
+    popQueued = true; queueMicrotask(() => { popQueued = false; bc.postMessage(popState()); });
+  }
+  function popNow(){
+    // a window that is covered or minimised stops drawing, so name the chord right away for the other windows
+    if (document.hidden && (popped.chords || popped.staff) && window.opaKeysNow) {
+      const k = JSON.stringify(window.opaKeysNow()); if (k !== popNotes) { popNotes = k; try { renderIdent(); } catch (e) {} }
+    }
+    popSend();
+  }
+  function popShow(){
+    document.querySelectorAll('[data-pop]').forEach(b => { const on = !!popped[b.dataset.pop]; b.setAttribute('aria-pressed', String(on)); b.textContent = (on ? 'Close ' : '') + b.dataset.pop.replace(/^./, c => on ? c : c.toUpperCase()); });
+    $('dkDetach').textContent = dkLabel(); was = false; show();
+  }
+  function popOpen(v){
+    const [url, w, h] = POPS[v], sw = screen.availWidth, sh = screen.availHeight, W = Math.min(w, sw);
+    const left = Math.max(0, Math.round(v === 'keys' ? (sw - W) / 2 : v === 'chords' ? sw / 2 - W : sw / 2)), top = v === 'keys' ? Math.max(0, sh - h - 60) : 90;
+    wins[v] = window.open(url, 'opa-pop-' + v, 'popup=yes,width=' + W + ',height=' + h + ',left=' + left + ',top=' + top);
+    if (!wins[v]) { $('popSay').textContent = 'Your browser stopped the window. Allow pop-ups for this site, then press it again.'; opts.hidden = false; return; }
+    popped[v] = true; try { renderIdent(); } catch (e) {} popShow(); popSend();
+  }
+  function popClose(v){
+    if (wins[v] && !wins[v].closed) wins[v].close(); else bc.postMessage({ t: 'close', v });
+    delete wins[v]; popped[v] = false; popShow();
+  }
+  if (canPop) {
+    $('popBox').hidden = false;
+    document.querySelectorAll('[data-pop]').forEach(b => b.addEventListener('click', () => popped[b.dataset.pop] ? popClose(b.dataset.pop) : popOpen(b.dataset.pop)));
+    $('popBack').addEventListener('click', () => popClose('keys'));
+    bc.onmessage = e => {
+      const m = e.data || {}; if (!POPS[m.v]) return;
+      if (m.t === 'hello') { if (!popped[m.v]) { popped[m.v] = true; popShow(); } bc.postMessage(popState()); }
+      else if (m.t === 'bye') { popped[m.v] = false; popShow(); }
+    };
+    bc.postMessage({ t: 'ping' }); // windows left open from before say hello again
+    setInterval(() => { for (const v in wins) if (wins[v].closed) { delete wins[v]; popped[v] = false; popShow(); } }, 800);
+    new MutationObserver(popSend).observe($('nameOut'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  }
+  window.opaKeysChanged = () => { ekSend(); popNow(); };
   function ekShow(){
     $('ekOn').textContent = 'Send my keys: ' + (ek.on ? 'On' : 'Off'); $('ekOn').setAttribute('aria-pressed', String(!!ek.on));
     $('ekSee').value = ekSee(); $('ekSeeV').textContent = ekSee() + '%';
