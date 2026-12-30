@@ -2458,6 +2458,7 @@ html.lv-list .rh-walk .kp{display:block}
 #earDrill.held :is(#earBtns,.ear-kb){opacity:.4;pointer-events:none}
 .rh-pick:has(>.sec-pp){flex-direction:column;align-items:center;gap:10px}
 .rh-pick>.sec-pp{width:min(420px,100%)}
+#pgpBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#pgpBox[hidden]{display:none}#pgpBox>.sec-pp{width:min(420px,100%)}#pgpSay{margin:0}#pgpSay:empty{display:none}
 #earTime{font:700 15px Montserrat,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .ng-drill>.ng-drill-head{display:none}
 .xh-step{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -13015,6 +13016,7 @@ function lppMidiNote(m){
   if (window.GM && GM.run) { gmPlayed(m); return; } // a First Steps game is open
   if (window.NK && NK.run) { nkPlayed(m); return; }
   if (window.FS && FS.open) { if (LPP.input !== 'midi') { LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} fsPop(); } fsInput(m, 0); return; }
+  if (pgpAlive(PGP.run)) { pgpInput(m); return; }
   if (!LPP.tab) return;
   if (LPP.input !== 'midi') { if (LPP.input === 'mic') lppMicOff(); LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} lppRender(); }
   lppInput(m, 0);
@@ -16249,6 +16251,7 @@ const PG_LIST = [
 const PG_JAMS = PG_LIST.filter(P => P.jam || P.roots).length, PG_PROGS = PG_LIST.filter(P => !P.seq && !P.oneRoot).length, PG_QUALS = PG_LIST.filter(P => P.oneRoot).length;
 const PG_PLAIN = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const PG_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], PG_MIN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+const PGP = { tab: 'learn', run: null };
 const PG = { prog: 0, key: 0, bpm: 80, gen: 0, cur: -1, card: null, btn: null, timer: null, ui: [], inv: 0, rhythm: (() => { try { const r = localStorage.getItem('pgRhythm'); return ['q', 'e', 't', 's'].includes(r) ? r : 'q' /* Bryant, Dec 15: no half notes here */; } catch (e) { return 'q'; } })(), style: (() => { try { const v = localStorage.getItem('pgStyle3'); return v === 'harm' || v === 'mel' ? v : 'bass'; } catch (e) { return 'bass'; } })() /* Bryant, Dec 21: "let's do it for all the progressions ... no chords, right? Just bass line and drums": every progression opens on that; Melodic and Harmonic are the other two choices */ };
 function pgBpmSaved(){ try { const v = Number(localStorage.getItem('pgBpm')); return v >= 40 && v <= 160 ? v : 80; } catch (e) { return 80; } }
 function pgKeyName(k, minor){ return (minor ? PG_MIN : PG_MAJ)[k] + (minor ? ' minor' : ' major'); }
@@ -16587,6 +16590,7 @@ function pgRender(){
   if (P.oneRoot && PG.inv === 3 && !four) PG.inv = 0;
   invRow.querySelector('[data-inv="3"]').hidden = !four;
   invRow.querySelectorAll('[data-inv]').forEach(b => b.classList.toggle('on', Number(b.dataset.inv) === PG.inv));
+  pgpDraw();
   if (jam) { pgJamRender(); return; }
   document.getElementById('pgKey').textContent = (P.minor ? PG_MIN : PG_MAJ)[PG.key] + (P.minor ? 'm' : '');
   kpRender('pgKeyPath', PG.key, ...pgRoadArgs(P));
@@ -16684,7 +16688,7 @@ function pgLandRender(){
       nm(pc).replace('b', '♭').replace('#', '♯').replace(/(♭|♯|m)/g, '<small>$1</small>') + '<i>' + L.kpTag(j + 1, sig ? sig(pc) : null) + '</i></button>').join('') + '</div></div></section>';
   }).join('') || '<p class="lempty">No progressions match that search.</p>';
 }
-function pgOpen(i, key){ pgStop(); PG.prog = i; PG.key = key; PG.cur = -1; location.hash = '#progplay'; }
+function pgOpen(i, key){ pgStop(); PGP.tab = 'learn'; PGP.run = null; PG.prog = i; PG.key = key; PG.cur = -1; location.hash = '#progplay'; }
 // Harmonic: the whole chord together for its bar. Melodic: the root held in the left hand, the right hand broken up a note a beat
 // One hand only (Bryant, Dec 22): the left hand's root, or the right hand's chord or arpeggio, on its own
 const pgKeys = c => HANDS.v === 'rh' ? c.rh : HANDS.v === 'lh' ? [c.bass] : c.keys;
@@ -16757,6 +16761,7 @@ function pgLoop(at){
   }, Math.max(0, (next - audio().currentTime) * 1000 - 300));
 }
 function pgStart(){
+  if (PGP.tab !== 'learn' && pgpCan()) { pgpStart(PGP.tab === 'play' ? 'play' : 'wait'); return; }
   if (pgJamOn()) { pgJamStart(); return; }
   if (typeof playing !== 'undefined' && playing) stopPlayback();
   stopChordPlayer();
@@ -16774,6 +16779,98 @@ function pgStart(){
   PG.t0 = c0 + 4 * q;
   vcPrime(); { const g0 = PG.gen; voiceCount(PG.t0, q, '', () => chordNow === PG && PG.gen === g0); }
   pgLoop(PG.t0);
+}
+// ===== Learn, Practice, Play on Progressions (Bryant, Dec 29: "That learn, practice, play should be in every section")
+// Learn: the Play button, to watch and listen. Practice: the app waits for each chord. Play: each chord in its measure with
+// the drum loop, for a score. The bass line and drums and the root exercise are play-along only, so they have no tabs.
+const PGP_WORDS = ['The app waits for each chord', 'Each chord in its measure, for a score'];
+const pgpCan = () => { const P = PG_LIST[PG.prog]; return !!P && !P.jam && !P.roots; };
+const pgpWant = c => HANDS.v === 'lh' ? [c.bass] : c.rh;
+const pgpName = (c, m) => (c.map[m % 12] || NG_PC[m % 12]).replace(/b/g, '♭').replace(/#/g, '♯');
+const pgpAlive = r => !!r && PGP.run === r && chordNow === PG && PG.gen === r.gen;
+const pgpKey = r => 'pgpBest:' + PG_LIST[r.prog].name + ':' + r.key;
+const pgpSay = t => { const e = document.getElementById('pgpSay'); if (e) e.textContent = t; };
+function pgpDraw(){
+  let box = document.getElementById('pgpBox');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'pgpBox';
+    box.innerHTML = '<div class="lpp-bar sec-pp" id="pgpTabs" role="tablist" aria-label="Learn, Practice, Play"></div><p class="pg-now" id="pgpSay" aria-live="polite"></p>';
+    const st = document.getElementById('pgStaff'); st.parentNode.insertBefore(box, st);
+    box.addEventListener('click', e => { const b = e.target.closest('[data-pgptab]'); if (b) pgpTab(b.dataset.pgptab); });
+    document.getElementById('pgKb').addEventListener('pointerdown', e => {
+      const k = e.target.closest('rect[data-m]'); if (!k || !pgpAlive(PGP.run)) return;
+      e.preventDefault();
+      const m = Number(k.dataset.m);
+      try { tone(m, audio().currentTime + 0.005, 0.6); } catch (er) {}
+      pgpInput(m);
+    });
+  }
+  box.hidden = !pgpCan();
+  document.getElementById('pgpTabs').innerHTML = modeTabs(PGP.tab, PGP_WORDS, k => 'data-pgptab="' + k + '"');
+  if (!pgpAlive(PGP.run) && PGP.said !== PG.prog + '|' + PG.key) pgpSay('');
+}
+function pgpTab(t){
+  pgStop(); document.getElementById('pgPlay').innerHTML = '&#9654; Play'; PGP.tab = t; PGP.run = null; PG.cur = -1; pgRender(); pgpSay('');
+  if (t !== 'learn') pgStart();
+}
+function pgpStart(kind){
+  if (typeof playing !== 'undefined' && playing) stopPlayback();
+  stopChordPlayer();
+  PG.card = document.getElementById('pgCard'); PG.btn = document.getElementById('pgPlay');
+  chordNow = PG; PG.gen++; PG.ui.forEach(opaUnwait); PG.ui = [];
+  PG.btn.innerHTML = '&#9632; Stop';
+  const all = pgChords(PG.prog, PG.key), [pa, pb] = mpRange('prog', all.length);
+  const r = PGP.run = { kind, ch: all.slice(pa, pb + 1), pa, at: 0, got: [], res: [], wrong: 0, cur: -1, gen: PG.gen, prog: PG.prog, key: PG.key };
+  PGP.said = r.prog + '|' + r.key;
+  if (typeof musicIntoView === 'function') musicIntoView(document.getElementById('pgStaff'), document.getElementById('pgKb'), document.getElementById('pgBar') || PG.btn);
+  if (kind === 'wait') { pgpAsk(r, ''); return; }
+  const a = audio(), q = 60 / PG.bpm; r.q = q; r.bar = 4 * q; r.t0 = a.currentTime + 0.3 + 4 * q;
+  intoChordOut(() => { for (let i = 0; i < 4; i++) beatDrum(r.t0 - (4 - i) * q, i, q); grooveSchedule(r.t0, r.t0, r.t0 + r.ch.length * r.bar, q); });
+  vcPrime(); voiceCount(r.t0, q, '', () => pgpAlive(r));
+  pgShow(pa);
+  pgpSay('Four clicks, then one chord in each measure.');
+  r.timer = setInterval(() => pgpTick(r), 40);
+}
+function pgpAsk(r, before){
+  const c = r.ch[r.at];
+  pgShow(r.pa + r.at);
+  pgpSay(before + 'Play ' + c.sym + ': ' + pgpWant(c).map(m => pgpName(c, m)).join(' ') + '. (' + (r.at + 1) + ' of ' + r.ch.length + ')');
+}
+function pgpTick(r){
+  if (!pgpAlive(r)) { clearInterval(r.timer); return; }
+  if (window.opaPaused) return;
+  const t = audio().currentTime - r.t0;
+  if (t >= r.ch.length * r.bar - r.q / 2) { clearInterval(r.timer); pgpDone(r); return; }
+  const i = Math.floor(t / r.bar);
+  if (i >= 0 && i !== r.cur) { r.cur = i; pgShow(r.pa + i); if (!r.res[i]) pgpSay('Chord ' + (i + 1) + ' of ' + r.ch.length); }
+}
+function pgpInput(m){
+  const r = PGP.run; if (!pgpAlive(r) || window.opaPaused) return;
+  let i = r.at;
+  if (r.kind === 'play') { i = Math.floor((audio().currentTime - r.t0 + r.q / 2) / r.bar); if (i < 0 || i >= r.ch.length || r.res[i]) return; }
+  const c = r.ch[i], want = pgpWant(c);
+  if (!want.includes(m)) {
+    if (r.kind === 'wait' && m !== c.bass) { r.wrong++; pgpAsk(r, 'Not that one. '); }
+    return;
+  }
+  const got = r.got[i] = r.got[i] || new Set(); got.add(m);
+  if (!want.every(x => got.has(x))) return;
+  r.res[i] = 'ok';
+  if (r.kind === 'play') { pgpSay('Got it: ' + c.sym); return; }
+  r.at++;
+  if (r.at >= r.ch.length) pgpDone(r); else pgpAsk(r, c.sym + ', yes. ');
+}
+function pgpDone(r){
+  const n = r.ch.length, hit = r.res.filter(x => x === 'ok').length, name = PG_LIST[r.prog].name + ', ' + (PG_LIST[r.prog].minor ? PG_MIN[r.key] + ' minor' : PG_MAJ[r.key]);
+  PGP.run = null; stopChordPlayer(); PG.cur = -1; pgRender();
+  if (r.kind === 'wait') {
+    pgpSay('You played all ' + n + ' chords. Tap Play above to do it in time.');
+    opaRoundSave('progressions', name + ', practice', Math.max(0, n - r.wrong), n);
+    return;
+  }
+  let best = 0; try { best = Number(localStorage.getItem(pgpKey(r))) || 0; if (hit > best) localStorage.setItem(pgpKey(r), String(hit)); } catch (e) {}
+  pgpSay(hit + ' of ' + n + ' chords in time. Best ' + Math.max(best, hit) + ' of ' + n + '. Press Play to go again.');
+  opaRecord('progressions', name, hit, n);
 }
 function pgStop(){ jamDroneCut(PG); PG.jam = null; if (chordNow === PG) stopChordPlayer(); PG.gen++; PG.ui.forEach(opaUnwait); PG.ui = []; }
 function pgEnter(){
@@ -16819,7 +16916,8 @@ const JAM = {
 // the ability to play it through in all 12 keys." So any progression plays this way too (Play as: Bass line and drums): the
 // bass follows its chords in each key, nothing else sounds, and nothing is scored. jamAt(b) says what bar b holds: the key
 // it is in, the chord (c, the i-th of the progression) and which measure of that chord it is (m).
-const pgJamOn = () => !!PG_LIST[PG.prog].jam || rpOn() || PG.style === 'bass';
+// Practice and Play (PGP) always show the chords on the music, whatever Play as is set to
+const pgJamOn = () => !!PG_LIST[PG.prog].jam || rpOn() || (PG.style === 'bass' && PGP.tab === 'learn');
 const jamBars = () => rpOn() ? RP.bars || 1 : PG_LIST[PG.prog].jam ? JAM.bars : JAM.pbars;
 const jamAll = () => rpOn() ? RP.keys : !!PG_LIST[PG.prog].jam || JAM.all;
 let jamSet = { id: '' };
