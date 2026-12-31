@@ -12,6 +12,8 @@ const seenKey = () => 'opaTour:' + who();
 const inApp = () => html.classList.contains('opa-app');
 const here = () => location.hash.slice(1) || 'home';
 const on = e => !!e && !e.closest('[hidden]') && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+// the portal's button is on the page twice, one for a phone and one for wider screens: point at the one that shows
+const find = q => [...document.querySelectorAll(q)].find(on) || $(q);
 const stop = h => '#hmPath .hm-stop[href="#' + h + '"]';
 
 // at: the page the step is on. el: what it points at (none: a card in the middle). opt: only for those who have it.
@@ -100,7 +102,7 @@ function fresh(){
 function place(){
   if (!T) return;
   const s = T.list[T.i], vw = html.clientWidth, vh = innerHeight, card = T.card, ch = card.offsetHeight, cw = card.offsetWidth;
-  const el = s.el && here() === s.at ? $(s.el) : null;
+  const el = s.el && here() === s.at ? find(s.el) : null;
   let r = null;
   if (on(el)) {
     const b = el.getBoundingClientRect(), pad = el.id === 'hmPath' ? 0 : 8;
@@ -126,7 +128,7 @@ function follow(){ if (!T) return; if (html.classList.contains('gated') || (type
 // bring what the step points at onto the screen: the path slides sideways, a page scrolls
 function reveal(){
   if (!T) return;
-  const s = T.list[T.i], el = s.el && $(s.el), path = $('#hmPath');
+  const s = T.list[T.i], el = s.el && find(s.el), path = $('#hmPath');
   if (!s.el && s.at === 'home') { path.scrollLeft = 0; return; }
   if (!on(el)) return;
   if (el !== path && path.contains(el)) { const a = el.getBoundingClientRect(), b = path.getBoundingClientRect(); path.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2); return; }
@@ -158,7 +160,7 @@ function end(quiet, to){
 }
 function open(){
   if (T || !clear() || here() !== 'home') return;
-  const list = STEPS.filter(s => !s.opt || on($(s.el)));
+  const list = STEPS.filter(s => !s.opt || on(find(s.el)));
   const box = document.createElement('div'); box.id = 'opaTour';
   box.innerHTML = '<div class="ot-dim"></div><div class="ot-hole" hidden></div><div class="ot-card" role="dialog" aria-modal="true" aria-labelledby="otHead" aria-describedby="otSay">' +
     '<div class="ot-top"><span class="ot-part"></span><span class="ot-n"></span></div><h2 id="otHead"></h2><p id="otSay" aria-live="polite"></p><div class="ot-line"><i></i></div>' +
