@@ -2457,7 +2457,7 @@ html.lv-list .rh-walk .kp{display:block}
 #earDrill.held :is(#earBtns,.ear-kb){opacity:.4;pointer-events:none}
 .rh-pick:has(>.sec-pp){flex-direction:column;align-items:center;gap:10px}
 .rh-pick>.sec-pp{width:min(420px,100%)}
-#pgpBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#pgpBox[hidden]{display:none}#pgpBox>.sec-pp{width:min(420px,100%)}#pgpSay{margin:0}#pgpSay:empty{display:none}#arppBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#arppBox>.sec-pp{width:min(420px,100%)}#arppSay{margin:0}#arppSay:empty{display:none}.sec-pp[hidden]{display:none!important}
+#pgpBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#pgpBox[hidden]{display:none}#pgpBox>.sec-pp{width:min(420px,100%)}#pgpSay{margin:0}#pgpSay:empty{display:none}#arppBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#arppBox>.sec-pp{width:min(420px,100%)}#arppSay{margin:0}#arppSay:empty{display:none}#opaAsk{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgba(10,10,20,.72)}.ask-box{width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;gap:10px;padding:18px;border-radius:22px;background:#1c1e2b;color:#fff;font-family:Montserrat,system-ui,sans-serif}.ask-box h2{margin:0;font-size:20px;text-align:center}.ask-list{display:grid;gap:8px}.ask-g{display:grid;gap:2px;border:0;border-radius:16px;padding:12px 16px;background:#fbfaf6;color:#1b1f4b;cursor:pointer;text-align:left;font:inherit}.ask-g b{font-size:17px}.ask-g small{font-size:13px}.ask-g.here{box-shadow:inset 0 0 0 3px #b45cb2}.ask-box .id-plain{color:#fff}.ng-where{display:grid;gap:8px;padding:10px}.ng-wh{display:grid;gap:3px;justify-items:center;border:0;border-radius:16px;padding:10px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;font-family:Montserrat,system-ui,sans-serif}.ng-wh.on{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 2px #fff}.ng-wh b{font-size:16px}.ng-wh span{font-size:13px}.ng-lt-h{margin:0;text-align:center;font-size:19px;color:#fff}#xh-ng .lvm u{position:relative;cursor:pointer}#xh-ng .lvm u::after{content:"";position:absolute;inset:-9px -1px}.ng-qn{justify-content:center}.ng-learn{display:grid;gap:14px;justify-items:center}.ng-learn[hidden]{display:none}.ng-learn>#ngLearnCard{width:min(760px,100%)}.ng-lt-top,.ng-learn .id-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px}.ng-lt-how{margin:0;text-align:center;font-size:14px;opacity:.85}.ng-lt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:10px}.ng-lt{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;border-radius:16px;padding:10px 8px;background:var(--opa-paper,#fbfaf6);color:#1b1f4b;color-scheme:light;cursor:pointer;font-family:Montserrat,system-ui,sans-serif}.ng-lt svg{width:100%;max-width:220px;height:auto;max-height:150px}.ng-lt b{font-size:17px}.ng-lt small{font-size:12px;line-height:1.3}.sec-pp[hidden]{display:none!important}
 #earTime{font:700 15px Montserrat,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .ng-drill>.ng-drill-head{display:none}
 .xh-step{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -3143,6 +3143,7 @@ html.lv-list .rh-walk .kp{display:block}
       <div class="ng-row" id="ngCharRow"><span class="field-label">Characters</span><button type="button" class="ng-chip" data-ngchars="1">On</button><button type="button" class="ng-chip" data-ngchars="0">Off</button></div>
     </div>
     <div class="ng-home hl-home" id="ngHome"></div>
+    <div class="ng-learn" id="ngLearn" hidden><div id="ngLearnCard"></div></div>
     <div class="ng-drill" id="ngDrill" hidden>
     <div class="ng-drill-head"><button type="button" class="ng-gear" id="ngBack">&larr; All levels</button><div class="ng-level"><button type="button" id="ngLvDown" aria-label="Easier level">&larr;</button><span id="ngLevel">Level 1 Notes</span><button type="button" id="ngLvUp" aria-label="Harder level">&rarr;</button></div></div>
     <details class="tp-opts" id="ngOpts"><summary>Options</summary>
@@ -5614,6 +5615,9 @@ function xhMarks(g){
   if (!g) { Object.keys(XH_DONE).forEach(k => { if (document.getElementById('xh-' + k)) xhMarks(k); }); return; }
   const x = document.getElementById('xh-' + g); if (!x) return;
   try { lvMarks(x.querySelector('.lvline>span'), XH_DONE[g](), x.lvAt); } catch (e) {}
+  // Bryant (Jan 1): in Note Reading "you should be able to click through those stars and it should ... move you to different levels"
+  const row = g === 'ng' && x.querySelector('.lvm');
+  if (row) { row.setAttribute('role', 'group'); row.querySelectorAll('u').forEach((u, i) => { u.setAttribute('role', 'button'); u.tabIndex = 0; u.setAttribute('aria-label', 'Level ' + (i + 1) + (i === x.lvAt ? ', you are here' : '')); }); }
 }
 const QB = {};
 const QB_STAGE = { rh: '#rhDrill .rh-card', ct: '#ctStage', ab: '#abSum', tp: '#tpStage', ng: '#ngStaff', ear: '#earStage', nk: '#nkKb', gm: '#gmAsk' };
@@ -8716,7 +8720,7 @@ function opaSectionLevels(view){
   try {
     const list = (typeof NAV_DRILLS !== 'undefined' && NAV_DRILLS[view.id]) || [];
     list.forEach(([d, b]) => { const el = document.getElementById(d), btn = document.getElementById(b); if (el && !el.hidden && btn) btn.click(); });
-    if (view.id === 'libNotes' && window.ngReady) { ngPanel(false); if (!document.getElementById('ngDrill').hidden) ngShowHome(); }
+    if (view.id === 'libNotes' && window.ngReady) { ngPanel(false); if (!document.getElementById('ngDrill').hidden || !document.getElementById('ngLearn').hidden) ngShowHome(); }
     if (view.id === 'libRhythm' && window.rhReady) { ['rhDrill', 'ctDrill', 'tpDrill', 'abDrill'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; }); if (window.AB) window.AB.on = false; rhHome(); }
     if (view.id === 'libEar' && window.earReady && !document.getElementById('earDrill').hidden) earShowHome();
     if (view.id === 'libProg' && window.pgReady) { PG.cur = -1; const n = document.getElementById('pgNow'); if (n) n.textContent = pgTapHint(); }
@@ -10701,6 +10705,7 @@ function ngRender(){
   const n = ngLevelCount();
   const track = ngIsChord() ? 'Chords' : ngIsInt() ? 'Intervals' : 'Notes';
   xhLevel('ng', NG.custom ? null : NG.level, NG.custom ? 'My chords' : track);
+  ngKeepAt(); ngLearnDraw();
   document.getElementById('ngLvDown').disabled = !!NG.custom || NG.level === 0;
   document.getElementById('ngLvUp').disabled = !!NG.custom || NG.level === n - 1;
   ngHome();
@@ -10864,9 +10869,10 @@ function ngRight(msg, sound){
   NG.time += (performance.now() - NG.t0) / 1000; NG.done++; if (!NG.missed) NG.clean++;
   ngTick();
   const f = document.getElementById('ngFeed'); f.className = 'ng-feed ok'; f.textContent = msg;
-  if (sound) { try { const a = audio(), gap = ngIsChord() || (ngIsInt() && NG.target && NG.target.harm) ? 0 : 0.35; sound.forEach((m, i) => tone(m, a.currentTime + 0.02 + i * gap, ngIsChord() ? 1.1 : 0.6)); } catch (e) {} }
+  const apart = !!sound && ngIsInt() && !!NG.target && !NG.target.harm;
+  if (sound) { try { const a = audio(), gap = ngIsChord() || (ngIsInt() && NG.target && NG.target.harm) ? 0 : ngIsInt() ? 0.65 : 0.35; sound.forEach((m, i) => tone(m, a.currentTime + 0.02 + i * gap, ngIsChord() ? 1.1 : 0.6)); } catch (e) {} }
   // a Notes answer in Practice stays up a little longer, so the character can be seen; Play keeps its quick pace
-  setTimeout(() => { if (!NG.on) return; if (NG.done >= ngRounds()) ngFinish(); else ngNext(); }, !NG.timed && !ngIsInt() && !ngIsChord() && ncOn() ? 1200 : 700);
+  setTimeout(() => { if (!NG.on) return; if (NG.done >= ngRounds()) ngFinish(); else ngNext(); }, apart ? 1400 : !NG.timed && !ngIsInt() && !ngIsChord() && ncOn() ? 1200 : 700);
 }
 // An answer: a letter (tapped or typed), an interval number (tapped) or a key played (midi, with its letter)
 function ngAnswer(a){
@@ -10924,16 +10930,21 @@ function ngAnswer(a){
     }
     return;
   }
-  // Play it: the low note, then the high note
-  const exp = NG.got === 0 ? t.lo : t.hi, want = NG.got === 0 ? NG_LETTERS[NG_LETTER[t.lo % 12]] : NG_LETTERS[(t.hiDia % 7 + 7) % 7];
+  // Play it with the letters: side by side is the left note, then the right; letters can't be struck together, so stacked
+  // notes take either one first
+  const loL = NG_LETTERS[NG_LETTER[t.lo % 12]], hiL = NG_LETTERS[(t.hiDia % 7 + 7) % 7];
+  const swap = !!t.harm && (NG.got === 0 ? a.letter === hiL && hiL !== loL : !!NG.swap);
+  if (NG.got === 0) NG.swap = swap;
+  const low = (NG.got === 0) !== swap;
+  const exp = low ? t.lo : t.hi, want = low ? loL : hiL;
   const btn = a.letter && L.querySelector('[data-letter="' + a.letter + '"]');
   const ok = a.midi != null ? a.midi === exp : a.letter === want;
-  if (!ok) { ngWrong(btn, (a.midi != null && a.letter === want ? 'Right letter, wrong octave. ' : '') + (NG.got === 0 ? 'Play the low note first.' : 'Now the high note.')); return; }
+  if (!ok) { ngWrong(btn, (a.midi != null && a.letter === want ? 'Right letter, wrong octave. ' : '') + (t.harm ? 'Not one of the two notes. Try again.' : NG.got === 0 ? 'Play the low note first.' : 'Now the high note.')); return; }
   if (a.midi != null && NG.got === 1 && t.acc && a.midi !== exp) return;
   if (btn) { btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 250); }
   NG.got++;
   if (NG.got === 2) ngRight(said, a.midi == null ? [t.lo, t.hi] : null);
-  else { const f = document.getElementById('ngFeed'); f.className = 'ng-feed ok'; f.textContent = ngName(t.lo) + '. Now the high note.'; }
+  else { const f = document.getElementById('ngFeed'); f.className = 'ng-feed ok'; f.textContent = ngName(low ? t.lo : t.hi) + '. Now the ' + (low ? 'high' : 'low') + ' note.'; }
 }
 // Practice score out of 100: 5 off for each red note, and off for time over the target (10 off for 20% over), never below 0
 function ngPracticeScore(secs, red, target){
@@ -10983,28 +10994,42 @@ function ngChordPlayed(){
   if (have.size === want.size && [...want].every(pc => have.has(pc))) { ngRight(NG_PC[t.root % 12] + ' ' + NG_CHORDS[t.type].name.toLowerCase() + ', played in', null); return; }
   if (!NG.chordMissed) { NG.chordMissed = true; ngWrong(null, 'Heard ' + [...NG_HELD].sort((a, b) => a - b).map(ngPlayedName).join(' ') + '. Lift your hand and try the chord again.'); }
 }
-// An interval played in: both notes, in the octave written, low and high in either order
+// An interval played in, the way it's written (Bryant, Jan 1: "if you have the notes right on top of each other, then we play
+// those notes at the same time... If they are separated... you play one at a time, that should be reflected"): stacked notes
+// count when both keys are down together; side by side counts the left note, then the right one.
 function ngIntPlayed(m){
   const t = NG.target, f = document.getElementById('ngFeed');
-  NG.gotSet = NG.gotSet || new Set();
-  if (m === t.lo || m === t.hi) {
-    if (NG.gotSet.has(m)) return;
-    NG.gotSet.add(m); NG.got = NG.gotSet.size;
-    if (NG.gotSet.size === 2) {
-      const hiName = NG_LETTERS[(t.hiDia % 7 + 7) % 7] + (t.acc > 0 ? '#' : t.acc < 0 ? 'b' : '') + Math.floor(t.hiDia / 7);
-      const said = ngIntSaid(t) + ': ' + ngName(t.lo) + ' up to ' + hiName;
-      ngRight(said.charAt(0).toUpperCase() + said.slice(1), null);
-    } else { f.className = 'ng-feed ok'; f.textContent = 'Heard ' + ngPlayedName(m) + '. Now the ' + (m === t.lo ? 'high' : 'low') + ' note.'; }
+  const hint = (cls, msg) => { f.className = 'ng-feed' + cls; f.textContent = msg; };
+  const done = () => {
+    const hiName = NG_LETTERS[(t.hiDia % 7 + 7) % 7] + (t.acc > 0 ? '#' : t.acc < 0 ? 'b' : '') + Math.floor(t.hiDia / 7);
+    const said = ngIntSaid(t) + ': ' + ngName(t.lo) + ' up to ' + hiName;
+    ngRight(said.charAt(0).toUpperCase() + said.slice(1), null);
+  };
+  if (m !== t.lo && m !== t.hi) {
+    const octave = [t.lo, t.hi].some(x => x % 12 === m % 12);
+    ngWrong(null, 'Heard ' + ngPlayedName(m) + '. ' + (octave ? 'Right note, wrong octave. Play the one written.' : 'That note is not in this interval. Try again.'));
     return;
   }
-  const octave = [t.lo, t.hi].some(x => x % 12 === m % 12);
-  ngWrong(null, 'Heard ' + ngPlayedName(m) + '. ' + (octave ? 'Right note, wrong octave. Play the one written.' : 'That note is not in this interval. Try again.'));
+  if (t.harm) {
+    NG_HELD.add(m);
+    if (NG_HELD.has(m === t.lo ? t.hi : t.lo)) done();
+    else hint('', 'Heard ' + ngPlayedName(m) + '. These are stacked, so hold both keys together.');
+    return;
+  }
+  if (!NG.got) {
+    if (m === t.hi) { ngWrong(null, 'Play the left note first, then the right one.'); return; }
+    NG.got = 1; NG.gotAt = performance.now();
+    hint(' ok', 'Heard ' + ngPlayedName(m) + '. Now the high note.'); return;
+  }
+  if (m === t.lo) return;
+  if (performance.now() - NG.gotAt < 80) { NG.got = 0; hint('', 'These are side by side, so play them one at a time: left, then right.'); return; }
+  done();
 }
 function ngMidiNote(m){
   if (document.getElementById('libNotes').hidden || !NG.on || NG.paused) return;
   if (!NG.target || NG.lock) return;
   if (ngIsChord()) { NG_HELD.add(m); ngChordPlayed(); return; }
-  // in Intervals a keyboard always answers by playing the two notes (in either order, or together), whatever the answer setting
+  // in Intervals a keyboard always answers by playing the two notes as written, whatever the answer setting
   if (ngIsInt()) { ngIntPlayed(m); return; }
   if (NG_LETTER[m % 12] == null) { if (!NG.lock) { ngWrong(null, 'Not that one. Try again.'); ncShow(NG.target); } return; }
   ngAnswer({ letter: NG_LETTERS[NG_LETTER[m % 12]], midi: m });
@@ -11024,6 +11049,8 @@ document.getElementById('libNotes').addEventListener('click', e => {
   const ak = e.target.closest('[data-ask]'); if (ak) { NG.ask = ak.dataset.ask; try { localStorage.setItem('ngIntName', NG.ask); } catch (er) {} ngStop(); ngRender(); return; }
   if (e.target.closest('#ngLvDown')) { NG.level--; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
   if (e.target.closest('#ngLvUp')) { NG.level++; document.getElementById('ngEnd').hidden = true; ngStart(); return; }
+  const star = e.target.closest('#xh-ng .lvm u');
+  if (star) { const i = [...star.parentNode.children].indexOf(star); if (i !== NG.level) { NG.level = i; if (NG.lastGo) NG.lastGo = [NG.lastGo[0], i, null]; document.getElementById('ngEnd').hidden = true; ngStart(); } return; }
   if (e.target.closest('#ngTgDown')) { ngSetTarget(Math.max(10, ngTarget() - 5)); ngRender(); return; }
   if (e.target.closest('#ngTgUp')) { ngSetTarget(Math.min(600, ngTarget() + 5)); ngRender(); return; }
   if (e.target.closest('#ngStart') || e.target.closest('#ngAgain')) { ngStart(); return; }
@@ -11262,10 +11289,10 @@ function ngHome(){
   const pick = Object.keys(NG_CHORDS).map(k => '<button type="button" class="ng-chip' + (picked.has(k) ? ' on' : '') + '" data-pickchord="' + k + '" aria-pressed="' + picked.has(k) + '">' + NG_CHORDS[k].name + '</button>').join('');
   const clefName = { treble: 'treble staff (C4 to C6)', bass: 'bass staff (C2 to C4)', grand: 'grand staff (C2 to C6)' }[NG.clef];
   // three cards side by side, Notes, Intervals and Chords, each with its levels going down (Rhythm has its own page)
-  // Learn's three cards (Bryant, Dec 22: Pieces, Pairs, Performance, as on the scales). Note Reading has no hands or
-  // bars to split, so the cards set how long a round is: 10 questions, 20, or all 30.
-  const NG_GROUPS = [['pieces', 10, 'Short rounds of 10 questions.'], ['pairs', 20, 'Longer rounds of 20 questions.'], ['performance', 30, 'The full round: 30 questions.']], rn = ngRounds();
-  const cards = '<div class="lpp-sub ng-sub" role="tablist" aria-label="Pieces, Pairs, Performance">' + NG_GROUPS.map(([k, n]) => '<button type="button" role="tab" data-rounds="' + n + '" class="' + (n === rn ? 'on' : '') + '" aria-selected="' + (n === rn) + '"><b>' + k[0].toUpperCase() + k.slice(1) + '</b><small>' + n + ' questions</small></button>').join('') + '</div><p class="label lpp-subwhat">' + ((NG_GROUPS.find(x => x[1] === rn) || NG_GROUPS[0])[2]) + '</p>';
+  // Bryant (Jan 1): Pieces, Pairs and Performance "doesn't make any sense for this section. So we'll just have 10 questions,
+  // 20 or 30."
+  const rn = ngRounds();
+  const cards = '<div class="ng-row ng-qn" role="group" aria-label="Questions in a round">' + [10, 20, 30].map(n => '<button type="button" class="ng-chip' + (n === rn ? ' on' : '') + '" data-rounds="' + n + '" aria-pressed="' + (n === rn) + '">' + n + ' questions</button>').join('') + '</div>';
   const ncX = [...document.querySelectorAll('#ncCard .nc-roll')].map(r => r.scrollLeft); // keep the characters where they were
   home.innerHTML = cards + lvViewRow() + '<div class="lv-grid">' +
     lvCard('Notes', 'On the ' + clefName, '#9a5cc4', notes, { kick: 'One at a time', start: true }).replace(/<\/section>$/, ncCard() + '</section>') +
@@ -11275,12 +11302,113 @@ function ngHome(){
     '<button type="button" class="id-main" id="ngPickGo"' + (picked.size >= 2 ? '' : ' disabled') + '>Practice these</button></div></section>';
   home.querySelectorAll('#ncCard .nc-roll').forEach((r, i) => { if (ncX[i]) r.scrollLeft = ncX[i]; });
 }
+// ===== Learn's own card (Bryant, Jan 1: "when you hit learn on note reading, it's just bringing you back to the first page...
+// I want like a separate card to show up"). It teaches what is in one level: each new note, interval or chord on the staff
+// with its name, and a tap plays it. Practice and Play start that level.
+const ngFlat = t => String(t).replace(/b/g, '♭').replace(/#/g, '♯');
+function ngLearnTiles(){
+  const pool = ngPool(), play = (keys, apart) => ' data-nglplay="' + keys.join() + '"' + (apart ? ' data-apart="1"' : '');
+  const tile = (attrs, label, body) => '<button type="button" class="ng-lt"' + attrs + ' aria-label="' + label + ', tap to hear it">' + body + '</button>';
+  if (ngIsChord()) return pool.chords.map((type, i) => {
+    const t = { type, root: 60, keys: NG_CHORDS[type].s.map(x => 60 + x) }, map = ngChordSpell(t), name = NG_CHORDS[type].name;
+    return tile(play(t.keys), 'C ' + name, ngChordStaffSVG(t) + '<b>' + name + '</b><small>C: ' + t.keys.map(m => ngFlat(map[m % 12] || NG_PC[m % 12])).join(' ') + '</small>' + ngKeysSVG(t.keys, 60, 72, 'ngl' + i));
+  }).join('');
+  if (ngIsInt()) {
+    const lo = NG.clef === 'bass' ? 48 : 60, clef = NG.clef === 'bass' ? 'bass' : 'treble';
+    return pool.ints.flatMap(n => NG_FULL_QUALS[n].map(q => [n, q])).map(([n, q], i) => {
+      const acc = ngQualShift(n, q), half = NG_BASE_SEMI[n] + acc, hi = lo + half, dia = ngDia(lo) + n - 1, name = NG_QUAL_NAMES[q] + ' ' + NG_INT_NAMES[n].toLowerCase();
+      const top = NG_LETTERS[dia % 7] + (acc > 0 ? '♯' : acc < 0 ? '♭' : '');
+      return tile(play([lo, hi], true), name, ngStaffSVG(clef, [{ m: lo, x: 104 }, { m: hi, dia, acc, x: 168 }], 'whole') + '<b>' + name + '</b><small>C up to ' + top + ', ' + half + (half === 1 ? ' half step' : ' half steps') + '</small>' + ngKeysSVG([lo, hi], lo, lo + 12, 'ngl' + i));
+    }).join('');
+  }
+  return pool.lv[NG.level].map(m => {
+    const clef = NG.clef === 'grand' ? (m >= 60 ? 'treble' : 'bass') : NG.clef, letter = ngName(m)[0], word = ncOn() && NC_WORD[m];
+    return tile(play([m]), ngName(m), ngStaffSVG(clef, [{ m, x: 132 }], 'whole') + '<b>' + letter + (word ? ' · ' + word : '') + '</b>' +
+      (word ? '<img src="' + ncSrc(m) + '" alt="" width="54" height="54" draggable="false">' : '') + '<small>' + ncWhere(m, clef).replace(/^./, x => x.toUpperCase()) + (clef === 'bass' ? ', bass clef' : ', treble clef') + '</small>');
+  }).join('');
+}
+const ngTrack = () => ngIsChord() ? 'chords' : ngIsInt() ? 'intervals' : 'notes';
+// where you are in each part of Note Reading: the level you last had open, else the first one not finished
+var NG_AT;
+function ngAtAll(){ if (!NG_AT) { try { NG_AT = JSON.parse(localStorage.getItem('ngAt')) || {}; } catch (e) { NG_AT = {}; } } return NG_AT; }
+function ngKeepAt(){
+  if (NG.custom || (document.getElementById('ngDrill').hidden && document.getElementById('ngLearn').hidden)) return;
+  ngAtAll()[ngTrack()] = NG.level; try { localStorage.setItem('ngAt', JSON.stringify(NG_AT)); } catch (e) {}
+}
+function ngDoneList(track){
+  const save = { pat: NG.pat, level: NG.level, custom: NG.custom };
+  NG.pat = track === 'notes' ? NG.notePat : track; NG.custom = null;
+  const done = Array.from({ length: ngLevelCount() }, (_, i) => ngGet('Best', 0, i) > 0);
+  Object.assign(NG, save); return done;
+}
+function ngAt(track, done){
+  done = done || ngDoneList(track);
+  const a = ngAtAll()[track]; if (a != null && a >= 0 && a < done.length) return a;
+  return Math.max(0, done.indexOf(false));
+}
+const NG_PARTS = [['notes', 'Notes', 'One at a time'], ['intervals', 'Intervals', 'Two together'], ['chords', 'Chords', 'Three or more']];
+function ngAskGame(how){
+  const inDrill = !document.getElementById('ngDrill').hidden, here = inDrill ? (NG.custom ? 'mine' : ngTrack()) : null;
+  // Bryant (Jan 1): "if you're in practice and you want to switch to perform, you should be able to click perform at the top...
+  // even when you're inside an exercise, and it should bring you right there"
+  if (inDrill && how !== (NG.timed ? 'play' : 'practice')) { ngSetTimed(how === 'play'); document.getElementById('ngEnd').hidden = true; ngStop(); ngRender(); ngStart(); return; }
+  if (inDrill) ngStop();
+  const start = (track, custom) => { ngSetTimed(how === 'play'); ngOpen(track, custom ? 0 : ngAt(track), custom); };
+  const games = NG_PARTS.map(([t, name, what]) => ({ name, sub: what + ', level ' + (ngAt(t) + 1), here: here === t, go: () => start(t) }));
+  if ((NG.pick || []).length >= 2) games.push({ name: 'Your chord mix', sub: NG.pick.map(k => NG_CHORDS[k].name).join(', '), here: here === 'mine', go: () => start('chords', NG.pick.slice()) });
+  opaAskGame(how, games, inDrill ? () => { document.getElementById('ngEnd').hidden = true; ngStart(); } : null);
+}
+function ngLearnDraw(){
+  const box = document.getElementById('ngLearn'); if (!box || box.hidden) return;
+  const pool = ngPool(), ch = ngIsChord(), int = ngIsInt(), n = ngLevelCount(), last = NG.level === n - 1;
+  const title = ch && NG.custom ? 'My chords' : (ch ? 'Chords' : int ? 'Intervals' : 'Notes') + ', level ' + (NG.level + 1);
+  const line = ch ? (NG.custom ? pool.chords.map(k => NG_CHORDS[k].name).join(', ') : ngChordCap(NG.level)) : int ? ngIntCap(pool.ints)
+    : (NG.level ? 'New in this level: ' : '') + pool.lv[NG.level].map(m => ngName(m)[0]).join(' ') + (NG.level && !last ? '. The earlier notes stay in.' : '');
+  const step = (d, off, t, a) => '<button type="button" class="ng-chip" data-nglearn="' + d + '"' + (off ? ' disabled' : '') + ' aria-label="' + a + '">' + t + '</button>';
+  const parts = NG_PARTS.map(([t, name]) => { const done = ngDoneList(t); return { t, name, done, at: ngAt(t, done), on: !NG.custom && t === ngTrack() }; });
+  document.getElementById('ngLearnCard').innerHTML = '<section class="lv-card lpath lv-model lv-one" style="--c:' + (ch ? '#d9628f' : int ? '#2f6fd6' : '#9a5cc4') + '">' + lvHead('Learn', 'Where you are', null, 'Tap a part to see it') +
+    '<div class="ng-where">' + parts.map(p => '<button type="button" class="ng-wh' + (p.on ? ' on' : '') + '" data-nglwhere="' + p.t + '" aria-pressed="' + p.on + '"><b>' + p.name + '</b><span>Level ' + (p.at + 1) + ' of ' + p.done.length + ', ' + p.done.filter(Boolean).length + ' finished</span></button>').join('') + '</div>' +
+    '<h3 class="ng-lt-h">' + title + '</h3><p class="ng-lt-how">' + line + '</p><div class="ng-lt-top">' + step('all', false, '&larr; All levels', 'All levels') + (NG.custom ? '' : step('down', NG.level === 0, '&lsaquo;', 'Easier level') + step('up', last, '&rsaquo;', 'Harder level')) + '</div>' +
+    '<p class="ng-lt-how">Tap a card to hear it.</p><div class="ng-lt-grid">' + ngLearnTiles() + '</div>' +
+    '<div class="id-actions"><button type="button" class="id-main" data-nglearn="practice">Practice these</button><button type="button" class="id-plain" data-nglearn="play">Play for a score</button></div></section>';
+  document.querySelectorAll('#ngLearnCard .ng-wh').forEach((b, i) => lvMarks(b, parts[i].done, parts[i].at));
+}
+function ngLearnOpen(track, level, custom){
+  ngShowHome();
+  NG.pat = track === 'notes' ? NG.notePat : track; NG.level = level; NG.custom = custom || null; NG.lastGo = [track, level, NG.custom];
+  document.getElementById('ngHome').hidden = true;
+  const box = document.getElementById('ngLearn'); box.hidden = false;
+  box.prepend(document.querySelector('#libNotes .ng-pp'));
+  ngRender();
+  window.scrollTo(0, 0);
+}
+// Learn opens the part you're in (or Notes), at the level you're on
+function ngLearnTab(){
+  if (!document.getElementById('ngLearn').hidden) return;
+  if (!document.getElementById('ngDrill').hidden) { ngLearnOpen(ngTrack(), NG.level, NG.custom); return; }
+  const t = NG.lastGo ? NG.lastGo[0] : 'notes', mine = NG.lastGo && NG.lastGo[2];
+  ngLearnOpen(t, mine ? 0 : ngAt(t), mine);
+}
+document.getElementById('libNotes').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#xh-ng .lvm u')) { e.preventDefault(); e.stopPropagation(); e.target.click(); }
+});
+document.getElementById('libNotes').addEventListener('click', e => {
+  const s = e.target.closest('[data-nglplay]');
+  if (s) { try { const now = audio().currentTime + 0.02; s.dataset.nglplay.split(',').forEach((m, i) => tone(Number(m), now + (s.dataset.apart ? i * 0.6 : 0), 1.1)); } catch (er) {} return; }
+  const w = e.target.closest('[data-nglwhere]'); if (w) { ngLearnOpen(w.dataset.nglwhere, ngAt(w.dataset.nglwhere)); return; }
+  const b = e.target.closest('[data-nglearn]'); if (!b) return;
+  const v = b.dataset.nglearn;
+  if (v === 'all') { ngShowHome(); window.scrollTo(0, 0); return; }
+  if (v === 'down' || v === 'up') { NG.level += v === 'up' ? 1 : -1; NG.lastGo = [NG.lastGo[0], NG.level, null]; ngRender(); return; }
+  ngSetTimed(v === 'play'); ngOpen(NG.lastGo[0], NG.lastGo[1], NG.lastGo[2]);
+});
 function ngSetTimed(on){ NG.timed = !!on; try { localStorage.setItem('ngTimed', NG.timed ? '1' : '0'); } catch (er) {} }
 function ngOpen(track, level, custom){
   NC.open = false; // a level hands back a page with the characters closed
   NG.lastGo = [track, level, custom || null];
   NG.pat = track === 'notes' ? NG.notePat : track; NG.level = level; NG.custom = custom || null;
   document.getElementById('ngHome').hidden = true;
+  document.getElementById('ngLearn').hidden = true;
   document.getElementById('ngDrill').hidden = false;
   document.getElementById('ngEnd').hidden = true;
   ngPPPlace(true);
@@ -11290,6 +11418,7 @@ function ngOpen(track, level, custom){
 }
 function ngShowHome(){
   ngStop(); opaCutAll();
+  document.getElementById('ngLearn').hidden = true;
   document.getElementById('ngDrill').hidden = true;
   document.getElementById('ngHome').hidden = false;
   ngPPPlace(false);
@@ -11310,13 +11439,8 @@ document.getElementById('libNotes').addEventListener('click', e => {
   const tb = e.target.closest('[data-ngtab]');
   if (tb) {
     const v = tb.dataset.ngtab;
-    if (v === 'learn') { ngShowHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    ngSetTimed(v === 'play');
-    if (!document.getElementById('ngDrill').hidden) { document.getElementById('ngEnd').hidden = true; ngStop(); ngRender(); ngStart(); return; }
-    // from the levels: the level you were on, or the Notes level marked Start here
-    if (NG.lastGo) { ngOpen(NG.lastGo[0], NG.lastGo[1], NG.lastGo[2]); return; }
-    const nx = document.querySelector('#ngHome .kp-stop.nx[data-go]') || document.querySelector('#ngHome [data-go]');
-    ngOpen(nx ? nx.dataset.go : 'notes', nx ? Number(nx.dataset.lv) : 0); return;
+    if (v === 'learn') { ngLearnTab(); return; }
+    ngAskGame(v); return;
   }
   const pc = e.target.closest('[data-pickchord]');
   if (pc) { const k = pc.dataset.pickchord, set = new Set(NG.pick || []); set.has(k) ? set.delete(k) : set.add(k); NG.pick = Object.keys(NG_CHORDS).filter(x => set.has(x)); ngHome(); return; }
@@ -11771,6 +11895,25 @@ function modeTabs(tab, words, data){
     ['play', 'Play', words[1], svg('<path d="M7 4.5v15l12.5-7.5z"/>')]]
     .map(([k, name, title, ic]) => '<button type="button" class="lpp-tab" role="tab" ' + data(k) + ' title="' + title + '" aria-selected="' + (k === tab) + '">' + ic + name + '</button>').join('');
 }
+// Bryant (Jan 1): "if you hit play at the top, it should ask you what game you want to play... if you hit practice, it should
+// ask you which one". games: [{ name, sub, here, go }]; cancel goes back to what was on screen.
+function opaAskClose(){ const b = document.getElementById('opaAsk'); if (b) b.remove(); }
+function opaAskGame(how, games, cancel){
+  opaAskClose();
+  const box = document.createElement('div'); box.id = 'opaAsk';
+  box.innerHTML = '<div class="ask-box" role="dialog" aria-modal="true" aria-labelledby="askH"><h2 id="askH">' + (how === 'play' ? 'Play' : 'Practice') + ' which one?</h2><div class="ask-list">' +
+    games.map((g, i) => '<button type="button" class="ask-g' + (g.here ? ' here' : '') + '" data-game="' + i + '"><b>' + g.name + '</b><small>' + (g.here ? 'You are here' + (g.sub ? ' · ' : '') : '') + (g.sub || '') + '</small></button>').join('') +
+    '</div><button type="button" class="id-plain" data-gamex>Cancel</button></div>';
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-game]');
+    if (b) { opaAskClose(); games[Number(b.dataset.game)].go(); }
+    else if (e.target === box || e.target.closest('[data-gamex]')) { opaAskClose(); if (cancel) cancel(); }
+  });
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); box.querySelector('[data-gamex]').click(); } });
+  document.body.appendChild(box);
+  (box.querySelector('.ask-g.here') || box.querySelector('.ask-g')).focus();
+}
+window.addEventListener('hashchange', opaAskClose);
 const modeBar = inner => '<div class="lpp-bar sec-pp" role="tablist" aria-label="Learn, Practice, Play">' + inner + '</div>';
 function earTabs(tab, mode){ return modeTabs(tab, EAR_HOW_TITLES[mode || EAR.mode], k => 'data-eartab="' + k + '"' + (mode ? ' data-earfor="' + mode + '"' : '')); }
 // inside a level the three buttons sit under the level line, in the strip that stays on screen (as in Note Reading)
@@ -12306,8 +12449,11 @@ document.getElementById('libEar').addEventListener('click', e => {
     const v = tb.dataset.eartab, inLevel = !document.getElementById('earDrill').hidden;
     if (v === 'learn') { if (inLevel) earShowHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (!inLevel) { earTabOpen(tb.dataset.earfor, v); return; }
-    if (v === EAR.how) return;
-    earSetHow(v); earStop(); earStart(); rxFit('earDrill'); return;
+    if (v !== EAR.how) { earSetHow(v); earStop(); earStart(); rxFit('earDrill'); return; }
+    const cur = EAR.mode; earStop();
+    opaAskGame(v, [['listen', 'Listen', 'Hear a note, know its name'], ['sing', 'Sing', 'See it, then sing it'], ['play', 'Play it back', 'Hear a tune, play it']].map(([m, name, sub]) =>
+      ({ name, sub, here: m === cur, go: () => { if (m !== cur) { earTabOpen(m, v); return; } earSetHow(v); earStart(); rxFit('earDrill'); } })), () => earStart());
+    return;
   }
   const an = e.target.closest('[data-earans]'); if (an) { earAnswer(Number(an.dataset.earans)); return; }
   if (e.target.closest('#earBack')) { earShowHome(); return; }
@@ -14339,6 +14485,16 @@ window.NK = NK;
 // every section"). Learn: the levels. A level opens in Practice, with no stars and no best. Play: the round that counts.
 const WU = { how: 'practice' };
 const WU_WORDS = ['No stars, take your time', 'A round that counts, for stars'];
+// Name the Key and the Warm-Up games, asked for when Practice or Play is tapped inside one of them
+function wuAskGame(g, how){
+  const id = g === 'gm' && GM.run ? GM.run.G.id : null, gmLv = id ? GM.run.lv : null, nkLv = NK.lv;
+  if (g === 'gm') gmStop(); else nkStop();
+  const nk = lv => { WU.how = how; if (lv == null) { const d = nkGet(); lv = Math.max(0, NK_LEVELS.findIndex((L, i) => !d[i])); } nkStart(lv); };
+  const gm = (gid, lv) => { WU.how = how; gmOpen(gid, lv); };
+  const games = [{ name: 'Name the Key', sub: '', here: g === 'nk', go: () => nk(g === 'nk' ? nkLv : null) }]
+    .concat(GM_GAMES.map(G => ({ name: G.t, sub: '', here: G.id === id, go: () => gm(G.id, G.id === id ? gmLv : null) })));
+  opaAskGame(how, games, () => { if (id) gmOpen(id, gmLv); else nkStart(nkLv); });
+}
 const wuTabs = (tab, g) => modeTabs(tab, WU_WORDS, k => 'data-wutab="' + k + '" data-wufor="' + g + '"');
 function wuTabsDraw(g, on){
   const x = xhBox(g); if (!x) return;
@@ -14458,6 +14614,7 @@ document.addEventListener('click', e => {
   if (tab) {
     const v = tab.dataset.wutab, g = tab.dataset.wufor;
     if (v === 'learn') { if (g === 'gm') gmStop(); else nkStop(); window.scrollTo(0, 0); return; }
+    if (tab.closest('.xh') && v === WU.how) { wuAskGame(g, v); return; }
     WU.how = v;
     if (g === 'gm') { if (GM.run) gmOpen(GM.run.G.id, GM.run.lv); return; }
     const d = nkGet(), nx = NK_LEVELS.findIndex((L, i) => !d[i]);
@@ -15637,13 +15794,33 @@ document.getElementById('libRhythm').addEventListener('click', e => { if (e.targ
 function rxBest(g, i){ return g === 'tp' ? tpBest(TP_LEVELS[i].id) : g === 'ct' ? ctBest(CT_LEVELS[i].id) : g === 'rh' ? rhBest(RH_LEVELS[i].id) : abGet()[AB_LEVELS[i].id] || 0; }
 const rxLevels = g => g === 'tp' ? TP_LEVELS : g === 'ct' ? CT_LEVELS : g === 'rh' ? RH_LEVELS : AB_LEVELS;
 function rxOpen(g, lv){ if (g === 'tp') tpOpen(lv); else if (g === 'ct') ctOpen(lv); else if (g === 'rh') rhOpen(lv); else abOpen(lv); }
+function rxLeave(g){
+  if (g === 'rh') rhShowHome();
+  else if (g === 'tp') { tpStop(); document.getElementById('tpDrill').hidden = true; rhHome(); }
+  else if (g === 'ct') { CT.on = false; ctClickStop(); document.getElementById('ctDrill').hidden = true; rhHome(); }
+  else { AB.on = false; clearTimeout(AB.t); abEl('abDrill').hidden = true; rhHome(); }
+}
+// the four rhythm games, asked for when Practice or Play is tapped inside one of them
+function rxAskGame(g, how){
+  const x = xhBox(g), cur = x && x.lvAt != null ? x.lvAt : RXH.last[g] || 0;
+  if (g === 'rh') rhStop(); else if (g === 'tp') tpStop(); else if (g === 'ct') { CT.on = false; ctClickStop(); } else { AB.on = false; clearTimeout(AB.t); }
+  const list = [['tp', 'Tap the rhythm', 'Use your hands'], ['ab', 'Add the beats', 'Do the math'], ['ct', 'Write the counts', 'Use your eyes'], ['rh', 'Hear the rhythm', 'Use your ears']].filter(k => k[0] !== 'ab' || window.abReady);
+  opaAskGame(how, list.map(([k, name, sub]) => ({ name, sub, here: k === g, go: () => {
+    rxSetHow(how);
+    if (k === g) { rxOpen(g, cur); return; }
+    rxLeave(g);
+    let lv = RXH.last[k];
+    if (lv == null) { lv = rxLevels(k).findIndex((_, i) => !rxBest(k, i)); if (lv < 0) lv = 0; }
+    rxOpen(k, lv);
+  } })), () => rxOpen(g, cur));
+}
 document.getElementById('libRhythm').addEventListener('click', e => {
   const tb = e.target.closest('[data-rxtab]'); if (!tb) return;
   const v = tb.dataset.rxtab, g = tb.dataset.rxfor, inLevel = !!tb.closest('.xh');
-  if (v === 'learn') { if (inLevel) { if (g === 'rh') rhShowHome(); else if (g === 'tp') { tpStop(); document.getElementById('tpDrill').hidden = true; rhHome(); } else if (g === 'ct') { CT.on = false; ctClickStop(); document.getElementById('ctDrill').hidden = true; rhHome(); } else { AB.on = false; clearTimeout(AB.t); abEl('abDrill').hidden = true; rhHome(); } } window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  if (inLevel && v === RXH.how) return;
+  if (v === 'learn') { if (inLevel) rxLeave(g); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (inLevel && v === RXH.how) { rxAskGame(g, v); return; }
   rxSetHow(v);
-  if (inLevel) { rxOpen(g, RXH.last[g] || 0); return; }
+  if (inLevel) { const x = xhBox(g); rxOpen(g, x && x.lvAt != null ? x.lvAt : RXH.last[g] || 0); return; }
   // from the card: the level you were on, or the one marked Start here
   let lv = RXH.last[g];
   if (lv == null) { lv = rxLevels(g).findIndex((_, i) => !rxBest(g, i)); if (lv < 0) lv = 0; }
