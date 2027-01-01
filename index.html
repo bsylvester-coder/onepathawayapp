@@ -2457,7 +2457,7 @@ html.lv-list .rh-walk .kp{display:block}
 #earDrill.held :is(#earBtns,.ear-kb){opacity:.4;pointer-events:none}
 .rh-pick:has(>.sec-pp){flex-direction:column;align-items:center;gap:10px}
 .rh-pick>.sec-pp{width:min(420px,100%)}
-#pgpBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#pgpBox[hidden]{display:none}#pgpBox>.sec-pp{width:min(420px,100%)}#pgpSay{margin:0}#pgpSay:empty{display:none}.sec-pp[hidden]{display:none!important}
+#pgpBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#pgpBox[hidden]{display:none}#pgpBox>.sec-pp{width:min(420px,100%)}#pgpSay{margin:0}#pgpSay:empty{display:none}#arppBox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:8px 0}#arppBox>.sec-pp{width:min(420px,100%)}#arppSay{margin:0}#arppSay:empty{display:none}.sec-pp[hidden]{display:none!important}
 #earTime{font:700 15px Montserrat,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .ng-drill>.ng-drill-head{display:none}
 .xh-step{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -6677,6 +6677,7 @@ function setupChordPlayer(box){
     }, Math.max(0, (next - audio().currentTime) * 1000 - 1000)); // a second ahead, so a busy phone can't make it late
   }
   function start(withCount){
+    if (ARPP.tab !== 'learn' && box.closest('#libArp')) { arppStart(p, seqFn); return; }
     vcPrime();
     if (playing) stopPlayback();
     stopChordPlayer();
@@ -6788,6 +6789,102 @@ const arpPick = document.getElementById('arpPick');
 // One key or All 12 keys, over Play (Bryant, Dec 23), for the sequence that is open
 const arpAllChk = () => document.querySelector('.arp-own[data-of="' + arpPick.value + '"] .chord-allkeys');
 function arpAllShow(){ const c = arpAllChk(); if (c) keysBarShow(document.getElementById('arpKeysBar'), c.checked); }
+// ===== Learn, Practice, Play on Sequences by scale (Bryant, Dec 29: "Add it there too")
+// Learn: Play, to watch and listen. Practice: the app waits for each chord, up and back down. Play: each chord in its
+// measure with the drum loop, for a score. Both use the key the page shows.
+const ARPP = { tab: 'learn', run: null };
+function arppSay(t){ const e = document.getElementById('arppSay'); if (e) e.textContent = t; }
+const arppSig = () => keySel.value + '|' + scaleSel.value;
+function arppAlive(){ const r = ARPP.run; return !!r && chordNow === r.p && r.p.gen === r.gen; }
+const arppWant = st => [...new Set([st.m].concat(st.notes || []))].sort((a, b) => a - b);
+const arppChord = st => NAMES[st.root] + ' ' + st.name;
+const arppNote = m => NAMES[((m % 12) + 12) % 12];
+function arppTabs(){
+  const t = document.getElementById('arppTabs'); if (!t) return;
+  t.innerHTML = modeTabs(ARPP.tab, ['The app waits for each chord', 'Each chord in its measure, for a score'], k => 'data-arpptab="' + k + '"');
+  document.getElementById('arpKeysBar').style.visibility = ARPP.tab === 'learn' ? '' : 'hidden';
+}
+// the tabs and their one line of words sit over the music of whichever sequence is open
+function arppPlace(card){
+  let box = document.getElementById('arppBox');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'arppBox';
+    box.innerHTML = '<div class="lpp-bar sec-pp" id="arppTabs" role="tablist" aria-label="Learn, Practice, Play"></div><p class="pg-now" id="arppSay" aria-live="polite"></p>';
+    box.addEventListener('click', e => { const b = e.target.closest('[data-arpptab]'); if (b) arppTab(b.dataset.arpptab); });
+    const view = document.getElementById('libArp');
+    view.addEventListener('pointerdown', e => {
+      const k = e.target.closest('.kbox .kb rect[data-m]'); if (!k || !arppAlive()) return;
+      e.preventDefault();
+      const m = Number(k.dataset.m);
+      try { tone(m, audio().currentTime + 0.005, 0.6); } catch (er) {}
+      arppInput(m);
+    });
+  }
+  card.querySelector('.kbox').before(box); arppSay(''); arppTabs();
+}
+function arppTab(t){
+  if (chordNow && chordNow.card.closest('#libArp')) stopChordPlayer();
+  ARPP.tab = t; ARPP.run = null; arppTabs(); arppSay('');
+  if (t !== 'learn') document.querySelector('#arpBar .pbar-play .play-big').click();
+}
+function arppStart(p, seqFn){
+  vcPrime(); if (playing) stopPlayback();
+  stopChordPlayer();
+  chordNow = p; p.gen++; p.btn.innerHTML = '&#9632; Stop';
+  const sq = seqFn(Number(keySel.value)), ids = sq.map((_, i) => i);
+  const r = ARPP.run = { kind: ARPP.tab === 'play' ? 'play' : 'wait', p, gen: p.gen, sq, order: ids.concat(ids.slice(0, -1).reverse()), at: 0, got: [], res: [], wrong: 0, cur: -1,
+    sig: arppSig(), name: 'Sequences: ' + ARP_SEQ[p.card.id][0] + ', ' + NAMES[Number(keySel.value)] + ' ' + HOUSES[Number(scaleSel.value)].name, key: 'arppBest:' + p.card.id + ':' + arppSig() };
+  const mb = p.card.querySelector('.kbox'); if (typeof musicIntoView === 'function') musicIntoView(mb, mb, p.btn);
+  if (r.kind === 'wait') { arppAsk(r, ''); return; }
+  const a = audio(), q = 60 / p.bpm; r.q = q; r.bar = 4 * q; r.t0 = a.currentTime + 0.3 + 4 * q;
+  intoChordOut(() => {
+    for (let i = 0; i < 4; i++) beatDrum(r.t0 - (4 - i) * q, i, q);
+    if (!DRUM.on) for (let b = 0; b < r.order.length * 4; b++) woodBlock(r.t0 + b * q, b % 4 === 0);
+    grooveSchedule(r.t0, r.t0, r.t0 + r.order.length * r.bar, q);
+  });
+  voiceCount(r.t0, q, '', () => ARPP.run === r && arppAlive());
+  arppSay('Four clicks, then one chord in each measure.');
+  arppShow(r, 0);
+  r.timer = setInterval(() => arppTick(r), 40);
+}
+// light chord number i of the run on the music, the keys and the chord line
+function arppShow(r, i){ const x = r.order[i]; chordLight(r.p, r.gen, x, r.sq[x], audio().currentTime, 3600); }
+function arppAsk(r, before){
+  const st = r.sq[r.order[r.at]];
+  arppShow(r, r.at);
+  arppSay(before + 'Play ' + arppChord(st) + ': ' + arppWant(st).map(arppNote).join(' ') + '. (' + (r.at + 1) + ' of ' + r.order.length + ')');
+}
+function arppTick(r){
+  if (ARPP.run !== r || !arppAlive()) { clearInterval(r.timer); return; }
+  if (window.opaPaused) return;
+  if (arppSig() !== r.sig) { clearInterval(r.timer); stopChordPlayer(); arppSay('The key or scale changed. Press Play to start again.'); return; }
+  const t = audio().currentTime - r.t0;
+  if (t >= r.order.length * r.bar - r.q / 2) { clearInterval(r.timer); arppDone(r); return; }
+  const i = Math.floor(t / r.bar);
+  if (i >= 0 && i !== r.cur) { r.cur = i; arppShow(r, i); if (!r.res[i]) arppSay('Chord ' + (i + 1) + ' of ' + r.order.length); }
+}
+function arppInput(m){
+  const r = ARPP.run; if (!arppAlive() || window.opaPaused) return;
+  if (arppSig() !== r.sig) { stopChordPlayer(); arppSay('The key or scale changed. Press Play to start again.'); return; }
+  let i = r.at;
+  if (r.kind === 'play') { i = Math.floor((audio().currentTime - r.t0 + r.q / 2) / r.bar); if (i < 0 || i >= r.order.length || r.res[i]) return; }
+  const st = r.sq[r.order[i]], want = arppWant(st);
+  if (!want.includes(m)) { if (r.kind === 'wait') { r.wrong++; arppAsk(r, 'Not that one. '); } return; }
+  const got = r.got[i] = r.got[i] || new Set(); got.add(m);
+  if (!want.every(x => got.has(x))) return;
+  r.res[i] = 'ok';
+  if (r.kind === 'play') { arppSay('Got it: ' + arppChord(st)); return; }
+  r.at++;
+  if (r.at >= r.order.length) arppDone(r); else arppAsk(r, arppChord(st) + ', yes. ');
+}
+function arppDone(r){
+  const n = r.order.length, hit = r.res.filter(x => x === 'ok').length;
+  ARPP.run = null; stopChordPlayer();
+  if (r.kind === 'wait') { arppSay('You played all ' + n + ' chords. Tap Play above to do it in time.'); opaRoundSave('progressions', r.name + ', practice', Math.max(0, n - r.wrong), n); return; }
+  let best = 0; try { best = Number(localStorage.getItem(r.key)) || 0; if (hit > best) localStorage.setItem(r.key, String(hit)); } catch (e) {}
+  arppSay(hit + ' of ' + n + ' chords in time. Best ' + Math.max(best, hit) + ' of ' + n + '. Press Play to go again.');
+  opaRecord('progressions', r.name, hit, n);
+}
 function arpShow(id){
   if (!document.getElementById(id)) id = 'pairPracCard';
   arpPick.value = id;
@@ -6800,6 +6897,7 @@ function arpShow(id){
   if (was !== mine) { mine.hidden = false; slot.appendChild(mine); slot.opaCard = card; }
   card.insertBefore(bar, card.firstChild); card.querySelector('.kbox').after(document.getElementById('arpRoad'));
   document.querySelectorAll('#arpSheet .arp-own').forEach(x => { x.hidden = x.dataset.of !== id; });
+  arppPlace(card);
   arpBanner(); arpAllShow();
 }
 // Bryant (Dec 23): Sequences by scale is laid out like a scale page too. One pinned bar (Play, Key, Tempo, Options) and one
@@ -13148,6 +13246,7 @@ function lppMidiNote(m){
   if (window.NK && NK.run) { nkPlayed(m); return; }
   if (window.FS && FS.open) { if (LPP.input !== 'midi') { LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} fsPop(); } fsInput(m, 0); return; }
   if (pgpAlive(PGP.run)) { pgpInput(m); return; }
+  if (arppAlive()) { arppInput(m); return; }
   if (!LPP.tab) return;
   if (LPP.input !== 'midi') { if (LPP.input === 'mic') lppMicOff(); LPP.input = 'midi'; try { localStorage.setItem('lppIn', 'midi'); } catch (er) {} lppRender(); }
   lppInput(m, 0);
