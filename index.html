@@ -5259,6 +5259,14 @@ function drumGate(o){
   if (!g) { g = audio().createGain(); g.gain.value = 1; g.connect(o); drumGates.set(o, g); }
   return g;
 }
+// The recording played backwards, made once for each file. Below the file's own tempo there is more time between hits
+// than the recording holds, and this carries each hit's tail across it (see grooveSchedule).
+function drumReversed(a, set){
+  if (set.rev) return set.rev;
+  const b = set.buf, r = a.createBuffer(b.numberOfChannels, b.length, b.sampleRate);
+  for (let c = 0; c < b.numberOfChannels; c++) r.getChannelData(c).set(Float32Array.from(b.getChannelData(c)).reverse());
+  return (set.rev = r);
+}
 function grooveSchedule(t0, from, to, q, lvl){
   if (!DRUM.on && lvl == null) return;
   const set = drumSet(q); if (!set) return;
@@ -5283,17 +5291,37 @@ function grooveSchedule(t0, from, to, q, lvl){
         const room = Math.max(0, natural - 0.002 - spaced);
         len = spaced + Math.min(0.08, room); fade = Math.max(Math.min(0.01, len / 3), len - spaced);
       }
-      else { len = natural; fade = spaced > natural + 0.002 ? Math.min(0.02, len / 3) : pre; }
+      else { len = natural; fade = pre; }
+      // Slower than the recording there is a hole after each hit. Cutting the hit off there and going silent until the
+      // next one made the drums sound like they were breaking up (Bryant, Jan 1: at Note Reading's 60 BPM that was over
+      // a fifth of the time). So the hit now stops just short of the next attack in the file and turns straight back on
+      // its own tail, the same sample on both sides of the turn so there's no click, fading away until the next hit.
+      let turn = 0;
+      if (spaced > natural + 0.002) {
+        turn = Math.min(set.start + hits[k] + natural - pre, buf.duration); // where in the file it turns back
+        len = turn - set.start - hits[k]; fade = 0;
+      }
       const at = Math.max(a.currentTime, when - pre), skip = at - (when - pre);
       if (when + len <= at) continue;
+      const dest = lvl == null ? drumGate(out) : out; // the groove can be cut off at once; a metronome click can't
       const src = a.createBufferSource(), g = a.createGain();
       src.buffer = buf;
       g.gain.setValueAtTime(0, at);
       g.gain.linearRampToValueAtTime(level, Math.max(at, when));
       g.gain.setValueAtTime(level, when + len - fade);
-      g.gain.linearRampToValueAtTime(0, when + len);
-      src.connect(g).connect(lvl == null ? drumGate(out) : out); // the groove can be cut off at once; a metronome click can't
+      if (!turn) g.gain.linearRampToValueAtTime(0, when + len);
+      src.connect(g).connect(dest);
       src.start(at, Math.max(0, set.start + hits[k] - pre + skip), len + pre - skip);
+      if (turn) {
+        const back = a.createBufferSource(), bg = a.createGain(), turnAt = when + len;
+        const dur = Math.min(spaced - len, len * 0.9), end = turnAt + dur;
+        back.buffer = drumReversed(a, set);
+        bg.gain.setValueAtTime(level, turnAt);
+        bg.gain.exponentialRampToValueAtTime(Math.max(0.0001, level * 0.12), end - pre);
+        bg.gain.linearRampToValueAtTime(0, end);
+        back.connect(bg).connect(dest);
+        back.start(turnAt, buf.duration - turn, dur);
+      }
     }
   }
 }
