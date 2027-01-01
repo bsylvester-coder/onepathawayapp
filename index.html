@@ -3262,6 +3262,7 @@ html.lv-list .rh-walk .kp{display:block}
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="earBack">&larr; All levels</button><div class="ng-level"><button type="button" id="earLvDown" aria-label="Easier level">&larr;</button><span id="earLevel">Level 1 Listen</span><button type="button" id="earLvUp" aria-label="Harder level">&rarr;</button></div></div>
       <div class="ng-row ear-ans" id="earAnsRow" hidden><span class="field-label">Answer</span><button type="button" class="ng-chip on" data-earhf="0">Tap it</button><button type="button" class="ng-chip" data-earhf="1">Hands-Free Mode</button></div>
       <div class="ng-row" id="earRangeRow"><span class="field-label">Level</span><button type="button" class="ng-chip on" data-earrange="1">Level 1: 1 octave</button><button type="button" class="ng-chip" data-earrange="2">Level 2: 2 octaves</button><button type="button" class="ng-chip" data-earrange="3">Level 3: 3 octaves</button><button type="button" class="ng-chip" data-earrange="4">Level 4: 4 octaves</button></div>
+      <div class="ng-row" id="earWaitRow" hidden><span class="field-label">Speed</span><button type="button" class="ng-chip" data-earspeed="1">1: 8 sec</button><button type="button" class="ng-chip" data-earspeed="2">2: 6 sec</button><button type="button" class="ng-chip on" data-earspeed="3">3: 5 sec</button><button type="button" class="ng-chip" data-earspeed="4">4: 4 sec</button><button type="button" class="ng-chip" data-earspeed="5">5: 3 sec</button><button type="button" class="ng-chip" data-earspeed="6">6: 2 sec</button></div>
       <details class="tp-opts"><summary>Options</summary>
       <p class="ng-notes" id="earNotes"></p>
       <div class="ng-row"><span class="field-label">Key</span><div class="ng-level"><button type="button" id="earKeyDown" aria-label="Previous key">&larr;</button><span id="earKey">C</span><button type="button" id="earKeyUp" aria-label="Next key">&rarr;</button></div></div>
@@ -3276,7 +3277,6 @@ html.lv-list .rh-walk .kp{display:block}
         <div class="ng-row" id="earAgainRow" hidden><span class="field-label">New key</span><button type="button" class="ng-chip on" data-earagain="1">Play the pattern</button><button type="button" class="ng-chip" data-earagain="0">Drone only</button></div>
       </div>
       <div class="ng-row" id="earInRow" hidden><span class="field-label">Play on</span><button type="button" class="ng-chip on" data-earin="keys">Screen or keyboard (MIDI)</button><button type="button" class="ng-chip" data-earin="mic">My piano (microphone)</button></div>
-      <div class="ng-row" id="earWaitRow" hidden><span class="field-label">Say it after</span><button type="button" class="ng-chip" data-earwait="3">3 seconds</button><button type="button" class="ng-chip on" data-earwait="5">5 seconds</button><button type="button" class="ng-chip" data-earwait="8">8 seconds</button></div>
       <div class="ng-row" id="earMoveRow" hidden><span class="field-label">Change key</span><button type="button" class="ng-chip on" data-earmove="0">Stay in this key</button><button type="button" class="ng-chip" data-earmove="1">Every 10 pitches</button></div>
       <div class="ng-row" id="earScoreRow"><span class="field-label">Keep score</span><button type="button" class="ng-chip" data-opascore="1">On</button><button type="button" class="ng-chip" data-opascore="0">Off</button></div>
       <div class="ng-row" id="earRoundRow"><span class="field-label">Questions</span><button type="button" class="ng-chip on" data-earrounds="10">10</button><button type="button" class="ng-chip" data-earrounds="20">20</button><button type="button" class="ng-chip" data-earrounds="30">30</button></div>
@@ -11944,8 +11944,13 @@ function earDeviceSay(text){
     const u = new SpeechSynthesisUtterance(text), v = annVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
     u.rate = 0.85; u.volume = Math.min(1, Number(vol.value) * 1.3 + 0.2);
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    speechSynthesis.resume(); speechSynthesis.speak(u);
   } catch (e) {}
+}
+let earSpoke = false;
+function earSpeechUnlock(){
+  try { if (earSpoke || !window.speechSynthesis) return; earSpoke = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
 }
 // says the key, then goes on
 function earSayKey(alive, then){
@@ -11966,7 +11971,10 @@ function earSayKey(alive, then){
   };
   go();
 }
-function earWait(){ try { const v = Number(localStorage.getItem('earWait')); return v === 3 || v === 8 ? v : 5; } catch (e) { return 5; } }
+// Bryant (Jan 1): "adjust the speed ... level 1, 2, 3, 4, 5, 6": how long you get before the voice says the answer
+const EAR_SPEEDS = [8, 6, 5, 4, 3, 2];
+function earSpeed(){ try { const v = Number(localStorage.getItem('earSpeed')); return v >= 1 && v <= 6 ? v : 3; } catch (e) { return 3; } }
+function earWait(){ return EAR_SPEEDS[earSpeed() - 1]; }
 function earMoves(){ try { return localStorage.getItem('earMove') === '1'; } catch (e) { return false; } }
 // the screen stays on while it plays: a locked phone would stop it
 let earWake = null;
@@ -12009,7 +12017,7 @@ function earHfNext(){
     earHfShow(s); earHfFeed('That was ' + EAR_SYL(s) + '.', true);
     earDeviceSay(EAR_SAY_SYL[s]);
     EAR.done++;
-    earHfAfter(2500, earHfNext);
+    earHfAfter(earWait() <= 3 ? 1800 : 2500, earHfNext);
   });
 }
 
@@ -12800,7 +12808,7 @@ function earRender(){
   document.querySelectorAll('[data-earhf]').forEach(b => b.classList.toggle('on', (b.dataset.earhf === '1') === EAR.hf));
   document.getElementById('earWaitRow').hidden = !hf;
   document.getElementById('earMoveRow').hidden = !hf;
-  document.querySelectorAll('[data-earwait]').forEach(b => b.classList.toggle('on', Number(b.dataset.earwait) === earWait()));
+  document.querySelectorAll('[data-earspeed]').forEach(b => b.classList.toggle('on', Number(b.dataset.earspeed) === earSpeed()));
   document.querySelectorAll('[data-earmove]').forEach(b => b.classList.toggle('on', (b.dataset.earmove === '1') === earMoves()));
   earKeyShow();
   document.getElementById('earLvDown').disabled = EAR.level === 0;
@@ -12871,6 +12879,7 @@ function earEnter(){ if (document.getElementById('earDrill').hidden) earHome(); 
 function earLeave(){ earStop(); }
 document.getElementById('libEar').addEventListener('change', e => { if (e.target.id === 'earScale') { EAR.scale = Number(e.target.value); earHome(); } if (e.target.id === 'earLScale') { EAR.lscale = Number(e.target.value); earHome(); } });
 document.getElementById('libEar').addEventListener('click', e => {
+  earSpeechUnlock();
   // a level tapped on a card opens in Practice, as a level does in Note Reading
   const t = e.target.closest('[data-earlv]'); if (t) { earSetHow('practice'); EAR.hf = t.dataset.earmode === 'hf'; earOpen(EAR.hf ? 'listen' : t.dataset.earmode, Number(t.dataset.earlv)); return; }
   const tb = e.target.closest('[data-eartab]');
@@ -12895,7 +12904,7 @@ document.getElementById('libEar').addEventListener('click', e => {
   if (e.target.closest('#earKeyDown')) { EAR.key = (EAR.key + 11) % 12; restart(); return; }
   if (e.target.closest('#earKeyUp')) { EAR.key = (EAR.key + 1) % 12; restart(); return; }
   const hfb = e.target.closest('[data-earhf]'); if (hfb) { const on = hfb.dataset.earhf === '1'; if (on !== EAR.hf) { earStop(); EAR.hf = on; earStart(); } return; }
-  const wt = e.target.closest('[data-earwait]'); if (wt) { try { localStorage.setItem('earWait', wt.dataset.earwait); } catch (er) {} restart(); return; }
+  const sd = e.target.closest('[data-earspeed]'); if (sd) { try { localStorage.setItem('earSpeed', sd.dataset.earspeed); } catch (er) {} earRender(); return; } // from the next pitch on
   const mv = e.target.closest('[data-earmove]'); if (mv) { try { localStorage.setItem('earMove', mv.dataset.earmove); } catch (er) {} restart(); return; }
   const dr = e.target.closest('[data-eardrone]'); if (dr) { EAR.drone = dr.dataset.eardrone === '1'; if (EAR.drone) earDroneStart(); else earDroneStop(); earRender(); return; }
   const ct = e.target.closest('[data-earcount]'); if (ct) { EAR.count = Number(ct.dataset.earcount); restart(); return; }
