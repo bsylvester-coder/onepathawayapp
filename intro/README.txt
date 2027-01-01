@@ -7,5 +7,7 @@ Pictures: the app's own icons and path, drawn in code. The road runs from left t
 Sound (Bryant, Dec 25): "each note, create, warm up, play, gets one note. Then when you get to the last piano icon, that's when you get the arpeggio". C E G C, one as each of the four circles lights, then C E G C rolled as the closing keyboard lands, each on the frame its key lights, from middle C, no bass, ringing to the end.
   Piano    the app's own stereo recordings in piano/mid: Salamander Grand Piano by Alexander Holm, CC BY 3.0 (credited on the About page)
   No sound effects.
+  Loudness (Jan 1, 2027): 4 dB softer than before, top at -6 dB. Bryant: "not sure if the intro video is too loud".
+  intro-sound.mp3 is the same sound on its own. The app plays it in place of the video's, so it can fade out when the intro is skipped ("every time I click off of it always clips"). A new sound goes in all three files, and ISND_FIRST in index.html is where its first note starts.
 
 10.4 seconds, one step a second (60 to the minute).
