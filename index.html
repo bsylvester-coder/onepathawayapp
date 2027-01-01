@@ -9108,14 +9108,65 @@ addEventListener('pageshow', e => { if (e.persisted) try { sessionStorage.remove
 function introAgain(){ INTRO.shown = false; INTRO.fresh = true; } // someone is about to enter the app anew
 function introLoad(){
   const v = document.getElementById('introVid'), f = introFile(); if (v.getAttribute('src') === f) return;
-  v.src = f; v.preload = 'auto'; v.load();
+  v.src = f; v.preload = 'auto'; v.load(); introSndLoad();
+}
+// Bryant (Jan 1): "every time I click off of it always clips". Skip cut the piano off while it was still ringing, which is a
+// click. An iPhone won't let a page turn a video down, so the intro's piano plays through the app's own sound engine, from
+// intro-sound.mp3 (the same sound the videos carry), and fades out whenever the intro closes or stops. Where that engine isn't
+// running yet, or the file hasn't come, the video plays its own sound as before, and fades too.
+const ISND = { buf: null, off: 0, load: false, used: false, src: null, gain: null, at: 0, from: 0, ramp: null, own: null };
+const ISND_FIRST = .7016; // the first note, in seconds: some browsers add a little silence in front of an mp3
+function introSndLoad(){
+  if (ISND.load) return; ISND.load = true;
+  fetch('intro/intro-sound.mp3?v=31').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((yes, no) => { const p = audioMake().decodeAudioData(b, yes, no); if (p && p.catch) p.catch(no); })).then(b => {
+    const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .02) i++;
+    const off = i / b.sampleRate - ISND_FIRST; ISND.off = Math.abs(off) < .2 ? off : 0; ISND.buf = b; introSnd();
+  }).catch(() => { ISND.load = false; });
+}
+function introVolume(){ if (ISND.own === null) { const t = document.createElement('video'); try { t.volume = .5; } catch (e) {} ISND.own = t.volume === .5; } return ISND.own; } // false on an iPhone or iPad
+function introSndReady(){
+  if (!ISND.buf) return null;
+  if (!introVolume() && !navigator.audioSession && !(silentLoop && !silentLoop.paused)) return null; // an older iPhone with the silent switch on
+  const a = audio(); return a.state === 'running' ? a : null;
+}
+function introSndStart(a){
+  const v = document.getElementById('introVid'), t = v.currentTime, from = Math.max(0, t + Math.min(.4, a.outputLatency || 0)); if (from > ISND.buf.duration - .05) return;
+  const s = a.createBufferSource(), g = a.createGain(), now = a.currentTime;
+  s.buffer = ISND.buf; g.gain.setValueAtTime(t > .6 ? 0 : 1, now); if (t > .6) g.gain.linearRampToValueAtTime(1, now + .03);
+  s.connect(g); g.connect(a.destination); s.start(0, Math.max(0, from + ISND.off));
+  ISND.src = s; ISND.gain = g; ISND.at = now; ISND.from = from; ISND.used = true; v.muted = true;
+}
+function introSndStop(){
+  const s = ISND.src, g = ISND.gain; if (!s) return; ISND.src = ISND.gain = null;
+  try { const now = ctx.currentTime; g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(Math.min(1, Math.max(0, g.gain.value)), now); g.gain.setTargetAtTime(0, now, .07); s.stop(now + .6); } catch (e) {}
+}
+// takes over from the video before its first note, or goes on after a stop; and starts again if the two have drifted apart
+function introSnd(){
+  const v = document.getElementById('introVid'), c = document.getElementById('opaIntro').classList;
+  if (!INTRO.on || !c.contains('playing') || c.contains('quiet') || v.paused || v.seeking || v.ended) return;
+  if (ISND.src) { if (Math.abs(ISND.from + ctx.currentTime - ISND.at - Math.min(.4, ctx.outputLatency || 0) - v.currentTime) < .25) return; introSndStop(); }
+  else if (!ISND.used && v.currentTime > .6) return;
+  const a = introSndReady(); if (a) introSndStart(a); else if (ISND.used) v.muted = false;
+}
+function introRampEnd(){ clearInterval(ISND.ramp); ISND.ramp = null; try { document.getElementById('introVid').volume = 1; } catch (e) {} }
+function introHush(){ // the intro is closing: its sound fades, it isn't cut
+  const v = document.getElementById('introVid');
+  if (!ISND.src && !v.paused && !v.ended && !v.muted) {
+    if (introVolume()) {
+      const t0 = performance.now(); clearInterval(ISND.ramp);
+      ISND.ramp = setInterval(() => { const k = 1 - (performance.now() - t0) / 300; if (k > 0) v.volume = k * k; else { v.volume = 0; v.pause(); clearInterval(ISND.ramp); ISND.ramp = null; } }, 12);
+      return;
+    }
+    const a = introSndReady(); if (a) introSndStart(a);
+  }
+  introSndStop(); v.pause();
 }
 // The upright video for a phone or tablet held upright, else the wide one. A phone can say its page is wider than tall when it
 // isn't (still opening, or with the keyboard up after the sign-in code), and then the wide video played as a thin strip.
 function introFile(){
   const w = innerWidth, h = innerHeight, touch = matchMedia('(pointer:coarse)').matches, o = (screen.orientation && screen.orientation.type) || '';
   const up = h > w || (touch && (o ? /^portrait/.test(o) : (!w || !h) && screen.height > screen.width));
-  return up ? 'intro/intro-phone.mp4?v=30' : 'intro/intro-wide.mp4?v=30';
+  return up ? 'intro/intro-phone.mp4?v=31' : 'intro/intro-wide.mp4?v=31';
 }
 // Turned while it plays: the other video goes on from the same moment (both have the same length and the same piano).
 function introTurn(){
@@ -9129,7 +9180,7 @@ function introState(c){ const box = document.getElementById('opaIntro'); box.cla
 function introTap(){ introState(''); document.getElementById('introGo').focus({ preventScroll: true }); } // the play button, waiting for a tap
 function introOpen(own){
   const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'); if (INTRO.on) return;
-  clearTimeout(INTRO.hold); INTRO.hold = null;
+  clearTimeout(INTRO.hold); INTRO.hold = null; introRampEnd(); ISND.used = false;
   INTRO.on = INTRO.shown = true; clearTimeout(INTRO.t); try { sessionStorage.setItem('opaIntroShown', '1'); } catch (e) {}
   if (box.classList.contains('out')) v.removeAttribute('src'); // opened again while the last one was still fading
   try { stopAllSound(); } catch (e) {}
@@ -9146,7 +9197,7 @@ function introOpen(own){
 }
 function introPlay(quiet){
   const v = document.getElementById('introVid'); v.muted = quiet;
-  const p = v.play(), ok = () => { if (INTRO.on && !v.paused) { introState(quiet ? 'playing quiet' : 'playing'); } };
+  const p = v.play(), ok = () => { if (INTRO.on && !v.paused) { introState(quiet ? 'playing quiet' : 'playing'); introSnd(); } };
   if (!p || !p.then) { ok(); return; }
   p.then(ok, e => {
     if (!INTRO.on || !document.getElementById('opaIntro').classList.contains('auto')) return;
@@ -9155,12 +9206,13 @@ function introPlay(quiet){
 }
 function introClose(){
   const box = document.getElementById('opaIntro'), v = document.getElementById('introVid'), home = !document.getElementById('libMenu').hidden; if (!INTRO.on) return;
+  introHush(); // before Home is drawn, which can keep a phone busy for a moment
   INTRO.on = false; clearInterval(INTRO.wait); if (window.opaMine) opaMine.opened(); // what to practice before the next lesson comes up on Home
   if (v.ended) hrShowAll(); // it already showed the road unrolling
   if (!home || HR.step) go('home'); // from any page, a link to a live lesson and About's "Watch the intro" too
   hrStart(); // the path begins at its first stop
-  v.pause(); window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
-  INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out'); introState(''); v.removeAttribute('src'); v.load(); }, 650);
+  window.scrollTo(0, 0); document.documentElement.classList.remove('intro-on'); box.classList.add('out');
+  INTRO.t = setTimeout(() => { box.hidden = true; box.classList.remove('out'); introState(''); v.removeAttribute('src'); v.load(); introRampEnd(); }, 650);
 }
 // Bryant (Dec 23): "The video should start after the person puts their username in." So it waits until the sign-in screen and
 // the username screen are both done with, and until the family's usernames have loaded, which says if one still has to be picked.
@@ -9209,6 +9261,8 @@ document.addEventListener('visibilitychange', () => {
   if (!INTRO.on || !box.classList.contains('playing') || v.ended) return;
   if (document.hidden) v.pause(); else if (v.paused) introTap();
 });
+['playing', 'timeupdate'].forEach(n => document.getElementById('introVid').addEventListener(n, introSnd));
+['pause', 'waiting', 'emptied', 'seeking'].forEach(n => document.getElementById('introVid').addEventListener(n, introSndStop)); // the piano waits with the picture
 document.getElementById('introVid').addEventListener('ended', () => { introClose(); });
 document.getElementById('introVid').addEventListener('timeupdate', e => { document.getElementById('opaIntro').classList.toggle('lg', e.target.currentTime > .3); }); // the logo goes small, to the bottom left; near the end the upright picture moves up to where Home is
 // no video at all: the title stays up for a moment, then Home
