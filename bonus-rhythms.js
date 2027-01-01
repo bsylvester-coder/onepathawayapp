@@ -61,7 +61,7 @@ function brOpen(n, house, pc, back){
   sgSay(''); sgAct(''); go('songplay');
 }
 // ----- the ten of them on the Scales page, and on each scale's page -----
-const BR_CSS = '.br-box{display:grid;gap:10px;padding:16px;border-radius:24px;background:linear-gradient(135deg,#1f6f55,#2f9e78);color:#fff}.br-box[hidden]{display:none}.br-box h3{margin:0;font-size:20px;color:#fff}.br-box p{margin:0;font-size:14px;opacity:.92}' +
+const BR_CSS = '.br-box{display:grid;gap:10px;padding:16px;border-radius:24px;background:linear-gradient(135deg,#1f6f55,#2f9e78);color:#fff}.br-box[hidden]{display:none}.br-box h3{margin:0;font-size:20px;color:#fff}.br-box p{margin:0;font-size:14px;color:#fff;opacity:.92}' +
   '.br-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.br-grid button{display:grid;gap:2px;justify-items:center;padding:10px 4px;border:0;border-radius:14px;background:#fff;color:#1b1f4b;font:700 14px Montserrat,system-ui,sans-serif;cursor:pointer}.br-grid button small{font-weight:600;font-size:11px;color:#565b86}.br-grid button i{font-style:normal;font-size:12px;letter-spacing:1px;color:#d9a13a;min-height:15px}' +
   '@media (max-width:520px){.br-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.br-chips{display:flex;flex-wrap:wrap;gap:8px}.br-chips[hidden]{display:none}';
 document.head.insertAdjacentHTML('beforeend', '<style>' + BR_CSS + '</style>');
