@@ -2425,8 +2425,8 @@ html.lv-list .rh-walk .kp{display:block}
 .ng-3rd{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding-bottom:8px;font:600 14px Montserrat,system-ui,sans-serif;color:#d3d3dc}
 .ng-3rd .ng-chip{min-height:44px;padding:8px 16px;font-size:15px}.ng-3rd small{flex:1 0 100%;text-align:center;font-size:13px}@media (max-width:480px){.ng-3rd>span{flex:1 0 100%;text-align:center}}.ng-3rd .ng-chip.on{background:#fff;color:#1b1f4b}
 .rh-pick label{display:flex;align-items:center;gap:10px;font:600 14px Montserrat,system-ui,sans-serif;color:#d3d3dc}
-.rh-pick select{min-width:0;max-width:220px;font:600 16px Montserrat,system-ui,sans-serif;color:#fff;padding:8px 14px;border:0;border-radius:999px;background:rgba(255,255,255,.1)}
-.rh-pick select option{background:#1d1c33;color:#fff}
+.rh-pick select,#earDScale{min-width:0;max-width:220px;font:600 16px Montserrat,system-ui,sans-serif;color:#fff;padding:8px 14px;border:0;border-radius:999px;background:rgba(255,255,255,.1)}
+.rh-pick select option,#earDScale option{background:#1d1c33;color:#fff}
 .lv-model .lv-picks{padding:16px 14px}
 /* the line that says how many there are steps aside until something is searched for: the cards say it */
 #libHome:has(#libSearch:placeholder-shown)>.lib-count,#pgList:has(#pgSearch:placeholder-shown)>.lib-count{display:none}
@@ -3262,6 +3262,7 @@ html.lv-list .rh-walk .kp{display:block}
     <div class="ng-drill" id="earDrill" hidden>
       <div class="ng-drill-head"><button type="button" class="ng-gear" id="earBack">&larr; All levels</button><div class="ng-level"><button type="button" id="earLvDown" aria-label="Easier level">&larr;</button><span id="earLevel">Level 1 Listen</span><button type="button" id="earLvUp" aria-label="Harder level">&rarr;</button></div></div>
       <div class="ng-row ear-ans" id="earAnsRow" hidden><span class="field-label">Answer</span><button type="button" class="ng-chip on" data-earhf="0">Tap it</button><button type="button" class="ng-chip" data-earhf="1">Hands-Free Mode</button></div>
+      <div class="ng-row" id="earScaleRow" hidden><span class="field-label">Scale</span><select id="earDScale" aria-label="Scale"></select></div>
       <div class="ng-row" id="earRangeRow"><span class="field-label">Level</span><button type="button" class="ng-chip on" data-earrange="1">Level 1: 1 octave</button><button type="button" class="ng-chip" data-earrange="2">Level 2: 2 octaves</button><button type="button" class="ng-chip" data-earrange="3">Level 3: 3 octaves</button><button type="button" class="ng-chip" data-earrange="4">Level 4: 4 octaves</button></div>
       <div class="ng-row" id="earWaitRow" hidden><span class="field-label">Speed</span><button type="button" class="ng-chip" data-earspeed="1">1: 8 sec</button><button type="button" class="ng-chip" data-earspeed="2">2: 6 sec</button><button type="button" class="ng-chip on" data-earspeed="3">3: 5 sec</button><button type="button" class="ng-chip" data-earspeed="4">4: 4 sec</button><button type="button" class="ng-chip" data-earspeed="5">5: 3 sec</button><button type="button" class="ng-chip" data-earspeed="6">6: 2 sec</button></div>
       <details class="tp-opts"><summary>Options</summary>
@@ -12811,6 +12812,8 @@ function earRender(){
   if (listen) { const x = xhBox('ear'); if (x) { lvText(x.querySelector('.lvline>span'), g.length > 5 ? g.length + ' notes' : earSylList(g), hf ? 'Hands-Free' : 'Listen'); xhMarks('ear'); } }
   document.getElementById('earDrill').classList.toggle('hf', hf);
   document.getElementById('earAnsRow').hidden = !listen;
+  document.getElementById('earScaleRow').hidden = !listen;
+  if (listen) { const sel = document.getElementById('earDScale'); if (!sel.options.length) sel.innerHTML = earScaleOpts(EAR.lscale); sel.value = String(EAR.lscale); }
   document.querySelectorAll('[data-earhf]').forEach(b => b.classList.toggle('on', (b.dataset.earhf === '1') === EAR.hf));
   document.getElementById('earWaitRow').hidden = !hf;
   document.getElementById('earMoveRow').hidden = !hf;
@@ -12849,17 +12852,22 @@ function earRender(){
   document.getElementById('earMic').hidden = listen || (play && !earUseMic()) || !!earMicNodes;
   document.getElementById('earTip').textContent = play ? (earUseMic() ? (earMicNodes ? 'Play on your piano, in any octave. The app\'s own playing is ignored while it plays.' : 'Tap Turn on the microphone, then play on your piano.') : 'Tap the keys, or play on a connected keyboard. Any octave counts.') : hf ? 'Keep this screen open: it stays on while this plays. Locking the phone pauses it.' : listen ? 'With a keyboard connected, play what you heard, in any octave.' : (earMicNodes ? 'Headphones keep the drone out of the microphone. Any octave counts.' : '');
 }
+const earScaleOpts = pick => HOUSES.map((h, i) => h.arp ? '' : '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
+// another scale inside a level: the same step, or the scale's last one if it has fewer
+function earScaleSet(i){
+  earStop(); EAR.lscale = i; EAR.level = Math.min(EAR.level, earListenSets().length - 1); EAR.last.listen = EAR.level; earStart();
+}
 function earHome(){
   const tiles = (mode, lvs, what) => lvs.map((g, i) => {
     const best = earBest(mode, i);
     return lvRow('data-earmode="' + mode + '" data-earlv="' + i + '"', i, what, earSylList(g), best ? 'Best ' + best : '', mode === 'sing' ? best / 100 : best / ngRounds());
   });
-  const opts = pick => HOUSES.map((h, i) => h.arp ? '' : '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
+  const opts = earScaleOpts;
   const n = g => g.length + ' notes', LS = earListenSets(), SS = earSingLevels(EAR.scale);
   const pp = mode => modeBar(earTabs('learn', mode));
   document.getElementById('earHome').innerHTML = '<div class="rh-list">' +
     lvCard('Listen', 'Hear a note, know its name', '#5f6fe0', tiles('listen', LS, 'Listen'), { kick: 'Use your ears', words: LS.map(n), start: true, extra: pp('listen') + '<label>Scale <select id="earLScale">' + opts(EAR.lscale) + '</select></label>' }) +
-    lvCard('Hands-Free Mode', 'Listen, then hear the answer', '#2f8f8a', LS.map((g, i) => lvRow('data-earmode="hf" data-earlv="' + i + '"', i, 'Hands-Free Mode', earSylList(g), '', 0, { plain: true })), { kick: 'No tapping needed', words: LS.map(n) }) +
+    lvCard('Hands-Free Mode', 'Listen, then hear the answer', '#2f8f8a', LS.map((g, i) => lvRow('data-earmode="hf" data-earlv="' + i + '"', i, 'Hands-Free Mode', earSylList(g), '', 0, { plain: true })), { kick: 'No tapping needed', words: LS.map(n), extra: '<label>Scale <select id="earHScale">' + opts(EAR.lscale) + '</select></label>' }) +
     lvCard('Sing', 'See it, then sing it', '#d4608f', tiles('sing', SS, 'Sing'), { kick: 'Use your voice', words: SS.map(n), start: true, extra: pp('sing') + '<label>Scale <select id="earScale">' + opts(EAR.scale) + '</select></label>' }) +
     lvCard('Play it back', 'Five tunes on every level', '#9a5cc4', EAR_PLAY.map((lv, i) => {
       const best = earBest('play', i);
@@ -12883,7 +12891,7 @@ function earShowHome(){
 }
 function earEnter(){ if (document.getElementById('earDrill').hidden) earHome(); else if (!EAR.on) earStart(); }
 function earLeave(){ earStop(); }
-document.getElementById('libEar').addEventListener('change', e => { if (e.target.id === 'earScale') { EAR.scale = Number(e.target.value); earHome(); } if (e.target.id === 'earLScale') { EAR.lscale = Number(e.target.value); earHome(); } });
+document.getElementById('libEar').addEventListener('change', e => { if (e.target.id === 'earScale') { EAR.scale = Number(e.target.value); earHome(); } if (e.target.id === 'earHScale') { EAR.lscale = Number(e.target.value); earHome(); } if (e.target.id === 'earDScale') earScaleSet(Number(e.target.value)); if (e.target.id === 'earLScale') { EAR.lscale = Number(e.target.value); earHome(); } });
 document.getElementById('libEar').addEventListener('click', e => {
   earSpeechUnlock();
   // a level tapped on a card opens in Practice, as a level does in Note Reading
