@@ -159,7 +159,7 @@ function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return
 function sgEnter(){
   const play = location.hash === '#songplay', view = sgEl('libSongs');
   sgEl('sgLand').hidden = play; sgEl('sgPlayer').hidden = !play;
-  const br = play && !!sgSong().br, back = br ? SONGS.brBack || '#library' : '#songs';
+  const br = play && !!sgSong().br, back = br ? SONGS.brBack || '#practice' : '#songs';
   navDeep(view, play, back, br ? (back === '#practice' ? 'The scale' : 'The Path of Scales') : 'The Path of Songs'); sgEl('sgNav').textContent = br ? 'Bonus Rhythms' : 'The Path of Songs';
   view.classList.toggle('br-page', br);
   if (play) { try { pianoLoad(); } catch (e) {} if (DRUM.on) try { sgSwings() ? swingLoad() : drumLoad(); } catch (e) {} sgRender(); } else { sgStop(); sgSheet(''); sgLandRender(); }
@@ -175,6 +175,7 @@ function sgRender(){
   if (window.lvText) lvText(sgEl('sgLv'), sgSec(B) + ', ' + sgWord() + ' ' + (SONGS.n + 1), row ? row.name : S.t); if (window.lvMarks) lvMarks(sgEl('sgLv'), B.songs.map((_, i) => sgOver(SONGS.book, i)), SONGS.n, sgWord() + 's'); if (window.barModes) barModes();
   sgEl('sgStepNow').innerHTML = row ? '<b>' + row.name + '</b><button type="button" class="id-plain" data-sgwhole="1">Whole ' + sgWord() + '</button>' : ''; sgEl('sgStepNow').hidden = !row;
   sgStaff(); sgKb();
+  if (window.brPanel) brPanel();
   const house = sgHouse(S);
   kpRender('sgKeyPath', SONGS.pc, pc => { const w = SONGS.pc; SONGS.pc = pc; const x = sgNames(S)[pc]; SONGS.pc = w; return x + (S.minor ? 'm' : ''); }, pc => { sgStop(); SONGS.pc = pc; SONGS.done = null; sgRender(); }, S.t + ' in all 12 keys', pc => S.t + ' in this key, stop ' + (KP_FOURTHS.indexOf(pc) + 1), B.c, window.tpLib && tpLib.keySig ? pc => tpLib.keySig(house, pc) : null);
 }
@@ -382,10 +383,12 @@ function sgStop(quiet){
   if (sgEl('sgPlay')) sgEl('sgPlay').innerHTML = '&#9654; Play';
   if (r && !quiet && location.hash === '#songplay') { SONGS.done = null; sgSay(''); sgAct(''); sgStaff(); sgKb(); }
 }
-async function sgStart(kind){
-  sgStop(true); sgSheet(''); SONGS.done = null; SONGS.lit = {}; SONGS.atLine = -1;
-  try { if (playing) stopPlayback(); } catch (e) {}
-  stopChordPlayer(); const a = audio(); try { pianoLoad(); } catch (e) {}
+// again: the next pass of a Bonus Rhythm that is looping (bonus-rhythms.js), with what to say before it
+async function sgStart(kind, again){
+  if (again) clearInterval(SONGS.tick); else { sgStop(true); sgSheet(''); }
+  SONGS.done = null; SONGS.lit = {}; SONGS.atLine = -1;
+  if (!again) { try { if (playing) stopPlayback(); } catch (e) {} stopChordPlayer(); if (kind === 'play' && sgSong().br && window.brFresh) brFresh(); }
+  const a = audio(); try { pianoLoad(); } catch (e) {}
   const S = sgSong(), M = sgMusic(S, SONGS.pc), idx = M.ev.map((e, i) => i).filter(i => sgHand(M.ev[i]) && sgIn(M.ev[i])), r = SONGS.run = { kind, M, idx, res: [], wrong: 0, hits: 0, now: null };
   r.from = SONGS.part ? M.beatOf(SONGS.part[0]) : M.beatOf(0); r.to = SONGS.part && SONGS.part[1] < M.bars - 1 ? M.beatOf(SONGS.part[1] + 1) : M.end;
   document.documentElement.classList.add('sg-on'); sgAct('');
@@ -397,14 +400,16 @@ async function sgStart(kind){
   }
   // Play: a full bar of counting, then the song with the drums, the metronome and the piano
   // the tempo counts the beat you feel: the quarter note, or the dotted quarter in 6/8 (which gets four counts, two bars)
-  const bt = M.beat, q = 60 / SONGS.bpm / bt, inBar = M.m / bt, cnt = inBar === 3 || inBar === 6 ? 3 : 4, down = r.from < 0 ? 0 : r.from, lead = cnt * bt * (r.from < 0 && M.pick > bt ? 2 : 1); r.q = q; r.t0 = audio().currentTime + .35 + (lead - down) * q; r.next = Math.round((down - lead) / bt); r.k = 0;
+  const bt = M.beat, q = 60 / SONGS.bpm / bt, inBar = M.m / bt, cnt = inBar === 3 || inBar === 6 ? 3 : 4, down = r.from < 0 ? 0 : r.from, lead = cnt * bt * (r.from < 0 && M.pick > bt ? 2 : 1); r.q = q;
+  const pad = again && again.txt ? annStartBeats(again.txt, q, again.say) * q : 0; if (pad) announce(audio().currentTime + .1, again.txt, () => SONGS.run === r, again.say);
+  r.t0 = audio().currentTime + .35 + pad + (lead - down) * q; r.next = Math.round((down - lead) / bt); r.k = 0;
   // when each note is played, in beats: as written, or swung
   const W = sgSwings() ? swingOf(M, q) : null; r.st = M.ev.map(e => W ? swingT(W, e.t) : e.t);
   if (W) { swingLoad(); r.W = { W, first: down, last: r.to >= M.end - 1e-6 ? M.beatOf(M.bars - 1) : 1e9, seed: [...S.key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 99991, 7) }; }
   if (M.barsAt) { r.clicks = brClicks(M, down, lead, r.to); r.ck = 0; }
   rsSync('sg'); SONGS.gen++; SONGS.card = sgEl('sgCard'); SONGS.btn = sgEl('sgPlay'); chordNow = SONGS; SONGS.btn.innerHTML = '&#9632; Stop';
   voiceCount(r.t0 + down * q, q * bt, '', () => SONGS.run === r, cnt);
-  sgSay('Play along with the beat. 80% earns a star.' + sgTip()); sgStaff(); sgKb(); sgFit(); musicIntoView(sgEl('sgStaff'), sgLast(), sgEl('sgBar'));
+  sgSay((again && again.msg ? again.msg + ' ' : '') + 'Play along with the beat. 80% earns a star.' + sgTip()); sgStaff(); sgKb(); sgFit(); if (!again) musicIntoView(sgEl('sgStaff'), sgLast(), sgEl('sgBar'));
   SONGS.tick = setInterval(() => sgTick(r), 25);
 }
 function sgTick(r){
@@ -412,7 +417,7 @@ function sgTick(r){
   const now = audio().currentTime, M = r.M;
   intoChordOut(() => {
     while (r.clicks && r.ck < r.clicks.length && r.t0 + r.clicks[r.ck].t * r.q < now + .3) { const c = r.clicks[r.ck++], T = r.t0 + c.t * r.q; if (T > now - .02 && SONGS.metro) woodBlock(T, c.one, c.lv); }
-    const bt = M.beat, inBar = M.m / bt; while (!r.clicks && r.next * bt < r.to - 1e-6 && r.t0 + r.next * bt * r.q < now + .3) { const k = r.next, T = r.t0 + k * bt * r.q, one = ((k % inBar) + inBar) % inBar === 0; if (T > now - .02) { if (DRUM.on && r.W) swingBeat(T, k, r.q, r.W); else if (DRUM.on && M.m === 4) beatDrum(T, k + 400, r.q, .8); if (SONGS.metro) woodBlock(T, one, DRUM.on && r.W ? .4 : DRUM.on && M.m === 4 ? .6 : .9); } r.next++; }
+    const bt = M.beat, inBar = M.m / bt; while (!r.clicks && r.next * bt < r.to - 1e-6 && r.t0 + r.next * bt * r.q < now + .3) { const k = r.next, T = r.t0 + k * bt * r.q, one = ((k % inBar) + inBar) % inBar === 0; if (T > now - .02) { if (DRUM.on && r.W) swingBeat(T, k, r.q, r.W); else if (DRUM.on && sgDrumFits()) beatDrum(T, k + 400, r.q, .8); if (SONGS.metro) woodBlock(T, one, DRUM.on && r.W ? .4 : DRUM.on && sgDrumFits() ? .6 : .9); } r.next++; }
     // the piano plays the song too; with one hand picked it plays that hand. The microphone would hear it, so it rests then
     while (r.k < r.idx.length && r.t0 + r.st[r.idx[r.k]] * r.q < now + .3) { const i = r.idx[r.k], e = M.ev[i], t = r.st[i]; if (SONGS.piano && !SONGS.mic) sgSound(r.W ? Object.assign({}, e, { ring: swingT(r.W.W, e.t + e.ring) - t }) : e, r.t0 + t * r.q, r.q); r.k++; }
   });
@@ -470,12 +475,19 @@ function sgWaitDone(r){
 const sgSaved = (kind, tail) => { const S = sgSong(), w = sgNow(); if (!S.br) return ['songs-' + kind, sgLevel() + tail]; return [kind === 'practice' ? 'scale-practice' : w.id ? 'scale-steps' : 'scale-play', sgPretty(sgNames(S)[SONGS.pc]) + ' ' + libParts(HOUSES[sgHouse(S)].name).t + ' bonus ' + S.t.toLowerCase() + ', Right hand' + (kind === 'practice' || w.id ? ', ' + w.name : '') + (kind === 'practice' ? ', untimed' : tail)]; };
 const sgLevel = () => { const S = sgSong(), w = sgNow(); return sgSec(SG_BOOKS[SONGS.book]) + ', ' + S.t + (w.hand === 'all' && !w.id ? '' : ', ' + w.name.toLowerCase()) + ', key of ' + sgPretty(sgNames(S)[SONGS.pc]) + (S.minor ? ' minor' : ''); };
 function sgFinish(r){
-  sgStop(true); r.now = null;
-  if (!r.hits) { sgSay('Now you: press Play and play along to earn a star.'); sgAct('<button type="button" class="id-main" data-sgdo="wait">Practice it first</button>'); sgStaff(); sgKb(); return; }
+  const loop = !!sgSong().br && !!window.brLoops && brLoops(); // a Bonus Rhythm goes round again
+  if (loop) clearInterval(SONGS.tick); else sgStop(true);
+  r.now = null;
+  if (!r.hits) { if (loop) return brAgain(''); sgSay('Now you: press Play and play along to earn a star.'); sgAct('<button type="button" class="id-main" data-sgdo="wait">Practice it first</button>'); sgStaff(); sgKb(); return; }
   r.idx.forEach(i => { if (!r.res[i]) r.res[i] = 'miss'; }); SONGS.done = r;
   const N = r.idx.length, on = r.idx.filter(i => r.res[i] === 'ok').length, near = r.idx.filter(i => r.res[i] === 'near').length, score = Math.round(100 * (on + near / 2) / N * (N / (N + r.wrong)));
   const d = sgGet(), w = sgNow(), st = sgStep(w.hand, w.id), got = []; SG_T.forEach((t, i) => { if (t > SONGS.bpm) return; const k = SONGS.pc + ':' + st + ':' + t; if (score >= SG_PASS && !((d.s[k] || 0) >= SG_PASS)) got.push(SG_SPEED[i]); d.s[k] = Math.max(d.s[k] || 0, score); }); sgPut(d);
-  const win = got.length > 0, nx = sgNext(d); sgRender();
+  const win = got.length > 0, nx = sgNext(d);
+  if (loop) {
+    try { opaRecord(...sgSaved('play', ', ' + SONGS.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong }); } catch (e) {}
+    return brAgain('<b>' + score + '%.</b> ' + (win ? got.join(' and ') + (got.length > 1 ? ' stars earned!' : ' star earned!') : ''));
+  }
+  sgRender();
   sgSay('<b>' + score + '%.</b> ' + (win ? got.join(' and ') + (got.length > 1 ? ' stars earned!' : ' star earned!') : score >= SG_PASS ? 'You already have this star.' : SONGS.bpm < SG_T[0] ? 'Stars start at ' + SG_T[0] + '.' : '80% earns the star.'), score >= SG_PASS ? 'ok' : '');
   const whole = w.hand === 'all' && !w.id, more = SONGS.n < SG_BOOKS[SONGS.book].songs.length - 1;
   sgAct((score < SG_PASS ? '<button type="button" class="id-main" data-sgdo="play">Try again</button><button type="button" class="id-plain" data-sgdo="wait">Practice</button>'
@@ -491,9 +503,11 @@ function sgLearn(){
     sgRows(SONGS.group).map((r, i) => '<div class="lpp-step"><b>' + (i + 1) + '. ' + r.name + '</b></div>' + SG_T.map((t, j) => { const b = d.s[SONGS.pc + ':' + sgStep(r.hand, r.id) + ':' + t] || 0, me = here && here.t === t && here.r.id === r.id && here.r.hand === r.hand;
       return '<div class="lpp-cell"><button type="button" class="lpp-star' + (b >= SG_PASS ? ' got' : '') + '" data-sgstar="' + i + ':' + t + '" aria-label="' + r.name + ', ' + SG_SPEED[j] + ' ' + t + ' BPM' + (b >= SG_PASS ? ', star earned' : '') + ', best ' + b + '%">' + LPP_STAR + '<b>' + b + '</b></button>' + (me ? '<span class="lpp-here" data-sgstar="' + i + ':' + t + '">Start here</span>' : '') + '</div>'; }).join('')).join('') + '</div>';
 }
+// the drum loop is in four, so it fits bars of four beats, and a Bonus Rhythm's bars of two
+function sgDrumFits(){ const S = sgSong(); return !S.sig && ((S.m || 4) === 4 || !!S.br && S.m === 2); }
 function sgOpts(){
   const chip = (k, v, on, t) => '<button type="button" class="ng-chip' + (on ? ' on' : '') + '" data-sgopt="' + k + ':' + v + '" aria-pressed="' + on + '">' + t + '</button>', row = (t, k, on) => '<div class="ng-row"><span class="field-label">' + t + '</span>' + chip(k, 1, on, 'On') + chip(k, 0, !on, 'Off') + '</div>';
-  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 && !sgSong().sig ? row(sgSwings() ? 'Swing drums' : 'Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button>' + (sgSong().br ? '' : '<button type="button" class="id-plain" data-sgopt="pdf:1">Download PDF</button>');
+  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + (sgDrumFits() ? row(sgSwings() ? 'Swing drums' : 'Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button>' + (sgSong().br ? '' : '<button type="button" class="id-plain" data-sgopt="pdf:1">Download PDF</button>');
 }
 function sgSheet(v){
   const s = sgEl('sgSheet'); if (!s) return; s.hidden = !v; sgEl('sgShade').hidden = v !== 'learn'; s.classList.toggle('tall', v === 'learn'); document.documentElement.classList.toggle('lpp-open', v === 'learn'); sgEl('sgSheetT').textContent = v === 'learn' ? 'Learn' : 'Options';
