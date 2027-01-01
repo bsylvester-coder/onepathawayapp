@@ -11,4 +11,3 @@ Sound (Bryant, Dec 25): "each note, create, warm up, play, gets one note. Then w
   intro-sound.mp3 is the same sound on its own. The app plays it in place of the video's, so it can fade out when the intro is skipped ("every time I click off of it always clips"). A new sound goes in all three files, and ISND_FIRST in index.html is where its first note starts.
 
 10.4 seconds, one step a second (60 to the minute).
-first.js and first.css play it in front of start.html (Find your path) for people who are not signed in yet (Bryant, Jan 1, 2027).
