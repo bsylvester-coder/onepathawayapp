@@ -149,7 +149,7 @@
       '<section class="ch-track" aria-label="All 30 days">' + road + '</section>';
   }
   // the button on Home says where you are
-  function home(){ const a = q('#hmChal span'); if (!a) return; const T = track(), any = DAYS.some((x, i) => bits(T, i)); a.textContent = !any ? '30-Day Challenge' : count(T) === 30 ? '30-Day Challenge · done' : '30-Day Challenge · Day ' + (today(T) + 1); }
+  function home(){ const a = q('#hmChal span'); if (!a) return; const T = track(), any = DAYS.some((x, i) => bits(T, i)); a.textContent = !any ? '30-Day' : count(T) === 30 ? 'Done' : 'Day ' + (today(T) + 1); a.parentNode.setAttribute('aria-label', '30-Day Challenge' + (!any ? '' : count(T) === 30 ? ', done' : ', day ' + (today(T) + 1))); }
 
   // ----- following the path: one exercise after the other -----
   let run = null; // { t, d, i }: the track, the day, the exercise
