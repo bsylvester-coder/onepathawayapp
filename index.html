@@ -703,6 +703,7 @@ html:not(.lv-list) #libGrid.has-paths{display:none}
 .ear-pick{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:700 14px Montserrat,system-ui,sans-serif;color:#4a3a5a}
 .ear-pick select{flex:1;min-width:0;font:700 15px Montserrat,system-ui,sans-serif;padding:8px 10px;border-radius:12px;border:0;background:#fff;color:#1b1f4b;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 14px -10px rgba(0,0,0,.25)}
 .ear-stage{display:grid;gap:10px;justify-items:center}
+.ear-piano{width:100%}.ear-piano[hidden]{display:none}
 .ear-keynow{margin:0;text-align:center;font:800 20px Montserrat,system-ui,sans-serif;color:#fff}.ear-keynow[hidden]{display:none}
 .ear-hf-now{display:grid;place-content:center;justify-items:center;gap:4px;width:170px;height:170px;border-radius:50%;background:linear-gradient(120deg,var(--g1,#5f6fe0),var(--g2,#9a5cc4));color:#fff;font:800 66px Montserrat,system-ui,sans-serif;line-height:1}
 .ear-hf-now small{font-size:24px;font-weight:700;opacity:.9}
@@ -11779,7 +11780,7 @@ const EAR_NUM = ['1', '♭2', '2', '♭3', '3', '4', '♯4', '5', '♭6', '6', '
 // in Listen's major-scale levels semitone 1 is di, the raised 1
 const earNum = s => s === 1 && !EAR.lscale ? '♯1' : EAR_NUM[s];
 const EAR_SYL = s => s === 12 ? 'Do' : SOL[s % 12];
-const EAR = { mode: 'listen', level: 0, key: 0, drone: true, count: 1, voice: 'high', scale: 0, lscale: 0, on: false, done: 0, red: 0, clean: 0, target: null, got: 0, missed: false, lock: false, prev: '', last: {}, secs: 0, from: 0, hf: false, how: (() => { try { return localStorage.getItem('earHow') === 'play' ? 'play' : 'practice'; } catch (e) { return 'practice'; } })() };
+const EAR = { mode: 'listen', level: 0, key: 0, drone: true, count: 1, voice: 'high', scale: 0, lscale: 0, on: false, done: 0, red: 0, clean: 0, target: null, got: 0, missed: false, lock: false, prev: '', last: {}, secs: 0, from: 0, hf: false, piano: false, how: (() => { try { return localStorage.getItem('earHow') === 'play' ? 'play' : 'practice'; } catch (e) { return 'practice'; } })() };
 function earRounds(){ return EAR.mode === 'play' ? 5 * (earAllKeys() ? 12 : 1) : ngRounds(); }
 // do sits between G3 and F#4, an octave lower for a lower voice
 function earTonic(){ return (EAR.key <= 6 ? 60 : 48) + EAR.key - (EAR.mode === 'sing' && EAR.voice === 'low' ? 12 : 0); }
@@ -11877,7 +11878,7 @@ function earSlots(){
   document.getElementById('earStage').innerHTML = '<div class="ear-slots">' + t.map((s, i) => i < EAR.got
     ? '<span class="ear-slot ok">' + EAR_SYL(s) + '<small>' + earNum(s) + '</small></span>'
     : '<span class="ear-slot' + (i === EAR.got ? ' now' : '') + '">?</span>').join('') + '</div>' +
-    earSylKbSVG(EAR.got && EAR.midis ? EAR.midis[EAR.got - 1] : null);
+    earPianoHTML(EAR.got && EAR.midis ? EAR.midis[EAR.got - 1] : null);
 }
 function earListenNext(){
   const set = earListenSets()[EAR.level];
@@ -11990,7 +11991,7 @@ function earHfClear(){ clearTimeout(earHfT); earHfT = 0; try { if (window.speech
 function earHfAlive(gen){ return () => EAR.on && EAR.hf && EAR.mode === 'listen' && EAR.gen === gen; }
 function earHfAfter(ms, fn){ const alive = earHfAlive(EAR.gen); clearTimeout(earHfT); earHfT = setTimeout(() => { if (alive()) fn(); }, ms); }
 function earHfShow(s){
-  document.getElementById('earStage').innerHTML = '<div class="ear-hf-now" aria-live="polite">' + (s == null ? '?' : EAR_SYL(s) + '<small>' + earNum(s) + '</small>') + '</div>' + earSylKbSVG(s == null ? null : EAR.midis[0]);
+  document.getElementById('earStage').innerHTML = '<div class="ear-hf-now" aria-live="polite">' + (s == null ? '?' : EAR_SYL(s) + '<small>' + earNum(s) + '</small>') + '</div>' + earPianoHTML(s == null ? null : EAR.midis[0]);
 }
 function earHfFeed(text, ok){ const f = document.getElementById('earFeed'); f.className = ok ? 'ng-feed ok' : 'ng-feed'; f.textContent = text; }
 // says the key first, then the first pitch
@@ -12177,6 +12178,11 @@ function earSylKbSVG(lit){
     tags += '<g pointer-events="none"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#1b1f4b" stroke="#fff" stroke-width="2"/><text x="' + cx + '" y="' + (cy + r * 0.32) + '" font-size="' + r * 0.9 + '" fill="#fff" ' + font + '>' + EAR_SYL(((lit - T) % 12 + 12) % 12) + '</text></g>';
   }
   return '<svg class="ear-kb" viewBox="-1 -1 ' + (x + 1) + ' ' + (H + 2) + '" role="img" aria-label="A piano keyboard' + (lit != null ? '. The key heard is ' + EAR_SYL(((lit - T) % 12 + 12) % 12) : '') + '">' + wh + bl + tags + '</svg>';
+}
+// Bryant (Jan 1): "by default just hide the piano ... click a button and it'll open up"
+function earPianoHTML(lit){
+  return '<button type="button" class="id-plain" data-earpiano aria-expanded="' + !!EAR.piano + '">' + (EAR.piano ? 'Hide piano' : 'Show piano') + '</button>' +
+    '<div class="ear-piano"' + (EAR.piano ? '' : ' hidden') + '>' + earSylKbSVG(lit) + '</div>';
 }
 function earPlaySong(){ return EAR_PLAY[EAR.level][EAR.song]; }
 // the pattern in its own rhythm, a beat at 100 a minute, each note ringing to the next
@@ -12911,6 +12917,7 @@ document.getElementById('libEar').addEventListener('click', e => {
   const rd = e.target.closest('[data-earrounds]'); if (rd) { try { localStorage.setItem('ngRounds', rd.dataset.earrounds); } catch (er) {} restart(); return; }
   const rg = e.target.closest('[data-earrange]'); if (rg) { try { localStorage.setItem('earRange', rg.dataset.earrange); } catch (er) {} restart(); return; }
   const vc = e.target.closest('[data-earvoice]'); if (vc) { EAR.voice = vc.dataset.earvoice; restart(); return; }
+  const pn = e.target.closest('[data-earpiano]'); if (pn) { EAR.piano = !EAR.piano; const box = document.querySelector('#earStage .ear-piano'); if (box) box.hidden = !EAR.piano; pn.textContent = EAR.piano ? 'Hide piano' : 'Show piano'; pn.setAttribute('aria-expanded', String(EAR.piano)); return; }
   const ek = e.target.closest('[data-ep]'); if (ek) { const m = Number(ek.dataset.ep); if (EAR.mode !== 'listen') earPlayKey(m, true); else if (EAR.on && !EAR.lock && EAR.target) { try { tone(m, audio().currentTime + 0.01, 0.6); } catch (er) {} earMidiNote(m); } return; }
   const ks = e.target.closest('[data-earkeys]'); if (ks) { try { localStorage.setItem('earAllKeys', ks.dataset.earkeys === '12' ? '1' : '0'); } catch (er) {} restart(); return; }
   const eag = e.target.closest('[data-earagain]'); if (eag) { try { localStorage.setItem('earAgain', eag.dataset.earagain); } catch (er) {} earRender(); return; }
