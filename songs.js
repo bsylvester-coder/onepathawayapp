@@ -16,9 +16,12 @@ const sgEl = id => document.getElementById(id), sgSong = () => SG_BOOKS[SONGS.bo
 const sgSwings = () => SG_BOOKS[SONGS.book].tab === 'Jazz Standards', sgHow = (S, B) => S.how || (B.tab === 'Jazz Standards' ? 'Swing' : '');
 const sgEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const sgPretty = nm => nm.replace('b', '♭').replace('#', '♯');
-const sgNames = S => keyNames(HOUSES.findIndex(h => h.name === (S.minor ? 'Aeolian (natural minor)' : 'Ionian (Major)')), SONGS.pc);
+const sgHouse = S => S.br && SONGS.scale != null ? SONGS.scale : HOUSES.findIndex(h => h.name === (S.minor ? 'Aeolian (natural minor)' : 'Ionian (Major)'));
+const sgNames = S => keyNames(sgHouse(S), SONGS.pc);
 // Bryant (Dec 28): the books are called Milestones now, Milestone 1A to Milestone 6E
-const sgTab = B => B.tab || (B.sec ? B.id : ''), sgSec = B => (B.tab ? B.tab + ', ' : '') + (B.sec || 'Milestone ' + B.id), sgTabs = () => [...new Set(SG_BOOKS.map(sgTab))];
+const sgTab = B => B.tab || (B.sec ? B.id : ''), sgSec = B => (B.tab ? B.tab + ', ' : '') + (B.sec || 'Milestone ' + B.id), sgTabs = () => [...new Set(SG_BOOKS.filter(B => !B.hidden).map(sgTab))];
+// Learn's cards: a rhythm pattern (bonus-rhythms.js) is learned bar by bar and then whole
+const sgGroups = () => sgSong().br ? ['pieces', 'performance'] : SG_GROUPS, sgWord = () => sgSong().br ? 'pattern' : 'song';
 // How long a letter lasts, in beats. e2 is one of the notes of a group, like five in the time of four: a length, then the group.
 const SG_LEN = { '': 1, h: 2, d: 3, w: 4, o: 6, q: 1.5, t: .75, e: .5, s: .25, u: .375, i: .125, j: .0625, a: .1875, m: 3.5, n: 1.75, z: .875, x: 1 / 3, y: 2 / 3, k: 1 / 6, l: 1 / 12, g: 4 / 3 };
 const SG_THREE = { x: 'e', y: '', k: 's', l: 'i', g: 'h' }, SG_DOTS = { d: 1, o: 1, q: 1, t: 1, u: 1, a: 1, m: 2, n: 2, z: 2 };
@@ -38,11 +41,12 @@ const sgSnap = t => { const q = Math.round(t * 6720) / 6720; return Math.abs(q -
 function sgMusic(S, pc){
   const beat = S.bt || (S.sig ? 1.5 : 1), m = S.sig ? parseInt(S.sig, 10) * 4 / S.sig.split('/')[1] : S.m || 4, pick = S.pick || 0, was = SONGS.pc; SONGS.pc = pc; const nm = sgNames(S); SONGS.pc = was;
   const ev = [], rests = [], dr = [], small = [], used = {}; let bars = 0;
+  const barsAt = S.meters ? brBars(S.meters) : null;
   const pitch = (w, hand) => { const y = /^([A-G])([b#]?)([,']*)$/.exec(w); return { n: (hand === 'rh' ? 60 : 48) + LETTER_PC[LETTERS.indexOf(y[1])] + (y[2] === '#' ? 1 : y[2] ? -1 : 0) + 12 * ((y[3].match(/'/g) || []).length - (y[3].match(/,/g) || []).length), nm: y[1] + y[2], letter: y[1] }; };
   sgHandsOf(S).forEach(hand => {
     const fs = (hand === 'rh' ? S.rf : S.lf) || '', f = S.k != null || !fs.includes(' ') ? [...fs].map(x => x > '5' ? 'abcde'.indexOf(x) + 1 + '.' : x) : fs.split(' ').filter(Boolean); let i = 0, held = [];
     S[hand].split('|').forEach((bar, b) => {
-      const t0 = b === 0 && pick ? -pick : (b - (pick ? 1 : 0)) * m, V = bar.split('&'), here = []; bars = Math.max(bars, b + 1); held = held.filter(h => h.at > t0 - 1e-4);
+      const t0 = barsAt ? barsAt.at[b] : b === 0 && pick ? -pick : (b - (pick ? 1 : 0)) * m, V = bar.split('&'), here = []; bars = Math.max(bars, b + 1); held = held.filter(h => h.at > t0 - 1e-4);
       V.forEach((voice, vo) => { let t = t0; const many = V.length > 1 ? V.length : 0;
       voice.trim().split(/\s+/).forEach(k => {
         if (k === 'R') { rests.push({ hand, bar: b, t, d: m, full: true, vo, many }); return; }
@@ -70,27 +74,28 @@ function sgMusic(S, pc){
   // up to the key, or down to it when that keeps the notes nearer the staff; a composer's piece stays close to where it was written
   const ns = h => ev.filter(e => e.hand === h).map(e => e.n), R = ns('rh'), L = ns('lh'), far = k => (R.length ? Math.max(0, Math.max(...R) + k - 82) + Math.max(0, 55 - Math.min(...R) - k) : 0) + (L.length ? Math.max(0, Math.max(...L) + k - 64) + Math.max(0, 36 - Math.min(...L) - k) : 0);
   let shift = pc > 7 ? pc - 12 : pc; const other = pc > 7 ? pc : pc - 12; if (S.k != null) { shift = S.o + ((pc - S.k + 18) % 12) - 6; const all = ns('rh').concat(ns('lh')); if (Math.min(...all) + shift < 21) shift += 12; else if (Math.max(...all) + shift > 108) shift -= 12; } else if (pc && far(other) < far(shift)) shift = other;
-  ev.concat(small).forEach(e => { e.n += shift; const s = pc || S.minor ? nm[e.n % 12] : e.nm; e.nm = s; e.dia = (Math.floor(e.n / 12) - 1) * 7 + 'CDEFGAB'.indexOf(s[0]); e.acc = s[1] === 'b' ? -1 : s[1] === '#' ? 1 : 0; });
+  if (S.br) brMap(ev, sgHouse(S), pc); else ev.concat(small).forEach(e => { e.n += shift; const s = pc || S.minor ? nm[e.n % 12] : e.nm; e.nm = s; e.dia = (Math.floor(e.n / 12) - 1) * 7 + 'CDEFGAB'.indexOf(s[0]); e.acc = s[1] === 'b' ? -1 : s[1] === '#' ? 1 : 0; });
   // the other keys that a small note or an ornament may touch: they sound, and they never count against you
   const scale = (S.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map(x => (x + pc) % 12), next = (n, up) => { do n += up; while (!scale.includes(((n % 12) + 12) % 12)); return n; };
   ev.forEach(e => { if (e.orn || e.gr) { e.up = next(e.n, 1); e.dn = next(e.n, -1); e.x = new Set((e.gr || []).flat().map(g => g.n).concat(e.orn ? [e.n, e.up, e.up - 1, e.dn, e.dn + 1] : [])); } });
   ev.sort((a, b) => a.t - b.t || (a.hand === b.hand ? a.n - b.n : a.hand === 'rh' ? -1 : 1)); ev.forEach((e, i) => { e.i = i; });
   // the words go with the melody: the right hand, or whichever hand has it when the hands take turns
   if (S.w) { const w = S.w.split(' '); let i = 0, at = null; ev.forEach(e => { if (S.by === 'both' && e.hand === 'lh') return; if (at !== null && Math.abs(at - e.t) < 1e-6) return; at = e.t; e.w = w[i++] || ''; }); }
-  const beatOf = b => pick ? (b ? (b - 1) * m : -pick) : b * m, ped = [];
+  const beatOf = b => barsAt ? barsAt.at[b] : pick ? (b ? (b - 1) * m : -pick) : b * m, barEnd = b => barsAt ? barsAt.at[b + 1] : beatOf(b) + m, ped = [];
   sgTimes(S.ped).forEach(p => { const g = ped[ped.length - 1]; if (g && g.to == null) { g.to = p.t; g.up = p.v === '*'; } if (p.v !== '*') ped.push({ t: p.t, to: null }); });
-  const end = S.k != null ? Math.max(...ev.map(e => e.t + e.d), beatOf(bars - 1) + (pick ? m - pick : m)) : beatOf(bars - 1) + (pick ? m - pick : m); ped.forEach(g => { if (g.to == null) { g.to = end; g.up = true; } });
+  const end = S.k != null ? Math.max(...ev.map(e => e.t + e.d), beatOf(bars - 1) + (pick ? m - pick : m)) : barsAt ? barsAt.at[bars] : beatOf(bars - 1) + (pick ? m - pick : m); ped.forEach(g => { if (g.to == null) { g.to = end; g.up = true; } });
   ev.forEach(e => { const z = e.t + e.d, g = ped.find(g => z > g.t - 1e-6 && z < g.to - 1e-6 && e.t < g.to); e.ring = g ? g.to - e.t : e.d; });
   const clef = { rh: sgTimes(S.rc), lh: sgTimes(S.lc) }, bass = (h, t) => { let v = h === 'rh' ? 't' : 'b'; clef[h].forEach(c => { if (c.t < t + 1e-4) v = c.v; }); return v === 'b'; };
   // the key's own sharps or flats, at the start of every line of a composer's piece (none in the two keys that would need a C flat or an E sharp)
   let sig = 0; if (S.k != null) { const T = nm[pc]; sig = (S.minor ? { A: 0, E: 1, B: 2, 'F#': 3, 'C#': 4, 'G#': 5, D: -1, G: -2, C: -3, F: -4, Bb: -5 } : { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5 })[T] || 0; }
-  return { ev, rests, dr, bars, m, beat, pick, beatOf, end, hands: sgHandsOf(S), ped, clef, bass, sig, used };
+  return { ev, rests, dr, bars, m, beat, pick, beatOf, barEnd, barsAt, meters: S.meters, end, hands: sgHandsOf(S), ped, clef, bass, sig, used };
 }
 // ----- stars, kept on the device and sent along with the other stars -----
 const sgWho = () => (typeof opaProfile !== 'undefined' && opaProfile) ? opaProfile.id : 'me';
 // a piece keeps its stars when it moves to another level: key is its name for good
 const sgId = (b, n) => { const B = SG_BOOKS[b], S = B && (B.songs || [])[n]; return S ? S.key || (B.was || B.id) + '-' + (n + 1) : ''; };
-const sgKey = (b, n) => 'tp:' + sgWho() + ':song:' + sgId(b, n);
+// a pattern's stars are kept for each scale type it is played in
+const sgKey = (b, n) => 'tp:' + sgWho() + ':song:' + sgId(b, n) + (SG_BOOKS[b].br && SONGS.scale != null && HOUSES[SONGS.scale].name !== 'Ionian (Major)' ? '~' + HOUSES[SONGS.scale].name : '');
 function sgGet(b = SONGS.book, n = SONGS.n){ let d = null; try { d = JSON.parse(localStorage.getItem(sgKey(b, n))); } catch (e) {} d = d && typeof d === 'object' ? d : {}; d.s = d.s || {}; return d; }
 function sgPut(d){ if (typeof OPA_VIEW !== 'undefined' && OPA_VIEW) return; try { localStorage.setItem(sgKey(SONGS.book, SONGS.n), JSON.stringify(d)); } catch (e) {} }
 const sgStep = (hand, id) => hand + (id ? '@' + id : '');
@@ -99,17 +104,18 @@ const sgStars = (d, pc) => SG_T.filter(t => (d.s[pc + ':all:' + t] || 0) >= SG_P
 const sgFs = S => { const ix = S.fs - 1, d = fsGet(), hs = fsHands(ix); let n = 0; hs.forEach(h => FS_STEPS.forEach(st => { if (fsDone(d, ix, 'song', h, st)) n++; })); return [n, hs.length * 3]; };
 const sgBest = (b, n) => { const F = SG_BOOKS[b].songs[n]; if (F.fs) { const [k, tot] = sgFs(F); return k === tot ? 3 : k * 2 >= tot ? 2 : k ? 1 : 0; } const d = sgGet(b, n); let k = 0; for (let pc = 0; pc < 12; pc++) k = Math.max(k, sgStars(d, pc)); return k; };
 // how many songs have a star, for the stars on Home
-window.sgHome = () => { let n = 0; SG_BOOKS.forEach((B, b) => (B.songs || []).forEach((S, i) => { if (sgBest(b, i)) n++; })); return homeGems(n, SG_BOOKS.reduce((a, B) => a + (B.songs || []).length, 0)); };
+window.sgHome = () => { let n = 0; const shown = SG_BOOKS.filter(B => !B.hidden); shown.forEach((B, b) => (B.songs || []).forEach((S, i) => { if (sgBest(SG_BOOKS.indexOf(B), i)) n++; })); return homeGems(n, shown.reduce((a, B) => a + (B.songs || []).length, 0)); };
 // Learn's steps. Pieces: each hand alone when the hands play together, else a line at a time. Pairs: half the song. Performance: all of it.
 function sgRows(g){
   const S = sgSong(), M = sgMusic(S, 0), both = S.by === 'both', full = M.pick ? 1 : 0, N = M.bars, bars = (a, b) => 'Bars ' + (Math.max(a, full) - full + 1) + ' to ' + (b - full + 1);
-  if (g === 'performance') return [{ hand: 'all', id: '', name: 'The whole song' }];
+  if (g === 'performance') return [{ hand: 'all', id: '', name: 'The whole ' + sgWord() }];
+  if (S.br) return Array.from({ length: N }, (_, b) => ({ hand: 'all', id: 'c' + b, part: [b, b], name: 'Bar ' + (b + 1) }));
   const cut = k => { const out = []; let a = 0; while (a < N) { let b = Math.min(N - 1, (a === 0 ? full - 1 : a - 1) + k); if (N - 1 - b < Math.min(2, k / 2)) b = N - 1; out.push([a, b]); a = b + 1; } return out; };
   if (g === 'pieces' && both) { const hands = [{ hand: 'rh', id: '', name: 'Right hand' }, { hand: 'lh', id: '', name: 'Left hand' }]; if (S.k == null || N < 24) return hands; const n = N > 96 ? 16 : 8; return hands.concat(cut(n).map((p, i) => ({ hand: 'all', id: 's' + i, part: p, name: bars(p[0], p[1]) }))); } // a long piece also comes in sections
   const cuts = cut(g === 'pieces' ? 2 : Math.ceil((N - full) / 2));
   return cuts.map((p, i) => ({ hand: 'all', id: (g === 'pieces' ? 'c' : 'h') + i, part: p, name: g === 'pairs' && cuts.length === 2 ? (i ? 'Second half' : 'First half') : bars(p[0], p[1]) }));
 }
-function sgNext(d, groups){ for (const g of groups || SG_GROUPS) for (const r of sgRows(g)) for (const t of SG_T) if ((d.s[SONGS.pc + ':' + sgStep(r.hand, r.id) + ':' + t] || 0) < SG_PASS) return { g, r, t }; return null; }
+function sgNext(d, groups){ for (const g of groups || sgGroups()) for (const r of sgRows(g)) for (const t of SG_T) if ((d.s[SONGS.pc + ':' + sgStep(r.hand, r.id) + ':' + t] || 0) < SG_PASS) return { g, r, t }; return null; }
 const sgRowPct = (d, g) => { let n = 0, a = 0; sgRows(g).forEach(r => SG_T.forEach(t => { a++; if ((d.s[SONGS.pc + ':' + sgStep(r.hand, r.id) + ':' + t] || 0) >= SG_PASS) n++; })); return Math.round(100 * n / a); };
 // ----- the front page: the books on their path -----
 const SG_TUTOR = 'Oh How I Love Jesus'; // Bryant (Dec 25): "the tutorial that we did for Oh How I Love Jesus, that's for gospel repertoire"
@@ -123,7 +129,7 @@ const sgLv = B => B.lv || B.id[0], sgShort = B => B.tab ? B.sec.replace(/^Milest
 // Bryant (Dec 25): "a shelf of stars, and then for every book that they complete, they'll see like a big star ... a trophy shelf, but
 // something different". A case with the night sky in it: finished books shine from the left, then come the places still to light.
 function sgCase(){
-  const all = SG_BOOKS.map((B, b) => b).filter(b => SG_BOOKS[b].songs), lit = all.filter(sgWhole), wide = sgWide(sgEl('sgLand')), room = Math.max(4, Math.min(9, Math.floor((wide - 24) / (wide < 520 ? 76 : 106))));
+  const all = SG_BOOKS.map((B, b) => b).filter(b => SG_BOOKS[b].songs && !SG_BOOKS[b].hidden), lit = all.filter(sgWhole), wide = sgWide(sgEl('sgLand')), room = Math.max(4, Math.min(9, Math.floor((wide - 24) / (wide < 520 ? 76 : 106))));
   const next = all.filter(b => !sgWhole(b) && sgTab(SG_BOOKS[b]) === SONGS.tab).slice(0, Math.max(1, room - lit.length));
   const star = (b, on) => { const B = SG_BOOKS[b], n = sgCount(b), N = B.songs.length; return '<li' + (on ? ' class="on"' : n ? ' class="go"' : '') + '><button type="button" data-sgshow="' + b + '" aria-label="' + sgSec(B) + (on ? ', finished' : ', ' + n + ' of ' + N + ' songs done') + '">' + KP_STAR.replace('<svg', '<svg aria-hidden="true"') + '<b>' + sgShort(B) + '</b></button></li>'; };
   return '<section class="sg-case" aria-label="Star case"><div class="sg-case-top"><h3>Star Case</h3><span>' + (lit.length ? lit.length + (lit.length === 1 ? ' milestone finished' : ' milestones finished') : 'Finish a milestone, light a star') + '</span></div><ul>' + lit.map(b => star(b, true)).join('') + next.map(b => star(b, false)).join('') + '</ul></section>';
@@ -148,26 +154,28 @@ SONGS.placeBack = (o, id) => {
 };
 // a composer's piece opens in the key it was written in; the key you were in comes back with the next song that has no key of its own
 function sgKeyFor(S){ if (S.k != null) { if (SONGS.mine == null) SONGS.mine = SONGS.pc; SONGS.pc = S.k; } else if (SONGS.mine != null) { SONGS.pc = SONGS.mine; SONGS.mine = null; } }
-function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); SONGS.show = b; SONGS.tab = sgTab(SG_BOOKS[b]); if (SG_BOOKS[b].songs[n].fs) { fsOpen('song', SG_BOOKS[b].songs[n].fs - 1); return; } sgPiano(false); sgKeyFor(SG_BOOKS[b].songs[n]); Object.assign(SONGS, { book: b, n, tab: sgTab(SG_BOOKS[b]), part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
+function sgOpen(b, n){ if (!SG_BOOKS[b] || !(SG_BOOKS[b].songs || [])[n]) return; sgStop(); if (SONGS.songPc != null) { SONGS.pc = SONGS.songPc; SONGS.songPc = null; } SONGS.show = b; SONGS.tab = sgTab(SG_BOOKS[b]); if (SG_BOOKS[b].songs[n].fs) { fsOpen('song', SG_BOOKS[b].songs[n].fs - 1); return; } sgPiano(false); sgKeyFor(SG_BOOKS[b].songs[n]); Object.assign(SONGS, { book: b, n, tab: sgTab(SG_BOOKS[b]), part: null, id: '', hand: '', group: null, done: null, lit: {} }); go('songplay'); }
 // ----- the song page -----
 function sgEnter(){
   const play = location.hash === '#songplay', view = sgEl('libSongs');
   sgEl('sgLand').hidden = play; sgEl('sgPlayer').hidden = !play;
-  navDeep(view, play, '#songs', 'The Path of Songs'); sgEl('sgNav').textContent = 'The Path of Songs';
+  const br = play && !!sgSong().br, back = br ? SONGS.brBack || '#library' : '#songs';
+  navDeep(view, play, back, br ? (back === '#practice' ? 'The scale' : 'The Path of Scales') : 'The Path of Songs'); sgEl('sgNav').textContent = br ? 'Bonus Rhythms' : 'The Path of Songs';
+  view.classList.toggle('br-page', br);
   if (play) { try { pianoLoad(); } catch (e) {} if (DRUM.on) try { sgSwings() ? swingLoad() : drumLoad(); } catch (e) {} sgRender(); } else { sgStop(); sgSheet(''); sgLandRender(); }
 }
 function sgRender(){
   const S = sgSong(), B = SG_BOOKS[SONGS.book], nm = sgNames(S)[SONGS.pc], d = sgGet(), n = sgStars(d, SONGS.pc), last = B.songs.length - 1;
   const ban = sgEl('sgBanner'); ban.style.setProperty('--g1', mixHex(B.c, '#1b1f4b', .28)); ban.style.setProperty('--g2', mixHex(B.c, '#ffffff', .12));
-  ban.innerHTML = '<span class="lkick">' + sgSec(B) + ' · Song\u00a0' + (SONGS.n + 1) + '</span><span class="lname">' + sgEsc(S.t) + '</span><span class="sg-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span><span class="lfam">' + S.from + (sgHow(S, B) ? ' · ' + sgHow(S, B) : '') + ' · ' + SG_BY[S.by] + '</span>' +
-    '<button type="button" class="sg-turn l" data-sgturn="-1" aria-label="Song before"' + (SONGS.n ? '' : ' disabled') + '>&lsaquo;</button><button type="button" class="sg-turn r" data-sgturn="1" aria-label="Next song"' + (SONGS.n < last ? '' : ' disabled') + '>&rsaquo;</button>';
+  ban.innerHTML = '<span class="lkick">' + sgSec(B) + (S.br ? '' : ' · Song\u00a0' + (SONGS.n + 1)) + '</span><span class="lname">' + sgEsc(S.t) + '</span><span class="sg-won" role="img" aria-label="' + n + ' of 3 stars in this key">' + stopStars(n) + '</span><span class="lfam">' + (S.br ? sgPretty(nm) + ' ' + libParts(HOUSES[sgHouse(S)].name).t + ' · ' + brSig(S) : S.from + (sgHow(S, B) ? ' · ' + sgHow(S, B) : '')) + ' · ' + SG_BY[S.by] + '</span>' +
+    '<button type="button" class="sg-turn l" data-sgturn="-1" aria-label="' + (S.br ? 'Pattern' : 'Song') + ' before"' + (SONGS.n ? '' : ' disabled') + '>&lsaquo;</button><button type="button" class="sg-turn r" data-sgturn="1" aria-label="Next ' + sgWord() + '"' + (SONGS.n < last ? '' : ' disabled') + '>&rsaquo;</button>';
   sgEl('sgKey').textContent = sgPretty(nm) + (S.minor ? 'm' : ''); sgEl('sgBpm').textContent = SONGS.bpm;
-  const pct = Math.round(SG_GROUPS.reduce((a, g) => a + sgRowPct(d, g), 0) / 3); sgEl('sgPct').textContent = pct; sgEl('sgRing').setAttribute('stroke-dasharray', pct * .9425 + ' 100');
+  const pct = Math.round(sgGroups().reduce((a, g) => a + sgRowPct(d, g), 0) / sgGroups().length); sgEl('sgPct').textContent = pct; sgEl('sgRing').setAttribute('stroke-dasharray', pct * .9425 + ' 100');
   const row = SONGS.part || (SONGS.hand && SONGS.hand !== 'all') ? sgNow() : null;
-  if (window.lvText) lvText(sgEl('sgLv'), sgSec(B) + ', song ' + (SONGS.n + 1), row ? row.name : S.t); if (window.lvMarks) lvMarks(sgEl('sgLv'), B.songs.map((_, i) => sgOver(SONGS.book, i)), SONGS.n, 'songs'); if (window.barModes) barModes();
-  sgEl('sgStepNow').innerHTML = row ? '<b>' + row.name + '</b><button type="button" class="id-plain" data-sgwhole="1">Whole song</button>' : ''; sgEl('sgStepNow').hidden = !row;
+  if (window.lvText) lvText(sgEl('sgLv'), sgSec(B) + ', ' + sgWord() + ' ' + (SONGS.n + 1), row ? row.name : S.t); if (window.lvMarks) lvMarks(sgEl('sgLv'), B.songs.map((_, i) => sgOver(SONGS.book, i)), SONGS.n, sgWord() + 's'); if (window.barModes) barModes();
+  sgEl('sgStepNow').innerHTML = row ? '<b>' + row.name + '</b><button type="button" class="id-plain" data-sgwhole="1">Whole ' + sgWord() + '</button>' : ''; sgEl('sgStepNow').hidden = !row;
   sgStaff(); sgKb();
-  const house = HOUSES.findIndex(h => h.name === (S.minor ? 'Aeolian (natural minor)' : 'Ionian (Major)'));
+  const house = sgHouse(S);
   kpRender('sgKeyPath', SONGS.pc, pc => { const w = SONGS.pc; SONGS.pc = pc; const x = sgNames(S)[pc]; SONGS.pc = w; return x + (S.minor ? 'm' : ''); }, pc => { sgStop(); SONGS.pc = pc; SONGS.done = null; sgRender(); }, S.t + ' in all 12 keys', pc => S.t + ' in this key, stop ' + (KP_FOURTHS.indexOf(pc) + 1), B.c, window.tpLib && tpLib.keySig ? pc => tpLib.keySig(house, pc) : null);
 }
 const sgNow = () => { for (const g of SG_GROUPS) for (const r of sgRows(g)) if (r.hand === (SONGS.hand || 'all') && r.id === SONGS.id) return r; return sgRows('performance')[0]; };
@@ -192,7 +200,7 @@ function sgStaff(on){
       (c.gr || []).flat().forEach(g => { g.sign = mark(g); }); c.notes.forEach(n => { n.sign = !n.from && mark(n.e) && !n.same; if (n.from) h[n.e.dia] = n.e.acc; }); }); }
     // stems, and the notes that share a beam: the ones inside one beat with nothing between them. With two voices, the higher one's stems go up
     const beams = lay.beams = [], voices = {}; M.dr.forEach(c => (voices[c.hand + c.vo] = voices[c.hand + c.vo] || []).push(c));
-    const cellB = S.bt ? 1 : M.beat; Object.values(voices).forEach(D => { let g = null; D.forEach((c, i) => { const p = D[i - 1], cell = Math.floor(c.t / cellB + 1e-6); if (c.vd < .99) { if (g && g.cell === cell && g.bar === c.bar && p && near(p.t + p.d, c.t)) g.c.push(c); else { g = { cell, bar: c.bar, c: [c] }; beams.push(g); } } else g = null; }); });
+    const cellB = S.bt ? 1 : M.beat; Object.values(voices).forEach(D => { let g = null; D.forEach((c, i) => { const p = D[i - 1], cell = M.barsAt ? M.barsAt.groups.filter(x => x < c.t + 1e-6).length : Math.floor(c.t / cellB + 1e-6); if (c.vd < .99) { if (g && g.cell === cell && g.bar === c.bar && p && near(p.t + p.d, c.t)) g.c.push(c); else { g = { cell, bar: c.bar, c: [c] }; beams.push(g); } } else g = null; }); });
     M.dr.forEach(c => { c.up = c.many ? c.vo === 0 : c.lo + c.hi < 8; c.over = c.many ? c.vo === 0 : c.hand === 'rh'; });
     beams.forEach(g => { const a = g.c.reduce((n, c) => n + c.lo + c.hi, 0) / g.c.length; g.up = g.c[0].many ? g.c[0].vo === 0 : a < 8; g.c.forEach(c => { c.up = g.up; if (g.c.length > 1) c.beam = g; }); });
     M.dr.forEach(c => { c.push = !c.up && c.st.some((q, j) => c.st[j + 1] - q === 1) ? w - 1 : 0; });
@@ -200,20 +208,22 @@ function sgStaff(on){
     M.dr.forEach(c => { c.dx = 0; if (c.many && c.vo) { const o = M.dr.find(q => q.hand === c.hand && q.bar === c.bar && q.vo === c.vo - 1 && near(q.t, c.t)); if (o && c.st.some((a, i) => o.st.some((b, j) => Math.abs(a - b) === 1 || a === b && ((c.vd < 2) !== (o.vd < 2) || !c.notes[i].same || c.dots !== o.dots))) || o && o.vo && !(c.lo - o.hi > 0 || o.lo - c.hi > 6)) c.dx = (o.dx || 0) + w + (o.dots ? 6 : 1); } });
     // where things stand inside each bar: a column for every beat something starts on, wide enough for its notes, signs and words
     const column = (b, t0, t1) => {
-      const In = q => q.bar === b && q.t > t0 - 1e-4 && q.t < t1 - 1e-4, D = M.dr.filter(In), all = D.concat(M.rests.filter(r => In(r) && !r.full)), ts = [...new Set(all.map(c => Math.round(c.t * 1e4) / 1e4))].sort((x, y) => x - y); let x = b < first ? 12 : 16; const at = [], cl = [];
+      const In = q => q.bar === b && q.t > t0 - 1e-4 && q.t < t1 - 1e-4, D = M.dr.filter(In), all = D.concat(M.rests.filter(r => In(r) && !r.full)), ts = [...new Set(all.map(c => Math.round(c.t * 1e4) / 1e4))].sort((x, y) => x - y); let x = b < first ? 12 : 16; const at = [], cl = [], sigAt = !!M.meters && b > 0 && M.meters[b] !== M.meters[b - 1] && Math.abs(t0 - M.beatOf(b)) < 1e-3; if (sigAt) x += 20;
       ts.forEach((t, i) => { const here = D.filter(c => Math.abs(c.t - t) < 1e-3), signs = Math.max(0, ...here.map(c => { const n = c.notes.filter(q => q.sign).length; return (own && n > 2 ? 26 : n > 1 ? 18 : n ? 9 : 0) + (c.dx ? Math.max(0, (n ? 9 : 0) - c.dx) : 0) + c.push + (c.orn === 'a' ? 9 : 0) + (c.gr ? c.gr.reduce((p, g) => p + 9 + (g.some(q => q.sign) ? 7 : 0), 3) : 0); }));
         const ch = M.hands.some(h => M.clef[h].some(q => Math.abs(q.t - t) < 1e-3 && q.t > t0 + 1e-3)); if (ch) x += 17; x += signs; at.push([t, x]);
         const gap = (i + 1 < ts.length ? ts[i + 1] : Math.max(t1, t)) - t; let g = (own && gap < .2 ? 14.5 : SG_WIDE(gap)) + (here.some(c => c.vd < .99 && c.up && !c.beam) ? 5 : 0) + Math.max(0, ...here.map(c => c.dx)); if (own && here.some(c => c.up && c.st.some((q, j) => c.st[j + 1] - q === 1))) g = Math.max(g, 26); const me = here.flatMap(c => c.notes).find(n => n.e.w && !c0(n, t)), nx = i + 1 < ts.length && D.filter(c => Math.abs(c.t - ts[i + 1]) < 1e-3).flatMap(c => c.notes).find(n => n.e.w); if (me && nx) g = Math.max(g, (wordW(me.e) + wordW(nx.e)) / 2 + 4); x += g; });
-      return { b, t0, t1, at, need: b < first ? Math.max(46, x + 2) : Math.max(84, x + 5) };
+      return { b, t0, t1, at, sigAt, need: b < first ? Math.max(46, x + 2) : Math.max(84, x + 5) };
     };
     function c0(n, t){ return Math.abs(n.e.t - t) > 1e-3; }
-    let k = wide ? Math.min(1.3, box / 760) : box < 300 ? .8 : .86; if (big) k = wide ? Math.max(k, Math.min(1.7, box / 620, Math.max(1, innerHeight / 480))) : 1.12; /* just the music (focus.js): bigger notes, fewer bars to a line */ const room = k => box / k - clef - 26, whole = Array.from({ length: M.bars }, (_, b) => column(b, M.beatOf(b), b < first ? 0 : Math.max(M.beatOf(b) + M.m, b === M.bars - 1 ? M.end : 0)));
+    let k = wide ? Math.min(1.3, box / 760) : box < 300 ? .8 : .86; if (big) k = wide ? Math.max(k, Math.min(1.7, box / 620, Math.max(1, innerHeight / 480))) : 1.12; /* just the music (focus.js): bigger notes, fewer bars to a line */ const room = k => box / k - clef - 26, whole = Array.from({ length: M.bars }, (_, b) => column(b, M.beatOf(b), b < first ? 0 : Math.max(M.barEnd(b), b === M.bars - 1 ? M.end : 0)));
+    // a composer's piece and a rhythm pattern cut a full bar between two beats rather than shrink it
+    const cut = own || !!S.br;
     // on a small phone, music with a bar too full for its line is drawn a little smaller
-    if (!own && !wide) { const n = Math.max(...whole.map((c, b) => c.need + (b === first ? 20 : 0) + (first && b === 1 ? whole[0].need : 0))); if (n > room(k)) k = Math.max(.62, Math.min(k, box / (n + clef + 26))); }
+    if (!cut && !wide) { const n = Math.max(...whole.map((c, b) => c.need + (b === first ? 20 : 0) + (first && b === 1 ? whole[0].need : 0))); if (n > room(k)) k = Math.max(.62, Math.min(k, box / (n + clef + 26))); }
     // a bar too full for one line goes on to the next line, cut between two beats
-    let cols = whole; const full = own ? whole.filter(c => c.need > room(k)).length : 0;
+    let cols = whole; const full = cut ? whole.filter(c => c.need > room(k)).length : 0;
     if (full && wide) { const most = Math.max(...whole.map(c => c.need)); k = Math.max(on ? box / 1080 : .95, Math.min(k, box / (most + clef + 26))); }
-    if (own && whole.some(c => c.need > room(k))) cols = whole.flatMap(c => { if (c.need <= room(k)) return [c]; const u = M.beat * (M.beat > 1 ? 1 : M.m % 2 ? 1 : 2), cuts = []; for (const step of [u, M.beat, M.beat / 2, M.beat / 4]) { const units = Math.max(1, Math.round((c.t1 - c.t0) / step)); for (let n = Math.min(units, Math.ceil(c.need / room(k))); n <= units; n++) { const e = Array.from({ length: n + 1 }, (_, i) => c.t0 + Math.round(units * i / n) * step), P = e.slice(1).map((z, i) => column(c.b, e[i], i === n - 1 ? c.t1 : z)); cuts.push(P); if (P.every(p => !p.at.length || p.need <= room(k))) return P.filter(p => p.at.length); } } return cuts.pop().filter(p => p.at.length); });
+    if (cut && whole.some(c => c.need > room(k))) cols = whole.flatMap(c => { if (c.need <= room(k)) return [c]; const u = M.beat * (M.beat > 1 ? 1 : M.m % 2 ? 1 : 2), cuts = []; for (const step of [u, M.beat, M.beat / 2, M.beat / 4]) { const units = Math.max(1, Math.round((c.t1 - c.t0) / step)); for (let n = Math.min(units, Math.ceil(c.need / room(k))); n <= units; n++) { const e = Array.from({ length: n + 1 }, (_, i) => c.t0 + Math.round(units * i / n) * step), P = e.slice(1).map((z, i) => column(c.b, e[i], i === n - 1 ? c.t1 : z)); cuts.push(P); if (P.every(p => !p.at.length || p.need <= room(k))) return P.filter(p => p.at.length); } } return cuts.pop().filter(p => p.at.length); });
     cols.forEach((c, i) => { c.open = !i || cols[i - 1].b !== c.b; c.shut = i === cols.length - 1 || cols[i + 1].b !== c.b; });
     // a clef that changes on a bar line stands before the line
     cols.forEach((c, i) => { c.pre = {}; c.post = {}; M.hands.forEach(h => { const q = M.clef[h].find(q => Math.abs(q.t - c.t0) < 1e-3 && q.t > M.beatOf(0) + 1e-3); if (q && i) { cols[i - 1].post[h] = q.v; } }); }); cols.forEach(c => { if (Object.keys(c.post).length) c.need += 17; });
@@ -235,7 +245,7 @@ function sgStaff(on){
     let last = {}; M.dr.forEach(c => { const L = lines.findIndex(([a, z]) => c.cell >= a && c.cell <= z), mine = c.notes.filter(n => !n.from && !n.same && !n.e.hush), sig = c.notes.map(n => n.e.n).join(), same = c.notes.length > 1 && last.h === c.hand + c.vo && last.L === L && last.sig === sig; last = { h: c.hand + c.vo, L, sig }; c.line = L; c.fs = !!c.from || same ? [] : mine; c.nof = !c.fs.length;
       const top = Math.min(c.y1 - 5, c.end == null ? 0 : c.end), bot = Math.max(c.y2 + 5, c.end == null ? -99 : c.end), n = c.fs.length, tu = c.tg && c.many && c.up === c.over ? 13 : 0, orn = c.orn && c.orn !== 'a' ? 13 : 0; c.oy = c.over ? Math.min(-4 * sp - 5, top - 5 - tu) : Math.min(-4 * sp - 5, top - 5); c.fy = c.over ? Math.min(-4 * sp - 8, top - 7) - tu - orn : Math.max(17, bot + 13) + tu; if (c.vo > 1 && !c.nof) { const o = M.dr.filter(q => q.hand === c.hand && q.bar === c.bar && q.vo && q.vo < c.vo && !q.nof && near(q.t, c.t)).pop(); if (o) c.fy = Math.max(c.fy, o.fy + o.fs.length * 11); } c.top = c.over ? c.fy - 11 - Math.max(0, n - 1) * 11 : top - orn - (orn ? 6 : 0); c.bot = c.over ? bot : c.fy + (c.nof ? 0 : (n - 1) * 11);
       // room for the small 3 of a triplet
-      if (own && (c.tg || near(c.d, 1 / 3) || near(c.d, 2 / 3) || near(c.d, 1 / 6)) && !c.many) { if (c.hand === 'rh') c.bot += 15; else c.top -= 15; }
+      if (cut && (c.tg || near(c.d, 1 / 3) || near(c.d, 2 / 3) || near(c.d, 1 / 6)) && !c.many) { if (c.hand === 'rh') c.bot += 15; else c.top -= 15; }
       if (c.gr) { const s = c.gr.flat().map(g => stepOf(g, c.hand, c.t)); c.top = Math.min(c.top, Y(Math.max(...s)) - 26); c.bot = Math.max(c.bot, Y(Math.min(...s)) + 6); } });
     const has = h => M.hands.includes(h), wordH = words ? 24 : 0, h1 = has('rh') ? 'rh' : 'lh';
     const size = L => { const D = L == null ? M.dr : M.dr.filter(c => c.line === L), ex = (h, key, f, z) => { const v = D.filter(c => c.hand === h).map(c => c[key]); return v.length ? f(...v) : z; }, pedal = M.ped.length ? 20 : 0;
@@ -262,7 +272,7 @@ function sgStaff(on){
       out += glyph(9, low ? y - 3 * sp : y - sp, ink, low ? '\ue062' : '\ue050');
       for (let i = 0; i < sigN; i++) out += glyph(40 + i * 9, y + Y((M.sig > 0 ? [8, 5, 9, 6, 3] : [4, 7, 3, 6, 2])[i] - (low ? 2 : 0)), ink, M.sig > 0 ? '\ue262' : '\ue260');
       if (!L) { const ts = S.ts ? S.ts.split('/') : S.sig ? S.sig.split('/') : [M.m, 4]; out += '<g font-family="Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="' + ink + '"><text x="' + (clef + 6) + '" y="' + (y - 2 * sp - 1) + '">' + ts[0] + '</text><text x="' + (clef + 6) + '" y="' + (y - 1) + '">' + ts[1] + '</text></g>'; }
-      for (let b = a; b <= z; b++) { const x = barX(b) + barW(b), end = b === cols.length - 1; if (cols[b].shut) out += line(end ? x - 5 : x, y - 4 * sp, end ? x - 5 : x, y, ink, 1.1) + (end ? '<rect x="' + (x - 3) + '" y="' + (y - 4 * sp) + '" width="3.4" height="' + 4 * sp + '" fill="' + ink + '"/>' : ''); if (cols[b].post[h]) out += tiny(x - 19, cols[b].post[h] === 'b' ? y - 3 * sp : y - sp, ink, cols[b].post[h] === 'b' ? '\ue062' : '\ue050');
+      for (let b = a; b <= z; b++) { const x = barX(b) + barW(b), end = b === cols.length - 1; if (cols[b].sigAt) { const s = M.meters[cols[b].b].split('/'); out += '<g font-family="Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="' + ink + '"><text x="' + (barX(b) + 13) + '" y="' + (y - 2 * sp - 1) + '">' + s[0] + '</text><text x="' + (barX(b) + 13) + '" y="' + (y - 1) + '">' + s[1] + '</text></g>'; } if (cols[b].shut) out += line(end ? x - 5 : x, y - 4 * sp, end ? x - 5 : x, y, ink, 1.1) + (end ? '<rect x="' + (x - 3) + '" y="' + (y - 4 * sp) + '" width="3.4" height="' + 4 * sp + '" fill="' + ink + '"/>' : ''); if (cols[b].post[h]) out += tiny(x - 19, cols[b].post[h] === 'b' ? y - 3 * sp : y - sp, ink, cols[b].post[h] === 'b' ? '\ue062' : '\ue050');
         M.clef[h].forEach(q => { if (q.t > cols[b].t0 + 1e-3 && q.t < cols[b].t1 - 1e-3) { const c = cols[b].at.find(p => p[0] > q.t - 1e-3); if (c) { const D = M.dr.filter(d => d.cell === b && Math.abs(d.t - c[0]) < 1e-3), back = Math.max(0, ...D.map(d => (d.notes.some(n => n.sign) ? 13 : 0) + (d.gr ? d.gr.length * 10 + 3 : 0))); out += tiny(xAt(b, c[0]) - 22 - back, q.v === 'b' ? y - 3 * sp : y - sp, ink, q.v === 'b' ? '\ue062' : '\ue050'); } } }); }
       M.rests.filter(r => r.hand === h && r.cell >= a && r.cell <= z).forEach(r => {
         const hop = r.many ? (r.vo ? 2 : -2) * sp : 0;
@@ -309,7 +319,7 @@ function sgStaff(on){
         const tr = c.filter(q => near(q.d, 1 / 3)); if (tr.length > 1) three((tr[0].x + tr[tr.length - 1].x + w) / 2, g); });
       C.forEach((c, i) => { if (near(c.d, 2 / 3)) { const o = near((C[i - 1] || {}).d || 0, 1 / 3) ? C[i - 1] : near((C[i + 1] || {}).d || 0, 1 / 3) ? C[i + 1] : null; if (o) three((c.x + o.x + w) / 2, { up: c.up, c: [c, o] }); } });
       lay.tus.forEach(g => { if (g.c[0].hand !== h || g.c[0].cell < a || g.c[0].cell > z) return; three((g.c[0].x + g.c[g.c.length - 1].x + w) / 2, g, g.tu); });
-      function three(x, g, n){ const c0 = g.c[0], under = c0.many ? !c0.up : h === 'rh', yy = c0.many && c0.up === c0.over ? (c0.up ? Math.min(-4 * sp - 6, ...g.c.map(c => c.end - 5)) : Math.max(15, ...g.c.map(c => c.end + 14))) : under ? Math.max(15, ...g.c.map(c => (c.end != null && !c.up ? c.end : c.y2) + 13)) : Math.min(-4 * sp - 6, ...g.c.map(c => (c.end != null && c.up ? c.end : c.y1) - 5)); out += '<text x="' + x + '" y="' + (y + (own ? yy : h === 'rh' ? Math.max(15, ...g.c.map(c => c.bot + 13)) : Math.min(-4 * sp - 6, ...g.c.map(c => c.top - 5)))) + '" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="14" fill="' + ink + '">' + (n || 3) + '</text>'; }
+      function three(x, g, n){ const c0 = g.c[0], under = c0.many ? !c0.up : h === 'rh', yy = c0.many && c0.up === c0.over ? (c0.up ? Math.min(-4 * sp - 6, ...g.c.map(c => c.end - 5)) : Math.max(15, ...g.c.map(c => c.end + 14))) : under ? Math.max(15, ...g.c.map(c => (c.end != null && !c.up ? c.end : c.y2) + 13)) : Math.min(-4 * sp - 6, ...g.c.map(c => (c.end != null && c.up ? c.end : c.y1) - 5)); out += '<text x="' + x + '" y="' + (y + (own || S.br ? yy : h === 'rh' ? Math.max(15, ...g.c.map(c => c.bot + 13)) : Math.min(-4 * sp - 6, ...g.c.map(c => c.top - 5)))) + '" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="14" fill="' + ink + '">' + (n || 3) + '</text>'; }
       out += '</g>';
     });
     // the pedal: down where it says Ped., a new press at each point, up where the line ends
@@ -391,6 +401,7 @@ async function sgStart(kind){
   // when each note is played, in beats: as written, or swung
   const W = sgSwings() ? swingOf(M, q) : null; r.st = M.ev.map(e => W ? swingT(W, e.t) : e.t);
   if (W) { swingLoad(); r.W = { W, first: down, last: r.to >= M.end - 1e-6 ? M.beatOf(M.bars - 1) : 1e9, seed: [...S.key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 99991, 7) }; }
+  if (M.barsAt) { r.clicks = brClicks(M, down, lead, r.to); r.ck = 0; }
   rsSync('sg'); SONGS.gen++; SONGS.card = sgEl('sgCard'); SONGS.btn = sgEl('sgPlay'); chordNow = SONGS; SONGS.btn.innerHTML = '&#9632; Stop';
   voiceCount(r.t0 + down * q, q * bt, '', () => SONGS.run === r, cnt);
   sgSay('Play along with the beat. 80% earns a star.' + sgTip()); sgStaff(); sgKb(); sgFit(); musicIntoView(sgEl('sgStaff'), sgLast(), sgEl('sgBar'));
@@ -400,7 +411,8 @@ function sgTick(r){
   if (SONGS.run !== r || chordNow !== SONGS || location.hash !== '#songplay') { clearInterval(SONGS.tick); if (SONGS.run === r) sgStop(); return; }
   const now = audio().currentTime, M = r.M;
   intoChordOut(() => {
-    const bt = M.beat, inBar = M.m / bt; while (r.next * bt < r.to - 1e-6 && r.t0 + r.next * bt * r.q < now + .3) { const k = r.next, T = r.t0 + k * bt * r.q, one = ((k % inBar) + inBar) % inBar === 0; if (T > now - .02) { if (DRUM.on && r.W) swingBeat(T, k, r.q, r.W); else if (DRUM.on && M.m === 4) beatDrum(T, k + 400, r.q, .8); if (SONGS.metro) woodBlock(T, one, DRUM.on && r.W ? .4 : DRUM.on && M.m === 4 ? .6 : .9); } r.next++; }
+    while (r.clicks && r.ck < r.clicks.length && r.t0 + r.clicks[r.ck].t * r.q < now + .3) { const c = r.clicks[r.ck++], T = r.t0 + c.t * r.q; if (T > now - .02 && SONGS.metro) woodBlock(T, c.one, c.lv); }
+    const bt = M.beat, inBar = M.m / bt; while (!r.clicks && r.next * bt < r.to - 1e-6 && r.t0 + r.next * bt * r.q < now + .3) { const k = r.next, T = r.t0 + k * bt * r.q, one = ((k % inBar) + inBar) % inBar === 0; if (T > now - .02) { if (DRUM.on && r.W) swingBeat(T, k, r.q, r.W); else if (DRUM.on && M.m === 4) beatDrum(T, k + 400, r.q, .8); if (SONGS.metro) woodBlock(T, one, DRUM.on && r.W ? .4 : DRUM.on && M.m === 4 ? .6 : .9); } r.next++; }
     // the piano plays the song too; with one hand picked it plays that hand. The microphone would hear it, so it rests then
     while (r.k < r.idx.length && r.t0 + r.st[r.idx[r.k]] * r.q < now + .3) { const i = r.idx[r.k], e = M.ev[i], t = r.st[i]; if (SONGS.piano && !SONGS.mic) sgSound(r.W ? Object.assign({}, e, { ring: swingT(r.W.W, e.t + e.ring) - t }) : e, r.t0 + t * r.q, r.q); r.k++; }
   });
@@ -453,8 +465,9 @@ function sgWaitDone(r){
   sgStop(true); r.now = null; SONGS.done = r; const N = r.groups.length, ok = r.first.filter(Boolean).length, pct = Math.round(100 * ok / N);
   sgStaff(); sgKb(); sgSay(ok === N ? 'Every note right the first time!' : ok + ' of ' + N + ' right the first time.', 'ok');
   sgAct('<button type="button" class="id-main" data-sgdo="play">Now play it with the beat</button><button type="button" class="id-plain" data-sgdo="wait">Practice again</button>');
-  try { opaRecord('songs-practice', sgLevel(), pct, 100, { wrong: r.wrong }); } catch (e) {}
+  try { opaRecord(...sgSaved('practice', ''), pct, 100, { wrong: r.wrong }); } catch (e) {}
 }
+const sgSaved = (kind, tail) => { const S = sgSong(), w = sgNow(); if (!S.br) return ['songs-' + kind, sgLevel() + tail]; return [kind === 'practice' ? 'scale-practice' : w.id ? 'scale-steps' : 'scale-play', sgPretty(sgNames(S)[SONGS.pc]) + ' ' + libParts(HOUSES[sgHouse(S)].name).t + ' bonus ' + S.t.toLowerCase() + ', Right hand' + (kind === 'practice' || w.id ? ', ' + w.name : '') + (kind === 'practice' ? ', untimed' : tail)]; };
 const sgLevel = () => { const S = sgSong(), w = sgNow(); return sgSec(SG_BOOKS[SONGS.book]) + ', ' + S.t + (w.hand === 'all' && !w.id ? '' : ', ' + w.name.toLowerCase()) + ', key of ' + sgPretty(sgNames(S)[SONGS.pc]) + (S.minor ? ' minor' : ''); };
 function sgFinish(r){
   sgStop(true); r.now = null;
@@ -466,21 +479,21 @@ function sgFinish(r){
   sgSay('<b>' + score + '%.</b> ' + (win ? got.join(' and ') + (got.length > 1 ? ' stars earned!' : ' star earned!') : score >= SG_PASS ? 'You already have this star.' : SONGS.bpm < SG_T[0] ? 'Stars start at ' + SG_T[0] + '.' : '80% earns the star.'), score >= SG_PASS ? 'ok' : '');
   const whole = w.hand === 'all' && !w.id, more = SONGS.n < SG_BOOKS[SONGS.book].songs.length - 1;
   sgAct((score < SG_PASS ? '<button type="button" class="id-main" data-sgdo="play">Try again</button><button type="button" class="id-plain" data-sgdo="wait">Practice</button>'
-    : (nx && !(whole && more && nx.g !== 'performance') ? '<button type="button" class="id-main" data-sgdo="next">Next: ' + (nx.r.name === w.name && nx.r.hand === w.hand ? SG_SPEED[SG_T.indexOf(nx.t)] : nx.r.name) + '</button>' : '') + (whole && more ? '<button type="button" class="' + (nx && nx.g === 'performance' ? 'id-plain' : 'id-main') + '" data-sgturn="1">Next song</button>' : '') + '<button type="button" class="id-plain" data-sgdo="play">Play again</button>'));
-  try { opaRecord('songs-play', sgLevel() + ', ' + SONGS.bpm + ' BPM', score, 100, { right: on, close: near, wrong: r.wrong }); } catch (e) {}
+    : (nx && !(whole && more && nx.g !== 'performance') ? '<button type="button" class="id-main" data-sgdo="next">Next: ' + (nx.r.name === w.name && nx.r.hand === w.hand ? SG_SPEED[SG_T.indexOf(nx.t)] : nx.r.name) + '</button>' : '') + (whole && more ? '<button type="button" class="' + (nx && nx.g === 'performance' ? 'id-plain' : 'id-main') + '" data-sgturn="1">Next ' + sgWord() + '</button>' : '') + '<button type="button" class="id-plain" data-sgdo="play">Play again</button>'));
+  try { opaRecord(...sgSaved('play', ', ' + SONGS.bpm + ' BPM'), score, 100, { right: on, close: near, wrong: r.wrong }); } catch (e) {}
 }
 // ----- Learn and Options, in the sheet from the bottom -----
 function sgPick(r, t){ SONGS.hand = r.hand === 'all' ? '' : r.hand; SONGS.part = r.part || null; SONGS.id = r.id; if (t) SONGS.bpm = t; SONGS.done = null; sgSay(''); sgAct(''); }
 function sgLearn(){
-  const d = sgGet(), nx = sgNext(d); if (!SONGS.group) SONGS.group = nx ? nx.g : 'performance'; const here = sgNext(d, [SONGS.group]);
-  sgEl('sgLearn').innerHTML = '<div class="lpp-sub" role="tablist" aria-label="Pieces, Pairs, Performance">' + SG_GROUPS.map(g => { const p = sgRowPct(d, g); return '<button type="button" role="tab" data-sggroup="' + g + '" class="' + (g === SONGS.group ? 'on' : '') + '" aria-selected="' + (g === SONGS.group) + '"><b>' + g[0].toUpperCase() + g.slice(1) + '</b><span class="lpp-meter"><i style="width:' + p + '%"></i></span><small>' + p + '% complete</small></button>'; }).join('') + '</div>' +
+  const d = sgGet(), nx = sgNext(d); if (!sgGroups().includes(SONGS.group)) SONGS.group = nx ? nx.g : 'performance'; const here = sgNext(d, [SONGS.group]);
+  sgEl('sgLearn').innerHTML = '<div class="lpp-sub" role="tablist" aria-label="' + (sgSong().br ? 'Bar by bar, Performance' : 'Pieces, Pairs, Performance') + '">' + sgGroups().map(g => { const p = sgRowPct(d, g); return '<button type="button" role="tab" data-sggroup="' + g + '" class="' + (g === SONGS.group ? 'on' : '') + '" aria-selected="' + (g === SONGS.group) + '"><b>' + g[0].toUpperCase() + g.slice(1) + '</b><span class="lpp-meter"><i style="width:' + p + '%"></i></span><small>' + p + '% complete</small></button>'; }).join('') + '</div>' +
     '<div class="lpp-grid"><span></span>' + SG_T.map((t, i) => '<span class="lpp-h">' + SG_SPEED[i] + '<small>' + t + ' BPM</small></span>').join('') +
     sgRows(SONGS.group).map((r, i) => '<div class="lpp-step"><b>' + (i + 1) + '. ' + r.name + '</b></div>' + SG_T.map((t, j) => { const b = d.s[SONGS.pc + ':' + sgStep(r.hand, r.id) + ':' + t] || 0, me = here && here.t === t && here.r.id === r.id && here.r.hand === r.hand;
       return '<div class="lpp-cell"><button type="button" class="lpp-star' + (b >= SG_PASS ? ' got' : '') + '" data-sgstar="' + i + ':' + t + '" aria-label="' + r.name + ', ' + SG_SPEED[j] + ' ' + t + ' BPM' + (b >= SG_PASS ? ', star earned' : '') + ', best ' + b + '%">' + LPP_STAR + '<b>' + b + '</b></button>' + (me ? '<span class="lpp-here" data-sgstar="' + i + ':' + t + '">Start here</span>' : '') + '</div>'; }).join('')).join('') + '</div>';
 }
 function sgOpts(){
   const chip = (k, v, on, t) => '<button type="button" class="ng-chip' + (on ? ' on' : '') + '" data-sgopt="' + k + ':' + v + '" aria-pressed="' + on + '">' + t + '</button>', row = (t, k, on) => '<div class="ng-row"><span class="field-label">' + t + '</span>' + chip(k, 1, on, 'On') + chip(k, 0, !on, 'Off') + '</div>';
-  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 && !sgSong().sig ? row(sgSwings() ? 'Swing drums' : 'Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button><button type="button" class="id-plain" data-sgopt="pdf:1">Download PDF</button>';
+  sgEl('sgOptions').innerHTML = row('Piano', 'piano', SONGS.piano) + ((sgSong().m || 4) === 4 && !sgSong().sig ? row(sgSwings() ? 'Swing drums' : 'Drums', 'drums', DRUM.on) : '') + row('Metronome', 'metro', SONGS.metro) + row('Listen with the microphone', 'mic', SONGS.mic) + '<button type="button" class="id-plain" data-sgopt="kb:1">' + (window.kbConnected ? 'Keyboard connected' : 'Connect keyboard') + '</button>' + (sgSong().br ? '' : '<button type="button" class="id-plain" data-sgopt="pdf:1">Download PDF</button>');
 }
 function sgSheet(v){
   const s = sgEl('sgSheet'); if (!s) return; s.hidden = !v; sgEl('sgShade').hidden = v !== 'learn'; s.classList.toggle('tall', v === 'learn'); document.documentElement.classList.toggle('lpp-open', v === 'learn'); sgEl('sgSheetT').textContent = v === 'learn' ? 'Learn' : 'Options';

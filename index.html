@@ -2651,6 +2651,7 @@ html.lv-list .rh-walk .kp{display:block}
     <header class="hl-hero" data-sec="library"></header>
     <label class="lib-search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#111" stroke-width="2.6"/><path d="M15.8 15.8 21 21" stroke="#111" stroke-width="2.8" stroke-linecap="round"/></svg><input id="libSearch" type="search" placeholder="Search scales, like D Dorian" data-ph="Search scales, like D Dorian" aria-label="Search scales" autocomplete="off"></label>
     <p class="lib-count" id="libCount"></p>
+    <div id="libBonus" class="br-box"></div>
     <div id="libPaths"></div>
     <div id="libGrid"></div>
   </div>
@@ -3393,6 +3394,8 @@ html.lv-list .rh-walk .kp{display:block}
         <button class="tile" id="patTriplets" data-what="pat-triplets" type="button">Eighth Note Triplets<small>(1 octave)</small></button>
         <button class="tile" id="patSixteenth" data-what="pat-sixteenth" type="button">Sixteenth notes<small>(1 octave)</small></button>
       </div>
+      <div class="group-title" id="brRowT" hidden>Bonus rhythms</div>
+      <div class="br-chips" id="brRow" hidden></div>
       <div class="ng-row" id="invRow" hidden><span class="group-title">Inversion</span><button type="button" class="ng-chip on" data-inv="0">Root position</button><button type="button" class="ng-chip" data-inv="1">1st inversion</button><button type="button" class="ng-chip" data-inv="2">2nd inversion</button><button type="button" class="ng-chip" data-inv="3">3rd inversion</button><button type="button" class="ng-chip" data-inv="all">All inversions</button></div>
       <div class="ng-row" id="octRow" hidden><span class="group-title">Octaves</span><button type="button" class="ng-chip on" data-oct="1">1 octave</button><button type="button" class="ng-chip" data-oct="2">2</button><button type="button" class="ng-chip" data-oct="3">3</button><button type="button" class="ng-chip" data-oct="4">4</button></div>
       <label class="sub-pick" id="subRow" hidden><span class="group-title">Subdivision</span><select id="subSel" aria-label="Subdivision"></select></label>
@@ -7487,6 +7490,7 @@ function renderHome(){
   const q = libSearch.value.trim().toLowerCase().replace(/\s+/g, ' ');
   document.getElementById('libNavTitle').textContent = libArps ? 'The Path of Arpeggios' : 'The Path of Scales';
   libSearch.placeholder = libArps ? 'Search arpeggios, like E minor or seventh' : libSearch.dataset.ph;
+  document.getElementById('libBonus').hidden = libArps || !!q; // Bryant (Jan 1): the Bonus Rhythms sit with the scales
   if (!q && libArps) {
     libGrid.className = 'lib-grid';
     libGrid.innerHTML = HOUSES.map((h, i) => h.arp ? cardHTML(h, i) : '').join('');
@@ -18718,7 +18722,7 @@ function opaPlaceSave(){
     if (h === 'library' || h === 'arps') p.q = libSearch.value;
     if (h === 'pathplay') { p.o = opaCopy(TPA, OPA_TPA); p.tc = opaChecks(null, OPA_TP_CHK); }
     if (h === 'progplay') p.o = opaCopy(PG, OPA_PG);
-    if ((h === 'songplay' || h === 'songs') && window.SONGS) { p.o = opaCopy(SONGS, ['book', 'n', 'pc', 'bpm', 'tab']); p.sg = SONGS.placeId(); }
+    if ((h === 'songplay' || h === 'songs') && window.SONGS) { p.o = opaCopy(SONGS, ['book', 'n', 'pc', 'bpm', 'tab', 'scale', 'brBack', 'songPc']); p.sg = SONGS.placeId(); }
     if (h === 'lickplay' && window.IMP) p.o = opaCopy(IMP, ['lick', 'pc', 'bpm', 'mode', 'all']);
     if (h === 'progressions') p.q = document.getElementById('pgSearch').value;
     if (h === 'notes') { p.o = opaCopy(NG, OPA_NG); if (!opaShut('ngDrill') && NG.lastGo) p.lv = [NG.lastGo[0], NG.level, NG.lastGo[2]]; }
@@ -20138,6 +20142,7 @@ addEventListener('load', opaStartOnce);
 <script src="songbooks12.js"></script>
 <script src="songbooks13.js"></script>
 <script src="songbooks14.js"></script>
+<script src="bonus-rhythms.js"></script>
 <script src="songs.js"></script>
 <script src="swing.js"></script>
 <script src="songpdf.js"></script>
