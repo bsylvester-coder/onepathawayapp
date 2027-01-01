@@ -326,6 +326,8 @@ tr.on td{color:var(--accent);font-weight:600}
 .kb-staff{width:100%;overflow-x:auto;padding:4px 0 0}
 .kb-staff svg{display:block;margin:0 auto;width:100%;height:auto}
 .kb-staff text.lit{fill:#d9254a}
+/* a long pattern written out scrolls in its own box, so the keys stay near it (the playing screen sizes its own) */
+html:not(.opa-focus) #bothStaff.written{max-height:min(68vh,640px);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .seq-staff{margin-bottom:6px}
 .play-pin{position:sticky;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);z-index:15;margin:0;box-shadow:0 10px 24px -12px rgba(0,0,0,.45)}
 .seq-staff g.now text.nh{fill:#e993a6}
@@ -3581,6 +3583,7 @@ function mpRange(kind, n){ const s = MP.sel[kind]; return s && s.n === n && s.of
 // where the blue lines can stop on a staff and where each hand's staff is, kept on the drawing (see mpDraw)
 const mpGeo = rows => " data-geo='" + JSON.stringify(rows, (k, v) => typeof v === 'number' ? Math.round(v * 10) / 10 : v) + "'";
 let handDrawn = null; // the hand the scale page is drawn for now
+let staffStepDrawn = false, staffRoomDrawn = 0; // whether its music is a step's plain notes, and how wide a line was
 // Starting fingering for one octave, ascending. Each list gives one finger per scale note.
 // Diatonic houses use the C major pattern. Whole tone and whole-half diminished are starting patterns to review.
 const DIAT = { rh:[1,2,3,1,2,3,4,1], lh:[5,4,3,2,1,3,2,1] };
@@ -6312,6 +6315,157 @@ function scaleStaffSVG(s, hm){
   const geo = mpGeo(rows);
   return '<svg' + geo + ' viewBox="0 ' + top + ' ' + W + ' ' + H + '" style="max-width:' + Math.round(W * (lines > 1 ? 2.2 : 1.5)) + 'px" role="img" aria-label="The scale on a grand staff in contrary motion: right hand going up on the treble staff with fingers above it, left hand coming down on the bass staff with fingers below it">' + out + '</svg>';
 }
+// Bryant (Jan 1, 2027): "write out all the sheet music for the arpeggios based on the rhythm that we're using. Like if
+// we're doing quarter notes, then you should see quarter notes. If you're doing two octaves, the sheet music should reflect
+// the pattern that we're playing." So while a rhythm is picked, the music is the pattern as it is played: up and back down
+// to the bottom note, in that rhythm, with its rests, beams and bar lines. A Learn, Practice or Play step on the page still
+// shows the plain notes it is taken from (scaleStaffSVG).
+function stepOnScale(){ return !!(window.lppReady && !LPP.cm && LPP.page && (LPP.run || LPP.shown)); }
+// how wide a line of music can be, so that the notes stay readable on a phone
+function staffRoom(){ const h = document.getElementById('bothStaff'), w = (h && (h.clientWidth || h.parentNode.clientWidth)) || Math.min(window.innerWidth || 900, 980) - 40; return Math.round(Math.max(360, Math.min(1000, w / (w < 600 ? .8 : 1.15)))); }
+function scaleWrittenSVG(s, hm, kind){
+  const sp = 10, F = 'font-family="OPA Music" font-size="' + 4 * sp + '"', ink = '#1b1f4b', W1 = 1.18 * sp, near = (a, b) => Math.abs(a - b) < 1e-6, int = a => near(a, Math.round(a));
+  const n = Math.max(hm.midis.rh.length, hm.midis.lh.length), [pa, pb] = mpRange('scale', n);
+  let mask = null; try { mask = patSub(kind); } catch (e) {} // the first drawing comes before the subdivisions are set up
+  const unit = { half: 2, quarter: 1, eighth: .5, triplets: 1 / 3, sixteenth: .25 }[kind] || 1, plays = mask ? mask.map((x, j) => x ? j : -1).filter(j => j >= 0) : null;
+  // the notes in the order they are played (by their place in the scale, 0 at the bottom), and when each one comes
+  const played = [];
+  for (let k = pa; k <= pb; k++) played.push({ k, tag: 'u' + k });
+  for (let k = pb - 1; k > pa; k--) played.push({ k, tag: 'd' + k });
+  played.push({ k: pa, tag: 'e' + pa });
+  played.forEach((e, i) => { e.t = (mask ? Math.floor(i / plays.length) * mask.length + plays[i % plays.length] : i) * unit; e.d = unit; });
+  // the last note is written to the end of its bar when it falls on a beat, and to the end of its beat when it doesn't
+  const last = played[played.length - 1];
+  if (!mask) last.d = int(last.t) ? (Math.floor(last.t / 4 + 1e-6) + 1) * 4 - last.t : Math.ceil(last.t - 1e-6) - last.t;
+  const rests = (a, b) => {
+    const out = [];
+    while (a < b - 1e-6) {
+      let d;
+      if (int(a) && b - a >= 1 - 1e-6) d = near(a % 4, 0) && b - a >= 4 - 1e-6 ? 4 : near(a % 2, 0) && b - a >= 2 - 1e-6 ? 2 : 1;
+      else { const end = Math.min(b, Math.floor(a + 1e-6) + 1); d = unit === .25 && int(a * 2) && end - a >= .5 - 1e-6 ? .5 : Math.min(end - a, unit < 1 ? unit : end - a); }
+      out.push({ rest: true, t: a, d }); a += d;
+    }
+    return out;
+  };
+  // in drawing order: the notes going up (with any outside the blue lines left plain and faded), then the way back down
+  const items = []; let at = 0;
+  const place = e => { items.push(...rests(at, e.t), e); at = e.t + e.d; };
+  for (let k = 0; k < pa; k++) items.push({ k, ghost: true });
+  played.slice(0, pb - pa + 1).forEach(place);
+  for (let k = pb + 1; k < n; k++) items.push({ k, ghost: true });
+  played.slice(pb - pa + 1).forEach(place);
+  items.push(...rests(at, Math.ceil(at / 4 - 1e-6) * 4));
+  let bar = -1;
+  items.forEach(e => { if (!e.ghost) bar = Math.floor(e.t / 4 + 1e-6); e.bar = e.ghost && e.k < pa ? -1 : bar; });
+  // each hand's spelled notes by place in the scale; in contrary motion the left hand starts at its top
+  const hands = ['rh', 'lh'].map(hand => {
+    let notes = scaleSpelling(s, hm.midis[hand]), fing = hm.fing[hand].slice();
+    if (hand === 'lh' && !hm.similar) { notes = notes.slice().reverse(); fing = fing.reverse(); }
+    return { hand, notes, fing, y0: hand === 'rh' ? 100 : 180, base: hand === 'rh' ? 30 : 18, altL: new Set(notes.filter(q => q.acc).map(q => ((q.dia % 7) + 7) % 7)) };
+  });
+  // signs: written when they change what the letter would read as in this bar (scaleStaffSVG's rule, bar by bar)
+  hands.forEach(H => { let held = {}, in_ = null; items.forEach(e => {
+    if (e.rest) return; if (e.bar !== in_) { held = {}; in_ = e.bar; }
+    const nt = H.notes[e.k], prev = nt.dia in held ? held[nt.dia] : (nt.acc === 0 && H.altL.has(((nt.dia % 7) + 7) % 7) ? null : 0);
+    held[nt.dia] = nt.acc; if (prev !== nt.acc) (e.sign = e.sign || {})[H.hand] = nt.acc;
+  }); });
+  items.forEach(e => { e.w = (e.ghost ? 28 : e.d >= 2 - 1e-6 ? 50 : e.d >= 1 - 1e-6 ? 36 : e.d >= .74 ? 32 : e.d >= .49 ? 29 : e.d >= .32 ? 27 : 24) + (e.sign ? 10 : 0); });
+  // the bars, then as many bars on a line as there is room for
+  const bars = []; items.forEach(e => { const b = bars[bars.length - 1]; if (b && (b.bar === e.bar || b.bar === -1)) { b.bar = e.bar; b.e.push(e); } else bars.push({ bar: e.bar, e: [e] }); });
+  bars.forEach(b => { b.w = b.e.reduce((t, e) => t + e.w, 10); });
+  const room = staffRoom(), lines = [];
+  bars.forEach(b => { const L = lines[lines.length - 1], x0 = lines.length > 1 ? 68 : 94; if (L && x0 + L.w + b.w + 8 <= room) { L.bars.push(b); L.w += b.w; } else lines.push({ bars: [b], w: b.w }); });
+  const W = Math.round(Math.max(...lines.map((L, i) => (i ? 68 : 94) + L.w + 8), lines.length > 1 ? room : 0));
+  const drawn = lines.map((L, li) => {
+    const x0 = li ? 68 : 94, stretch = Math.min((W - x0 - 8) / L.w, lines.length > 1 ? 1.5 : 1);
+    const end = Math.min(W - 6, Math.round(x0 + L.w * stretch + 8)), barlines = [];
+    let x = x0;
+    L.bars.forEach((b, bi) => { b.e.forEach(e => { e.x = x + (e.sign ? 10 * stretch : 0); x += e.w * stretch; }); x += 10 * stretch; if (bi < L.bars.length - 1) barlines.push(x - 8); });
+    const all = L.bars.reduce((a, b) => a.concat(b.e), []), notes = all.filter(e => !e.rest);
+    let out = '', top = 24, bottom = 214, dy = 0, rhLow = 100;
+    const line = (x1, y1, x2, y2, t, c) => '<line x1="' + x1 + '" x2="' + x2 + '" y1="' + y1 + '" y2="' + y2 + '" stroke="' + (c || ink) + '" stroke-width="' + t + '"/>';
+    const final = li === lines.length - 1;
+    hands.forEach(H => {
+      const before = out; out = '';
+      const y0 = H.y0, Y = step => y0 - step * sp / 2;
+      for (let i = 0; i < 5; i++) out += line(10, y0 - i * sp, end, y0 - i * sp, 1.1);
+      out += '<text x="16" y="' + (H.hand === 'rh' ? y0 - 10 : y0 - 30) + '" ' + F + ' fill="' + ink + '">' + (H.hand === 'rh' ? '\ue050' : '\ue062') + '</text>';
+      if (!li) out += '<g font-family="Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="' + ink + '"><text x="72" y="' + (y0 - 21) + '">4</text><text x="72" y="' + (y0 - 1) + '">4</text></g>';
+      let hi = y0 - 4 * sp, lo = y0;
+      notes.forEach(e => { e.step = H.notes[e.k].dia - H.base; e.y = Y(e.step); e.up = e.step < 4; e.tip = e.up ? e.y - 3.5 * sp : e.y + 3.5 * sp; e.beam = null; e.fl = e.ghost || e.d >= .99 || (kind === 'triplets' && near(e.d, 2 / 3)) ? 0 : e.d < .3 ? 2 : 1; });
+      // the notes inside one beat share a beam; a rest between them doesn't break it, a plain faded note does
+      const beats = []; let g = null;
+      all.forEach(e => { if (e.ghost) { g = null; return; } const beat = Math.floor(e.t + 1e-6); if (!g || g.beat !== beat) { g = { beat, n: [], all: [] }; beats.push(g); } g.all.push(e); if (!e.rest) g.n.push(e); });
+      beats.forEach(b => {
+        const q = b.n.filter(e => e.fl); if (q.length < 2) return;
+        const up = q.reduce((t, e) => t + e.step, 0) / q.length < 4, y = up ? Math.min(...q.map(e => e.y)) - 3.5 * sp : Math.max(...q.map(e => e.y)) + 3.5 * sp;
+        q.forEach(e => { e.up = up; e.tip = y; e.beam = b; }); b.up = up; b.y = y;
+      });
+      notes.forEach(e => {
+        const x = e.x, y = e.y, nt = H.notes[e.k];
+        out += '<g class="sn" data-gm="' + nt.m + '"' + (e.tag ? ' data-pi="' + e.tag + '"' : '') + (e.ghost ? ' opacity=".3"' : '') + '>';
+        for (let k = -2; k >= e.step; k -= 2) out += line(x - 4, Y(k), x + W1 + 4, Y(k), 1.4);
+        for (let k = 10; k <= e.step; k += 2) out += line(x - 4, Y(k), x + W1 + 4, Y(k), 1.4);
+        const acc = e.sign && e.sign[H.hand];
+        if (acc !== undefined) { out += '<text x="' + (x - (acc > 0 ? 12 : acc < 0 ? 11 : 9)) + '" y="' + y + '" ' + F + ' fill="' + ink + '">' + (acc > 0 ? '\ue262' : acc < 0 ? '\ue260' : '\ue261') + '</text>'; hi = Math.min(hi, y - 1.6 * sp); lo = Math.max(lo, y + 1.6 * sp); }
+        const d = e.ghost ? 1 : e.d;
+        out += '<text data-m="' + nt.m + '" x="' + x + '" y="' + y + '" ' + F + ' fill="' + ink + '">' + (d >= 4 - 1e-6 ? '\ue0a2' : d >= 2 - 1e-6 ? '\ue0a3' : '\ue0a4') + '</text>';
+        if (near(d, 3) || near(d, .75)) out += '<circle cx="' + (x + W1 + 5) + '" cy="' + (e.step % 2 ? y : y - sp / 2) + '" r="2" fill="' + ink + '"/>';
+        hi = Math.min(hi, y - .7 * sp); lo = Math.max(lo, y + .7 * sp);
+        if (!e.ghost && d < 4 - 1e-6) {
+          const sx = e.up ? x + W1 - .6 : x + .6;
+          out += line(sx, e.up ? y - 1.7 : y + 1.7, sx, e.tip, 1.2);
+          if (e.fl && !e.beam) out += '<text x="' + (sx - .6) + '" y="' + e.tip + '" ' + F + ' fill="' + ink + '">' + (e.fl > 1 ? (e.up ? '\ue242' : '\ue243') : (e.up ? '\ue240' : '\ue241')) + '</text>';
+          hi = Math.min(hi, e.tip); lo = Math.max(lo, e.tip);
+        }
+        out += '</g>';
+      });
+      beats.forEach(b => {
+        const q = b.n.filter(e => e.beam === b), sx = e => e.up ? e.x + W1 - 1.2 : e.x;
+        const beamRect = (x1, x2, y) => '<rect x="' + x1 + '" y="' + (b.up ? y : y - 4.6) + '" width="' + (x2 - x1) + '" height="4.6" fill="' + ink + '"/>';
+        if (q.length) {
+          out += beamRect(sx(q[0]), sx(q[q.length - 1]) + 1.2, b.y);
+          const y2 = b.y + (b.up ? 7 : -7);
+          q.forEach((e, i) => { if (e.fl < 2) return; const nx = q[i + 1], pv = q[i - 1]; if (nx && nx.fl > 1) out += beamRect(sx(e), sx(nx) + 1.2, y2); else if (!(pv && pv.fl > 1)) out += pv ? beamRect(sx(e) - 7, sx(e) + 1.2, y2) : beamRect(sx(e), sx(e) + 8, y2); });
+        }
+        // the small 3 of a triplet, on the beam's side
+        if (kind === 'triplets' && b.n.some(e => e.d < .9)) {
+          const es = b.all, up = q.length ? b.up : b.n[0].up, tips = b.n.map(e => e.tip), y = up ? Math.min(...tips) - 5 : Math.max(...tips) + 15;
+          out += '<text x="' + (es[0].x + es[es.length - 1].x + W1) / 2 + '" y="' + y + '" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="14" fill="' + ink + '">3</text>';
+          hi = Math.min(hi, y - 12); lo = Math.max(lo, y + 3);
+        }
+      });
+      all.filter(e => e.rest).forEach(e => {
+        const x = e.x + 6, my = y0 - 2 * sp;
+        if (e.d >= 4 - 1e-6) out += '<rect x="' + (x - 7) + '" y="' + (y0 - 3 * sp) + '" width="14" height="5.5" fill="' + ink + '"/>';
+        else if (e.d >= 2 - 1e-6) out += '<rect x="' + (x - 7) + '" y="' + (my - 5.5) + '" width="14" height="5.5" fill="' + ink + '"/>';
+        else if (e.d >= .99) out += '<path d="M' + (x - 3) + ' ' + (my - 14) + 'l6 7-4 6 5 7c-4-2-8 0-5 6-6-4-4-10 1-9l-5-7 4-6z" fill="' + ink + '"/>';
+        else { const two = e.d < .3; out += '<path d="M' + (x - 3.5) + ' ' + (my - 4) + 'q4 3.6 8.5-1.6' + (two ? 'M' + (x - 5.5) + ' ' + (my + 5) + 'q4 3.6 8-1.6' : '') + 'M' + (x + 5) + ' ' + (my - 6) + 'L' + (x + (two ? -1.5 : 0)) + ' ' + (my + (two ? 18 : 10)) + '" fill="none" stroke="' + ink + '" stroke-width="1.6"/><circle cx="' + (x - 2.6) + '" cy="' + (my - 5) + '" r="2.6" fill="' + ink + '"/>' + (two ? '<circle cx="' + (x - 4.6) + '" cy="' + (my + 4) + '" r="2.6" fill="' + ink + '"/>' : ''); }
+      });
+      // fingers in one even row, clear of everything else: above the right hand, below the left
+      const fy = H.hand === 'rh' ? hi - 9 : lo + 21;
+      notes.forEach(e => { out += '<text class="fg" data-gm="' + H.notes[e.k].m + '" x="' + (e.x + W1 / 2) + '" y="' + fy + '" text-anchor="middle"' + (e.ghost ? ' opacity=".3"' : '') + ' font-family="Montserrat,system-ui,sans-serif" font-size="' + (e.w < 27 ? 14 : 16) + '" font-weight="800" fill="#c2410c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">' + H.fing[e.k] + '</text>'; });
+      if (H.hand === 'rh') { top = Math.min(top, fy - 16); rhLow = lo; out = before + out; }
+      else { dy = Math.max(0, Math.ceil(rhLow + 6 - hi)); bottom = Math.max(bottom, fy + 6) + dy; out = before + '<g transform="translate(0 ' + dy + ')">' + out + '</g>'; }
+    });
+    // the lines that join the two staffs: the left edge, each bar line, and the end
+    const low = 180 + dy;
+    out = line(10, 60, 10, low, 1.4) + barlines.map(bx => line(bx, 60, bx, low, 1.1)).join('') + (final ? line(end - 5, 60, end - 5, low, 1.1) + '<rect x="' + (end - 3) + '" y="60" width="3.4" height="' + (low - 60) + '" fill="' + ink + '"/>' : line(end, 60, end, low, 1.4)) + out;
+    // where the blue lines can stop: between the notes going up (a line of the way back down has none)
+    const asc = notes.filter(e => e.ghost || (e.tag && e.tag[0] === 'u'));
+    return { out, top, bottom, dy, i0: asc.length ? asc[0].k : n, x: asc.length ? asc.map(e => e.x - 17).concat(asc[asc.length - 1].x + 19) : [x0 - 17] };
+  });
+  let out = '', y = 0;
+  const rows = drawn.map((d, l) => {
+    const up = y - d.top; y += d.bottom - d.top + (l < drawn.length - 1 ? 14 : 0);
+    out += '<g class="ln" transform="translate(0 ' + up + ')">' + d.out + '</g>';
+    return { t: d.top + up, b: d.bottom + up, vt: d.top + up, vb: d.bottom + up, rh: [60 + up, 100 + up], lh: [140 + d.dy + up, 180 + d.dy + up], i0: d.i0, x: d.x };
+  });
+  staffRoomDrawn = room;
+  return '<svg' + mpGeo(rows) + ' viewBox="0 0 ' + W + ' ' + y + '" style="max-width:' + Math.round(W * 1.5) + 'px" role="img" aria-label="The pattern written out on a grand staff as it is played, up and back down, with fingers">' + out + '</svg>';
+}
+// drawn again when the music gets a different width: the page shown, a phone turned round
+if (window.ResizeObserver) { let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { const h = document.getElementById('bothStaff'); if (h.clientWidth && staffRoomDrawn && !stepOnScale() && Math.abs(staffRoom() - staffRoomDrawn) > 30) renderRhythmKb(); }, 100); }).observe(document.getElementById('bothStaff').parentNode); }
 // the one hand to draw on the scale page, or null for both. A Learn, Practice or Play step has hands of its own, so while
 // one is on the page both are drawn and the step shows the hand it needs.
 function handShown(){ return HANDS.v === 'both' || (window.lppReady && !LPP.cm && LPP.page && (LPP.run || LPP.shown)) ? null : HANDS.v; }
@@ -6322,7 +6476,11 @@ function renderRhythmKb(){
   const only = handShown(), m0 = handMap(s, playOct(s)), m = only ? handMapOne(s, m0, only) : m0;
   handDrawn = only;
   bigWasNarrow = bigKbNarrow();
-  document.getElementById('bothStaff').innerHTML = scaleStaffSVG(s, m0); // both hands' music always; the hand not picked is faded
+  staffStepDrawn = stepOnScale();
+  staffRoomDrawn = 0;
+  // both hands' music always; the hand not picked is faded
+  document.getElementById('bothStaff').innerHTML = pattern && !staffStepDrawn ? scaleWrittenSVG(s, m0, pattern.slice(4)) : scaleStaffSVG(s, m0);
+  document.getElementById('bothStaff').classList.toggle('written', !!pattern && !staffStepDrawn);
   document.getElementById('bothKb').innerHTML = only
     ? '<div class="kb-' + only + '"><div class="kb-hand">' + (only === 'rh' ? 'Right' : 'Left') + ' hand only</div>' + keyboardSVG(m.all, -1, m.tags, m.colors, false, bigWasNarrow ? BIG_KB_PHONE : BIG_KB) + '</div>'
     : bigWasNarrow
@@ -6344,16 +6502,25 @@ function litKey(svg, m, lit){
   svg.querySelectorAll('rect[data-m="' + m + '"]').forEach(r => r.setAttribute('fill', lit ? svg.dataset.now : r.dataset.base));
   svg.querySelectorAll('text[data-m="' + m + '"]').forEach(t => labelLit(t, lit));
 }
-function setKeyLit(gen, m, lit){
+// long music scrolls in its box: the line being played is kept in sight
+function staffFollow(line){
+  const h = document.getElementById('bothStaff');
+  if (!line || h.scrollHeight <= h.clientHeight + 4) return;
+  const r = line.getBoundingClientRect(), b = h.getBoundingClientRect();
+  if (r.top < b.top - 2 || r.bottom > b.bottom + 2) h.scrollTop += r.top - b.top - Math.max(0, (b.height - r.height) / 2);
+}
+function setKeyLit(gen, m, lit, tag){
   if (gen !== litGen) return;
   document.querySelectorAll('#bothKb svg').forEach(svg => litKey(svg, m, lit));
-  document.querySelectorAll('#bothStaff text[data-m="' + m + '"]').forEach(t => t.classList.toggle('lit', lit));
+  const here = tag && document.querySelectorAll('#bothStaff g[data-pi="' + tag + '"] text[data-m="' + m + '"]');
+  (here && here.length ? here : document.querySelectorAll('#bothStaff text[data-m="' + m + '"]')).forEach(t => t.classList.toggle('lit', lit));
+  if (lit && here && here.length) staffFollow(here[0].closest('g.ln'));
 }
-function flashKey(m, when, dur){
+function flashKey(m, when, dur, tag){
   const gen = litGen;
   const delay = Math.max(0, (when - audio().currentTime) * 1000);
-  opaWait(() => setKeyLit(gen, m, true), delay);
-  opaWait(() => setKeyLit(gen, m, false), delay + dur * 1000);
+  opaWait(() => setKeyLit(gen, m, true, tag), delay);
+  opaWait(() => setKeyLit(gen, m, false, tag), delay + dur * 1000);
 }
 function clearRhythmLit(){
   litGen++;
@@ -6366,8 +6533,8 @@ function clearRhythmLit(){
 // C D E F G A B C, then B A G F E D, then C again
 function upDown(notes){ return notes.concat(notes.slice(1, -1).reverse()); }
 // Plays both hands together on the grand piano, with their keys lit
-function hitBoth(midis, when, dur){
-  midis.forEach(m => { flashKey(m, when, dur); tone(m, when, dur); });
+function hitBoth(midis, when, dur, tag){
+  midis.forEach(m => { flashKey(m, when, dur, tag); tone(m, when, dur); });
 }
 // Subdivisions (Bryant, Dec 15): within each beat, rest on some of the eighths, triplets or sixteenths and play the rest.
 // 1 plays, 0 rests; the scale moves on only on the notes that play, and every beat keeps the same pattern.
@@ -6439,7 +6606,8 @@ function playPattern(kind, at){
   // a subdivision: the notes fall on the beat's played slots only, and a pass always fills whole beats
   const mask = patSub(kind), plays = mask ? mask.map((x, j) => x ? j : -1).filter(j => j >= 0) : null, pp = plays ? plays.length : 0;
   const span = n => mask ? Math.ceil(n / pp) * q : n * step;
-  if ((changing || repRest) && deg[deg.length - 1] !== pa) deg = deg.concat([pa]);
+  // (and with Repeat off it ends there too, as the music on the page is written)
+  if (deg[deg.length - 1] !== pa) deg = deg.concat([pa]);
   const top = m.midis.lh.length - 1;
   const rh = deg.map(k => m.midis.rh[k]), lh = deg.map(k => m.midis.lh[m.similar ? k : top - k]);
   const dur = step * (quarterLike ? 0.95 : 0.9);
@@ -6463,7 +6631,7 @@ function playPattern(kind, at){
   if (fill < 1e-6) fill = 0;
   if (changing || repRest) regroove = true;
   if (repRest) { const lg = litGen; voiceCountRepeat(t + sec + fill, q, () => playing && litGen === lg); }
-  rh.forEach((_, i) => hitBoth([rh[i], lh[i]].filter((_, h) => handOn(h ? 'lh' : 'rh')), when(i), i === rh.length - 1 && fill > 0 ? t + sec + fill - when(i) - 0.05 : dur));
+  rh.forEach((_, i) => hitBoth([rh[i], lh[i]].filter((_, h) => handOn(h ? 'lh' : 'rh')), when(i), i === rh.length - 1 && fill > 0 ? t + sec + fill - when(i) - 0.05 : dur, i <= pb - pa ? 'u' + deg[i] : deg[i] === pa ? 'e' + pa : 'd' + deg[i]));
   sec += fill;
   if (changing) {
     // what comes next, shown under the count
@@ -6514,6 +6682,7 @@ whatSel.addEventListener('change', syncPicks);
 document.getElementById('subSel').addEventListener('change', e => {
   try { localStorage.setItem('patSub:' + whatSel.value.slice(4), e.target.value); } catch (er) {}
   switchTo(whatSel.value);
+  renderRhythmKb(); // the rests are written in the music
 });
 syncPicks();
 vol.addEventListener('input', () => {
@@ -13026,7 +13195,7 @@ function lppPageLight(){
     tpStaffFocus(r, tgt);
     return;
   }
-  if (handDrawn !== handShown()) renderRhythmKb(); // a step came or went: both hands' music and keys, or the one picked
+  if (handDrawn !== handShown() || staffStepDrawn !== stepOnScale()) renderRhythmKb(); // a step came or went: its music, and both hands or the one picked
   document.querySelectorAll('#bothKb rect[data-lppon]').forEach(r => { r.removeAttribute('data-lppon'); r.setAttribute('fill', r.dataset.base); });
   document.querySelectorAll('#bothStaff text.lpp-now').forEach(t => t.classList.remove('lpp-now', 'lit'));
   const staffEl = document.getElementById('bothStaff');
@@ -13782,7 +13951,7 @@ Object.keys(MP_HOST).forEach(kind => {
     const d = mpDrag, g = mpGeoOf(kind); if (!d || !g) return;
     const box = g.svg.getBoundingClientRect(), vb = g.svg.viewBox.baseVal, k = Math.min(box.width / vb.width, box.height / vb.height);
     const x = (e.clientX - d.dx - box.left - (box.width - vb.width * k) / 2) / k + vb.x, y = (e.clientY - box.top) / k + vb.y;
-    let w = g.rows[0], best = 1e9; g.rows.forEach(r => { const q = y < r.t ? r.t - y : y > r.b ? y - r.b : 0; if (q < best) { best = q; w = r; } });
+    let w = g.rows[0], best = 1e9; g.rows.forEach(r => { if (r.x.length < 2) return; const q = y < r.t ? r.t - y : y > r.b ? y - r.b : 0; if (q < best) { best = q; w = r; } });
     let j = 0, bd = 1e9; w.x.forEach((v, i) => { if (d.side === 'a' ? i === w.x.length - 1 : i === 0) return; const q = Math.abs(v - x); if (q < bd) { bd = q; j = i; } });
     const min = Math.min(mpMin(kind), d.n);
     if (d.side === 'a') d.a = Math.max(0, Math.min(w.i0 + j, d.b - min + 1)); else d.b = Math.min(d.n - 1, Math.max(w.i0 + j - 1, d.a + min - 1));
