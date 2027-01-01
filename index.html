@@ -11804,17 +11804,24 @@ const earScaleName = i => libParts(HOUSES[i].name).t;
 const earSylList = g => g.map(s => EAR_SYL(s)).join(' ');
 
 // The drone: do in two octaves with sol between, on soft detuned saws through a slowly moving filter
-let earDroneNodes = null;
-function earDroneStart(){
-  earDroneStop();
-  if (!EAR.drone || EAR.held || document.getElementById('libEar').hidden) return;
-  if (EAR.mode === 'listen' && earCelloDrone()) return;
+// Bryant (Jan 1): "the drone pad should be continuous ... it should not cut off unless you ask it to cut off". A new level,
+// key or setting stops the round and starts it again in one go, so a stop waits a moment: if the round starts again the
+// same drone just carries on, and a new key fades in while the old one fades out.
+let earDroneNodes = null, earDroneOffT = 0, earCelloT = 0, earCelloTries = 0;
+function earDroneStart(key){
+  clearTimeout(earDroneOffT); clearTimeout(earCelloT);
+  if (!EAR.drone || EAR.held || document.getElementById('libEar').hidden) { earDroneEnd(0.4); return; }
+  const k = key == null ? EAR.key : key;
+  if (EAR.mode === 'listen' && earCelloDrone(k)) return;
   try {
-    const a = audio(), t = a.currentTime, T = earTonic() - (EAR.mode === 'sing' && EAR.voice === 'low' ? 0 : 12);
+    const a = audio(), t = a.currentTime, T = earTonicOf(k) - 12, level = EAR.mode === 'sing' ? 0.05 : 0.08, sig = 'synth:' + T + ':' + level;
+    if (earDroneKeep(sig)) return;
+    const had = earDroneSounding();
+    earDroneEnd(0.8);
     const g = a.createGain(), f = a.createBiquadFilter(), lfo = a.createOscillator(), lg = a.createGain();
     f.type = 'lowpass'; f.frequency.value = 700; f.Q.value = 0.4;
     lfo.frequency.value = 0.13; lg.gain.value = 260; lfo.connect(lg).connect(f.frequency);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(EAR.mode === 'sing' ? 0.05 : 0.08, t + 1.5);
+    g.gain.setValueAtTime(0.0001, t); if (had) g.gain.linearRampToValueAtTime(level, t + 0.8); else g.gain.exponentialRampToValueAtTime(level, t + 1.5);
     f.connect(g).connect(out);
     const oscs = [lfo];
     [[T - 12, 0.32], [T - 5, 0.22], [T, 0.26]].forEach(([m, v]) => [-7, 7].forEach(dt => {
@@ -11823,13 +11830,12 @@ function earDroneStart(){
       o.connect(og).connect(f); o.start(t); oscs.push(o);
     }));
     lfo.start(t);
-    earDroneNodes = { g, oscs };
-  } catch (e) { earDroneNodes = null; }
+    earDroneNodes = { g, oscs, sig, to: out };
+  } catch (e) {}
 }
 // Bryant (Jan 1): "make sure there's a drone in the background". Listen and Hands-Free hold the key's do on the recorded
 // cellos and violas (the Progressions drone). While the file is still loading it waits; without it, the synth drone plays.
-let earCelloT = 0, earCelloTries = 0;
-function earCelloDrone(){
+function earCelloDrone(k){
   try {
     const a = audio(), D = jamDroneLoad();
     if (!D.buf) {
@@ -11838,20 +11844,39 @@ function earCelloDrone(){
       return true;
     }
     earCelloTries = 0;
-    const t = a.currentTime, x = D.t0 + D.first + EAR.key * D.slot + D.pre, src = a.createBufferSource(), g = a.createGain();
+    const sig = 'cello:' + k;
+    if (earDroneKeep(sig)) return true;
+    const had = earDroneSounding();
+    earDroneEnd(0.8);
+    const t = a.currentTime, x = D.t0 + D.first + k * D.slot + D.pre, src = a.createBufferSource(), g = a.createGain();
     src.buffer = D.buf; src.loop = true; src.loopStart = x; src.loopEnd = x + D.loop;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(D.level * 0.8, t + 0.8);
+    g.gain.setValueAtTime(0.0001, t); if (had) g.gain.linearRampToValueAtTime(D.level * 0.8, t + 0.8); else g.gain.exponentialRampToValueAtTime(D.level * 0.8, t + 0.8);
     src.connect(g).connect(out); src.start(t, x);
-    earDroneNodes = { g, oscs: [src] };
+    earDroneNodes = { g, oscs: [src], sig, to: out };
     return true;
   } catch (e) { return false; }
 }
-function earDroneStop(){
-  clearTimeout(earCelloT);
+// a drone still joined to the output can be heard; Pause or leaving the page cuts the output itself
+function earDroneSounding(){ return !!earDroneNodes && earDroneNodes.to === out; }
+function earDroneKeep(sig){ return earDroneSounding() && earDroneNodes.sig === sig; }
+function earDroneEnd(fall){
   if (!earDroneNodes) return;
   const { g, oscs } = earDroneNodes; earDroneNodes = null;
-  try { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); oscs.forEach(o => o.stop(t + 0.5)); } catch (e) {}
+  try { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.linearRampToValueAtTime(0.0001, t + fall); oscs.forEach(o => o.stop(t + fall + 0.1)); } catch (e) {}
 }
+function earDroneStop(){
+  clearTimeout(earCelloT); clearTimeout(earDroneOffT);
+  earDroneOffT = setTimeout(() => earDroneEnd(0.4), 0);
+}
+// An iPhone can pause the app's sound when the phone's own voice speaks or the microphone opens: the drone goes straight
+// back on, unless the app itself is paused or out of sight
+setInterval(() => {
+  if (!earDroneNodes || window.opaHeld || window.opaPaused || document.hidden) return;
+  try {
+    if (ctx.state !== 'running' && ctx.state !== 'closed') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
+    if (silentLoop && silentLoop.paused) { const p = silentLoop.play(); if (p && p.catch) p.catch(() => {}); }
+  } catch (e) {}
+}, 300);
 function earPlayMidi(ms, gap){
   EAR.quietUntil = performance.now() + 400 + ms.length * (gap || 0.85) * 1000; EAR.quietFrom = 0; // the microphone ignores our own piano for a moment
   try { const a = audio(), t0 = a.currentTime + 0.15; ms.forEach((m, i) => tone(m, t0 + i * (gap || 0.85), 0.75)); } catch (e) {}
@@ -12254,7 +12279,7 @@ function earStepMove(dir){
 }
 // Bryant (Dec 15): besides playing the pattern in one key, an option to hear it played in every key.
 // "Hear it in all 12 keys" plays the pattern in the key on screen, then around the circle of fourths (C F Bb Eb ...),
-// each key starting on a downbeat with a short rest between. The drone pauses (it would clash) and comes back after.
+// each key starting on a downbeat with a short rest between. The drone moves with it to each new key, and comes back after.
 // One key is scheduled at a time, so Stop, a new song or leaving the page cuts it off after the note that is sounding.
 function earTonicOf(k){ return (k <= 6 ? 60 : 48) + k; }
 function earDemoBtn(){ const b = document.getElementById('earAllKeysHear'); if (b) { b.textContent = EAR.demo ? 'Stop' : 'Hear it in all 12 keys'; b.className = EAR.demo ? 'id-main' : 'id-plain'; } }
@@ -12277,7 +12302,6 @@ function earDemoStart(){
   // Bryant (Dec 20): the voice says each new key in that rest ("Key of B flat"), so the rest is long enough for it
   const annB = annBeats('Key of B♭', EAR_BEAT, 'B♭'); if (annB && slot - L < annB) slot = Math.ceil((L + annB) / 4) * 4;
   const d = EAR.demo = { timers: [] }, keys = Array.from({ length: 12 }, (_, i) => (EAR.key + 5 * i) % 12);
-  earDroneStop();
   let t0;
   if (earClick()) {
     // stay on the click's grid: start on its next downbeat, or count in a bar on a new click
@@ -12292,6 +12316,7 @@ function earDemoStart(){
     if (i > 0 && annB) announce(at - annB * EAR_BEAT, 'Key of ' + earNoteName(earTonicOf(k)), () => EAR.demo === d, earNoteName(earTonicOf(k)));
     d.timers.push(setTimeout(() => {
       if (EAR.demo !== d) return;
+      earDroneStart(k);
       earPlayTune(song, at, earTonicOf(k));
       EAR.quietUntil = Math.max(EAR.quietUntil, performance.now() + (end - audio().currentTime) * 1000 + 600); EAR.quietFrom = 0;
       setTimeout(() => { if (EAR.demo === d) { f.className = 'ng-feed'; f.textContent = 'Key of ' + earNoteName(earTonicOf(k)) + ', ' + (i + 1) + ' of 12.'; } }, Math.max(0, (at - audio().currentTime) * 1000));
