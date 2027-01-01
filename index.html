@@ -1065,7 +1065,16 @@ html.home-still .hm-path{touch-action:pan-x}
 @media (max-height:460px){#hmTitle#hmTitle{font-size:34px}.lib-head-top{margin-top:16px}.hm-line{display:none}}
 @media (min-width:1024px) and (max-width:1100px) and (min-height:461px){.lib-head-top{margin-top:46px}} /* clear of the corner's labels */
 /* Bryant (Jan 1): "The font is to large". On a phone the name is smaller and starts 16px under the corner's labels, with or without the iPhone's status bar */
-@media (max-width:699px) and (min-height:461px){#hmTitle#hmTitle{font-size:clamp(36px,11.4vw,46px)}.lib-head-top{margin-top:calc(max(8px,env(safe-area-inset-top,0px)) + 79px - max(20px,env(safe-area-inset-top,0px)))}}
+@media (max-width:699px) and (min-height:461px){#hmTitle#hmTitle{font-size:clamp(36px,11.4vw,46px)}.lib-head-top{margin-top:calc(max(8px,env(safe-area-inset-top,0px)) + 73px - max(20px,env(safe-area-inset-top,0px)))}}
+/* Bryant (Jan 1): "Put the camera icon at the top to join live session and icon for 30 Day challenge to declutter". The two big buttons are now
+   small round ones above the name, like the ones in the corners */
+.hm-quick{display:flex;justify-content:center;align-items:flex-start;gap:26px;margin:0 0 8px}.hm-quick:not(:has(>:not([hidden]))),body.in-step .hm-quick:not(:has(>#hmRoom:not([hidden]))){display:none}
+.hm-quick>.hm-live{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;min-width:56px;min-height:0;max-width:none;margin:0;padding:0;border-radius:12px;background:none;box-shadow:none;color:rgba(236,236,241,.86);font:600 12.5px/1 Montserrat,system-ui,sans-serif;white-space:nowrap;text-shadow:0 1px 6px #0f1020}
+.hm-quick>.hm-live[hidden]{display:none}
+.hm-quick>.hm-live>svg{display:block;width:40px;height:40px;box-sizing:border-box;padding:8px;border:1.5px solid rgba(217,180,106,.6);border-radius:50%;background:#1d1c33;color:#d9b46a}
+.hm-quick>.hm-live.on>svg{border-color:#e3132f;box-shadow:0 0 18px -2px rgba(227,19,47,.7)}
+.hm-quick .on-air{position:absolute;top:-7px;left:50%;margin-left:6px;display:inline-flex;align-items:center;gap:3px;padding:3px 6px;border-radius:999px;background:#fff;color:#c20f28;font-size:9px;font-weight:800;text-shadow:none}.hm-quick .on-air[hidden]{display:none}.hm-quick .on-air i{width:6px;height:6px}
+@media (max-height:460px){.hm-quick{margin-bottom:2px}.hm-quick .hm-ql{display:none}.hm-quick>.hm-live>svg{width:34px;height:34px;padding:7px}}
 /* the four steps lead: bigger names, and the one to go on with says so in gold */
 .hm-step.hm-stop .hm-lab{font-size:20px}.snug .hm-step.hm-stop .hm-lab{font-size:17px;letter-spacing:.05em}.big:not(.low) .hm-step.hm-stop .hm-lab{font-size:23px}.big:not(.low) .hm-step .hm-why{font-size:16.5px}.low .hm-step.hm-stop .hm-lab{font-size:15px}
 .hm-step .hm-why.go{font-weight:700;color:#ffe39a;margin-bottom:5px}.hm-num{z-index:2}.hm-step.here .hm-ic::after{inset:-10px;border-width:2px}.big .hm-num{width:32px;height:32px;font-size:17px;left:-4px;top:-4px}
@@ -1131,7 +1140,7 @@ html.home-still .hm-path{touch-action:pan-x}
 .ab-intro{justify-self:start;min-height:44px;padding:0 20px;border:0;border-radius:22px;cursor:pointer;font:700 15px Montserrat,system-ui,sans-serif;color:#33293f;background:#f5c542}
 @media (max-width:350px){.hm-stop .hm-lab{font-size:15px}.hm-why{font-size:13px}.snug .hm-stop .hm-lab{font-size:12.5px;letter-spacing:0}.snug .hm-why{font-size:12px}}
 /* Bryant (Jan 1): "Improve font sizes". On a phone: the line under the name a little bigger, the big buttons a little quieter, the small labels easier to read */
-@media (max-width:699px) and (min-height:601px){.hm-line{font-size:18px}.lib-head-top .hm-join{font-size:16.5px}.lib-head-top .hm-join svg{width:23px;height:23px}.lib-head-top .hm-port{max-width:none}}
+@media (max-width:699px) and (min-height:601px){.hm-line{font-size:18px}.lib-head-top .hm-port{max-width:none}}
 @media (min-width:360px) and (max-width:699px) and (min-height:461px){.hm-corner .hm-marvel,.hm-conn .mi-pip{font-size:12.5px}.hm-why{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.hm-stop.here .hm-ic::after{animation:none;opacity:1}.hm-stop .hm-ic{transition:none}}
 /* The intro video in front of the path (Bryant, Dec 23): each section's sound, then its icon lights up, then the path unrolls */
@@ -2570,9 +2579,10 @@ html.lv-list .rh-walk .kp{display:block}
 
 <main id="libView" hidden>
   <header class="lib-head lib-head-top">
+    <div class="hm-quick"><a class="hm-live hm-join" id="hmRoom" href="#lesson" aria-label="Join live session" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hm-ql">Join live</span></a><a class="hm-live hm-join hm-ch" id="hmChal" href="#challenge" aria-label="30-Day Challenge"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 25V4M7 5h14l-3.5 5 3.5 5H7"/></svg><span class="hm-ql">30-Day</span></a></div>
     <h1 class="lib-title" id="hmTitle">You’re One Path Away</h1>
     <p class="hm-line" id="hmLine"><span>Stop feeling stuck.</span> <span>One path leads to progress.</span></p>
-    <div class="hm-acts"><a class="hm-up" id="hmUp" href="#home" hidden><svg width="10" height="17" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><a class="hm-live hm-join" id="hmRoom" href="#lesson" hidden><span class="on-air" hidden><i></i>LIVE</span><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="7" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M18.5 12.5 25.5 8.5v11l-7-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Join live session</span></a><a class="hm-live hm-join hm-ch" id="hmChal" href="#challenge"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 25V4M7 5h14l-3.5 5 3.5 5H7"/></svg><span>30-Day Challenge</span></a><a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a></div>
+    <div class="hm-acts"><a class="hm-up" id="hmUp" href="#home" hidden><svg width="10" height="17" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a><a class="hm-live hm-port" href="portal.html" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My portal</span></a></div>
   </header>
   <nav id="libMenu" class="hm" aria-label="Sections" hidden>
     <div class="hm-walk" id="hmWalk">
@@ -19523,7 +19533,7 @@ async function opaKeep(code, name, id){
     '</ol><button type="button" class="main" data-k="go">Start practicing</button><button type="button" data-k="off">Don\'t show this again</button></div>';
   const room = opaSb.rpc('opa_room_on', { p_session: opaCode.s }).then(r => r.data === true, () => false).then(on => {
     if (!on) return; try { localStorage.setItem('opaRoom:' + id, '1'); } catch (e) {}
-    opaRoomLive(); const a = document.getElementById('hmRoom').cloneNode(true); a.removeAttribute('id'); a.hidden = false; a.dataset.k = 'join';
+    opaRoomLive(); const a = document.getElementById('hmRoom').cloneNode(true); a.removeAttribute('id'); a.hidden = false; a.dataset.k = 'join'; a.querySelector('.hm-ql').textContent = 'Join live session';
     w.querySelector('h3').after(a); w.querySelector('p').className = 'kp-or';
   });
   await Promise.race([room, new Promise(r => setTimeout(r, 1500))]); // a slow answer adds the button a moment later
