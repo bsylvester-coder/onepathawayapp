@@ -5485,12 +5485,10 @@ function vcLoad(){
 }
 // Bryant (Jan 1): Grady is the app's spoken voice (The Path of Scales and Arpeggios first, then everywhere). His counts are
 // in voice/grady; each word starts GRADY_LEAD before its beat, so the vowel lands on it.
-const GRADY_LEAD = { One: 0.05, Two: 0.03, Three: 0.12, Four: 0.12, Ready: 0.05, Set: 0.095, Go: 0.025 };
+const GRADY_LEAD = { One: 0.05, Two: 0.03, Three: 0.12, Four: 0.12, Ready: 0.05, Set: 0.095, Go: 0.025,
+  Five: 0.13, Six: 0.1, Seven: 0.1, Eight: 0.05, Nine: 0.03, Ten: 0.11, Eleven: 0.045, Twelve: 0.115, and: 0.045, ee: 0.055, uh: 0.04, trip: 0.045, let: 0.03 };
 const gradyBufs = {};
-// everywhere (Bryant, Jan 1: "put them everywhere"), except Rhythm and First Steps: they also count past four and say "and",
-// which Grady hasn't recorded yet, so they stay in Imogen rather than switch voices in the middle of a count
-function gradyPage(){ return !/^#(rhythm|first)/.test(location.hash); }
-function gradyWord(w){ return gradyPage() ? gradyBufs[w] : null; }
+function gradyWord(w){ return gradyBufs[w]; }
 function gradyLoad(){
   const a = audio();
   // a word that fails to load leaves the earlier voice saying it
@@ -5881,7 +5879,7 @@ function gradyNamesLoad(){
   } catch (e) { gradyNamesLoading = null; }
 }
 // the recordings this page speaks with
-function annSet(){ return gradyPage() && gradyNames ? { clips: GRADY_CLIPS, buf: gradyNames } : { clips: ANN_CLIPS, buf: annBuf }; }
+function annSet(){ return gradyNames ? { clips: GRADY_CLIPS, buf: gradyNames } : { clips: ANN_CLIPS, buf: annBuf }; }
 function annLoad(){
   gradyNamesLoad();
   if (annBuf || annLoading) return;
