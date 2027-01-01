@@ -11948,8 +11948,8 @@ function earMidiNote(m){
 
 // ----- The key, said aloud, and Hands-Free Mode (Bryant, Jan 1) -----
 // "Make sure to say what key you're in": the key is said in Grady's voice (his recorded key and scale names) as a round
-// starts and each time it changes, and stays on screen. He hasn't recorded the solfege syllables, so the phone's own
-// voice says those for now.
+// starts and each time it changes, and stays on screen. The solfege syllables are Grady's too (Jan 1, "Update the voice"):
+// the phone's own voice could cut the drone off, so it only steps in if a recording can't load.
 const EAR_SAY_SYL = ['Doh', 'Dee', 'Ray', 'May', 'Mee', 'Fah', 'Fee', 'Sole', 'Lay', 'Lah', 'Tay', 'Tee'];
 const earKeyName = () => keyNames(EAR.lscale, EAR.key)[EAR.key].replace('b', '♭').replace('#', '♯');
 function earKeyWords(){
@@ -11975,7 +11975,29 @@ function earDeviceSay(text){
 }
 let earSpoke = false;
 function earSpeechUnlock(){
-  try { if (earSpoke || !window.speechSynthesis) return; earSpoke = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  try { if (earSpoke || earSylBuf || !window.speechSynthesis) return; earSpoke = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+}
+// where each syllable starts in voice/grady/solfege.mp3 and how long it lasts (seconds), in EAR_SAY_SYL's order
+const EAR_SYL_CLIPS = [[0.3,0.587],[1.187,0.567],[2.054,0.767],[3.121,0.757],[4.178,0.687],[5.165,0.747],[6.212,0.717],[7.229,0.782],[8.311,0.687],[9.298,0.727],[10.325,0.597],[11.222,0.527]];
+let earSylBuf = null, earSylLoading = null, earSylSrc = null;
+function earSylLoad(){
+  if (earSylBuf || earSylLoading) return;
+  try {
+    audioMake();
+    earSylLoading = fetch('voice/grady/solfege.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(ab => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
+      .then(b => { earSylBuf = b; }).catch(() => { earSylLoading = null; });
+  } catch (e) { earSylLoading = null; }
+}
+function earSylStop(){ const x = earSylSrc; earSylSrc = null; if (x) try { x.stop(); } catch (e) {} }
+function earSaySyl(s){
+  if (!earSylBuf) { earSylLoad(); earDeviceSay(EAR_SAY_SYL[s]); return; }
+  try {
+    const a = audio(), [off, d] = EAR_SYL_CLIPS[s], src = a.createBufferSource(), g = a.createGain();
+    g.gain.value = Math.min(1, Number(vol.value) * 1.1) * VC_LV;
+    src.buffer = earSylBuf; src.connect(g).connect(masterOut());
+    earSylStop(); earSylSrc = src;
+    src.start(a.currentTime + 0.02, Math.max(0, off - 0.03), d + 0.06);
+  } catch (e) {}
 }
 // says the key, then goes on
 function earSayKey(alive, then){
@@ -12011,7 +12033,7 @@ function earWakeOn(){
 }
 function earWakeOff(){ const w = earWake; earWake = null; if (w) w.then(x => { try { if (x) x.release(); } catch (e) {} }); }
 let earHfT = 0;
-function earHfClear(){ clearTimeout(earHfT); earHfT = 0; try { if (window.speechSynthesis && EAR.hf) speechSynthesis.cancel(); } catch (e) {} }
+function earHfClear(){ clearTimeout(earHfT); earHfT = 0; earSylStop(); try { if (window.speechSynthesis && EAR.hf && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) {} }
 function earHfAlive(gen){ return () => EAR.on && EAR.hf && EAR.mode === 'listen' && EAR.gen === gen; }
 function earHfAfter(ms, fn){ const alive = earHfAlive(EAR.gen); clearTimeout(earHfT); earHfT = setTimeout(() => { if (alive()) fn(); }, ms); }
 function earHfShow(s){
@@ -12020,7 +12042,7 @@ function earHfShow(s){
 function earHfFeed(text, ok){ const f = document.getElementById('earFeed'); f.className = ok ? 'ng-feed ok' : 'ng-feed'; f.textContent = text; }
 // says the key first, then the first pitch
 function earHfBegin(){
-  EAR.lock = true; earWakeOn(); earHfShow(null);
+  EAR.lock = true; earWakeOn(); earHfShow(null); earSylLoad();
   document.getElementById('earCount').textContent = 'Pitch ' + (EAR.done + 1);
   earHfFeed('Listen for the key. The first pitch comes next.');
   earSayKey(earHfAlive(EAR.gen), earHfNext);
@@ -12040,7 +12062,7 @@ function earHfNext(){
   earPlayMidi(EAR.midis);
   earHfAfter(earWait() * 1000, () => {
     earHfShow(s); earHfFeed('That was ' + EAR_SYL(s) + '.', true);
-    earDeviceSay(EAR_SAY_SYL[s]);
+    earSaySyl(s);
     EAR.done++;
     earHfAfter(earWait() <= 3 ? 1800 : 2500, earHfNext);
   });
@@ -12881,6 +12903,7 @@ function earScaleSet(i){
   earStop(); EAR.lscale = i; EAR.level = Math.min(EAR.level, earListenSets().length - 1); EAR.last.listen = EAR.level; earStart();
 }
 function earHome(){
+  earSylLoad();
   const tiles = (mode, lvs, what) => lvs.map((g, i) => {
     const best = earBest(mode, i);
     return lvRow('data-earmode="' + mode + '" data-earlv="' + i + '"', i, what, earSylList(g), best ? 'Best ' + best : '', mode === 'sing' ? best / 100 : best / ngRounds());
