@@ -4,8 +4,12 @@
 // without them having to click every single section."
 // Then: "six different tracks for each student's level ... one, 2 3 4 5 6". Track 3 is level 3 of every section.
 // Only what the app already has. Each day is a short list of the track's level, in Home's order: Warm Up, Listen, Read,
-// Play. Start opens the first one; a slim bar at the bottom says where you are and Next opens the one after it, so
-// nobody has to find a section. Days done are kept on this device per student and track (ch30:), like the stars.
+// Play. Start opens the first one; a slim bar at the bottom says where you are, Next opens the one after it and Back the
+// one before it (Bryant: "we don't have the freedom to go back to a previous lesson or ... exercise"), so nobody has to
+// find a section. Any day's exercise can be opened again from the list; going back never takes a tick away.
+// And it is a mode (Bryant, the same day: "you should stay in the challenge mode unless you decide to leave"): while it
+// is on, a section's own back and close buttons return to the day's list, not to all the lessons. It ends with the x on
+// the bar, "Leave the challenge", or Back from the challenge page. Days done are kept on this device per student and track (ch30:), like the stars.
 (() => {
   const q = s => document.querySelector(s);
   // click a section's own level button, so each exercise opens exactly as it does from its section
@@ -144,8 +148,9 @@
       '<div class="ch-prog"><div class="ch-bar" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="' + n + '"><i style="width:' + (n / 30 * 100) + '%"></i></div><p class="ch-count">Track ' + T + ': ' + n + ' of 30 days done</p></div>' +
       '<section class="ch-card" id="chCard"><div class="ch-top"><b>Day ' + (d + 1) + '</b><span>About ' + mins(T, d) + ' min</span></div>' +
       (done(T, d) ? '<p class="ch-won">Day ' + (d + 1) + ' is done. ' + (n === 30 ? 'You finished all 30. Look how far you came.' : 'Well played.') + '</p>' : '') +
-      '<ol class="ch-list">' + rows + '</ol><button type="button" class="ch-start" data-chgo="' + d + ':' + Math.max(0, first) + '">' + go + '</button>' +
-      (shown != null && shown !== t ? '<button type="button" class="ch-back" data-chday="' + t + '">Back to day ' + (t + 1) + '</button>' : '') + '</section>' +
+      '<ol class="ch-list">' + rows + '</ol>' + (b ? '<p class="ch-tip">Tap any exercise to practice it again. Your progress stays.</p>' : '') + '<button type="button" class="ch-start" data-chgo="' + d + ':' + Math.max(0, first) + '">' + go + '</button>' +
+      (shown != null && shown !== t ? '<button type="button" class="ch-back" data-chday="' + t + '">Back to day ' + (t + 1) + '</button>' : '') +
+      (run ? '<button type="button" class="ch-back" data-chleave>Leave the challenge</button>' : '') + '</section>' +
       '<section class="ch-track" aria-label="All 30 days">' + road + '</section>';
   }
   // the button on Home says where you are
@@ -167,13 +172,25 @@
   }
   let turn = 0;
   function open(t, d, i){
-    run = { t, d, i }; keep(); clean();
+    run = { t, d, i }; keep(); setTrack(t); shown = d; clean(); bar();
     const [, , , , sec, how] = items(t)[list(t, d)[i]], mine = ++turn;
-    go(sec); bar();
-    // the section draws itself first; a level button that isn't there yet is tried again for a moment
-    let tries = 0;
-    const attempt = () => { if (mine !== turn || !run) return; let ok = false; try { ok = how(); } catch (e) {} if (!ok && ++tries < 20) setTimeout(attempt, 150); };
-    setTimeout(attempt, 120);
+    // Always set out from the challenge page, as from the list, so an exercise opens the same way by any road, and the
+    // phone's own Back has the list behind it.
+    const start = () => {
+      if (mine !== turn || !run) return;
+      go(sec);
+      // the section draws itself first; a level button that isn't there yet is tried again for a moment
+      let tries = 0;
+      const attempt = () => { if (mine !== turn || !run) return; let ok = false; try { ok = how(); } catch (e) {} if (!ok && ++tries < 20) setTimeout(attempt, 150); else setTimeout(() => { if (mine === turn && run) { run.at = location.hash; run.sec = '#' + sec; keep(); } }, 600); };
+      setTimeout(attempt, 120);
+    };
+    if (location.hash === '#challenge') start();
+    else { addEventListener('hashchange', () => setTimeout(start, 30), { once: true }); location.replace('#challenge'); }
+  }
+  // the day's list, still in the challenge
+  function plan(){
+    turn++; if (run) { setTrack(run.t); shown = run.d; delete run.at; keep(); }
+    clean(); go('challenge'); home();
   }
   function bar(){
     let el = q('#chRun');
@@ -181,7 +198,9 @@
     if (!el) { el = document.createElement('div'); el.id = 'chRun'; document.body.appendChild(el); }
     document.documentElement.classList.add('ch-on');
     const day = list(run.t, run.d), last = run.i === day.length - 1, x = items(run.t)[day[run.i]];
-    el.innerHTML = '<button type="button" class="ch-x" data-chstop aria-label="Stop following the challenge">&times;</button><button type="button" class="ch-where" data-chplan aria-label="See today\'s list"><small>Track ' + run.t + ' · Day ' + (run.d + 1) + ' · ' + (run.i + 1) + ' of ' + day.length + '</small><b>' + x[1] + '</b></button><button type="button" class="ch-next" data-chnext>' + (last ? 'Finish day' : 'Done, next') + '</button>';
+    // an exercise already ticked just says Next; Back runs on into the day before
+    const got = bits(run.t, run.d) & (1 << run.i), first = !run.i && !run.d;
+    el.innerHTML = '<button type="button" class="ch-x" data-chstop aria-label="Stop following the challenge">&times;</button><button type="button" class="ch-where" data-chplan aria-label="See today\'s list"><small><span class="ch-trk">Track ' + run.t + ' · </span>Day ' + (run.d + 1) + ' · ' + (run.i + 1) + ' of ' + day.length + '</small><b>' + x[1] + '</b></button><button type="button" class="ch-prev" data-chprev aria-label="Previous exercise"' + (first ? ' disabled' : '') + '><svg width="9" height="15" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button><button type="button" class="ch-next" data-chnext>' + (last ? 'Finish day' : got ? 'Next' : 'Done, next') + '</button>';
   }
   function next(){
     if (!run) return;
@@ -189,7 +208,14 @@
     if (i + 1 < list(t, d).length) return open(t, d, i + 1);
     clean(); run = null; keep(); bar(); setTrack(t); shown = d; go('challenge'); home();
   }
-  function stop(){ turn++; run = null; keep(); bar(); }
+  // back one exercise, without ticking or unticking anything
+  function prev(){
+    if (!run) return;
+    const { t, d, i } = run;
+    if (i > 0) open(t, d, i - 1);
+    else if (d > 0) open(t, d - 1, list(t, d - 1).length - 1);
+  }
+  function stop(){ turn++; run = null; shown = null; keep(); bar(); if (location.hash === '#challenge') render(); }
   // a finished round or video lights the Next button
   const ready = () => { const b = q('#chRun .ch-next'); if (b) b.classList.add('ready'); };
   const saved = window.opaRoundSave;
@@ -197,14 +223,30 @@
   const vid = q('#fsVPlay'); if (vid) vid.addEventListener('ended', ready);
 
   document.addEventListener('click', e => {
-    const t = e.target.closest && e.target.closest('[data-chgo],[data-chday],[data-chtrack],[data-chnext],[data-chplan],[data-chstop],#hmChal'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-chgo],[data-chday],[data-chtrack],[data-chnext],[data-chprev],[data-chplan],[data-chstop],[data-chleave],#hmChal'); if (!t) return;
     if (t.id === 'hmChal') { shown = null; return; }
-    if (t.dataset.chgo) { const [d, i] = t.dataset.chgo.split(':').map(Number); shown = null; open(track(), d, i); }
+    if (t.dataset.chgo) { const [d, i] = t.dataset.chgo.split(':').map(Number); open(track(), d, i); }
     else if (t.dataset.chtrack) { setTrack(Number(t.dataset.chtrack)); shown = null; render(); home(); const b = q('.ch-tr.on'); if (b) b.focus({ preventScroll: true }); }
     else if (t.dataset.chday) { shown = Number(t.dataset.chday); render(); const c = q('#chCard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     else if (t.hasAttribute('data-chnext')) next();
-    else if (t.hasAttribute('data-chplan')) { if (run) { setTrack(run.t); shown = run.d; } clean(); go('challenge'); }
+    else if (t.hasAttribute('data-chprev')) prev();
+    else if (t.hasAttribute('data-chplan')) plan();
+    else if (t.hasAttribute('data-chleave')) { stop(); go('home'); }
     else stop();
+  });
+  // Challenge mode: a tap on the app's own back, home or close button comes back to the day's list. Only a person's tap
+  // counts, so the app's own tidying up (which clicks some of these) runs as ever.
+  const OUT = '.navbar .nav-back,.navbar .nav-home,#fsClose,#fsShade,#lppClose,#ngBack,#rhBack,#ctBack,#abBack,#tpBack,#earBack,[data-gmall]';
+  window.addEventListener('click', e => {
+    if (!run || !e.isTrusted || !e.target.closest) return;
+    const b = e.target.closest(OUT); if (!b) return;
+    if (b.closest('#libChallenge')) { stop(); return; } // back from the challenge page: leaving it
+    e.preventDefault(); e.stopImmediatePropagation(); plan();
+  }, true);
+  // the phone's or browser's own Back, out of an exercise: the same place
+  addEventListener('hashchange', () => {
+    const h = location.hash;
+    if (run && run.at && h !== run.at && (h === '' || h === '#home' || h === run.sec || h.startsWith('#step-'))) { turn++; delete run.at; keep(); clean(); location.replace('#challenge'); }
   });
   addEventListener('hashchange', home);
   window.opaChal = { render, home, days: DAYS, list, items, minutes: mins };
