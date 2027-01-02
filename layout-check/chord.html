@@ -163,8 +163,8 @@ html.opa-focus #opaFocusBar{display:flex;order:9;flex:none;align-self:center;wid
    left, and Pause, Stop and Piano stay on the screen */
 @media (max-width:600px) and (orientation:portrait){
   html.opa-focus body{gap:6px}
-  html.opa-focus .opa-kbd{flex:0 1 auto;min-height:0;overflow:hidden}
   html.opa-focus #pgJam.opa-keep{flex:1 0 auto;min-height:0;overflow:visible!important}
+  html.opa-focus.opa-kb #pgJam.opa-keep{flex:0 0 auto}
   html.opa-focus #pgCard .pgj-board{gap:6px;padding:10px 8px;width:100%;margin:0}
   html.opa-focus #pgJam .pgj-now{font-size:clamp(52px,16vw,68px)}
   html.opa-focus #pgJam .pgj-now.long{font-size:clamp(46px,14vw,60px)}
@@ -172,12 +172,13 @@ html.opa-focus #opaFocusBar{display:flex;order:9;flex:none;align-self:center;wid
   html.opa-focus #pgJam .pgj-strip{margin:0;gap:4px}
   html.opa-focus #pgJam .pgj-strip span{min-width:40px;padding:4px 6px;font-size:14px}
   html.opa-focus .opa-after.pg-now,html.opa-focus #pgpSay{font-size:14px;line-height:1.3;min-height:0}
-  /* two hands: each keyboard gets half of what's left; one hand gets it all, never taller than before */
-  html.opa-focus .opa-kbd{--opa-kbh:max(96px,min(calc((100vw - 16px) * .66), calc((100dvh - 440px) / 2)))}
-  html.opa-focus .opa-kbd .kb-rh:only-child,html.opa-focus .opa-kbd .kb-lh:only-child{--opa-kbh:min(calc((100vw - 16px) * .66), calc(100dvh - 420px))}
-  html.opa-focus #pgKb .tp-kbs svg,html.opa-focus #tpKb .tp-kbs svg{display:block;height:var(--opa-kbh)!important;width:auto!important}
-  html.opa-focus #bothKb .kb-rh svg,html.opa-focus #bothKb .kb-lh svg{max-height:var(--opa-kbh)}
-  html.opa-focus .opa-kbd .kb-hand{margin:2px 0 0;font-size:11px}
+  /* the keys get the room that's left, the two hands sharing it, and are never drawn taller than before */
+  html.opa-focus.opa-kb .opa-kbd{flex:2 1 0;min-height:0;overflow:hidden;display:flex!important;flex-direction:column;justify-content:center;gap:4px}
+  html.opa-focus.opa-kb .opa-kbd>.kb-rh,html.opa-focus.opa-kb .opa-kbd>.kb-lh{flex:1 1 0;min-height:0;display:flex;flex-direction:column;max-height:calc((100vw - 16px) * .68 + 18px)}
+  html.opa-focus.opa-kb .opa-kbd .tp-kbs{flex:1 1 0;min-height:0;display:flex}
+  html.opa-focus.opa-kb #pgKb .tp-kbs svg,html.opa-focus.opa-kb #tpKb .tp-kbs svg{flex:none;height:100%!important;width:auto!important}
+  html.opa-focus.opa-kb #bothKb>.kb-rh>svg,html.opa-focus.opa-kb #bothKb>.kb-lh>svg{flex:1 1 0;min-height:0;width:100%;height:100%}
+  html.opa-focus .opa-kbd .kb-hand{flex:none;margin:0;font-size:11px}
 }
 
 @media (max-height:500px){
@@ -2899,4 +2900,4 @@ html.lv-list .rh-walk .kp{display:block}
 .lpp-bar>.step-pi svg,.lpp-pop-tabs>.step-pi svg,.pbar-keys>.step-pi svg,.pbar-play>.step-pi svg{width:27px;height:27px}
 </style>
 
-<div id="countBig" class="count-big on-bar pop" aria-live="polite" data-vc="9" style="top: 0px; left: 8px; right: auto; width: 377px; min-height: 6px;"><b style="font-size: 11px;">Go!</b></div><div id="opaFocusBar"><button type="button" id="opaFocusPause" data-h="&amp;#10074;&amp;#10074; Pause">❚❚ Pause</button><button type="button" id="opaFocusStop" data-h="&amp;#9632; Stop">■ Stop</button><button type="button" id="opaFocusKb" aria-pressed="true" aria-label="Hide the piano"><svg viewBox="0 0 32 24" aria-hidden="true"><rect x="1.2" y="1.2" width="29.6" height="21.6" rx="3.6" fill="none" stroke="currentColor" stroke-width="2.2"></rect><path d="M11 13v9M21 13v9" stroke="currentColor" stroke-width="2"></path><path d="M8.6 1.5h4.8v11.3a1.2 1.2 0 0 1-1.2 1.2H9.8a1.2 1.2 0 0 1-1.2-1.2zM18.6 1.5h4.8v11.3a1.2 1.2 0 0 1-1.2 1.2h-2.4a1.2 1.2 0 0 1-1.2-1.2z" fill="currentColor"></path></svg><span>Piano</span></button></div></body></html>
+<div id="countBig" class="count-big on-bar pop" aria-live="polite" data-vc="9" style="top: 0px; left: 8px; right: auto; width: 377px; min-height: 6px;" style="display:none"><b style="font-size: 11px;">Go!</b></div><div id="opaFocusBar"><button type="button" id="opaFocusPause" data-h="&amp;#10074;&amp;#10074; Pause">❚❚ Pause</button><button type="button" id="opaFocusStop" data-h="&amp;#9632; Stop">■ Stop</button><button type="button" id="opaFocusKb" aria-pressed="true" aria-label="Hide the piano"><svg viewBox="0 0 32 24" aria-hidden="true"><rect x="1.2" y="1.2" width="29.6" height="21.6" rx="3.6" fill="none" stroke="currentColor" stroke-width="2.2"></rect><path d="M11 13v9M21 13v9" stroke="currentColor" stroke-width="2"></path><path d="M8.6 1.5h4.8v11.3a1.2 1.2 0 0 1-1.2 1.2H9.8a1.2 1.2 0 0 1-1.2-1.2zM18.6 1.5h4.8v11.3a1.2 1.2 0 0 1-1.2 1.2h-2.4a1.2 1.2 0 0 1-1.2-1.2z" fill="currentColor"></path></svg><span>Piano</span></button></div></body></html>
