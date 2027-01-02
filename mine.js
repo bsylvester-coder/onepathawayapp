@@ -119,16 +119,18 @@ function draw(){
 // list gets done, and a red number says how many new messages there are.
 const pip = mk('a', 'mi-pip'), lip = mk('a', 'mi-pip first'), badge = $('opaWhoBadge'); pip.href = '#messages'; pip.id = 'hmTalk'; lip.href = '#mylist'; lip.id = 'hmList'; pip.hidden = lip.hidden = true;
 document.querySelector('.hm-conn').append(lip, pip);
-const desk0 = () => opaTeacher && !OPA_VIEW && onHome() && !!M.desk, ready = () => !opaTeacher && onHome() && !badge.hidden, hasList = () => desk0() || (ready() && !!(M.d && M.d.list)), hasTalk = () => desk0() || (ready() && canTalk());
+const desk0 = () => opaTeacher && !OPA_VIEW && onHome() && !!M.desk, ready = () => !opaTeacher && onHome() && !badge.hidden, hasList = () => desk0() || (ready() && !!M.d), hasTalk = () => desk0() || (ready() && canTalk());
 function place(){
-  const t = desk0(), on = hasTalk(), n = !on ? 0 : t ? M.desk.n : M.d.unread, l = !t && hasList() && M.d.list;
-  pip.hidden = !on; lip.hidden = !l && !t; pip.classList.toggle('first', lip.hidden); document.documentElement.classList.toggle('mi-piped', on || !lip.hidden); lip.href = t ? '#teacher' : '#mylist';
+  const t = desk0(), on = hasTalk(), n = !on ? 0 : t ? M.desk.n : M.d.unread, has = hasList(), l = !t && has && M.d.list;
+  pip.hidden = !on; lip.hidden = !has; pip.classList.toggle('first', lip.hidden); document.documentElement.classList.toggle('mi-piped', on || !lip.hidden); lip.href = t ? '#teacher' : '#mylist';
   if (t) { lip.replaceChildren(svg(I.tick, 19), mk('span', '', 'Lists')); lip.title = 'Practice lists'; lip.setAttribute('aria-label', 'Practice lists'); }
   if (l) {
     const go = left(l).length, all = l.items.length, ring = mk('span', 'mi-ring' + (go ? '' : ' all'), go ? (all - go) + '/' + all : svg(I.tick, 19));
     ring.style.setProperty('--p', (all - go) / all * 100); lip.replaceChildren(ring, mk('span', '', 'My list'));
     lip.title = title(l); lip.setAttribute('aria-label', 'My list. ' + title(l) + '. ' + (all - go) + ' of ' + all + ' done.');
   }
+  // Bryant (Jan 1): students have every top icon he does except Teacher, so My list is there before the first list is too
+  if (has && !t && !l) { lip.replaceChildren(svg(I.tick, 19), mk('span', '', 'My list')); lip.title = 'Your list comes after your lesson'; lip.setAttribute('aria-label', 'My list'); }
   if (!on) return;
   pip.replaceChildren(svg(I.talk, 19), mk('span', '', t ? 'Messages' : 'Message'), ...(n ? [mk('span', 'mi-n', n > 99 ? '99+' : String(n))] : []));
   pip.setAttribute('aria-label', (t ? 'Messages' : 'Message your teacher') + (n ? ', ' + n + ' new' : ''));
