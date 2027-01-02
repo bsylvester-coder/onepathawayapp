@@ -1313,6 +1313,8 @@ tr.on td{color:#f0b86a}
 .count-big.on-bar b{font-size:34px;line-height:1;white-space:nowrap}
 .count-big.on-bar b.ann{font-size:20px;line-height:1.1}
 .count-big.on-bar span{margin-top:2px;font-size:12px;line-height:1.1;white-space:nowrap}
+.count-big.on-bar.on-row{padding:0 4px;border-radius:10px;box-shadow:none;background:transparent;color:#f6c768}
+.count-big.on-bar.on-row b{font-size:26px}.count-big.on-bar.on-row b.ann{font-size:16px}.count-big.on-bar.on-row span{display:none}
 @keyframes cbPop{from{transform:scale(1.35);opacity:.4}to{transform:scale(1);opacity:1}}
 /* the diminished chart (Step 5), laid out like Bryant's chart: one row per move, one column per inversion */
 .dc-fams .ng-chip.on{background:var(--c);color:#fff}
@@ -2510,6 +2512,9 @@ html.lv-list .rh-walk .kp{display:block}
   #earDrill .ear-btns button small{font-size:12px}
   #earDrill .id-actions{gap:6px}
   #earDrill .id-actions button{flex:1 1 80px;min-width:0;min-height:42px;padding:0 6px;font-size:14px;line-height:1.15}
+  #earDrill .id-actions:has(#earAllKeysHear:not([hidden])) button{flex:1 1 0}
+  #earDrill .id-actions #earAllKeysHear:not([hidden]){flex:2 1 0}
+  #earDrill .ng-feed{font-size:14px;line-height:1.3}
   #earDrill #earMidi{display:none} /* the round piano button beside Learn, Practice, Play does the same */
   /* Bryant (Jan 1, 7:20 PM): the bar covered Learn, Practice, Play, and the keyboard was named twice */
   #libEar:has(#earDrill:not([hidden])) .navbar{position:relative;top:0}
@@ -5634,6 +5639,15 @@ function cbPlace(el){
     });
     let top = best ? best.top : 8, left = best ? best.left : 8, wid = best ? best.width : W - 16, hgt = best ? Math.max(48, best.height) : 56;
     if (slim) { const r = slim.getBoundingClientRect(); top = 0; left = 8; wid = W - 16; hgt = Math.floor(r.bottom) + 6; }
+    // Ear Training on a phone (Bryant, Jan 1): the big count sat over the title, so it goes in the empty part of the Red notes line
+    const row = !slim && W <= 600 && document.querySelector('#libEar:not([hidden]) #earDrill:not([hidden]) .ng-top');
+    const rr = row && row.getBoundingClientRect(), inRow = !!rr && rr.width > 0 && rr.top > 0 && rr.bottom < H;
+    el.classList.toggle('on-row', inRow);
+    if (inRow) {
+      const t = document.getElementById('earTime'), sc = row.querySelector('.opa-sc');
+      const from = t && t.textContent.trim() ? t.getBoundingClientRect().right + 8 : rr.left, to = sc && sc.offsetWidth ? sc.getBoundingClientRect().left - 8 : rr.right;
+      top = rr.top - 3; left = from; wid = Math.max(60, to - from); hgt = rr.height + 6;
+    }
     el.classList.add('on-bar');
     Object.assign(el.style, { top: Math.max(0, top) + 'px', left: left + 'px', right: 'auto', width: wid + 'px', minHeight: hgt + 'px' });
     el.querySelectorAll('b, span').forEach(t => {
@@ -10351,7 +10365,7 @@ function kbNoteFlash(){
   document.querySelectorAll('.kb-pill, #hmMidi, #heMidi, .lpp-pi, .qbar-kb').forEach(p => p.classList.add('hit'));
   clearTimeout(kbHitTimer); kbHitTimer = setTimeout(() => document.querySelectorAll('.kb-pill, #hmMidi, #heMidi, .lpp-pi, .qbar-kb').forEach(p => p.classList.remove('hit')), 160);
 }
-const kbStatus = t => { document.getElementById('midiStatus').textContent = t.replace(/tap Connect keyboard/g, 'tap the round piano button').replace(/Tap Connect keyboard/g, 'Tap the round piano button'); const g = document.getElementById('ngMidiStatus'); if (g) g.textContent = t; const k = document.getElementById('skMidiStatus'); if (k) k.textContent = t; const ea = document.getElementById('earMidiStatus'); if (ea) ea.textContent = t; };
+const kbStatus = t => { document.getElementById('midiStatus').textContent = t.replace(/tap Connect keyboard/g, 'tap the round piano button').replace(/Tap Connect keyboard/g, 'Tap the round piano button'); const g = document.getElementById('ngMidiStatus'); if (g) g.textContent = t; const k = document.getElementById('skMidiStatus'); if (k) k.textContent = t; const ea = document.getElementById('earMidiStatus'); if (ea) ea.textContent = window.innerWidth > 600 ? t : /disconnected/i.test(t) ? '' : t.replace(/(t|T)ap Connect keyboard/g, '$1ap the round piano button'); };
 function setConnected(kind, dev){
   kbConn.kind = kind; kbConn.dev = dev || null;
   window.kbConnected = !!kind;
@@ -12622,7 +12636,7 @@ function earPlayNext(lead){
   document.getElementById('earCount').textContent = 'Song ' + (EAR.song + 1) + ' of 5';
   const f = document.getElementById('earFeed'); f.className = lead ? 'ng-feed ok' : 'ng-feed';
   const newKey = earAllKeys() && EAR.kdone > 0;
-  f.textContent = (lead ? lead + ' ' : '') + (newKey ? 'Key of ' + earNoteName(earTonic()) + '. Play it now if you know it, or listen first.' : 'Listen, then play it back.');
+  f.textContent = (lead ? lead + ' ' : '') + (newKey ? 'Play it now, or listen first.' : 'Listen, then play it back.');
   EAR.times = []; EAR_PH.last = null;
   const first = 'It starts on ' + earNoteName(earTonic() + song.p[0]) + ', the key with the dot.';
   const memory = earAllKeys() && EAR.kdone > 0 && !earAgain();
@@ -12676,7 +12690,7 @@ function earPlayKey(m, sound){
     let timing = '';
     if (earClick() && !EAR.missed && EAR.times && EAR.times.length === EAR.target.length) {
       const b = earPlaySong().b, ok = EAR.times.slice(1).every((t, i) => Math.abs(t - EAR.times[i] - b[i] * EAR_BEAT) <= EAR_BEAT * 0.35);
-      timing = ok ? ' And in time!' : ' Right notes. Now keep it with the click.';
+      timing = ok ? ' And in time!' : ' Now keep it with the click.';
     }
     const said = 'That was ' + earPlaySong().name + '.' + timing;
     f.textContent = said + ' ' + (last ? (EAR.song < 4 ? 'Next song.' : '') : 'Now in the key of ' + earNoteName(earTonic() + 5) + '.');
