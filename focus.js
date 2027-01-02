@@ -85,9 +85,14 @@ function ofTabs(box, attr){
   const at = k => document.querySelector(box + ' [' + attr + '="' + k + '"]');
   return at('practice') ? { learn: at('learn'), practice: at('practice'), play: at('play') } : null;
 }
+// Which of the three is on: the one the page has chosen, so that Learn's listen-along doesn't read as Play
+function ofCur(a){
+  const t = a.tabs && a.tabs();
+  return (t && ['learn', 'practice', 'play'].find(k => t[k] && t[k].getAttribute('aria-selected') === 'true')) || (OPAF.practice ? 'practice' : 'play');
+}
 function ofMode(k){
   const a = OPAF.a; if (!a || !a.tabs) return;
-  if (k === (OPAF.practice ? 'practice' : 'play') && a.token() != null) return; // already there
+  if (k === ofCur(a) && a.token() != null) return; // already there
   const t = a.tabs(); if (!t) return;
   ofStop();
   if (t[k]) t[k].click();
@@ -101,7 +106,8 @@ function ofModes(a){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.ofm = k; b.textContent = name;
     b.addEventListener('click', () => ofMode(k)); row.appendChild(b);
   });
-  top.appendChild(row);
+  // the three say which one you're in, so the word beside the title isn't needed too (Bryant, Jan 1)
+  top.classList.add('has-ofm'); top.appendChild(row);
 }
 function ofBar(){
   let bar = ofEl('opaFocusBar'); if (bar) return bar;
@@ -138,7 +144,7 @@ function ofEnter(a){
   OPAF.a = a; OPAF.on = true; OPAF.practice = practice;
   const html = document.documentElement; html.classList.add('opa-focus'); html.classList.toggle('opa-kb', OPAF.kb); html.classList.toggle('opa-practice', practice);
   const top = ofEl('opaFocusTop'), mode = practice ? 'Practice' : 'Play';
-  top.innerHTML = '<b></b><span></span>'; top.firstChild.textContent = mode; top.children[1].textContent = a.title();
+  top.classList.remove('has-ofm'); top.innerHTML = '<b></b><span></span>'; top.firstChild.textContent = mode; top.children[1].textContent = a.title();
   ofModes(a);
   window.scrollTo(0, 0);
   if (first && a.kbSet) a.kbSet(false);
@@ -162,7 +168,7 @@ function ofPaint(){
   // the way can change without leaving the view (Practice to Play inside a Note Reading level)
   const practice = !!a.practice();
   if (running && practice !== OPAF.practice) { OPAF.practice = practice; document.documentElement.classList.toggle('opa-practice', practice); const t = ofEl('opaFocusTop'); if (t.firstChild) t.firstChild.textContent = practice ? 'Practice' : 'Play'; }
-  ofEl('opaFocusTop').querySelectorAll('[data-ofm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ofm === (OPAF.practice ? 'practice' : 'play'))));
+  ofEl('opaFocusTop').querySelectorAll('[data-ofm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ofm === ofCur(a))));
   const pause = ofEl('opaFocusPause'), stop = ofEl('opaFocusStop'), kb = ofEl('opaFocusKb');
   const set = (b, h) => { if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } };
   // Bryant (Dec 28): "when you're in practice and play mode, you should be able to stop it and even pause it"

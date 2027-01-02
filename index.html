@@ -1390,6 +1390,8 @@ tr.on td{color:#f0b86a}
 .pgj{display:grid;gap:14px}.pgj[hidden],#pgStaff[hidden],#pgNow[hidden],#pgBassRow[hidden],#pgSayRow[hidden],#pgDroneRow[hidden],#pgRhyRow[hidden],#pgInvRow[hidden],#pgStyleRow[hidden]{display:none}
 .pgj-board{position:relative;display:grid;justify-items:center;gap:10px;padding:18px 12px;border-radius:20px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
 .pgj-now{font:600 clamp(92px,26vw,150px)/1 "Cormorant Garamond",Georgia,serif;color:var(--fg)}
+/* the flat and sharp signs come from another font, which left a wide gap in "Bm7♭5" (Bryant's phone, Jan 1) */
+.pg-acc{display:inline-flex;justify-content:center;width:.4em}
 .pgj-next{font:700 20px Montserrat,system-ui,sans-serif;color:var(--muted);padding:6px 16px;border-radius:999px}
 .pgj-next.soon{background:#f2d54b;color:#1b1f4b}
 .pgj[hidden],#pgjKeysRow[hidden],.pgj-strip[hidden],.pgj-dots[hidden]{display:none}.pgj-now.long{font-size:clamp(58px,17vw,104px)}
@@ -2509,6 +2511,12 @@ html.lv-list .rh-walk .kp{display:block}
   #earDrill .id-actions{gap:6px}
   #earDrill .id-actions button{flex:1 1 80px;min-width:0;min-height:42px;padding:0 6px;font-size:14px;line-height:1.15}
   #earDrill #earMidi{display:none} /* the round piano button beside Learn, Practice, Play does the same */
+  /* Bryant (Jan 1, 7:20 PM): the bar covered Learn, Practice, Play, and the keyboard was named twice */
+  #libEar:has(#earDrill:not([hidden])) .navbar{position:relative;top:0}
+  #earDrill [data-earpiano]{min-height:34px;padding:3px 16px;font-size:14px}
+  #earDrill .kb-pill{min-height:0;padding:3px 10px;font-size:12px}
+  #earDrill:has(.kb-pill.on) #earMidiStatus{display:none}
+  #earDrill #earMidiStatus:empty,#earDrill #earTip[data-k="help"]{display:none}
   /* Play it back: the five circles on one line */
   #earDrill .ear-slots{gap:6px;padding:4px 0}
   #earDrill .ear-slot{width:50px;height:50px;font-size:18px}
@@ -13054,8 +13062,19 @@ function earRender(){
   document.querySelectorAll('[data-earagain]').forEach(b => b.classList.toggle('on', (b.dataset.earagain === '1') === earAgain()));
   document.getElementById('earMidi').hidden = !listen && !play;
   document.getElementById('earMic').hidden = listen || (play && !earUseMic()) || !!earMicNodes;
+  earPhoneRows();
+  document.getElementById('earTip').dataset.k = (play && !earUseMic()) || (listen && !hf) ? 'help' : '';
   document.getElementById('earTip').textContent = play ? (earUseMic() ? (earMicNodes ? 'Play on your piano, in any octave. The app\'s own playing is ignored while it plays.' : 'Tap Turn on the microphone, then play on your piano.') : 'Tap the keys, or play on a connected keyboard. Any octave counts.') : hf ? 'Keep this screen open: it stays on while this plays. Locking the phone pauses it.' : listen ? 'With a keyboard connected, play what you heard, in any octave.' : (earMicNodes ? 'Headphones keep the drone out of the microphone. Any octave counts.' : '');
 }
+// On a phone Answer, Scale, Level and Speed are tucked into Options with the other settings (Bryant, Jan 1: "Declutter")
+function earPhoneRows(){
+  const d = document.getElementById('earDrill'), det = d && d.querySelector('details.tp-opts'); if (!det) return;
+  const narrow = window.innerWidth <= 600; if (narrow === (d.dataset.phone === '1')) return;
+  d.dataset.phone = narrow ? '1' : '';
+  const first = det.querySelector('summary').nextSibling;
+  ['earAnsRow', 'earScaleRow', 'earRangeRow', 'earWaitRow'].forEach(id => { const r = document.getElementById(id); if (narrow) det.insertBefore(r, first); else d.insertBefore(r, det); });
+}
+addEventListener('resize', () => earPhoneRows());
 const earScaleOpts = pick => HOUSES.map((h, i) => h.arp ? '' : '<option value="' + i + '"' + (i === pick ? ' selected' : '') + '>' + earScaleName(i) + '</option>').join('');
 // another scale inside a level: the same step, or the scale's last one if it has fewer
 function earScaleSet(i){
@@ -16238,6 +16257,8 @@ function rxFit(drillId){
     const tops = [...d.children].filter(x => x.offsetHeight).map(x => x.getBoundingClientRect().top); // on a phone Ear Training's settings are drawn under its board
     const head = tops.length ? Math.min(...tops) : d.getBoundingClientRect().top, room = innerHeight - nb - 10;
     const top = bottom - head <= room ? head : b.getBoundingClientRect().top;
+    // Ear Training on a phone: when it all fits from the top of the page, stay there, so All levels stays in view too
+    if (drillId === 'earDrill' && innerWidth <= 600 && bottom + scrollY <= innerHeight - 30) { window.scrollTo(0, 0); return; }
     window.scrollTo(0, Math.max(0, scrollY + top - nb - 8));
   };
   requestAnimationFrame(() => { go(); setTimeout(go, 350); });
@@ -18441,7 +18462,7 @@ function pgJamRender(){
   $('pgRoman').hidden = true; $('pgRhyRow').hidden = true;
   $('pgKey').textContent = jamKeyName(PG.key) + (P.minor ? 'm' : ''); $('pgBpm').textContent = JAM.bpm;
   const now = end && !P.jam ? jamKeyName(PG.key) + (P.minor ? 'm' : '') : A.c.sym;
-  $('pgjNow').textContent = now; $('pgjNow').classList.toggle('long', now.length > 3);
+  $('pgjNow').innerHTML = now.replace(/[♭♯]/g, '<span class="pg-acc">$&</span>'); $('pgjNow').classList.toggle('long', now.length > 3);
   const nx = $('pgjNext');
   nx.textContent = end ? (P.jam ? 'Back to ' + now : 'The end') : jamEnds(b + 1) && !P.jam && on ? 'Last: ' + jamKeyName(PG.key) + (P.minor ? 'm' : '') : 'Next: ' + B.c.sym + (on && newKey ? ', key of ' + jamKeyName(B.k) + (P.minor ? ' minor' : '') : '');
   nx.classList.toggle('soon', on && !end && (P.jam ? m === N - 1 : newKey || (N > 1 && m === N - 1)));
