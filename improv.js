@@ -308,14 +308,16 @@ function imTick(r){
   }
   if (n >= 0) {
     const i = Math.min(3, bar % 4), p = r.plan[n], id = n * 4 + i; if (imShown(r) && r.at !== id && bar < r.end) { r.at = id; const N = p.pg.N; r.now = new Set(N.map((x, ix) => ix).filter(ix => N[ix].b === p.b && N[ix].t <= i && i < N[ix].t + N[ix].d && (K !== 'sing' || N[ix].hand === 'rh'))); ch = true; }
-    if (K === 'play' && r.hits) r.ev.forEach((e, j) => { if (!r.res[j] && b - e.t > .55 && b - e.t < 6) { r.res[j] = 'miss'; imMark(r, e, 'miss'); ch = true; } });
+    const late = Math.max(.55, OPA_LATE / q); if (K === 'play' && r.hits) r.ev.forEach((e, j) => { if (!r.res[j] && b - e.t > late && b - e.t < late + 6) { r.res[j] = 'miss'; imMark(r, e, 'miss'); ch = true; } });
   }
   if (ch) { if (imShown(r)) imStaff(); imKb(); }
-  if (b >= r.end + .3) imFinish(r);
+  // the round waits for the last notes as long as a late one can still count
+  const waiting = r.hits && K === 'play' && r.ev.some((e, j) => !r.res[j] && b - e.t <= OPA_LATE / q) || K === 'call' && r.plan[r.plan.length - 1].who === 'you' && (b - r.end) * q < OPA_LATE;
+  if (b >= r.end + .3 && !waiting) imFinish(r);
 }
 const imKeyLit = () => document.querySelectorAll('#imKeyPath .kp-stop').forEach(s => { const on = Number(s.dataset.kp) === IMP.pc; s.classList.toggle('on', on); s.setAttribute('aria-pressed', on); if (on) { const h = s.closest('.kp'); h.scrollLeft = parseFloat(s.style.left) - h.clientWidth / 2; } });
 // both notes of an octave have to be right for it to show right
-function imMark(r, e, v){ if (e.bar !== r.bar && !(v === 'miss' || e.bar === r.bar + 1)) return; const rank = { ok: 1, near: 2, no: 3, miss: 3 }, was = r.look[e.ix]; if (!was || rank[v] > rank[was]) r.look[e.ix] = v; }
+function imMark(r, e, v){ if (e.bar < r.bar && r.plan[e.bar].pg !== r.pg) return; if (e.bar > r.bar && !(v === 'miss' || e.bar === r.bar + 1)) return; const rank = { ok: 1, near: 2, no: 3, miss: 3 }, was = r.look[e.ix]; if (!was || rank[v] > rank[was]) r.look[e.ix] = v; }
 const imSame = (m, n) => IMP.mic || imLick().rows ? (m - n) % 12 === 0 : m === n;
 function imAsk(r, pre){
   const L = r.groups[r.g].ix.map(ix => r.N[ix]).filter(n => !n.ms.every(m => r.got.has(m))), nm = r.pg.nms[L[0] ? L[0].b : 0];
@@ -328,7 +330,7 @@ IMP.input = (m, lat) => {
   const r = IMP.run; if (!r || r.kind === 'hear' || r.kind === 'sing') { imLight(m, 'hit'); return; }
   if (r.kind === 'wait') {
     const G = r.groups[r.g].ix, want = G.flatMap(ix => r.N[ix].ms), hit = want.find(n => !r.got.has(n) && imSame(m, n));
-    if (hit == null) { if (want.some(n => imSame(m, n)) || (r.g && r.groups[r.g - 1].ix.flatMap(ix => r.groups[r.g - 1].pg.N[ix].ms).some(n => imSame(m, n)) && performance.now() - r.stamp < 350)) return; r.first[r.g] = false; r.wrong++; imLight(m, 'bad'); return imAsk(r, 'Almost. '); }
+    if (hit == null) { if (want.some(n => imSame(m, n)) || (r.g && r.groups[r.g - 1].ix.flatMap(ix => r.groups[r.g - 1].pg.N[ix].ms).some(n => imSame(m, n)) && performance.now() - r.stamp < OPA_LATE * 1000)) return; if (window.opaAgain) return; r.first[r.g] = false; r.wrong++; imLight(m, 'bad'); return imAsk(r, 'Almost. '); }
     r.got.add(hit); if (IMP.mic) want.forEach(n => r.got.add(n)); imLight(m, 'hit');
     if (want.every(n => r.got.has(n))) { G.forEach(ix => { r.look[ix] = r.first[r.g] ? 'ok' : 'near'; }); r.g++; r.got = new Set(); r.stamp = performance.now(); if (r.g >= r.groups.length) return imWaitDone(r); imAt(r); }
     imAsk(r); imStaff(); imKb(); return;
@@ -336,11 +338,16 @@ IMP.input = (m, lat) => {
   const b = (audio().currentTime - (lat || 0) - r.t0) / r.q; if (b < -.5) { imLight(m, 'hit'); return; }
   if (r.kind === 'jam') { r.free = (r.free || 0) + 1; imLight(m, imTones(r.pc).some(n => (n - m) % 12 === 0) ? 'hit' : 'mine', 420); return; }
   if (r.kind === 'call') { const n = Math.floor(b / 4), p = r.plan[n], next = r.plan[n + 1]; imLight(m, 'hit');
-    if (p && p.who === 'you' && b % 4 < 3.75) (r.ans = r.ans || []).push(m); else if (p && p.who === 'app' && next && b % 4 > 3.6) (r.early = r.early || []).push(m); return; } // a hair early still counts
-  let best = -1, bd = 9; r.ev.forEach((e, j) => { const d = Math.abs(b - e.t); if (r.res[j] && r.res[j] !== 'miss' || !imSame(m, e.n)) return; if (d < bd) { bd = d; best = j; } });
+    if (p && p.who === 'you' && b % 4 < 3.75) (r.ans = r.ans || []).push(m); else if (p && p.who === 'app' && next && b % 4 > 3.6) (r.early = r.early || []).push(m); // a hair early still counts
+    else if (p && p.who === 'you') (r.ans = r.ans || []).push(m); // the very end of your measure counts too
+    else if (!p && (b - r.end) * r.q < OPA_LATE && r.plan[r.plan.length - 1].who === 'you') (r.ans = r.ans || []).push(m);
+    else if (!IMP.mic && r.last && r.last.bar === n - 1 && (b - n * 4) * r.q < OPA_LATE) imCallLate(r, m); // late into the app's next measure
+    return; }
+  // the oldest note of this key still waiting, up to OPA_LATE seconds late (or half a beat early)
+  let best = -1; r.ev.forEach((e, j) => { if (r.res[j] && r.res[j] !== 'miss' || !imSame(m, e.n) || e.t - b > .5 || (b - e.t) * r.q > OPA_LATE) return; if (best < 0 || e.t < r.ev[best].t) best = j; });
   const okW = Math.max(.2, .13 / r.q) + (lat ? .05 / r.q : 0); r.hits++;
-  if (best < 0 || bd > .5) { r.wrong++; (r.bad = r.bad || []).push(Math.max(0, Math.floor(b / 4))); imLight(m, 'bad'); return; }
-  const v = bd <= okW ? 'ok' : 'near', e = r.ev[best]; r.res[best] = v; if (IMP.mic) r.ev.forEach((x, j) => { if (x.bar === e.bar && x.ix === e.ix) r.res[j] = v; }); imMark(r, e, v); imLight(m, 'hit'); if (imShown(r)) imStaff();
+  if (best < 0) { if (window.opaAgain) return imLight(m, 'hit'); r.wrong++; (r.bad = r.bad || []).push(Math.max(0, Math.floor(b / 4))); imLight(m, 'bad'); return; }
+  const e = r.ev[best], v = e.t - b <= okW ? 'ok' : 'near'; r.res[best] = v; if (IMP.mic) r.ev.forEach((x, j) => { if (x.bar === e.bar && x.ix === e.ix) r.res[j] = v; }); imMark(r, e, v); imLight(m, 'hit'); if (imShown(r)) imStaff();
 };
 IMP.midi = m => { if (location.hash !== '#lickplay' || imEl('libImprov').hidden) return false; if (IMP.mic) { IMP.mic = false; lppMicOff(); } IMP.input(m, 0); return true; };
 // Answer the call: the right notes in the right order. How long each one lasts is left to the student
@@ -349,6 +356,14 @@ function imCallMark(r, p){
   const T = Array.from({ length: want.length + 1 }, () => new Array(got.length + 1).fill(0));
   for (let i = 1; i <= want.length; i++) for (let j = 1; j <= got.length; j++) T[i][j] = (got[j - 1] - want[i - 1]) % 12 === 0 ? T[i - 1][j - 1] + 1 : Math.max(T[i - 1][j], T[i][j - 1]);
   const k = T[want.length][got.length]; r.res.push(Math.round(100 * k / Math.max(want.length, got.length || 1))); if (got.length) r.hits++;
+  r.last = { want, got: got.slice(), at: r.res.length - 1, bar: r.plan.indexOf(p) };
+}
+// a note of your answer that arrived after its measure ended: add it, if that makes the answer better
+function imCallLate(r, m){
+  const L = r.last, got = L.got.concat(m), T = Array.from({ length: L.want.length + 1 }, () => new Array(got.length + 1).fill(0));
+  for (let i = 1; i <= L.want.length; i++) for (let j = 1; j <= got.length; j++) T[i][j] = (got[j - 1] - L.want[i - 1]) % 12 === 0 ? T[i - 1][j - 1] + 1 : Math.max(T[i - 1][j], T[i][j - 1]);
+  const s = Math.round(100 * T[L.want.length][got.length] / Math.max(L.want.length, got.length));
+  if (s > r.res[L.at]) { r.res[L.at] = s; L.got = got; r.hits++; }
 }
 function imWaitDone(r){
   imStop(true); r.now = null; IMP.done = r; const N = r.groups.length, ok = r.first.filter(Boolean).length; imRender();

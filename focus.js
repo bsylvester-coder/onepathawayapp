@@ -9,7 +9,7 @@ const ofEl = id => document.getElementById(id), ofShown = id => { const e = ofEl
 const ofHas = e => !!e && !!e.children.length;
 const ofText = (e, or) => (e && [...e.childNodes].map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim()) || or || '';
 // what stays on top of the music: the count, the confetti, the sign-in screens and the piano connection windows
-const OF_OVER = '#countBig,.cele-canvas,.cele-banner,.opa-gate,.opa-intro,.float-win,.ble-sheet,.opa-aswait,#opaFocusBar,#opaFocusTop,#chRun';
+const OF_OVER = '#countBig,.cele-canvas,.cele-banner,.opa-gate,.opa-intro,.float-win,.ble-sheet,.opa-aswait,#opaFocusBar,#opaFocusTop,#chRun,#opaAsk';
 
 // One entry for each place with Practice or Play. token: what is running (a new one means a new round just started);
 // view: its page is still up; result: the round is over and its score or next step is showing.
@@ -18,6 +18,7 @@ const OF_WAYS = [
     token: () => window.SONGS && SONGS.run || null, view: () => location.hash === '#songplay', result: () => ofHas(ofEl('sgActs')),
     practice: () => SONGS.run.kind === 'wait', title: () => SG_BOOKS[SONGS.book].songs[SONGS.n].t,
     keep: () => ({ info: ['sgStepNow'], staff: ['sgStaff'], after: ['sgFeed', 'sgActs'], kbd: ['sgKb'] }),
+    tabs: () => ({ learn: null, practice: ofEl('sgPracB'), play: ofEl('sgPlay') }),
     kbSave: () => SONGS.kb, kbSet: v => sgPiano(v), kbBack: was => sgPiano(!!was),
     redraw: () => { SONGS.atLine = -1; sgStaff(); sgKb(); },
     stop: () => { sgStop(true); SONGS.done = null; SONGS.lit = {}; sgSay(''); sgAct(''); sgRender(); } },
@@ -32,12 +33,14 @@ const OF_WAYS = [
     token: () => window.IMP && IMP.run && IMP.run.kind !== 'hear' ? IMP.run : null, view: () => location.hash === '#lickplay', result: () => ofHas(ofEl('imActs')),
     practice: () => IMP.run.kind === 'wait', title: () => imLick().t,
     keep: () => ({ info: ['imStepNow'], staff: ['imStaff'], after: ['imFeed', 'imActs'], kbd: ['imKb'] }),
+    tabs: () => ({ learn: null, practice: ofEl('imPracB'), play: ofEl('imPlay') }),
     redraw: () => { if (!IMP.run || imShown(IMP.run)) imStaff(); imKb(); },
     stop: () => { imStop(true); IMP.done = null; imSay(''); imAct(''); imRender(); } },
   { id: 'steps', // Learn, Practice, Play on the scales and The Path of Chords
     token: () => typeof LPP !== 'undefined' && LPP.run || null, view: () => !lppViewHidden(), result: () => !ofEl('lppRun').hidden && ofHas(ofEl('lppActions')),
     practice: () => LPP.run.kind === 'wait', title: () => ofText(ofEl('lppRunName')).replace(/^(Practice|Play in time): /, ''),
     keep: () => ({ info: ['lppCountIn'], staff: [LPP.cm ? 'tpStaff' : 'bothStaff'], after: ['lppFeed', 'lppActions'], kbd: [LPP.cm ? 'tpKb' : 'bothKb'] }),
+    tabs: () => ofTabs('#lppCard', 'data-lpptab'),
     redraw: () => { if (!LPP.cm) renderRhythmKb(); lppPageLight(); },
     stop: () => { lppStop(true); LPP.tab = null; LPP.page = false; LPP.shown = null; ofEl('lppRun').hidden = true; lppRender(); lppPageLight(); } },
   { id: 'scale', // the big Play on a scale page
@@ -50,13 +53,16 @@ const OF_WAYS = [
     card: null,
     token(){ const p = typeof chordNow !== 'undefined' ? chordNow : null; return p && p !== PG && p !== TPA && p !== window.SONGS && p !== window.IMP && p.card && p.card.querySelector('.seq-staff') ? (this.card = p.card).id + ':' + p.gen : null; },
     view(){ return !!this.card && !this.card.closest('[hidden]'); }, result: () => false,
-    practice: () => false, title(){ return ofText(this.card.querySelector('h2,h3,.group-title')); },
-    keep(){ return { info: [], staff: [this.card.querySelector('.seq-staff')], after: [this.card.querySelector('.arp-now')], kbd: [this.card.querySelector('.kbox .kb')] }; },
+    practice: () => arppAlive() && ARPP.run.kind === 'wait', title(){ return ofText(this.card.querySelector('h2,h3,.group-title')); },
+    kbFirst: () => arppAlive() && !window.kbConnected, // Practice and Play on Sequences without a keyboard use the screen keys
+    keep(){ return { info: [], staff: [this.card.querySelector('.seq-staff')], after: [this.card.querySelector('.arp-now'), this.card.querySelector('#arppSay')], kbd: [this.card.querySelector('.kbox .kb')] }; },
+    tabs: () => arppAlive() ? ofTabs('#arppTabs', 'data-arpptab') : null,
     stop: () => stopChordPlayer() },
   { id: 'progressions',
     token: () => typeof chordNow !== 'undefined' && chordNow === PG ? 'pg' + PG.gen : null, view: () => location.hash === '#progplay', result: () => false,
     practice: () => !!(PGP.run && PGP.run.kind === 'wait'), title: () => ofText(ofEl('pgNavTitle'), 'Progressions'),
     kbFirst: () => !!PGP.run && !window.kbConnected, // Practice and Play without a keyboard are played on the screen keys
+    tabs: () => ofTabs('#pgpTabs', 'data-pgptab'),
     keep: () => ({ info: ofEl('pgStaff').hidden ? [] : ['pgJam'], staff: [ofEl('pgStaff').hidden ? 'pgJam' : 'pgStaff'], after: ['pgNow', 'pgpSay'], kbd: ['pgKb'] }),
     stop: () => { pgStop(); ofEl('pgPlay').innerHTML = '&#9654; Play'; if (pgJamOn()) pgRender(); } },
   { id: 'path', // Play on The Path of Chords
@@ -72,6 +78,31 @@ const OF_WAYS = [
     stop: () => { if (NG.on) { ngStop(); ngRender(); ofEl('ngStart').hidden = false; ofEl('ngFeed').textContent = ''; } } }
 ];
 
+// Bryant (Jan 1): "you should be able to click perform at the top and also learn at the top, even when you're inside an
+// exercise, and it should bring you right there". The music-only view puts the page's own Learn, Practice and Play away, so
+// it shows the three at its top; each one presses the page's button.
+function ofTabs(box, attr){
+  const at = k => document.querySelector(box + ' [' + attr + '="' + k + '"]');
+  return at('practice') ? { learn: at('learn'), practice: at('practice'), play: at('play') } : null;
+}
+function ofMode(k){
+  const a = OPAF.a; if (!a || !a.tabs) return;
+  if (k === (OPAF.practice ? 'practice' : 'play') && a.token() != null) return; // already there
+  const t = a.tabs(); if (!t) return;
+  ofStop();
+  if (t[k]) t[k].click();
+  if (k === 'learn') window.scrollTo(0, 0);
+  ofTick();
+}
+function ofModes(a){
+  const top = ofEl('opaFocusTop'), t = a.tabs && a.tabs(); if (!t) return;
+  const row = document.createElement('div'); row.className = 'ofm'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Learn, Practice, Play');
+  [['learn', 'Learn'], ['practice', 'Practice'], ['play', 'Play']].forEach(([k, name]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.ofm = k; b.textContent = name;
+    b.addEventListener('click', () => ofMode(k)); row.appendChild(b);
+  });
+  top.appendChild(row);
+}
 function ofBar(){
   let bar = ofEl('opaFocusBar'); if (bar) return bar;
   const top = document.createElement('div'); top.id = 'opaFocusTop'; top.setAttribute('aria-live', 'polite'); document.body.prepend(top);
@@ -107,7 +138,8 @@ function ofEnter(a){
   OPAF.a = a; OPAF.on = true; OPAF.practice = practice;
   const html = document.documentElement; html.classList.add('opa-focus'); html.classList.toggle('opa-kb', OPAF.kb); html.classList.toggle('opa-practice', practice);
   const top = ofEl('opaFocusTop'), mode = practice ? 'Practice' : 'Play';
-  top.innerHTML = '<b></b><span></span>'; top.firstChild.textContent = mode; top.lastChild.textContent = a.title();
+  top.innerHTML = '<b></b><span></span>'; top.firstChild.textContent = mode; top.children[1].textContent = a.title();
+  ofModes(a);
   window.scrollTo(0, 0);
   if (first && a.kbSet) a.kbSet(false);
   if (a.redraw) a.redraw();
@@ -127,6 +159,10 @@ function ofExit(){
 function ofPaint(){
   const a = OPAF.a; if (!a) return;
   const running = a.token() != null, paused = a.paused ? a.paused() : !!window.opaPaused;
+  // the way can change without leaving the view (Practice to Play inside a Note Reading level)
+  const practice = !!a.practice();
+  if (running && practice !== OPAF.practice) { OPAF.practice = practice; document.documentElement.classList.toggle('opa-practice', practice); const t = ofEl('opaFocusTop'); if (t.firstChild) t.firstChild.textContent = practice ? 'Practice' : 'Play'; }
+  ofEl('opaFocusTop').querySelectorAll('[data-ofm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ofm === (OPAF.practice ? 'practice' : 'play'))));
   const pause = ofEl('opaFocusPause'), stop = ofEl('opaFocusStop'), kb = ofEl('opaFocusKb');
   const set = (b, h) => { if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } };
   // Bryant (Dec 28): "when you're in practice and play mode, you should be able to stop it and even pause it"
